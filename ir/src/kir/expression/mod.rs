@@ -1,4 +1,4 @@
-use crate::kir::{Constant, Identifier, Node, Type};
+use crate::kir::{Constant, ExprId, Identifier, Node, Type};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -13,7 +13,7 @@ pub mod pattern;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExpressionKind {
     /// use of a definition, resolved by the resolution
-    Variable(Node<Identifier>),
+    Variable(Node<Identifier<ExprId>>),
 
     /// constant
     Constant(Constant),

@@ -10,15 +10,15 @@ use ir::{kir, tir};
 use std::collections::{BTreeMap, HashMap};
 
 /// definitions of a file, from the resolution
-type Defs = BTreeMap<kir::DefId, kir::DefInfo>;
+type Defs = BTreeMap<kir::DefRef, kir::DefInfo>;
 
 /// types the files one after the other: the definitions of the previous
-/// files (stdlib, REPL inputs) are kept, by `DefId`
+/// files (stdlib, REPL inputs) are kept, by id
 #[derive(Debug, Default, Clone)]
 pub struct Typer {
     /// every definition typed; a use of a definition missing here is a use of
     /// one whose typing failed
-    defs: HashMap<kir::DefId, tir::DefInfo>,
+    defs: HashMap<kir::DefRef, tir::DefInfo>,
     /// print the `tir`; set again by `Stdlib::debug` once the stdlib is loaded
     pub(crate) debug: bool,
 }
@@ -89,7 +89,7 @@ impl Typer {
             ),
             kir::CommandKind::TypeDefinition(def) => {
                 let ty = self.ty(&def.ty)?;
-                self.bind(def.id, ty, defs);
+                self.bind(def.id.into(), ty, defs);
                 None
             }
             kir::CommandKind::Eval(expr) => Some(tir::CommandKind::Eval(self.expression(expr)?)),
@@ -105,29 +105,29 @@ impl Typer {
 
     /// the definition a use refers to; none, silently, for a definition whose
     /// typing failed (already reported): the resolution resolved every name
-    fn def(&self, var: &kir::Node<kir::Identifier>) -> Result<&tir::DefInfo> {
+    fn def<I: Copy + Into<kir::DefRef>>(
+        &self,
+        var: &kir::Node<kir::Identifier<I>>,
+    ) -> Result<&tir::DefInfo> {
         self.defs
-            .get(&var.value.id)
+            .get(&var.value.id.into())
             .ok_or_else(|| std::iter::empty().collect())
     }
 
     /// add the definition `id` of `defs`, of type `ty`, with its documentation
-    fn bind(&mut self, id: kir::DefId, ty: tir::Type, defs: &Defs) -> tir::Identifier {
+    fn bind(&mut self, id: kir::DefRef, ty: tir::Type, defs: &Defs) {
         let info = &defs[&id];
-        let identifier = tir::Identifier {
-            name: info.name.value.clone(),
-            id,
-        };
         self.defs.insert(
             id,
             tir::DefInfo {
-                id: identifier.clone(),
-                kind: info.kind,
+                id: tir::Identifier {
+                    name: info.name.value.clone(),
+                    id,
+                },
                 ty,
                 doc: info.doc.clone(),
             },
         );
-        identifier
     }
 
     /// `expr` restricted to `ty`; a mismatch is reported on `expr`, the thing
@@ -158,12 +158,8 @@ impl Typer {
                 (tir::ExpressionKind::Constant(c), ty)
             }
             kir::ExpressionKind::Variable(var) => {
-                let def = self.def(var)?;
-                let var = tir::Node {
-                    value: def.id.clone(),
-                    span: var.span,
-                };
-                (tir::ExpressionKind::Variable(var), def.ty.clone())
+                let ty = self.def(var)?.ty.clone();
+                (tir::ExpressionKind::Variable(var.clone()), ty)
             }
             kir::ExpressionKind::Typed { expr, ty: sir_ty } => {
                 let (expr, ty) = self.expression(expr).combine(self.ty(sir_ty))?;
@@ -182,13 +178,10 @@ impl Typer {
     fn ty(&self, ty: &kir::Type) -> Result<tir::Type> {
         match ty {
             kir::Type::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
-            kir::Type::Variable(var) => {
-                let def = self.def(var)?;
-                Ok(tir::Type::Alias {
-                    name: def.id.clone(),
-                    ty: Box::new(def.ty.clone()),
-                })
-            }
+            kir::Type::Variable(var) => Ok(tir::Type::Alias {
+                name: var.value.clone(),
+                ty: Box::new(self.def(var)?.ty.clone()),
+            }),
         }
     }
 
@@ -207,12 +200,9 @@ impl Typer {
             None => body,
         };
         let kir::Pattern::Variable(var) = &def.pattern;
-        let id = self.bind(var.value.id, body.ty.clone(), defs);
+        self.bind(var.value.id.into(), body.ty.clone(), defs);
         Ok(tir::ExpressionDefinition {
-            pattern: tir::Pattern::Variable(tir::Node {
-                value: id,
-                span: var.span,
-            }),
+            pattern: tir::Pattern::Variable(var.clone()),
             body,
         })
     }

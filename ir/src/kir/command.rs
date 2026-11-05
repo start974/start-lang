@@ -1,4 +1,4 @@
-use crate::kir::{Expression, ExpressionDefinition, Identifier, Node, TypeDefinition};
+use crate::kir::{DefRef, Expression, ExpressionDefinition, Identifier, Node, TypeDefinition};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -13,7 +13,7 @@ pub enum CommandKind {
     Eval(Expression),
     TypeOf(Expression),
     /// the definition asked for
-    Help(Node<Identifier>),
+    Help(Node<Identifier<DefRef>>),
 }
 
 // ============================================================================

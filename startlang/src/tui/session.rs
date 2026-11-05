@@ -242,10 +242,7 @@ mod tests {
         assert_eq!(parts[0], part("Code", "Def a := 3.   Eval not_exits."));
         let (kind, report) = &parts[1];
         assert_eq!(*kind, "Error");
-        assert!(
-            report.contains("[301] Error: Variable not found."),
-            "{report}"
-        );
+        assert!(report.contains("[301] Error: Name not found."), "{report}");
         // in the second input, its first line
         assert!(report.contains("input 2:1:20"), "{report}");
         assert_eq!(parts.len(), 2);
@@ -256,9 +253,6 @@ mod tests {
         let mut session = session();
         session.run("Def a := 3. Eval not_exits.");
         let parts = parts(&mut session, "Eval a.");
-        assert!(
-            parts[1].1.contains("Expression variable a not found."),
-            "{parts:?}"
-        );
+        assert!(parts[1].1.contains("Variable a not found."), "{parts:?}");
     }
 }

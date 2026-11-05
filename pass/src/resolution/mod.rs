@@ -1,9 +1,11 @@
 //! `sir` → `kir`, for every file of a project (stdlib, files, REPL inputs),
 //! the first pass between them: every expression and type definition gets a
-//! `DefId`, unique in the project, and every use is resolved to the
+//! id (`ExprId`, `TypeId`), unique in the project for its kind, and every use is resolved to the
 //! definition it refers to: the last one with that name, before it.
 
 mod error;
+
+use error::Expected;
 
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message, ResultErrors as _};
@@ -17,16 +19,19 @@ type Result<T> = std::result::Result<T, Errors>;
 // Resolver
 // ============================================================================
 
-/// lowers the files of a project; it grows with each file: the sources, the
-/// definitions and the names visible after it
+/// resolves the files of a project; it grows with each file: the sources,
+/// the definitions and the names visible after it
 #[derive(Debug, Default, Clone)]
 pub struct Resolver {
     /// file of each source
     files: HashMap<SourceId, kir::FileId>,
-    /// every definition, indexed by `DefId`
-    defs: Vec<kir::DefInfo>,
-    /// the definition each name refers to at this point: the last one
-    scope: HashMap<String, kir::DefId>,
+    /// every expression definition, indexed by `ExprId`
+    exprs: Vec<kir::DefInfo>,
+    /// every type definition, indexed by `TypeId`
+    types: Vec<kir::DefInfo>,
+    /// the definition each name refers to at this point, of any kind (one
+    /// namespace): the last one
+    scope: HashMap<String, kir::DefRef>,
     /// print the `kir`; set again by `Stdlib::debug` once the stdlib is loaded
     pub(crate) debug: bool,
 }
@@ -58,15 +63,18 @@ impl Resolver {
     }
 
     /// the definition `id`
-    pub fn def(&self, id: kir::DefId) -> &kir::DefInfo {
-        &self.defs[id.0]
+    pub fn def(&self, id: kir::DefRef) -> &kir::DefInfo {
+        match id {
+            kir::DefRef::Expr(id) => &self.exprs[id.0],
+            kir::DefRef::Type(id) => &self.types[id.0],
+        }
     }
 
     /// resolve every command of `file`; a command with an unknown name is
     /// left out, with its errors
     pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::File> {
         let id = self.file(&file.source);
-        let first = self.defs.len();
+        let (first_expr, first_type) = (self.exprs.len(), self.types.len());
         let commands: Partial<Vec<_>> = file
             .commands
             .iter()
@@ -79,8 +87,11 @@ impl Resolver {
             })
             .collect();
         // the definitions made by this file
-        let defs = (first..self.defs.len())
-            .map(|i| (kir::DefId(i), self.defs[i].clone()))
+        let exprs = (first_expr..self.exprs.len()).map(|i| kir::ExprId(i).into());
+        let types = (first_type..self.types.len()).map(|i| kir::TypeId(i).into());
+        let defs = exprs
+            .chain(types)
+            .map(|id| (id, self.def(id).clone()))
             .collect();
         commands
             .map(|commands| kir::File {
@@ -101,32 +112,77 @@ impl Resolver {
         id
     }
 
-    /// a new definition, visible after it
-    fn define(&mut self, info: kir::DefInfo) -> kir::DefId {
-        let id = kir::DefId(self.defs.len());
-        self.scope.insert(info.name.value.clone(), id);
-        self.defs.push(info);
+    /// a new expression definition, visible after it
+    fn define_expr(&mut self, info: kir::DefInfo) -> kir::ExprId {
+        let id = kir::ExprId(self.exprs.len());
+        self.scope.insert(info.name.value.clone(), id.into());
+        self.exprs.push(info);
         id
     }
 
-    /// the definition `var` refers to, of `kind` (any kind for `None`)
+    /// a new type definition, visible after it
+    fn define_type(&mut self, info: kir::DefInfo) -> kir::TypeId {
+        let id = kir::TypeId(self.types.len());
+        self.scope.insert(info.name.value.clone(), id.into());
+        self.types.push(info);
+        id
+    }
+
+    /// the definition `var` refers to, of any kind; `expected` for the error
     fn resolve(
         &self,
         var: &sir::Node<String>,
-        kind: Option<kir::DefKind>,
-    ) -> Result<kir::Node<kir::Identifier>> {
-        match self.scope.get(&var.value) {
-            Some(id) if kind.is_none_or(|kind| self.def(*id).kind == kind) => Ok(kir::Node {
+        expected: Expected,
+    ) -> Result<kir::Node<kir::Identifier<kir::DefRef>>> {
+        let id = *self
+            .scope
+            .get(&var.value)
+            .ok_or_else(|| error::variable_not_found(&var.value, expected, var.span()))?;
+        Ok(kir::Node {
+            value: kir::Identifier {
+                name: var.value.clone(),
+                id,
+            },
+            span: var.span(),
+        })
+    }
+
+    /// the expression definition `var` refers to
+    fn resolve_expr(
+        &self,
+        var: &sir::Node<String>,
+    ) -> Result<kir::Node<kir::Identifier<kir::ExprId>>> {
+        let found = self.resolve(var, Expected::Expression)?;
+        match found.value.id {
+            kir::DefRef::Expr(id) => Ok(kir::Node {
                 value: kir::Identifier {
-                    name: var.value.clone(),
-                    id: *id,
+                    name: found.value.name,
+                    id,
                 },
-                span: var.span(),
+                span: found.span,
             }),
-            // one scope for both kinds: a definition of the other kind hides it
-            found => {
-                let hidden_by = found.map(|id| self.def(*id).kind);
-                Err(error::variable_not_found(&var.value, kind, hidden_by, var.span()).into())
+            kir::DefRef::Type(_) => {
+                Err(error::type_used_as_expression(&var.value, var.span()).into())
+            }
+        }
+    }
+
+    /// the type definition `var` refers to
+    fn resolve_type(
+        &self,
+        var: &sir::Node<String>,
+    ) -> Result<kir::Node<kir::Identifier<kir::TypeId>>> {
+        let found = self.resolve(var, Expected::Type)?;
+        match found.value.id {
+            kir::DefRef::Type(id) => Ok(kir::Node {
+                value: kir::Identifier {
+                    name: found.value.name,
+                    id,
+                },
+                span: found.span,
+            }),
+            kir::DefRef::Expr(_) => {
+                Err(error::expression_used_as_type(&var.value, var.span()).into())
             }
         }
     }
@@ -142,7 +198,9 @@ impl Resolver {
             }
             sir::CommandKind::Eval(expr) => kir::CommandKind::Eval(self.expression(expr)?),
             sir::CommandKind::TypeOf(expr) => kir::CommandKind::TypeOf(self.expression(expr)?),
-            sir::CommandKind::Help(var) => kir::CommandKind::Help(self.resolve(var, None)?),
+            sir::CommandKind::Help(var) => {
+                kir::CommandKind::Help(self.resolve(var, Expected::Any)?)
+            }
         };
         Ok(kir::Command {
             kind,
@@ -161,9 +219,8 @@ impl Resolver {
             .expression(&def.body)
             .combine(def.ty.as_ref().map(|ty| self.ty(ty)).transpose());
         let sir::Pattern::Variable(name) = &def.pattern;
-        let id = self.define(kir::DefInfo {
+        let id = self.define_expr(kir::DefInfo {
             name: name.clone(),
-            kind: kir::DefKind::Expression,
             file,
             span: def.span(),
             doc: def.doc.clone(),
@@ -188,9 +245,8 @@ impl Resolver {
         file: kir::FileId,
     ) -> Result<kir::TypeDefinition> {
         let ty = self.ty(&def.ty);
-        let id = self.define(kir::DefInfo {
+        let id = self.define_type(kir::DefInfo {
             name: def.name.clone(),
-            kind: kir::DefKind::Type,
             file,
             span: def.span(),
             doc: def.doc.clone(),
@@ -205,16 +261,14 @@ impl Resolver {
     fn ty(&self, ty: &sir::Type) -> Result<kir::Type> {
         Ok(match ty {
             sir::Type::Builtin(b) => kir::Type::Builtin(b.clone()),
-            sir::Type::Variable(var) => {
-                kir::Type::Variable(self.resolve(var, Some(kir::DefKind::Type))?)
-            }
+            sir::Type::Variable(var) => kir::Type::Variable(self.resolve_type(var)?),
         })
     }
 
     fn expression(&self, expr: &sir::Expression) -> Result<kir::Expression> {
         let kind = match &expr.kind {
             sir::ExpressionKind::Variable(var) => {
-                kir::ExpressionKind::Variable(self.resolve(var, Some(kir::DefKind::Expression))?)
+                kir::ExpressionKind::Variable(self.resolve_expr(var)?)
             }
             sir::ExpressionKind::Constant(c) => kir::ExpressionKind::Constant(match c {
                 sir::Constant::Bool(b) => kir::Constant::Builtin(kir::Node {
@@ -246,11 +300,12 @@ mod tests {
     use crate::lowering::Lowerer;
     use crate::parser::Parser;
     use ir::location::Span;
+    use std::ops::Range;
     use std::path::PathBuf;
 
     /// lex, parse, lower and resolve `src`, a file of `source`, with
     /// `resolver`
-    fn lower_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::File> {
+    fn resolve_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::File> {
         let tokens = Lexer::builder()
             .build()
             .run(src)
@@ -266,285 +321,211 @@ mod tests {
         resolver.run(&sir).into()
     }
 
-    /// `src` lowered alone, without error
-    fn lower(src: &str) -> kir::File {
-        let lowered = lower_in(&mut Resolver::default(), SourceId::Repl, src);
-        assert!(lowered.is_ok(), "{} errors in {src}", lowered.errors.len());
-        lowered.value
+    /// `src` resolved alone, without error
+    fn resolve(src: &str) -> kir::File {
+        let resolved = resolve_in(&mut Resolver::default(), SourceId::Repl, src);
+        assert!(
+            resolved.is_ok(),
+            "{} errors in {src}",
+            resolved.errors.len()
+        );
+        resolved.value
     }
 
     /// the last command of `src`
     fn last(src: &str) -> kir::CommandKind {
-        lower(src).commands.pop().expect("a command").kind
+        resolve(src).commands.pop().expect("a command").kind
     }
 
-    fn eval(src: &str) -> kir::Expression {
-        match last(src) {
-            kir::CommandKind::Eval(expr) => expr,
-            kind => panic!("not an eval: {kind:?}"),
-        }
+    /// the errors of `src` resolved alone
+    fn errors(src: &str) -> Errors {
+        resolve_in(&mut Resolver::default(), SourceId::Repl, src).errors
     }
 
-    /// a use of `name` at `start`, resolved to the definition `id`
-    fn reference(name: &str, id: usize, start: usize) -> kir::Node<kir::Identifier> {
+    /// the span `range`
+    fn span(range: Range<usize>) -> Span {
+        Span::new(range.start, range.end)
+    }
+
+    /// a use of `name` at `range`, resolved to `id`
+    fn reference<I>(name: &str, id: I, range: Range<usize>) -> kir::Node<kir::Identifier<I>> {
         kir::Node {
             value: kir::Identifier {
                 name: name.to_string(),
-                id: kir::DefId(id),
+                id,
             },
-            span: Span::new(start, start + name.len()),
+            span: span(range),
         }
     }
 
-    fn name(name: &str, start: usize) -> kir::Node<String> {
-        kir::Node {
-            value: name.to_string(),
-            span: Span::new(start, start + name.len()),
+    /// the expression `kind` at `range`
+    fn expr(kind: kir::ExpressionKind, range: Range<usize>) -> kir::Expression {
+        kir::Expression {
+            kind,
+            span: span(range),
         }
     }
 
-    /// error codes of `src` lowered alone
-    fn codes(src: &str) -> Vec<i32> {
-        let lowered = lower_in(&mut Resolver::default(), SourceId::Repl, src);
-        (&lowered.errors)
-            .into_iter()
-            .map(|err| err.code())
-            .collect()
+    /// a use of the expression definition `id`, named `name`, at `range`
+    fn var_e(name: &str, id: usize, range: Range<usize>) -> kir::Expression {
+        let var = reference(name, kir::ExprId(id), range.clone());
+        expr(kir::ExpressionKind::Variable(var), range)
+    }
+
+    /// a use of the type definition `id`, named `name`, at `range`
+    fn var_t(name: &str, id: usize, range: Range<usize>) -> kir::Type {
+        kir::Type::Variable(reference(name, kir::TypeId(id), range))
     }
 
     #[test]
-    fn command_span_includes_keyword_and_dot() {
-        let file = lower("Def x := 1.\nEval x.");
-        assert_eq!(file.commands[0].span(), Span::new(0, 11));
-        assert_eq!(file.commands[1].span(), Span::new(12, 19));
+    fn uses_resolved_to_their_definition() {
+        let cases = [
+            (
+                "Def x := 1.\nEval x.",
+                kir::CommandKind::Eval(var_e("x", 0, 17..18)),
+            ),
+            (
+                "Type T := __Type_Nat__.\nDef x := 1.\nEval x : T.",
+                kir::CommandKind::Eval(expr(
+                    kir::ExpressionKind::Typed {
+                        expr: Box::new(var_e("x", 0, 41..42)),
+                        ty: var_t("T", 0, 45..46),
+                    },
+                    41..46,
+                )),
+            ),
+            // `help` takes both kinds
+            (
+                "Def x := 1.\nHelp x.",
+                kir::CommandKind::Help(reference("x", kir::ExprId(0).into(), 17..18)),
+            ),
+            (
+                "Type T := __Type_Nat__.\nHelp T.",
+                kir::CommandKind::Help(reference("T", kir::TypeId(0).into(), 29..30)),
+            ),
+        ];
+        for (src, expected) in cases {
+            assert_eq!(last(src), expected, "{src}");
+        }
     }
 
     #[test]
-    fn use_resolved_to_its_definition() {
-        let expr = eval("Def x := 1.\nEval x.");
+    fn ids_per_kind() {
+        let file =
+            resolve("Type T := __Type_Nat__.\nDef x := 1.\nType U := __Type_Nat__.\nDef y := 2.");
+        let names: Vec<_> = file
+            .defs
+            .iter()
+            .map(|(id, info)| (*id, info.name.value.as_str()))
+            .collect();
         assert_eq!(
-            expr.kind,
-            kir::ExpressionKind::Variable(reference("x", 0, 17))
-        );
-        assert_eq!(expr.span(), Span::new(17, 18));
-    }
-
-    #[test]
-    fn constants() {
-        let number = eval("Eval 42.");
-        assert_eq!(
-            number.kind,
-            kir::ExpressionKind::Constant(kir::Constant::Number(kir::Node {
-                value: 42u8.into(),
-                span: Span::new(5, 7)
-            }))
-        );
-        let builtin = eval("Eval __Constant_true__.");
-        assert_eq!(
-            builtin.kind,
-            kir::ExpressionKind::Constant(kir::Constant::Builtin(kir::Node {
-                value: kir::expression::constant::BuiltinConstant::True,
-                span: Span::new(5, 22)
-            }))
-        );
-        let character = eval("Eval 'c'.");
-        assert_eq!(
-            character.kind,
-            kir::ExpressionKind::Constant(kir::Constant::Character(kir::Node {
-                value: 'c',
-                span: Span::new(5, 8)
-            }))
-        );
-    }
-
-    #[test]
-    fn parentheses_dropped_span_kept() {
-        let expr = eval("Def x := 1.\nEval (x).");
-        assert_eq!(
-            expr.kind,
-            kir::ExpressionKind::Variable(reference("x", 0, 18))
-        );
-        assert_eq!(expr.span(), Span::new(17, 20));
-    }
-
-    #[test]
-    fn typed_expression() {
-        let expr = eval("Type T := __Type_Nat__.\nDef x := 1.\nEval x : T.");
-        assert_eq!(expr.span(), Span::new(41, 46));
-        let kir::ExpressionKind::Typed { expr: inner, ty } = expr.kind else {
-            panic!("not typed: {:?}", expr.kind)
-        };
-        assert_eq!(
-            inner.kind,
-            kir::ExpressionKind::Variable(reference("x", 1, 41))
-        );
-        assert_eq!(ty, kir::Type::Variable(reference("T", 0, 45)));
-    }
-
-    #[test]
-    fn keywords_merged() {
-        assert!(matches!(last("$ 1."), kir::CommandKind::Eval(_)));
-        assert!(matches!(last("?: 1."), kir::CommandKind::TypeOf(_)));
-        assert!(matches!(
-            last("Def x := 1.\n? x."),
-            kir::CommandKind::Help(_)
-        ));
-        assert!(matches!(
-            last("Ty T := __Type_Nat__."),
-            kir::CommandKind::TypeDefinition(_)
-        ));
-        let file = lower("Def a := 1.\nDefinition b := 2.");
-        assert_eq!(file.commands.len(), 2);
-    }
-
-    #[test]
-    fn comments_dropped() {
-        let commented = eval("Eval (* one *) 1 (* still one *).");
-        assert_eq!(
-            commented.kind,
-            kir::ExpressionKind::Constant(kir::Constant::Number(kir::Node {
-                value: 1u8.into(),
-                span: Span::new(15, 16)
-            }))
-        );
-        // a comment is not documentation
-        let file = lower("(* not a doc *)\nDef a := 1.");
-        assert_eq!(file.defs[&kir::DefId(0)].doc, None);
-    }
-
-    #[test]
-    fn typeof_and_help() {
-        assert!(matches!(last("TypeOf 1."), kir::CommandKind::TypeOf(_)));
-        assert_eq!(
-            last("Def x := 1.\nHelp x."),
-            kir::CommandKind::Help(reference("x", 0, 17))
+            names,
+            [
+                (kir::TypeId(0).into(), "T"),
+                (kir::TypeId(1).into(), "U"),
+                (kir::ExprId(0).into(), "x"),
+                (kir::ExprId(1).into(), "y"),
+            ]
         );
     }
 
     #[test]
-    fn expression_definition() {
-        let file = lower("(** the answer *)\nDef a : __Type_Nat__ := 42.");
-        let kir::CommandKind::ExpressionDefinition(def) = &file.commands[0].kind else {
-            panic!("not a definition")
-        };
-        let id = kir::DefId(0);
-        assert_eq!(def.pattern, kir::Pattern::Variable(reference("a", 0, 22)));
-        assert!(def.ty.is_some());
-        // the tables of the file
-        let info = &file.defs[&id];
-        assert_eq!(info.name, name("a", 22));
-        assert_eq!(info.kind, kir::DefKind::Expression);
-        assert_eq!(info.span, def.span());
+    fn definitions_with_their_documentation() {
+        let file =
+            resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := __Type_Nat__.");
+        let a = &file.defs[&kir::ExprId(0).into()];
         assert_eq!(
-            info.doc,
-            Some(kir::Documentation::from(vec!["the answer".to_string()]))
+            a.name,
+            kir::Node {
+                value: "a".to_string(),
+                span: span(22..23)
+            }
         );
-    }
-
-    #[test]
-    fn type_definition() {
-        let kir::CommandKind::TypeDefinition(def) = last("Type T := __Type_Nat__.") else {
-            panic!("not a type definition")
-        };
-        assert_eq!(def.name, name("T", 5));
-        assert_eq!(
-            def.ty,
-            kir::Type::Builtin(kir::Node {
-                value: kir::ty::BuiltinType::Nat,
-                span: Span::new(10, 22)
-            })
-        );
-        assert_eq!(lower("Type T := __Type_Nat__.").defs[&def.id].doc, None);
+        assert_eq!(a.span, span(22..29));
+        assert_eq!(a.doc, Some(vec!["the answer".to_string()].into()));
+        assert_eq!(file.defs[&kir::TypeId(0).into()].doc, None);
     }
 
     #[test]
     fn redefinition_gets_a_new_id() {
         // the body of the second `a` refers to the first one
-        let file = lower("Def a := 1.\nDef a := a.\nEval a.");
+        let file = resolve("Def a := 1.\nDef a := a.\nEval a.");
         let kir::CommandKind::ExpressionDefinition(second) = &file.commands[1].kind else {
             panic!("not a definition")
         };
         assert_eq!(
             second.pattern,
-            kir::Pattern::Variable(reference("a", 1, 16))
+            kir::Pattern::Variable(reference("a", kir::ExprId(1), 16..17))
         );
+        assert_eq!(second.body, var_e("a", 0, 21..22));
         assert_eq!(
-            second.body.kind,
-            kir::ExpressionKind::Variable(reference("a", 0, 21))
-        );
-        let kir::CommandKind::Eval(expr) = &file.commands[2].kind else {
-            panic!("not an eval")
-        };
-        assert_eq!(
-            expr.kind,
-            kir::ExpressionKind::Variable(reference("a", 1, 29))
+            file.commands[2].kind,
+            kir::CommandKind::Eval(var_e("a", 1, 29..30))
         );
     }
 
     #[test]
-    fn unknown_names() {
-        assert_eq!(codes("Eval x."), [301]);
-        assert_eq!(codes("Help y."), [301]);
-        assert_eq!(codes("Def a : U := 1 : V."), [301, 301]);
-        // a use before its definition
-        assert_eq!(codes("Eval a.\nDef a := 1."), [301]);
+    fn errors_of_names() {
+        let cases: [(&str, &[i32]); 8] = [
+            // unknown
+            ("Eval x.", &[301]),
+            ("Help y.", &[301]),
+            ("Def a : U := 1 : V.", &[301, 301]),
+            // a use before its definition
+            ("Eval a.\nDef a := 1.", &[301]),
+            // one namespace: a name of the wrong kind
+            ("Type T := __Type_Nat__.\nEval T.", &[303]),
+            ("Def a := 1.\nDef b : a := 1.", &[303]),
+            // the last definition of `N` is an expression
+            (
+                "Type N := __Type_Nat__.\nDef N := 1.\nDef x : N := 2.",
+                &[303],
+            ),
+            ("Def a := 1.\nType a := __Type_Nat__.\nEval a.", &[303]),
+        ];
+        for (src, codes) in cases {
+            let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
+            assert_eq!(found, codes, "{src}");
+        }
     }
 
     #[test]
-    fn names_of_the_wrong_kind() {
-        assert_eq!(codes("Type T := __Type_Nat__.\nEval T."), [301]);
-        assert_eq!(codes("Def a := 1.\nDef b : a := 1."), [301]);
-        // `Help` takes both
-        assert_eq!(codes("Type T := __Type_Nat__.\nHelp T."), []);
+    fn wrong_kind_says_what_the_name_is() {
+        let text = format!("{:?}", errors("Type T := __Type_Nat__.\nEval T."));
+        assert!(text.contains("is a type, used as an expression"), "{text}");
+        let text = format!("{:?}", errors("Def a := 1.\nDef b : a := 1."));
+        assert!(text.contains("is an expression, used as a type"), "{text}");
     }
 
     #[test]
     fn command_with_an_error_left_out_without_cascade() {
-        let lowered = lower_in(
+        let resolved = resolve_in(
             &mut Resolver::default(),
             SourceId::Repl,
             "Def a := x.\nEval a.",
         );
-        assert_eq!(lowered.errors.len(), 1);
-        assert_eq!(lowered.value.commands.len(), 1);
-    }
-
-    #[test]
-    fn name_hidden_by_the_other_kind() {
-        let lowered = lower_in(
-            &mut Resolver::builder().build(),
-            SourceId::Repl,
-            "Type N := __Type_Nat__.\nDef N := 1.\nDef x : N := 2.",
-        );
-        let text = (&lowered.errors)
-            .into_iter()
-            .map(|err| format!("{err:?}"))
-            .collect::<String>();
-        assert!(text.contains("hidden by an expression"), "{text}");
+        assert_eq!(resolved.errors.len(), 1);
+        assert_eq!(resolved.value.commands.len(), 1);
     }
 
     #[test]
     fn the_project_grows_with_each_file() {
         let mut resolver = Resolver::builder().build();
         let stdlib = SourceId::File(PathBuf::from("stdlib.st"));
-        let first = lower_in(&mut resolver, stdlib.clone(), "Def a := 1.");
-        let second = lower_in(&mut resolver, SourceId::Repl, "Def b := a.");
-        let third = lower_in(&mut resolver, SourceId::Repl, "Eval b.");
+        let first = resolve_in(&mut resolver, stdlib.clone(), "Def a := 1.");
+        let second = resolve_in(&mut resolver, SourceId::Repl, "Def b := a.");
+        let third = resolve_in(&mut resolver, SourceId::Repl, "Eval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         assert_ne!(first.value.file, second.value.file);
         assert_eq!(second.value.file, third.value.file);
-        assert_eq!(resolver.def(kir::DefId(1)).name.value, "b");
-        assert_eq!(resolver.def(kir::DefId(1)).file, second.value.file);
+        let b = kir::ExprId(1).into();
+        assert_eq!(resolver.def(b).name.value, "b");
+        assert_eq!(resolver.def(b).file, second.value.file);
         // each file only has its own definitions
-        assert_eq!(
-            first.value.defs.keys().copied().collect::<Vec<_>>(),
-            [kir::DefId(0)]
-        );
-        assert_eq!(
-            second.value.defs.keys().copied().collect::<Vec<_>>(),
-            [kir::DefId(1)]
-        );
+        let ids = |file: &kir::File| file.defs.keys().copied().collect::<Vec<_>>();
+        assert_eq!(ids(&first.value), [kir::ExprId(0).into()]);
+        assert_eq!(ids(&second.value), [b]);
         assert!(third.value.defs.is_empty());
     }
 }

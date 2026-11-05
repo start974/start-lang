@@ -1,4 +1,4 @@
-use crate::tir::Identifier;
+use crate::tir::{Identifier, TypeId};
 use pp::pretty::*;
 
 // ============================================================================
@@ -17,7 +17,7 @@ pub enum Type {
     Builtin(BuiltinType),
     /// use of a type definition, with the type it stands for
     Alias {
-        name: Identifier,
+        name: Identifier<TypeId>,
         ty: Box<Type>,
     },
 }

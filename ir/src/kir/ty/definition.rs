@@ -1,4 +1,4 @@
-use crate::kir::{DefId, Identifier, Node, ty};
+use crate::kir::{Identifier, Node, TypeId, ty};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -9,7 +9,7 @@ use pp::pretty::*;
 /// `name := ty`, the definition `id`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeDefinition {
-    pub id: DefId,
+    pub id: TypeId,
     pub name: Node<String>,
     pub ty: ty::Type,
 }

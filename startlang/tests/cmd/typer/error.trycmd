@@ -4,12 +4,12 @@
 ```
 $ startlang run def_expr_type_not_found.st
 ? 45
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ def_expr_type_not_found.st:1:9 ]
    │
  1 │ Def a : Not_defined := 4.
    │         ─────┬─────  
-   │              ╰─────── Type variable Not_defined not found.
+   │              ╰─────── Type Not_defined not found.
    │ 
    │ Help: define Not_defined before this use, or check its spelling
    │ 
@@ -23,12 +23,12 @@ $ startlang run def_expr_type_not_found.st
 ```
 $ startlang run var_not_found.st
 ? 45
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ var_not_found.st:1:6 ]
    │
  1 │ Eval not_defined.
    │      ─────┬─────  
-   │           ╰─────── Expression variable not_defined not found.
+   │           ╰─────── Variable not_defined not found.
    │ 
    │ Help: define not_defined before this use, or check its spelling
    │ 
@@ -41,12 +41,12 @@ $ startlang run var_not_found.st
 ```
 $ startlang run def_type_not_found.st
 ? 45
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ def_type_not_found.st:1:11 ]
    │
  1 │ Type T := Not_definied.
    │           ──────┬─────  
-   │                 ╰─────── Type variable Not_definied not found.
+   │                 ╰─────── Type Not_definied not found.
    │ 
    │ Help: define Not_definied before this use, or check its spelling
    │ 
@@ -94,23 +94,23 @@ $ startlang run type_mismatch.st
 ```
 $ startlang run many_error_def.st
 ? 1
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ many_error_def.st:1:9 ]
    │
  1 │ Def a : Type_not_exist := (1 : Bool) : Type_not_exist_also.
    │         ───────┬──────  
-   │                ╰──────── Type variable Type_not_exist not found.
+   │                ╰──────── Type Type_not_exist not found.
    │ 
    │ Help: define Type_not_exist before this use, or check its spelling
    │ 
    │ Note: (the command is left out)
 ───╯
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ many_error_def.st:1:40 ]
    │
  1 │ Def a : Type_not_exist := (1 : Bool) : Type_not_exist_also.
    │                                        ─────────┬─────────  
-   │                                                 ╰─────────── Type variable Type_not_exist_also not found.
+   │                                                 ╰─────────── Type Type_not_exist_also not found.
    │ 
    │ Help: define Type_not_exist_also before this use, or check its spelling
    │ 

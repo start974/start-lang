@@ -1,38 +1,59 @@
-//! Diagnostics of the resolution errors: names that resolve to no definition.
+//! Diagnostics of the resolution errors: names that resolve to no definition,
+//! or to a definition of the other kind (types and expressions share one
+//! namespace).
 
 use errors::{Error, Message};
-use ir::kir::DefKind;
 use ir::location::Span;
 
-/// no definition of `kind` (any kind for `None`) named `name` is visible;
-/// `hidden_by`: the kind of the definition of that name that hides it
-pub fn variable_not_found(
-    name: &str,
-    kind: Option<DefKind>,
-    hidden_by: Option<DefKind>,
-    span: Span,
-) -> Error {
-    Error::new(301, Message::text("Variable not found."))
+/// what a name is expected to be, where it is used
+#[derive(Debug, Clone, Copy)]
+pub enum Expected {
+    Any,
+    Expression,
+    Type,
+}
+
+/// no definition named `name` is visible
+pub fn variable_not_found(name: &str, expected: Expected, span: Span) -> Error {
+    Error::new(301, Message::text("Name not found."))
         .with_span(span)
         .with_text(
-            match kind {
-                Some(DefKind::Type) => Message::text("Type variable "),
-                Some(DefKind::Expression) => Message::text("Expression variable "),
-                None => Message::text("Variable "),
-            }
+            Message::text(match expected {
+                Expected::Any | Expected::Expression => "Variable ",
+                Expected::Type => "Type ",
+            })
             .append(Message::text(name).important())
-            .with_text(match hidden_by {
-                Some(DefKind::Expression) => {
-                    " not found (hidden by an expression of the same name)."
-                }
-                Some(DefKind::Type) => " not found (hidden by a type of the same name).",
-                None => " not found.",
-            }),
+            .with_text(" not found."),
         )
-        .with_help(match hidden_by {
-            Some(_) => Message::text("rename one of the two definitions"),
-            None => Message::text("define ")
+        .with_help(
+            Message::text("define ")
                 .append(Message::text(name).important())
                 .with_text(" before this use, or check its spelling"),
-        })
+        )
+}
+
+/// `name` is a type, where an expression is expected
+pub fn type_used_as_expression(name: &str, span: Span) -> Error {
+    wrong_kind(name, "a type", "an expression", span)
+}
+
+/// `name` is an expression, where a type is expected
+pub fn expression_used_as_type(name: &str, span: Span) -> Error {
+    wrong_kind(name, "an expression", "a type", span)
+}
+
+/// `name` is `found`, used as `expected`
+fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
+    Error::new(303, Message::text("Wrong kind of name."))
+        .with_span(span)
+        .with_text(
+            Message::text(name)
+                .important()
+                .with_text(format!(" is {found}, used as {expected}.")),
+        )
+        .with_help(
+            Message::text("write ")
+                .append(Message::text(expected))
+                .with_text(" here"),
+        )
 }

@@ -1,4 +1,4 @@
-use crate::kir::{Identifier, Node};
+use crate::kir::{Identifier, Node, TypeId};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -18,7 +18,7 @@ pub use crate::common::BuiltinType;
 pub enum Type {
     Builtin(Node<BuiltinType>),
     /// use of a type definition, resolved by the resolution
-    Variable(Node<Identifier>),
+    Variable(Node<Identifier<TypeId>>),
 }
 
 impl Pretty for Type {

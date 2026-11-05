@@ -3,17 +3,56 @@ use crate::location::{Span, Spanned};
 use std::fmt;
 
 // ============================================================================
-// Definition Identifier
+// Definition Identifiers
 // ============================================================================
 
-/// identifier of a definition (expression or type), given by the resolution
-/// and unique in a project: the `n`-th definition of the project gets `n`
+/// identifier of an expression definition, given by the resolution and
+/// unique in a project: the `n`-th expression definition gets `n`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DefId(pub usize);
+pub struct ExprId(pub usize);
 
-impl fmt::Display for DefId {
+/// identifier of a type definition, given by the resolution and unique in a
+/// project: the `n`-th type definition gets `n`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TypeId(pub usize);
+
+/// any definition: types and expressions share one namespace
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DefRef {
+    Type(TypeId),
+    Expr(ExprId),
+}
+
+impl From<ExprId> for DefRef {
+    fn from(id: ExprId) -> Self {
+        DefRef::Expr(id)
+    }
+}
+
+impl From<TypeId> for DefRef {
+    fn from(id: TypeId) -> Self {
+        DefRef::Type(id)
+    }
+}
+
+impl fmt::Display for ExprId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "#{}", self.0)
+        write!(f, "{}", self.0)
+    }
+}
+
+impl fmt::Display for TypeId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl fmt::Display for DefRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DefRef::Type(id) => id.fmt(f),
+            DefRef::Expr(id) => id.fmt(f),
+        }
     }
 }
 
@@ -21,17 +60,21 @@ impl fmt::Display for DefId {
 // Identifier
 // ============================================================================
 
-/// a definition: its name, and the `DefId` given by the resolution (shown
-/// `a@3`)
+/// a use of a definition: its name, and the id `I` given by the resolution
+/// (`ExprId`, `TypeId`, or `DefRef` for any; shown `a@3`)
+///
+/// **Deprecated**: the name is already in the table of the definitions; a use
+/// becomes its id alone (`Node<ExprId>`, …), printed from the environments
+/// (v0.2.0-beta.3, step 3.3).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Identifier {
+pub struct Identifier<I> {
     pub name: String,
-    pub id: DefId,
+    pub id: I,
 }
 
-impl fmt::Display for Identifier {
+impl<I: fmt::Display> fmt::Display for Identifier<I> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}@{}", self.name, self.id.0)
+        write!(f, "{}@{}", self.name, self.id)
     }
 }
 
@@ -48,19 +91,11 @@ pub struct FileId(pub u32);
 // Definition Information
 // ============================================================================
 
-/// what a definition defines
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DefKind {
-    Expression,
-    Type,
-}
-
 /// what is known about a definition before typing
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefInfo {
     /// defined name and its span
     pub name: Node<String>,
-    pub kind: DefKind,
     pub file: FileId,
     /// span of the whole definition (`a : Nat := 3`, `T := Nat`)
     pub span: Span,

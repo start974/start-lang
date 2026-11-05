@@ -1,4 +1,4 @@
-use crate::kir::{Command, CommandKind, DefId, DefInfo, FileId, Pattern};
+use crate::kir::{Command, CommandKind, DefInfo, DefRef, FileId, Pattern};
 use pp::pretty::*;
 use std::collections::BTreeMap;
 
@@ -12,7 +12,7 @@ pub struct File {
     pub file: FileId,
     pub commands: Vec<Command>,
     /// the definitions of the file, with their documentation, in source order
-    pub defs: BTreeMap<DefId, DefInfo>,
+    pub defs: BTreeMap<DefRef, DefInfo>,
 }
 
 /// the commands, each definition after its documentation
@@ -23,9 +23,9 @@ impl Pretty for File {
                 let doc = match &cmd.kind {
                     CommandKind::ExpressionDefinition(def) => {
                         let Pattern::Variable(var) = &def.pattern;
-                        self.defs[&var.value.id].doc.as_ref()
+                        self.defs[&var.value.id.into()].doc.as_ref()
                     }
-                    CommandKind::TypeDefinition(def) => self.defs[&def.id].doc.as_ref(),
+                    CommandKind::TypeDefinition(def) => self.defs[&def.id.into()].doc.as_ref(),
                     _ => None,
                 };
                 match doc {

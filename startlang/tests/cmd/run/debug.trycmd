@@ -23,14 +23,14 @@ a : N
 
 ```
 $ startlang run --debug resolution sir.st
-Type N@7 := Nat@1.
+Type N@5 := Nat@1.
 (** the answer *)
-Definition a@8 : N@7 := (42 : Nat@1).
-Definition b@9 := true@4.
-Definition c@10 := 'c'.
-Eval a@8.
-TypeOf b@9.
-Help a@8.
+Definition a@2 : N@5 := (42 : Nat@1).
+Definition b@3 := true@0.
+Definition c@4 := 'c'.
+Eval a@2.
+TypeOf b@3.
+Help a@2.
 42
 𝔹
 a : N
@@ -42,7 +42,7 @@ a : N
 
 ```
 $ startlang run --debug codegen ok.st
-global #2 a@7 : ℕ := 1
+global #2 a@2 : ℕ := 1
 1
 
 ```
@@ -60,9 +60,9 @@ IDENTIFIER(Eval)
 IDENTIFIER(a)
 OPERATOR(.)
 END_OF_INPUT
-Definition a@7 : ℕ := 1.
-Eval a@7.
-global #2 a@7 : ℕ := 1
+Definition a@2 : ℕ := 1.
+Eval a@2.
+global #2 a@2 : ℕ := 1
 1
 
 ```
@@ -79,12 +79,12 @@ Def a := 1.
 Eval b.
 Definition a := 1.
 Eval b.
-[301] Error: Variable not found.
+[301] Error: Name not found.
    ╭─[ error.st:2:6 ]
    │
  2 │ Eval b.
    │      ┬  
-   │      ╰── Expression variable b not found.
+   │      ╰── Variable b not found.
    │ 
    │ Help: define b before this use, or check its spelling
    │ 

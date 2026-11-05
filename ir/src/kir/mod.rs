@@ -1,6 +1,6 @@
 //! Kernel IR: untyped, names resolved.
 //!
-//! Built from `sir` by the resolution: every definition gets a `DefId`, and
+//! Built from `sir` by the resolution: every definition gets an id (`ExprId`, `TypeId`), and
 //! every use is resolved to it (`Node<Identifier>`, shown `a@3`). Still the
 //! shape of `sir` for now: the ids as paths, the graph of definitions and the
 //! environments come next (v0.2.0-beta.3, step 3).
@@ -15,7 +15,7 @@ pub use crate::common::Documentation;
 pub use crate::common::Node;
 pub use command::Command;
 pub use command::CommandKind;
-pub use definition::{DefId, DefInfo, DefKind, FileId, Identifier};
+pub use definition::{DefInfo, DefRef, ExprId, FileId, Identifier, TypeId};
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;

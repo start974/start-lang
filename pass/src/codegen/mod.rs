@@ -20,7 +20,7 @@ mod error;
 #[derive(Debug, Default, Clone)]
 pub struct Codegen {
     /// global of every generated definition
-    globals: HashMap<tir::DefId, lir::GlobalId>,
+    globals: HashMap<tir::ExprId, lir::GlobalId>,
     /// print the `lir`; set again by `Stdlib::debug` once the stdlib is loaded
     pub(crate) debug: bool,
 }
@@ -121,11 +121,11 @@ mod tests {
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
-    fn var(name: &str, id: usize) -> tir::Node<tir::Identifier> {
+    fn var(name: &str, id: usize) -> tir::Node<tir::Identifier<tir::ExprId>> {
         tir::Node {
             value: tir::Identifier {
                 name: name.to_string(),
-                id: tir::DefId(id),
+                id: tir::ExprId(id),
             },
             span: Span::default(),
         }
@@ -186,7 +186,10 @@ mod tests {
             body: tir::Expression {
                 kind: tir::ExpressionKind::Constant(tir::Constant::Char('x')),
                 ty: tir::Type::Alias {
-                    name: var("T", 0).value,
+                    name: tir::Identifier {
+                        name: "T".to_string(),
+                        id: tir::TypeId(0),
+                    },
                     ty: Box::new(tir::Type::Builtin(BuiltinType::Char)),
                 },
                 span: Span::default(),
