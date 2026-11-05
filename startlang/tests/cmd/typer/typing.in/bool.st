@@ -1,11 +1,11 @@
 TypeOf 1.
 
 Def a := 1.
-Def b : Nat := a.
+Def b : nat := a.
 
 TypeOf b.
 
-Type N1 := Nat.
+Type N1 := nat.
 
 Def c : N1 := b.
 TypeOf c.

@@ -3,7 +3,7 @@
 $ startlang format --print bad.st
 Definition a := 3.
 
-Ty N1 := Nat.
+Ty N1 := nat.
 Definition b : N1 := 42.
 
 Eval a.
@@ -18,10 +18,10 @@ $ startlang format --diff bad.st
    2      -   3.
         1 + Definition a := 3.
    3    2 | 
-   4      - Ty N1:= Nat.
+   4      - Ty N1:= nat.
    5      - Definition b:N1 :=
    6      -   42.
-        3 + Ty N1 := Nat.
+        3 + Ty N1 := nat.
         4 + Definition b : N1 := 42.
    7    5 | 
    8    6 | Eval a.

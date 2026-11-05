@@ -1,33 +1,45 @@
 ```
 $ startlang run definition.st
-test0 : ℕ
-test1 : ℕ
+test0 : nat
+test1 : nat
   document of a test
-test2 : ℕ
+test2 : nat
   document of a test with many lines:
   lines 1
   lines 2
-test3 : ℕ
+test3 : nat
 
 ```
 
 ```
 $ startlang run type.st
-N0 := Nat
+N0 := nat
 N1 := N0
   document of a N
-N2 := Nat
+N2 := nat
   document of a N with many lines:
   lines 1
   lines 2
 N3 := N1
-Nat := ℕ
-  Natural numbers type
-ℕ (builtin)
-  Natural numbers type
 
 ```
 
+```
+$ startlang run builtin.st
+? 45
+[301] Error: Name not found.
+   ╭─[ builtin.st:2:3 ]
+   │
+ 2 │ ? nat.
+   │   ─┬─  
+   │    ╰─── Variable nat not found.
+   │ 
+   │ Help: define nat before this use, or check its spelling
+   │ 
+   │ Note: (the command is left out)
+───╯
+
+```
 
 ```
 $ startlang run error.st

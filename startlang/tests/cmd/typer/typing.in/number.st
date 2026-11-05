@@ -2,11 +2,11 @@ TypeOf true.
 TypeOf false.
 
 Def a := true.
-Def b : Bool := a.
+Def b : bool := a.
 
 TypeOf a.
 
-Type B1 := Bool.
+Type B1 := bool.
 
 Def c : B1 := b.
 TypeOf c.

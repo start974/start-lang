@@ -9,19 +9,19 @@ OPERATOR(.)
 IDENTIFIER(Type)
 IDENTIFIER(N1)
 OPERATOR(:=)
-IDENTIFIER(Nat)
+IDENTIFIER(nat)
 OPERATOR(.)
-(** definition of is Nat *)
+(** definition of is nat *)
 IDENTIFIER(Definition)
 IDENTIFIER(b)
 OPERATOR(:)
-IDENTIFIER(Nat)
+IDENTIFIER(nat)
 OPERATOR(:=)
 OPERATOR(()
 OPERATOR(()
 IDENTIFIER(a)
 OPERATOR(:)
-IDENTIFIER(Nat)
+IDENTIFIER(nat)
 OPERATOR())
 OPERATOR(:)
 IDENTIFIER(N1)
@@ -46,9 +46,9 @@ OPERATOR($)
 IDENTIFIER(c)
 OPERATOR(.)
 END_OF_INPUT
-b : Nat
-  definition of is Nat
-Nat
+b : nat
+  definition of is nat
+nat
 3
 'c'
 

@@ -12,25 +12,20 @@ use pp::pretty::*;
 // ============================================================================
 
 // ============================================================================
-// Builtin
-// ============================================================================
-/// payload of a builtin constant token, shared with the other IRs
-pub use crate::common::BuiltinConstant;
-
-// ============================================================================
 // Constant
 // ============================================================================
 
 #[derive(Debug, Clone)]
 pub enum Constant {
-    Builtin(Token<BuiltinConstant>),
+    /// `true`, `false`
+    Bool(Token<bool>),
     Number(Token<BigUint>),
     Character(Token<char>),
 }
 
-impl From<Token<BuiltinConstant>> for Constant {
-    fn from(value: Token<BuiltinConstant>) -> Self {
-        Constant::Builtin(value)
+impl From<Token<bool>> for Constant {
+    fn from(value: Token<bool>) -> Self {
+        Constant::Bool(value)
     }
 }
 
@@ -51,7 +46,7 @@ impl Spanned for Constant {
         match self {
             Constant::Number(n) => n.span(),
             Constant::Character(c) => c.span(),
-            Constant::Builtin(b) => b.span(),
+            Constant::Bool(b) => b.span(),
         }
     }
 }
@@ -61,7 +56,7 @@ impl Pretty for Constant {
         match self {
             Constant::Number(n) => n.pretty_with(theme, theme.number(&n.value)),
             Constant::Character(c) => c.pretty_with(theme, theme.character(c.value)),
-            Constant::Builtin(b) => b.pretty(theme),
+            Constant::Bool(b) => b.pretty_with(theme, theme.expr_var(&b.value)),
         }
     }
 }

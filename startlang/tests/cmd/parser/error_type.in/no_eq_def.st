@@ -1,1 +1,1 @@
-Type N Nat.
+Type N nat.

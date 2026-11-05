@@ -25,14 +25,14 @@ $ startlang run no_eq_def.st
 [202] Error: Parsing error
    ╭─[ no_eq_def.st:1:8 ]
    │
- 1 │ Type N Nat.
+ 1 │ Type N nat.
    │        ─┬─  
    │         ╰─── Parsing expect ":=".
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":="
-   │       Found    : "Nat".
+   │       Found    : "nat".
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -45,7 +45,7 @@ $ startlang run no_space.st
 [202] Error: Parsing error
    ╭─[ no_space.st:1:1 ]
    │
- 1 │ TypeN := Nat.
+ 1 │ TypeN := nat.
    │ ──┬──  
    │   ╰──── Parsing expect "command".
    │ 
@@ -66,7 +66,7 @@ $ startlang run wrong_name.st
 [202] Error: Parsing error
    ╭─[ wrong_name.st:1:6 ]
    │
- 1 │ Type 1 := ℕ.
+ 1 │ Type 1 := nat.
    │      ┬  
    │      ╰── Parsing expect "type variable".
    │ 

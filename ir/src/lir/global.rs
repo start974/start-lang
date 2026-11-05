@@ -43,7 +43,7 @@ impl Pretty for Global {
             .append(Doc::space())
             .append(theme.operator(&":"))
             .append(Doc::space())
-            .append(theme.ty_var(&self.ty.symbol()))
+            .append(theme.ty_var(&self.ty.source_name()))
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::line().append(self.init.pretty(theme)).nest(2))
@@ -65,6 +65,6 @@ mod tests {
             init: Expression::Constant(Constant::Nat(3u8.into())),
         };
         let theme = Theme::default();
-        assert_eq!(global.make_string(&theme), "global #0 a@0 : ℕ := 3");
+        assert_eq!(global.make_string(&theme), "global #0 a@0 : nat := 3");
     }
 }

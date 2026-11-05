@@ -1,5 +1,5 @@
 use crate::location::{Span, Spanned};
-use crate::tir::{DefInfo, DefRef, Expression, ExpressionDefinition, Type};
+use crate::tir::{DefInfo, DefRef, Expression, ExpressionDefinition};
 use pp::pretty::*;
 
 // ============================================================================
@@ -76,7 +76,6 @@ impl Pretty for Help {
                 .append(theme.operator(&":"))
                 .append(Doc::softline())
                 .append(ty.pretty(theme).group()),
-            (DefRef::Type(_), Type::Builtin(_)) => theme.comment(&"(builtin)"),
             (DefRef::Type(_), ty) => Doc::nil()
                 .append(theme.operator(&":="))
                 .append(Doc::softline())

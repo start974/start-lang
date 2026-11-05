@@ -1,10 +1,17 @@
 //! `startlang run <file>`: every pass on the file.
 
-use crate::compile::outputs;
+use crate::compile::{Compiled, evaluate, outputs};
 use crate::error;
 use crate::printer::Printer;
+use errors::Errors;
 use ir::location::SourceId;
-use pass::stdlib::Stdlib;
+use pass::codegen::Codegen;
+use pass::lexer::Lexer;
+use pass::lowering::Lowerer;
+use pass::parser::Parser;
+use pass::resolution::Resolver;
+use pass::typing::Typer;
+use pass::vm::Vm;
 use std::path::Path;
 
 /// a phase whose IR `--debug` prints
@@ -30,17 +37,36 @@ pub fn run(path: &Path, debug: &[Debug]) -> i32 {
     };
     printer.set_content(content.clone());
 
-    let debug = pass::stdlib::Debug {
-        lexer: debug.contains(&Debug::Lexer),
-        parser: debug.contains(&Debug::Parser),
-        lowering: debug.contains(&Debug::Lowering),
-        resolution: debug.contains(&Debug::Resolution),
-        typer: debug.contains(&Debug::Typer),
-        codegen: debug.contains(&Debug::Codegen),
-    };
-    match Stdlib::load().debug(debug).run(source, &content, 0) {
+    match compile(source, &content, debug) {
         Ok(compiled) => outputs(&compiled).for_each(|output| printer.output(&output)),
         Err(errs) => printer.errors(errs),
     }
     printer.code()
+}
+
+/// every pass on `text`, the passes in `debug` printing their IR; the next
+/// pass only runs if there is no error
+fn compile(source: SourceId, text: &str, debug: &[Debug]) -> Result<Compiled, Errors> {
+    let on = |phase| debug.contains(&phase);
+    let tokens = Lexer::builder().debug(on(Debug::Lexer)).build().run(text)?;
+    let pir = Parser::builder()
+        .source(source)
+        .debug(on(Debug::Parser))
+        .build()
+        .run(&tokens)?;
+    let sir = Lowerer::builder()
+        .debug(on(Debug::Lowering))
+        .build()
+        .run(&pir)?;
+    let kir = Resolver::builder()
+        .debug(on(Debug::Resolution))
+        .build()
+        .run(&sir)?;
+    let tir = Typer::builder().debug(on(Debug::Typer)).build().run(&kir)?;
+    let mut codegen = Codegen::builder().debug(on(Debug::Codegen)).build();
+    let lir = codegen.run(&tir)?;
+    let mut vm = Vm::new();
+    vm.run(&lir)?;
+    let values = evaluate(&codegen, &vm, &tir)?;
+    Ok(Compiled { pir, tir, values })
 }

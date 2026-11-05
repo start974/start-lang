@@ -3,12 +3,18 @@
 //! commands, each with its summary, or its errors.
 
 use super::output::{Output, Part, styled};
+use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::{SourceId, Spanned};
 use ir::tir;
-use pass::stdlib::{Compiled, Stdlib};
-use pass::vm::Value;
+use pass::codegen::Codegen;
+use pass::lexer::Lexer;
+use pass::lowering::Lowerer;
+use pass::parser::Parser;
+use pass::resolution::Resolver;
+use pass::typing::Typer;
+use pass::vm::{Value, Vm};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -17,10 +23,36 @@ use ratatui::text::Text;
 // Session
 // ============================================================================
 
+/// the passes that keep what the previous inputs defined; a clone is a
+/// snapshot, to go back to after an input with errors
+#[derive(Clone, Default)]
+struct Passes {
+    resolver: Resolver,
+    typer: Typer,
+    codegen: Codegen,
+    vm: Vm,
+}
+
+impl Passes {
+    /// every pass on `text`, after the previous inputs; the next pass only
+    /// runs if there is no error
+    fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
+        let tokens = Lexer::builder().build().run(text)?;
+        let pir = Parser::builder().source(source).build().run(&tokens)?;
+        let sir = Lowerer::builder().build().run(&pir)?;
+        let kir = self.resolver.run(&sir)?;
+        let tir = self.typer.run(&kir)?;
+        let lir = self.codegen.run(&tir)?;
+        self.vm.run(&lir)?;
+        let values = evaluate(&self.codegen, &self.vm, &tir)?;
+        Ok(Compiled { pir, tir, values })
+    }
+}
+
 /// the inputs run so far, and what they defined
 pub struct Session {
-    /// definitions of the stdlib and of the previous inputs
-    state: Stdlib,
+    /// definitions of the previous inputs
+    passes: Passes,
     /// inputs run so far: the next one is `input n+1`
     inputs: usize,
     /// colors of the commands, summaries and errors (none when the output is
@@ -31,7 +63,7 @@ pub struct Session {
 impl Default for Session {
     fn default() -> Self {
         Self {
-            state: Stdlib::load(),
+            passes: Passes::default(),
             inputs: 0,
             theme: Theme::colored(),
         }
@@ -45,9 +77,13 @@ impl Session {
     pub(super) fn run(&mut self, input: &str) -> Output {
         self.inputs += 1;
         let source = SourceId::Url(format!("input {}", self.inputs));
-        let parts = match self.state.run(source.clone(), input, 0) {
+        let before = self.passes.clone();
+        let parts = match self.passes.compile(source.clone(), input) {
             Ok(compiled) => self.commands(compiled),
-            Err(errors) => self.failure(&source, input, errors),
+            Err(errors) => {
+                self.passes = before;
+                self.failure(&source, input, errors)
+            }
         };
         Output { source, parts }
     }
@@ -180,11 +216,11 @@ mod tests {
         assert_eq!(
             parts(
                 &mut session,
-                "Type   N:=Nat.\nDef a : N := 3.\n$ a. TypeOf a."
+                "Type   N:=nat.\nDef a : N := 3.\n$ a. TypeOf a."
             ),
             [
                 // a type definition has no summary
-                part("Code", "Type N := Nat."),
+                part("Code", "Type N := nat."),
                 part("Code", "Def a : N := 3."),
                 part("Summary", "a : N"),
                 // the command as written (`$`, not `Eval`)
@@ -198,9 +234,9 @@ mod tests {
             parts(&mut session, "(** the answer *)\nDef b := 42.\nHelp b."),
             [
                 part("Code", "(** the answer *)\nDef b := 42."),
-                part("Summary", "b : ℕ"),
+                part("Summary", "b : nat"),
                 part("Code", "Help b."),
-                part("Summary", "b : ℕ\n  the answer"),
+                part("Summary", "b : nat\n  the answer"),
             ]
         );
     }

@@ -4,16 +4,12 @@ use num_bigint::BigUint;
 use pp::pretty::*;
 
 // ============================================================================
-// Builtin
-// ============================================================================
-pub use crate::common::BuiltinConstant;
-
-// ============================================================================
 // Constant
 // ============================================================================
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
-    Builtin(Node<BuiltinConstant>),
+    /// `true`, `false`
+    Bool(Node<bool>),
     Number(Node<BigUint>),
     Character(Node<char>),
 }
@@ -21,7 +17,7 @@ pub enum Constant {
 impl Pretty for Constant {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         match self {
-            Constant::Builtin(b) => b.value.pretty(theme),
+            Constant::Bool(b) => theme.expr_var(&b.value),
             Constant::Number(n) => theme.number(&n.value),
             Constant::Character(c) => theme.character(c.value),
         }
@@ -33,7 +29,7 @@ impl Spanned for Constant {
         match self {
             Constant::Number(n) => n.span(),
             Constant::Character(c) => c.span(),
-            Constant::Builtin(b) => b.span(),
+            Constant::Bool(b) => b.span(),
         }
     }
 }

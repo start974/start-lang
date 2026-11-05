@@ -1,3 +1,3 @@
-Def a : __Type_Bool__ := 1.
+Def a : bool := 1.
 Eval 2.
-Def b : __Type_Bool__ := 3.
+Def b : bool := 3.

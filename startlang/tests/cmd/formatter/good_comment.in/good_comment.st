@@ -4,13 +4,13 @@
 (* comment with lines *)
 (** doc *)
 Definition (* comment1 *)
-  a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *)
+  a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
 (* comment 6 *)
 .
 Eval (* Eval var a *) a (* Eval last comment *).
 
-Def b : Nat := (* many comment
+Def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
@@ -18,7 +18,7 @@ Def b : Nat := (* many comment
 (** doc type *)
 Type (* comment 1 *)
   N1 (* comment 2 *)
-  := (* comment 3 *) Nat
+  := (* comment 3 *) nat
 (* comment 4 *)
 .
 

@@ -2,23 +2,23 @@
 
 ```
 $ startlang run number.st
-𝔹
-𝔹
-𝔹
+bool
+bool
+bool
 B1
 
 ```
 
 ```
 $ startlang run bool.st
-ℕ
-Nat
+nat
+nat
 N1
 
 ```
 
 ```
 $ startlang run char.st
-Char
+char
 
 ```

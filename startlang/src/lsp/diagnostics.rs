@@ -3,10 +3,16 @@
 //! diagnostics at their place.
 
 use super::{backend::Backend, position_memo::PositionMemo};
-use crate::compile::{Output, outputs};
-use errors::Error;
+use crate::compile::{Compiled, Output, evaluate, outputs};
+use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
-use pass::stdlib::Stdlib;
+use pass::codegen::Codegen;
+use pass::lexer::Lexer;
+use pass::lowering::Lowerer;
+use pass::parser::Parser;
+use pass::resolution::Resolver;
+use pass::typing::Typer;
+use pass::vm::Vm;
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
@@ -16,7 +22,7 @@ use tower_lsp::lsp_types::{
 pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
     let mut position_memo = PositionMemo::new(content.clone());
     let source = SourceId::Url(url.to_string());
-    match Stdlib::load().run(source, &content, 0) {
+    match compile(source, &content) {
         Ok(compiled) => outputs(&compiled)
             .filter_map(|output| match output {
                 Output::Defined => None,
@@ -30,6 +36,21 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
             .map(|err| error(&mut position_memo, url, &err))
             .collect(),
     }
+}
+
+/// every pass on `text`; the next pass only runs if there is no error
+fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
+    let tokens = Lexer::builder().build().run(text)?;
+    let pir = Parser::builder().source(source).build().run(&tokens)?;
+    let sir = Lowerer::builder().build().run(&pir)?;
+    let kir = Resolver::builder().build().run(&sir)?;
+    let tir = Typer::builder().build().run(&kir)?;
+    let mut codegen = Codegen::builder().build();
+    let lir = codegen.run(&tir)?;
+    let mut vm = Vm::new();
+    vm.run(&lir)?;
+    let values = evaluate(&codegen, &vm, &tir)?;
+    Ok(Compiled { pir, tir, values })
 }
 
 /// information diagnostic: `doc` at `span`

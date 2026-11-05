@@ -21,7 +21,7 @@ use ir::{pir, sir};
 /// lowers a file; no state between files
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Lowerer {
-    /// print the `sir`; set again by `Stdlib::debug` once the stdlib is loaded
+    /// print the `sir`
     pub(crate) debug: bool,
 }
 
@@ -138,10 +138,7 @@ fn ty(ty: &pir::Type) -> sir::Type {
 
 fn constant(constant: &pir::Constant) -> sir::Constant {
     match constant {
-        pir::Constant::Builtin(b) => sir::Constant::Bool(sir::Node {
-            value: b.value.value(),
-            span: b.span(),
-        }),
+        pir::Constant::Bool(b) => sir::Constant::Bool(b.into()),
         pir::Constant::Number(n) => sir::Constant::Number(n.into()),
         pir::Constant::Character(c) => sir::Constant::Character(c.into()),
     }
@@ -280,8 +277,8 @@ mod tests {
             // an unknown name is no error here: nothing is resolved
             ("Eval x.", var_e("x", 5..6)),
             ("Eval 42.", number(42, 5..7)),
-            ("Eval __Constant_true__.", boolean(true, 5..22)),
-            ("Eval __Constant_false__.", boolean(false, 5..23)),
+            ("Eval true.", boolean(true, 5..9)),
+            ("Eval false.", boolean(false, 5..10)),
             ("Eval 'c'.", character('c', 5..8)),
             // the parentheses only widen the span
             (
@@ -312,20 +309,20 @@ mod tests {
     fn definitions_and_help() {
         let cases = [
             (
-                "(** the answer *)\nDef a : __Type_Nat__ := 42.",
+                "(** the answer *)\nDef a : nat := 42.",
                 sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
                     doc: doc("the answer"),
                     pattern: var_p("a", 22..23),
-                    ty: Some(builtin_t(BuiltinType::Nat, 26..38)),
-                    body: number(42, 42..44),
+                    ty: Some(builtin_t(BuiltinType::Nat, 26..29)),
+                    body: number(42, 33..35),
                 })),
             ),
             (
-                "Type T := __Type_Nat__.",
+                "Type T := nat.",
                 sir::CommandKind::TypeDefinition(sir::TypeDefinition {
                     doc: None,
                     name: node("T".into(), 5..6),
-                    ty: builtin_t(BuiltinType::Nat, 10..22),
+                    ty: builtin_t(BuiltinType::Nat, 10..13),
                 }),
             ),
             ("Help y.", sir::CommandKind::Help(node("y".into(), 5..6))),
@@ -343,7 +340,7 @@ mod tests {
             ("?: 1.", "TypeOf 1."),
             ("? x.", "Help x."),
             ("Def a := 1.", "Definition a := 1."),
-            ("Ty T := __Type_Nat__.", "Type T := __Type_Nat__."),
+            ("Ty T := nat.", "Type T := nat."),
         ] {
             assert_eq!(printed(short), printed(long), "{short}");
         }

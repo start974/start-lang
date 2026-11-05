@@ -13,13 +13,13 @@ use std::collections::{BTreeMap, HashMap};
 type Defs = BTreeMap<kir::DefRef, kir::DefInfo>;
 
 /// types the files one after the other: the definitions of the previous
-/// files (stdlib, REPL inputs) are kept, by id
+/// files (the previous inputs of the TUI) are kept, by id
 #[derive(Debug, Default, Clone)]
 pub struct Typer {
     /// every definition typed; a use of a definition missing here is a use of
     /// one whose typing failed
     defs: HashMap<kir::DefRef, tir::DefInfo>,
-    /// print the `tir`; set again by `Stdlib::debug` once the stdlib is loaded
+    /// print the `tir`
     pub(crate) debug: bool,
 }
 
@@ -58,7 +58,7 @@ impl Typer {
 
     /// type every command of the file: the commands that typed, and every
     /// error; going back to the state before a file with errors is up to the
-    /// caller (`Stdlib::run`), as for the resolver
+    /// caller (the TUI), as for the resolver
     pub fn run(&mut self, file: &Checked<kir::File>) -> CheckedResult<tir::File> {
         let typed: Partial<Vec<_>> = file
             .commands
@@ -145,7 +145,7 @@ impl Typer {
         match constant {
             kir::Constant::Number(n) => tir::Constant::Nat(n.value.clone()),
             kir::Constant::Character(c) => tir::Constant::Char(c.value),
-            kir::Constant::Builtin(builtin) => tir::Constant::Bool(builtin.value.value()),
+            kir::Constant::Bool(b) => tir::Constant::Bool(b.value),
         }
     }
 
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn constants_and_variables() {
         assert_eq!(
-            type_source("Def a := 3.\nEval a.\nEval 'c'.\nEval __Constant_true__."),
+            type_source("Def a := 3.\nEval a.\nEval 'c'.\nEval true."),
             Ok(vec![
                 builtin(BuiltinType::Nat),
                 builtin(BuiltinType::Nat),
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn type_definitions_leave_no_command() {
-        let types = type_source("Type T := __Type_Char__.\nDef c : T := 'x'.\nEval (c : T).");
+        let types = type_source("Type T := char.\nDef c : T := 'x'.\nEval (c : T).");
         assert_eq!(types.map(|types| types.len()), Ok(2));
     }
 
@@ -292,7 +292,7 @@ mod tests {
     fn restriction_keeps_the_alias_and_the_span() {
         let mut session = Session::default();
         let file = session
-            .typed("Type T := __Type_Char__.\nEval ('x' : T).")
+            .typed("Type T := char.\nEval ('x' : T).")
             .ok()
             .unwrap();
         let tir::CommandKind::Eval(expr) = &file.commands[0].kind else {
@@ -301,13 +301,13 @@ mod tests {
         assert!(matches!(&expr.ty, tir::Type::Alias { name, .. } if name.name == "T"));
         assert_eq!(expr.ty.builtin(), BuiltinType::Char);
         // parentheses included
-        assert_eq!((expr.span.start(), expr.span.end()), (30, 39));
+        assert_eq!((expr.span.start(), expr.span.end()), (21, 30));
     }
 
     #[test]
     fn every_type_error() {
         assert_eq!(
-            type_source("Eval 3 : __Type_Char__.\nDef c : __Type_Bool__ := 'x'."),
+            type_source("Eval 3 : char.\nDef c : bool := 'x'."),
             Err(vec![302, 302])
         );
     }
@@ -316,9 +316,7 @@ mod tests {
     fn no_cascade_from_a_broken_definition() {
         // only the original errors: the uses of `a` and `b` fail silently
         assert_eq!(
-            type_source(
-                "Def a : __Type_Char__ := 1.\nEval a.\nDef b := a.\nTypeOf b.\nEval 2 : __Type_Bool__."
-            ),
+            type_source("Def a : char := 1.\nEval a.\nDef b := a.\nTypeOf b.\nEval 2 : bool."),
             Err(vec![302, 302])
         );
     }
@@ -326,7 +324,7 @@ mod tests {
     #[test]
     fn input_forgotten_after_an_error() {
         let mut session = Session::default();
-        assert!(session.run("Def a := 1.\nEval 1 : __Type_Char__.").is_err());
+        assert!(session.run("Def a := 1.\nEval 1 : char.").is_err());
         // `a` was not kept: the input had an error
         assert_eq!(session.run("Eval a."), Err(vec![301]));
         assert!(session.run("Def a := 1.").is_ok());
@@ -357,7 +355,7 @@ mod tests {
         let mut session = Session::default();
         let tokens = Lexer::builder()
             .build()
-            .run("Eval 1.\nEval 1 : __Type_Char__.\nTypeOf 'c'.");
+            .run("Eval 1.\nEval 1 : char.\nTypeOf 'c'.");
         let pir = Parser::builder()
             .build()
             .run(&tokens.ok().unwrap())

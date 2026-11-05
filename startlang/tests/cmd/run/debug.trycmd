@@ -4,16 +4,16 @@
 
 ```
 $ startlang run --debug lowering sir.st
-Type N := Nat.
+Type N := nat.
 (** the answer *)
-Definition a : N := (42 : Nat).
+Definition a : N := (42 : nat).
 Definition b := true.
 Definition c := 'c'.
 Eval a.
 TypeOf b.
 Help a.
 42
-𝔹
+bool
 a : N
   the answer
 
@@ -23,16 +23,16 @@ a : N
 
 ```
 $ startlang run --debug resolution sir.st
-Type N@5 := Nat@1.
+Type N@0 := nat.
 (** the answer *)
-Definition a@2 : N@5 := (42 : Nat@1).
-Definition b@3 := true@0.
-Definition c@4 := 'c'.
-Eval a@2.
-TypeOf b@3.
-Help a@2.
+Definition a@0 : N@0 := (42 : nat).
+Definition b@1 := true.
+Definition c@2 := 'c'.
+Eval a@0.
+TypeOf b@1.
+Help a@0.
 42
-𝔹
+bool
 a : N
   the answer
 
@@ -42,7 +42,7 @@ a : N
 
 ```
 $ startlang run --debug codegen ok.st
-global #2 a@2 : ℕ := 1
+global #0 a@0 : nat := 1
 1
 
 ```
@@ -60,9 +60,9 @@ IDENTIFIER(Eval)
 IDENTIFIER(a)
 OPERATOR(.)
 END_OF_INPUT
-Definition a@2 : ℕ := 1.
-Eval a@2.
-global #2 a@2 : ℕ := 1
+Definition a@0 : nat := 1.
+Eval a@0.
+global #0 a@0 : nat := 1
 1
 
 ```

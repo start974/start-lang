@@ -1,7 +1,7 @@
-Type N1 := __Type_Nat__.
-Type B1 := __Type_Bool__.
-Type C1 := __Type_Char__.
+Type N1 := nat.
+Type B1 := bool.
+Type C1 := char.
 
-Def true1 : B1 := __Constant_true__.
-Def false1 : B1 := __Constant_false__.
+Def true1 : B1 := true.
+Def false1 : B1 := false.
 

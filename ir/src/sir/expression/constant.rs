@@ -3,14 +3,12 @@ use crate::sir::Node;
 use num_bigint::BigUint;
 use pp::pretty::*;
 
-use crate::common::BuiltinConstant;
-
 // ============================================================================
 // Constant
 // ============================================================================
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
-    /// `__Constant_true__` / `__Constant_false__`
+    /// `true` / `false`
     Bool(Node<bool>),
     Number(Node<BigUint>),
     Character(Node<char>),
@@ -19,7 +17,7 @@ pub enum Constant {
 impl Pretty for Constant {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         match self {
-            Constant::Bool(b) => theme.expr_var(&BuiltinConstant::from(b.value).source_name()),
+            Constant::Bool(b) => theme.expr_var(&b.value),
             Constant::Number(n) => theme.number(&n.value),
             Constant::Character(c) => theme.character(c.value),
         }

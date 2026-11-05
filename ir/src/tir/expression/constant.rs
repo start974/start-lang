@@ -7,7 +7,7 @@ use pp::pretty::*;
 // Constant
 // ============================================================================
 
-/// constant, the builtin ones evaluated (`__Constant_true__` is `Bool(true)`)
+/// constant, the builtin ones evaluated (`true` is `Bool(true)`)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
     Nat(BigUint),

@@ -13,13 +13,13 @@ $ startlang format --print good_comment.st
 (* comment with lines *)
 (** doc *)
 Definition (* comment1 *)
-  a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *)
+  a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
 (* comment 6 *)
 .
 Eval (* Eval var a *) a (* Eval last comment *).
 
-Def b : Nat := (* many comment
+Def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
@@ -27,7 +27,7 @@ Def b : Nat := (* many comment
 (** doc type *)
 Type (* comment 1 *)
   N1 (* comment 2 *)
-  := (* comment 3 *) Nat
+  := (* comment 3 *) nat
 (* comment 4 *)
 .
 
@@ -45,13 +45,13 @@ $ startlang format --diff good_comment.st
    4    4 | (* comment with lines *)
    5    5 | (** doc *)
    6    6 | Definition (* comment1 *)
-   7    7 |   a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *)
+   7    7 |   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
    8    8 |   := (* comment 5 *) 3
    9    9 | (* comment 6 *)
   10   10 | .
   11   11 | Eval (* Eval var a *) a (* Eval last comment *).
   12   12 | 
-  13   13 | Def b : Nat := (* many comment
+  13   13 | Def b : nat := (* many comment
   14   14 |   bla bla bla
   15   15 |   bla bla bla blaaa
   16   16 |   end of many comment *)
@@ -59,7 +59,7 @@ $ startlang format --diff good_comment.st
   18   18 | (** doc type *)
   19   19 | Type (* comment 1 *)
   20   20 |   N1 (* comment 2 *)
-  21   21 |   := (* comment 3 *) Nat
+  21   21 |   := (* comment 3 *) nat
   22   22 | (* comment 4 *)
   23   23 | .
   24   24 | 

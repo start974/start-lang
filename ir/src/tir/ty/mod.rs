@@ -40,7 +40,7 @@ impl Type {
 impl Pretty for Type {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         match self {
-            Type::Builtin(builtin) => theme.ty_var(&builtin.symbol()),
+            Type::Builtin(builtin) => theme.ty_var(&builtin.source_name()),
             Type::Alias { name, .. } => theme.ty_var(&name.name),
         }
     }

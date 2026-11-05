@@ -1,6 +1,6 @@
 
 (** doc of N *)
-Type N := Nat.
+Type N := nat.
 
 (** doc of a *)
 Def a : N := 1.

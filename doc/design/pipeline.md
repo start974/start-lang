@@ -76,7 +76,7 @@ error), or a `Partial`: the representation as far as it could be built, and
 all its errors (`Lexer::builder().build().run(text)`); `run` takes the
 `Checked` result of the pass before, so a pass only runs if the one before
 had no error. The lowerer, the typer, the codegen and the vm keep their state
-between files (stdlib, REPL inputs); every builder has a `debug` flag that
+between files (the inputs of the TUI); every builder has a `debug` flag that
 prints the representation the pass built (`--debug`).
 
 `sir` keeps the sugar and the notations as the user wrote them, for the LSP
@@ -120,10 +120,10 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 - **Nothing runs if any error was found** before phase 7: no `eval` output
   from a file that does not type-check (already the case today for the VM).
 - **Errors are sorted by position** before printing, whatever the phase.
-- **No driver**: `pass::stdlib::Stdlib::run` calls the passes one after the
-  other (and goes back to the state before the text on error); the file
-  runner, the REPL and the LSP share that chain and only differ by the last
-  step (`startlang/src/compile.rs` gives the outputs in command order):
+- **No driver**: each tool builds its passes and calls them one after the
+  other (`startlang/src/run.rs`, the TUI session, which goes back to the
+  state before an input with errors, and the LSP); `startlang/src/compile.rs`
+  gives the outputs in command order:
 
 | Client | Phases | Last step |
 |--------|--------|-----------|
@@ -132,8 +132,9 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 | LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `TypeOf` / `Help` from typing, `Eval` by running, only in a sandbox (every `.st` in beta.1, `.snbx` from beta.3) and only if there is no error |
 | `startlang format` | 0–2 | prints the `pir::File` (the formatter never sees `sir`) |
 
-- The stdlib is loaded **once**, through the same phases, into the initial env
-  (`pass::stdlib::Stdlib::load`).
+- No stdlib since v0.2.0-beta.3: the built-in types and constants are
+  keywords (`nat`, `bool`, `char`, `true`, `false`); the `std` project comes
+  in v0.3.0-beta.2.
 
 ### Debug output
 

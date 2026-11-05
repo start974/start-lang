@@ -1,1 +1,1 @@
-Type 1 := ℕ.
+Type 1 := nat.

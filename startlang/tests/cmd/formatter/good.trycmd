@@ -12,9 +12,9 @@ Definition a := 3.
 Help a.
 Eval a.
 
-Ty N1 := Nat.
+Ty N1 := nat.
 (** b is Natural number *)
-Def b : Nat := (a : Nat) : N1.
+Def b : nat := (a : nat) : N1.
 ```
 
 # Format diff
@@ -26,22 +26,22 @@ $ startlang format --diff good.st
    2    2 | Help a.
    3    3 | Eval a.
    4    4 | 
-   5    5 | Ty N1 := Nat.
+   5    5 | Ty N1 := nat.
    6    6 | (** b is Natural number *)
-   7      - Def b : Nat := (a : Nat) : N1.
-        7 + Def b : Nat := (a : Nat) : N1.
+   7      - Def b : nat := (a : nat) : N1.
+        7 + Def b : nat := (a : nat) : N1.
 
 ```
 
 ```
 $ startlang format --diff builtin.st
 ? 1
-   1    1 | Type N1 := __Type_Nat__.
-   2    2 | Type B1 := __Type_Bool__.
-   3    3 | Type C1 := __Type_Char__.
+   1    1 | Type N1 := nat.
+   2    2 | Type B1 := bool.
+   3    3 | Type C1 := char.
    4    4 | 
-   5    5 | Def true1 : B1 := __Constant_true__.
-   6    6 | Def false1 : B1 := __Constant_false__.
+   5    5 | Def true1 : B1 := true.
+   6    6 | Def false1 : B1 := false.
    7      - 
 
 ```

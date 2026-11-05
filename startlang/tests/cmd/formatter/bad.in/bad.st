@@ -1,7 +1,7 @@
 Definition a :=
   3.
 
-Ty N1:= Nat.
+Ty N1:= nat.
 Definition b:N1 :=
   42.
 

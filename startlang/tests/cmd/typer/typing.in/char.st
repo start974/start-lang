@@ -1,3 +1,3 @@
 Def a := 'a'.
 
-TypeOf a : Char.
+TypeOf a : char.

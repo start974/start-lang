@@ -1,4 +1,4 @@
-Type N0 := Nat.
+Type N0 := nat.
 Help N0.
 
 (** document of a N*)
@@ -9,13 +9,10 @@ Help N1.
   lines 1
   lines 2
 *)
-Type N2 := Nat.
+Type N2 := nat.
 ? N2.
 
 
 (* not a documentation *)
 Type N3 := N1.
 ? N3.
-
-? Nat.
-? ℕ.

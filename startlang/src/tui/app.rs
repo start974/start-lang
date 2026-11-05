@@ -5,11 +5,11 @@
 //! ┌ input 1 ─────────────────────────┐  ← an input: its name
 //! │   1 │ Def a := 3.                │  ← its code formatted, numbered
 //! │       ┌────────────────────────┐ │
-//! │       │a : ℕ                   │ │  ← the summary of the command (green)
+//! │       │a : nat                   │ │  ← the summary of the command (green)
 //! │       └────────────────────────┘ │
 //! │   2 │ Eval a.                    │
 //! │       ┌────────────────────────┐ │
-//! │       │3 : ℕ                   │ │
+//! │       │3 : nat                   │ │
 //! │       └────────────────────────┘ │
 //! └──────────────────────────────────┘
 //! ┌ input 2 ─────────────────────────┐
@@ -290,10 +290,10 @@ mod tests {
         assert!(lines[0].starts_with("┌ input 1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ Def a := 3."), "{lines:#?}");
         // the summary of each command under it, in a green sub-frame
-        assert!(lines[3].contains("│a : ℕ"), "{lines:#?}");
+        assert!(lines[3].contains("│a : nat"), "{lines:#?}");
         assert!(lines[5].starts_with("│   2 │ Eval a."), "{lines:#?}");
-        assert!(lines[7].contains("│3 : ℕ"), "{lines:#?}");
-        assert_eq!(border_left_of(&app, "a : ℕ", 40, 16), Some(Color::Green));
+        assert!(lines[7].contains("│3 : nat"), "{lines:#?}");
+        assert_eq!(border_left_of(&app, "a : nat", 40, 16), Some(Color::Green));
     }
 
     #[test]
@@ -330,7 +330,7 @@ mod tests {
             "{lines:#?}"
         );
         assert!(
-            lines.iter().any(|line| line.contains("9 : ℕ")),
+            lines.iter().any(|line| line.contains("9 : nat")),
             "{lines:#?}"
         );
         assert!(

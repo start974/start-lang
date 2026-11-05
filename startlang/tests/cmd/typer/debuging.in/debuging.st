@@ -1,13 +1,13 @@
 
-Type N1 := ℕ.
+Type N1 := nat.
 
 Def long_number
     : N1 :=
   333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
 
-Def a := (3 : ℕ).
-Def n := 3 : ℕ.
-Def n := ((a : ℕ)).
+Def a := (3 : nat).
+Def n := 3 : nat.
+Def n := ((a : nat)).
 
 Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
   N1.
@@ -20,6 +20,6 @@ $ long_number.
 
 Def b := true.
 Def c := '\\'.
-Def t := __Constant_true__.
+Def t := true.
 
 ?: b.

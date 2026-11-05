@@ -1,5 +1,5 @@
 
-Type N1 := ℕ.
+Type N1 := nat.
 
 Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
   N1.
@@ -8,9 +8,9 @@ Def long_number
     : N1 :=
   333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
 
-Def n := (3 : ℕ).
-Def n := 3 : ℕ.
-Def n := ((3 : ℕ)).
+Def n := (3 : nat).
+Def n := 3 : nat.
+Def n := ((3 : nat)).
 
 Def c
   : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=

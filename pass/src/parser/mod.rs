@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn whole_file() {
-        let parsed = parse("Def a := 1.\nEval a.\n$ (a : ℕ).");
+        let parsed = parse("Def a := 1.\nEval a.\n$ (a : nat).");
         assert!(parsed.is_ok());
         assert_eq!(parsed.value.commands.len(), 3);
     }

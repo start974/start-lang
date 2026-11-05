@@ -4,7 +4,7 @@ use errors::{Errors, Message};
 use ir::lir::{Expression, File, Global, GlobalId};
 
 /// runs the files one after the other: the values of the globals of the
-/// previous files (stdlib, REPL inputs) are kept, indexed by `GlobalId`
+/// previous files (the inputs of the TUI) are kept, indexed by `GlobalId`
 #[derive(Debug, Default, Clone)]
 pub struct Vm {
     globals: Vec<Option<Value>>,

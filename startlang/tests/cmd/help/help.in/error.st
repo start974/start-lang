@@ -1,6 +1,6 @@
 ? Not_exists.
 
-Type N := Nat.
+Type N := nat.
 
 (* N is type and definition *)
 Definition N : N := 3.

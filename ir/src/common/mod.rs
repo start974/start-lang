@@ -6,6 +6,6 @@ mod builtin;
 mod documentation;
 mod node;
 
-pub use builtin::{BuiltinConstant, BuiltinType};
+pub use builtin::BuiltinType;
 pub use documentation::Documentation;
 pub use node::Node;

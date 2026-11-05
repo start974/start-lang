@@ -2,7 +2,7 @@
 
 ```
 $ startlang run --debug parser debuging.st
-Type N1 := ℕ.
+Type N1 := nat.
 
 Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
     N1.
@@ -10,9 +10,9 @@ Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
 Def long_number : N1 :=
   333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
 
-Def n := 3 : ℕ.
-Def n := 3 : ℕ.
-Def n := 3 : ℕ.
+Def n := 3 : nat.
+Def n := 3 : nat.
+Def n := 3 : nat.
 
 Def c :
     LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
@@ -27,6 +27,6 @@ Def b := true.
 Def c := '//'.
 
 333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
-ℕ
+nat
 
 ```

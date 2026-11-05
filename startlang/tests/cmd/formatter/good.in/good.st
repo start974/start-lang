@@ -2,6 +2,6 @@ Definition a := 3.
 Help a.
 Eval a.
 
-Ty N1 := Nat.
+Ty N1 := nat.
 (** b is Natural number *)
-Def b : Nat := (a : Nat) : N1.
+Def b : nat := (a : nat) : N1.

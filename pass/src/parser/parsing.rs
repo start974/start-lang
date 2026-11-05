@@ -58,17 +58,17 @@ pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'t
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::expression::constant::{BuiltinConstant, Constant};
+    use pir::expression::constant::Constant;
     let number = select! {ref token @ Token{ value: TokenKind::Number(ref n), ..} =>
             token.with_value(n.clone())
     }
     .map(Constant::from);
 
     let builtin = select! {
-        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "__Constant_true__" =>
-            token.with_value(BuiltinConstant::True),
-        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "__Constant_false__" =>
-            token.with_value(BuiltinConstant::False)
+        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "true" =>
+            token.with_value(true),
+        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "false" =>
+            token.with_value(false)
     }
     .map(Constant::from);
 
@@ -225,13 +225,13 @@ where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "__Type_Nat__" =>
+        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "nat" =>
             token.with_value(pir::ty::BuiltinType::Nat),
 
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "__Type_Bool__" =>
+        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "bool" =>
             token.with_value(pir::ty::BuiltinType::Bool),
 
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "__Type_Char__" =>
+        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "char" =>
             token.with_value(pir::ty::BuiltinType::Char),
     }
     .labelled("builtin variable")

@@ -65,7 +65,7 @@ impl fmt::Display for DefRef {
 ///
 /// **Deprecated**: the name is already in the table of the definitions; a use
 /// becomes its id alone (`Node<ExprId>`, …), printed from the environments
-/// (v0.2.0-beta.3, step 3.3).
+/// (v0.2.0-beta.3, step 3.4).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Identifier<I> {
     pub name: String,

@@ -16,12 +16,12 @@ mod error;
 // ============================================================================
 
 /// generates the files one after the other: the globals of the previous
-/// files (stdlib, REPL inputs) are kept
+/// files (the previous inputs of the TUI) are kept
 #[derive(Debug, Default, Clone)]
 pub struct Codegen {
     /// global of every generated definition
     globals: HashMap<tir::ExprId, lir::GlobalId>,
-    /// print the `lir`; set again by `Stdlib::debug` once the stdlib is loaded
+    /// print the `lir`
     pub(crate) debug: bool,
 }
 

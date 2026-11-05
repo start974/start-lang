@@ -1,12 +1,12 @@
-Def a : ℕ := 1.
+Def a : nat := 1.
 
-Def b : 𝔹 := true.
+Def b : bool := true.
 
-Def c : ℕ := b.
+Def c : nat := b.
 
-Def c' : 𝔹 := (a : Bool).
+Def c' : bool := (a : bool).
 
-Type N1 := Nat.
+Type N1 := nat.
 
 Def d : N1 := c.
 

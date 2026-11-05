@@ -29,30 +29,30 @@ Both are reported, in source order, and nothing runs (not even `Eval 2.`).
 $ startlang run two_typing.st
 ? 1
 [302] Error: Type mismatch.
-   ╭─[ two_typing.st:1:26 ]
+   ╭─[ two_typing.st:1:17 ]
    │
- 1 │ Def a : __Type_Bool__ := 1.
-   │                          ┬  
-   │                          ╰── Found type ℕ.
+ 1 │ Def a : bool := 1.
+   │                 ┬  
+   │                 ╰── Found type nat.
    │ 
-   │ Help: change this expression so that its type is 𝔹, not ℕ
+   │ Help: change this expression so that its type is bool, not nat
    │ 
-   │ Note: Expected : 𝔹
-   │       Found    : ℕ
+   │ Note: Expected : bool
+   │       Found    : nat
    │       
    │       (the command is left out)
 ───╯
 [302] Error: Type mismatch.
-   ╭─[ two_typing.st:3:26 ]
+   ╭─[ two_typing.st:3:17 ]
    │
- 3 │ Def b : __Type_Bool__ := 3.
-   │                          ┬  
-   │                          ╰── Found type ℕ.
+ 3 │ Def b : bool := 3.
+   │                 ┬  
+   │                 ╰── Found type nat.
    │ 
-   │ Help: change this expression so that its type is 𝔹, not ℕ
+   │ Help: change this expression so that its type is bool, not nat
    │ 
-   │ Note: Expected : 𝔹
-   │       Found    : ℕ
+   │ Note: Expected : bool
+   │       Found    : nat
    │       
    │       (the command is left out)
 ───╯

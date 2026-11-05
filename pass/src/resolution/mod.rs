@@ -1,4 +1,4 @@
-//! `sir` → `kir`, for every file of a project (stdlib, files, REPL inputs),
+//! `sir` → `kir`, for every file of a project (files, TUI inputs),
 //! the first pass between them: every expression and type definition gets a
 //! id (`ExprId`, `TypeId`), unique in the project for its kind, and every use is resolved to the
 //! definition it refers to: the last one with that name, before it.
@@ -32,7 +32,7 @@ pub struct Resolver {
     /// the definition each name refers to at this point, of any kind (one
     /// namespace): the last one
     scope: HashMap<String, kir::DefRef>,
-    /// print the `kir`; set again by `Stdlib::debug` once the stdlib is loaded
+    /// print the `kir`
     pub(crate) debug: bool,
 }
 
@@ -271,10 +271,7 @@ impl Resolver {
                 kir::ExpressionKind::Variable(self.resolve_expr(var)?)
             }
             sir::ExpressionKind::Constant(c) => kir::ExpressionKind::Constant(match c {
-                sir::Constant::Bool(b) => kir::Constant::Builtin(kir::Node {
-                    value: b.value.into(),
-                    span: b.span,
-                }),
+                sir::Constant::Bool(b) => kir::Constant::Bool(b.clone()),
                 sir::Constant::Number(n) => kir::Constant::Number(n.clone()),
                 sir::Constant::Character(c) => kir::Constant::Character(c.clone()),
             }),
@@ -385,13 +382,13 @@ mod tests {
                 kir::CommandKind::Eval(var_e("x", 0, 17..18)),
             ),
             (
-                "Type T := __Type_Nat__.\nDef x := 1.\nEval x : T.",
+                "Type T := nat.\nDef x := 1.\nEval x : T.",
                 kir::CommandKind::Eval(expr(
                     kir::ExpressionKind::Typed {
-                        expr: Box::new(var_e("x", 0, 41..42)),
-                        ty: var_t("T", 0, 45..46),
+                        expr: Box::new(var_e("x", 0, 32..33)),
+                        ty: var_t("T", 0, 36..37),
                     },
-                    41..46,
+                    32..37,
                 )),
             ),
             // `help` takes both kinds
@@ -400,8 +397,8 @@ mod tests {
                 kir::CommandKind::Help(reference("x", kir::ExprId(0).into(), 17..18)),
             ),
             (
-                "Type T := __Type_Nat__.\nHelp T.",
-                kir::CommandKind::Help(reference("T", kir::TypeId(0).into(), 29..30)),
+                "Type T := nat.\nHelp T.",
+                kir::CommandKind::Help(reference("T", kir::TypeId(0).into(), 20..21)),
             ),
         ];
         for (src, expected) in cases {
@@ -411,8 +408,7 @@ mod tests {
 
     #[test]
     fn ids_per_kind() {
-        let file =
-            resolve("Type T := __Type_Nat__.\nDef x := 1.\nType U := __Type_Nat__.\nDef y := 2.");
+        let file = resolve("Type T := nat.\nDef x := 1.\nType U := nat.\nDef y := 2.");
         let names: Vec<_> = file
             .defs
             .iter()
@@ -431,8 +427,7 @@ mod tests {
 
     #[test]
     fn definitions_with_their_documentation() {
-        let file =
-            resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := __Type_Nat__.");
+        let file = resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.");
         let a = &file.defs[&kir::ExprId(0).into()];
         assert_eq!(
             a.name,
@@ -474,14 +469,11 @@ mod tests {
             // a use before its definition
             ("Eval a.\nDef a := 1.", &[301]),
             // one namespace: a name of the wrong kind
-            ("Type T := __Type_Nat__.\nEval T.", &[303]),
+            ("Type T := nat.\nEval T.", &[303]),
             ("Def a := 1.\nDef b : a := 1.", &[303]),
             // the last definition of `N` is an expression
-            (
-                "Type N := __Type_Nat__.\nDef N := 1.\nDef x : N := 2.",
-                &[303],
-            ),
-            ("Def a := 1.\nType a := __Type_Nat__.\nEval a.", &[303]),
+            ("Type N := nat.\nDef N := 1.\nDef x : N := 2.", &[303]),
+            ("Def a := 1.\nType a := nat.\nEval a.", &[303]),
         ];
         for (src, codes) in cases {
             let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
@@ -491,7 +483,7 @@ mod tests {
 
     #[test]
     fn wrong_kind_says_what_the_name_is() {
-        let text = format!("{:?}", errors("Type T := __Type_Nat__.\nEval T."));
+        let text = format!("{:?}", errors("Type T := nat.\nEval T."));
         assert!(text.contains("is a type, used as an expression"), "{text}");
         let text = format!("{:?}", errors("Def a := 1.\nDef b : a := 1."));
         assert!(text.contains("is an expression, used as a type"), "{text}");
@@ -511,8 +503,8 @@ mod tests {
     #[test]
     fn the_project_grows_with_each_file() {
         let mut resolver = Resolver::builder().build();
-        let stdlib = SourceId::File(PathBuf::from("stdlib.st"));
-        let first = resolve_in(&mut resolver, stdlib.clone(), "Def a := 1.");
+        let file = SourceId::File(PathBuf::from("first.st"));
+        let first = resolve_in(&mut resolver, file, "Def a := 1.");
         let second = resolve_in(&mut resolver, SourceId::Repl, "Def b := a.");
         let third = resolve_in(&mut resolver, SourceId::Repl, "Eval b.");
 

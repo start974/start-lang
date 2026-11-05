@@ -12,8 +12,8 @@
 //! `Partial::check`, either the next representation, `Checked` (no error), or a
 //! `Partial`: the representation as far as it could be built, and every
 //! error. The resolver, the typer, the codegen and the vm keep their state
-//! between files (stdlib, REPL inputs); `stdlib::Stdlib` keeps it, and runs
-//! every pass on a text.
+//! between files (the inputs of the TUI); each tool (`startlang/src/run.rs`,
+//! the TUI, the LSP) builds its passes and runs them on a text.
 
 pub mod codegen;
 pub mod lexer;
@@ -21,7 +21,6 @@ pub mod lowering;
 pub mod parser;
 mod partial;
 pub mod resolution;
-pub mod stdlib;
 pub mod typing;
 pub mod vm;
 
