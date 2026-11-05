@@ -1,12 +1,12 @@
+use crate::kir::{Documentation, Node};
 use crate::location::{Span, Spanned};
-use crate::sir::{Documentation, Node};
 use std::fmt;
 
 // ============================================================================
 // Definition Identifier
 // ============================================================================
 
-/// identifier of a definition (expression or type), given by the lowering
+/// identifier of a definition (expression or type), given by the resolution
 /// and unique in a project: the `n`-th definition of the project gets `n`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DefId(pub usize);
@@ -21,7 +21,7 @@ impl fmt::Display for DefId {
 // Identifier
 // ============================================================================
 
-/// a definition: its name, and the `DefId` given by the lowering (shown
+/// a definition: its name, and the `DefId` given by the resolution (shown
 /// `a@3`)
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Identifier {
@@ -39,7 +39,7 @@ impl fmt::Display for Identifier {
 // File Identifier
 // ============================================================================
 
-/// identifier of a file (a source) of a project: the `n`-th file lowered
+/// identifier of a file (a source) of a project: the `n`-th file resolved
 /// gets `n`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FileId(pub u32);

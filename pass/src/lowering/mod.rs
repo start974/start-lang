@@ -1,36 +1,26 @@
-//! `pir` → `sir`, for every file of a project (stdlib, files, REPL inputs):
+//! `pir` → `sir`: the artefacts of `pir` dropped, nothing resolved.
 //!
 //! - one node per construct: keyword variants merged, parentheses dropped
-//!   (the span of the expression keeps them), comments dropped;
-//! - every expression and type definition gets a `DefId`, unique in the
-//!   project, and every use is resolved to the definition it refers to: the
-//!   last one with that name, before it.
-
-mod error;
+//!   (the span of the expression keeps them), comments and trivia dropped;
+//! - the documentation as text: of a definition, the `(** … *)` written just
+//!   before its keyword; of the module, the first `(** … *)` of the file
+//!   followed by a blank line;
+//! - a use is its name and its span (`resolution` resolves it).
+//!
+//! Structural only: no error.
 
 use crate::{Checked, CheckedResult, Partial};
-use errors::{Errors, Message, ResultErrors as _};
-use ir::location::{SourceId, Spanned};
+use ir::location::Spanned;
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
-use std::collections::HashMap;
-
-type Result<T> = std::result::Result<T, Errors>;
 
 // ============================================================================
 // Lowerer
 // ============================================================================
 
-/// lowers the files of a project; it grows with each file: the sources, the
-/// definitions and the names visible after it
-#[derive(Debug, Default, Clone)]
+/// lowers a file; no state between files
+#[derive(Debug, Default, Clone, Copy)]
 pub struct Lowerer {
-    /// file of each source
-    files: HashMap<SourceId, sir::FileId>,
-    /// every definition, indexed by `DefId`
-    defs: Vec<sir::DefInfo>,
-    /// the definition each name refers to at this point: the last one
-    scope: HashMap<String, sir::DefId>,
     /// print the `sir`; set again by `Stdlib::debug` once the stdlib is loaded
     pub(crate) debug: bool,
 }
@@ -49,10 +39,7 @@ impl LowererBuilder {
     }
 
     pub fn build(self) -> Lowerer {
-        Lowerer {
-            debug: self.debug,
-            ..Lowerer::default()
-        }
+        Lowerer { debug: self.debug }
     }
 }
 
@@ -61,215 +48,119 @@ impl Lowerer {
         LowererBuilder::default()
     }
 
-    /// the definition `id`
-    pub fn def(&self, id: sir::DefId) -> &sir::DefInfo {
-        &self.defs[id.0]
-    }
-
-    /// lower every command of `file`; a command with an unknown name is left
-    /// out, with its errors
-    pub fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
-        let id = self.file(&file.source);
-        let first = self.defs.len();
-        let commands: Partial<Vec<_>> = file
-            .commands
-            .iter()
-            .map(|cmd| match self.command(cmd, id) {
-                Ok(cmd) => Partial::ok(Some(cmd)),
-                Err(errs) => Partial::ok(None).with_errors(
-                    errs.into_iter()
-                        .map(|err| err.with_recovery(Message::text("the command is left out"))),
-                ),
-            })
-            .collect();
-        // the definitions made by this file
-        let defs = (first..self.defs.len())
-            .map(|i| (sir::DefId(i), self.defs[i].clone()))
-            .collect();
-        commands
-            .map(|commands| sir::File {
-                file: id,
-                commands: commands.into_iter().flatten().collect(),
-                defs,
-            })
-            .check_debug(self.debug)
-    }
-
-    /// the `FileId` of `source`, given the first time it is seen
-    fn file(&mut self, source: &SourceId) -> sir::FileId {
-        if let Some(id) = self.files.get(source) {
-            return *id;
-        }
-        let id = sir::FileId(self.files.len() as u32);
-        self.files.insert(source.clone(), id);
-        id
-    }
-
-    /// a new definition, visible after it
-    fn define(&mut self, info: sir::DefInfo) -> sir::DefId {
-        let id = sir::DefId(self.defs.len());
-        self.scope.insert(info.name.value.clone(), id);
-        self.defs.push(info);
-        id
-    }
-
-    /// the definition `var` refers to, of `kind` (any kind for `None`)
-    fn resolve(
-        &self,
-        var: &pir::Variable,
-        kind: Option<sir::DefKind>,
-    ) -> Result<sir::Node<sir::Identifier>> {
-        match self.scope.get(&var.value) {
-            Some(id) if kind.is_none_or(|kind| self.def(*id).kind == kind) => Ok(sir::Node {
-                value: sir::Identifier {
-                    name: var.value.clone(),
-                    id: *id,
-                },
-                span: var.span(),
-            }),
-            // one scope for both kinds: a definition of the other kind hides it
-            found => {
-                let hidden_by = found.map(|id| self.def(*id).kind);
-                Err(error::variable_not_found(&var.value, kind, hidden_by, var.span()).into())
-            }
-        }
-    }
-
-    /// lower one command
-    fn command(&mut self, cmd: &pir::Command, file: sir::FileId) -> Result<sir::Command> {
-        let kind = match &cmd.kind {
-            pir::CommandKind::ExpressionDefinition { keyword, def } => {
-                let def = self.expression_definition(def, Self::documentation(keyword), file)?;
-                sir::CommandKind::ExpressionDefinition(Box::new(def))
-            }
-            pir::CommandKind::TypeDefinition { keyword, def } => sir::CommandKind::TypeDefinition(
-                self.type_definition(def, Self::documentation(keyword), file)?,
-            ),
-            pir::CommandKind::Eval { expr, .. } => sir::CommandKind::Eval(self.expression(expr)?),
-            pir::CommandKind::TypeOf { expr, .. } => {
-                sir::CommandKind::TypeOf(self.expression(expr)?)
-            }
-            pir::CommandKind::Help { var, .. } => sir::CommandKind::Help(self.resolve(var, None)?),
+    /// lower every command of `file`
+    // both variants hold the whole file: boxing the error saves nothing
+    #[allow(clippy::result_large_err)]
+    pub fn run(&self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
+        let first = match (file.commands.first(), &file.end) {
+            (Some(cmd), _) => leading(&cmd.kind),
+            (None, Some(end)) => &end.leading,
+            (None, None) => &[][..],
         };
-        Ok(sir::Command {
-            kind,
-            span: cmd.span(),
+        Partial::ok(sir::File {
+            source: file.source.clone(),
+            module_doc: module_documentation(first),
+            commands: file.commands.iter().map(command).collect(),
         })
+        .check_debug(self.debug)
     }
+}
 
-    /// the name is defined even when the body has an error: its uses after it
-    /// are not reported again
-    fn expression_definition(
-        &mut self,
-        def: &pir::ExpressionDefinition,
-        doc: Option<sir::Documentation>,
-        file: sir::FileId,
-    ) -> Result<sir::ExpressionDefinition> {
-        let body = self.expression(&def.body).combine(
-            def.typed_by
-                .as_ref()
-                .map(|typed_by| self.ty(&typed_by.ty))
-                .transpose(),
-        );
-        let pir::Pattern::Variable(var) = &def.pattern;
-        let name = Self::node(var);
-        let span = name.span;
-        let id = self.define(sir::DefInfo {
-            name: name.clone(),
-            kind: sir::DefKind::Expression,
-            file,
-            span: def.span(),
-            doc,
-        });
-        let (body, ty) = body?;
-        Ok(sir::ExpressionDefinition {
-            pattern: sir::Pattern::Variable(sir::Node {
-                value: sir::Identifier {
-                    name: name.value,
-                    id,
-                },
-                span,
-            }),
-            ty,
-            body,
-        })
+/// the trivia before the keyword of a command
+fn leading(kind: &pir::CommandKind) -> &[Trivia] {
+    match kind {
+        pir::CommandKind::ExpressionDefinition { keyword, .. } => &keyword.leading,
+        pir::CommandKind::TypeDefinition { keyword, .. } => &keyword.leading,
+        pir::CommandKind::Eval { keyword, .. } => &keyword.leading,
+        pir::CommandKind::TypeOf { keyword, .. } => &keyword.leading,
+        pir::CommandKind::Help { keyword, .. } => &keyword.leading,
     }
+}
 
-    fn type_definition(
-        &mut self,
-        def: &pir::TypeDefinition,
-        doc: Option<sir::Documentation>,
-        file: sir::FileId,
-    ) -> Result<sir::TypeDefinition> {
-        let ty = self.ty(&def.ty);
-        let name = Self::node(&def.name);
-        let id = self.define(sir::DefInfo {
-            name: name.clone(),
-            kind: sir::DefKind::Type,
-            file,
-            span: def.span(),
-            doc,
-        });
-        Ok(sir::TypeDefinition { id, name, ty: ty? })
+/// the first documentation comment of the file, if a blank line follows it
+fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
+    let first = leading
+        .iter()
+        .position(|item| matches!(item, Trivia::DocComment(_)))?;
+    match (&leading[first], leading.get(first + 1)) {
+        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.0.clone().into()),
+        _ => None,
     }
+}
 
-    fn ty(&self, ty: &pir::Type) -> Result<sir::Type> {
-        Ok(match ty {
-            pir::Type::Builtin(b) => sir::Type::Builtin(Self::node(b)),
-            pir::Type::Variable(var) => {
-                sir::Type::Variable(self.resolve(var, Some(sir::DefKind::Type))?)
-            }
-        })
+/// documentation comment written just before a keyword
+fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
+    match keyword.leading.last() {
+        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.0.clone().into()),
+        _ => None,
     }
+}
 
-    fn expression(&self, expr: &pir::Expression) -> Result<sir::Expression> {
-        let kind = match expr {
-            pir::Expression::Variable(var) => {
-                sir::ExpressionKind::Variable(self.resolve(var, Some(sir::DefKind::Expression))?)
-            }
-            pir::Expression::Constant(c) => sir::ExpressionKind::Constant(Self::constant(c)),
-            // the parentheses only widen the span
-            pir::Expression::Paren(paren) => self.expression(&paren.inner)?.kind,
-            pir::Expression::Typed { expr, ty, .. } => {
-                let (expr, ty) = self.expression(expr).combine(self.ty(ty))?;
-                sir::ExpressionKind::Typed {
-                    expr: Box::new(expr),
-                    ty,
-                }
-            }
-        };
-        Ok(sir::Expression {
-            kind,
-            span: expr.span(),
-        })
-    }
-
-    // nodes without names to resolve
-
-    /// documentation comment written just before a keyword
-    fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
-        match keyword.leading.last() {
-            Some(Trivia::DocComment(doc_comment)) => {
-                Some(sir::Documentation::from(doc_comment.0.clone()))
-            }
-            _ => None,
+fn command(cmd: &pir::Command) -> sir::Command {
+    let kind = match &cmd.kind {
+        pir::CommandKind::ExpressionDefinition { keyword, def } => {
+            sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
+                doc: documentation(keyword),
+                pattern: pattern(&def.pattern),
+                ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
+                body: expression(&def.body),
+            }))
         }
-    }
-
-    /// value and span of a token, without its comments
-    fn node<T: Clone>(token: &Token<T>) -> sir::Node<T> {
-        sir::Node {
-            value: token.value.clone(),
-            span: token.span(),
+        pir::CommandKind::TypeDefinition { keyword, def } => {
+            sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+                doc: documentation(keyword),
+                name: (&def.name).into(),
+                ty: ty(&def.ty),
+            })
         }
+        pir::CommandKind::Eval { expr, .. } => sir::CommandKind::Eval(expression(expr)),
+        pir::CommandKind::TypeOf { expr, .. } => sir::CommandKind::TypeOf(expression(expr)),
+        pir::CommandKind::Help { var, .. } => sir::CommandKind::Help(var.into()),
+    };
+    sir::Command {
+        kind,
+        span: cmd.span(),
     }
+}
 
-    fn constant(constant: &pir::Constant) -> sir::Constant {
-        match constant {
-            pir::Constant::Builtin(b) => sir::Constant::Builtin(Self::node(b)),
-            pir::Constant::Number(n) => sir::Constant::Number(Self::node(n)),
-            pir::Constant::Character(c) => sir::Constant::Character(Self::node(c)),
-        }
+fn pattern(pattern: &pir::Pattern) -> sir::Pattern {
+    match pattern {
+        pir::Pattern::Variable(var) => sir::Pattern::Variable(var.into()),
+    }
+}
+
+fn ty(ty: &pir::Type) -> sir::Type {
+    match ty {
+        pir::Type::Builtin(b) => sir::Type::Builtin(b.into()),
+        pir::Type::Variable(var) => sir::Type::Variable(var.into()),
+    }
+}
+
+fn constant(constant: &pir::Constant) -> sir::Constant {
+    match constant {
+        pir::Constant::Builtin(b) => sir::Constant::Bool(sir::Node {
+            value: b.value.value(),
+            span: b.span(),
+        }),
+        pir::Constant::Number(n) => sir::Constant::Number(n.into()),
+        pir::Constant::Character(c) => sir::Constant::Character(c.into()),
+    }
+}
+
+fn expression(expr: &pir::Expression) -> sir::Expression {
+    let kind = match expr {
+        pir::Expression::Variable(var) => sir::ExpressionKind::Variable(var.into()),
+        pir::Expression::Constant(c) => sir::ExpressionKind::Constant(constant(c)),
+        // the parentheses only widen the span
+        pir::Expression::Paren(paren) => expression(&paren.inner).kind,
+        pir::Expression::Typed { expr, ty: t, .. } => sir::ExpressionKind::Typed {
+            expr: Box::new(expression(expr)),
+            ty: ty(t),
+        },
+    };
+    sir::Expression {
+        kind,
+        span: expr.span(),
     }
 }
 
@@ -278,28 +169,28 @@ mod tests {
     use super::*;
     use crate::lexer::Lexer;
     use crate::parser::Parser;
-    use ir::location::Span;
-    use std::path::PathBuf;
+    use ir::location::{SourceId, Span};
+    use pp::pretty::{Pretty as _, Theme};
+    use sir::ty::BuiltinType;
+    use std::ops::Range;
 
-    /// lex, parse and lower `src`, a file of `source`, with `lowerer`
-    fn lower_in(lowerer: &mut Lowerer, source: SourceId, src: &str) -> Partial<sir::File> {
+    /// `src` lexed, parsed and lowered
+    fn lower(src: &str) -> sir::File {
         let tokens = Lexer::builder()
             .build()
             .run(src)
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
         let pir = Parser::builder()
-            .source(source)
+            .source(SourceId::Repl)
             .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
-        lowerer.run(&pir).into()
+        Partial::from(Lowerer::default().run(&pir)).value
     }
 
-    /// `src` lowered alone, without error
-    fn lower(src: &str) -> sir::File {
-        let lowered = lower_in(&mut Lowerer::default(), SourceId::Repl, src);
-        assert!(lowered.is_ok(), "{} errors in {src}", lowered.errors.len());
-        lowered.value
+    /// `src` lowered, then printed
+    fn printed(src: &str) -> String {
+        lower(src).make_string(&Theme::default())
     }
 
     /// the last command of `src`
@@ -307,273 +198,211 @@ mod tests {
         lower(src).commands.pop().expect("a command").kind
     }
 
-    fn eval(src: &str) -> sir::Expression {
-        match last(src) {
-            sir::CommandKind::Eval(expr) => expr,
-            kind => panic!("not an eval: {kind:?}"),
-        }
+    /// the span `range`
+    fn span(range: Range<usize>) -> Span {
+        Span::new(range.start, range.end)
     }
 
-    /// a use of `name` at `start`, resolved to the definition `id`
-    fn reference(name: &str, id: usize, start: usize) -> sir::Node<sir::Identifier> {
+    /// `value` at `range`
+    fn node<T>(value: T, range: Range<usize>) -> sir::Node<T> {
         sir::Node {
-            value: sir::Identifier {
-                name: name.to_string(),
-                id: sir::DefId(id),
-            },
-            span: Span::new(start, start + name.len()),
+            value,
+            span: span(range),
         }
     }
 
-    fn name(name: &str, start: usize) -> sir::Node<String> {
-        sir::Node {
-            value: name.to_string(),
-            span: Span::new(start, start + name.len()),
+    /// the expression `kind` at `range`
+    fn expr(kind: sir::ExpressionKind, range: Range<usize>) -> sir::Expression {
+        sir::Expression {
+            kind,
+            span: span(range),
         }
     }
 
-    /// error codes of `src` lowered alone
-    fn codes(src: &str) -> Vec<i32> {
-        let lowered = lower_in(&mut Lowerer::default(), SourceId::Repl, src);
-        (&lowered.errors)
-            .into_iter()
-            .map(|err| err.code())
-            .collect()
+    /// a use of the type `name` at `range`
+    fn var_t(name: &str, range: Range<usize>) -> sir::Type {
+        sir::Type::Variable(node(name.into(), range))
+    }
+
+    /// the name `name` defined at `range`
+    fn var_p(name: &str, range: Range<usize>) -> sir::Pattern {
+        sir::Pattern::Variable(node(name.into(), range))
+    }
+
+    /// the built-in type `ty` at `range`
+    fn builtin_t(ty: BuiltinType, range: Range<usize>) -> sir::Type {
+        sir::Type::Builtin(node(ty, range))
+    }
+
+    /// a use of the expression `name` at `range`
+    fn var_e(name: &str, range: Range<usize>) -> sir::Expression {
+        let kind = sir::ExpressionKind::Variable(node(name.into(), range.clone()));
+        expr(kind, range)
+    }
+
+    /// the constant `c` at `range`, alone in its expression
+    fn constant(c: sir::Constant, range: Range<usize>) -> sir::Expression {
+        expr(sir::ExpressionKind::Constant(c), range)
+    }
+
+    /// the number `value` at `range`
+    fn number(value: u8, range: Range<usize>) -> sir::Expression {
+        constant(
+            sir::Constant::Number(node(value.into(), range.clone())),
+            range,
+        )
+    }
+
+    /// the boolean `value` at `range`
+    fn boolean(value: bool, range: Range<usize>) -> sir::Expression {
+        constant(sir::Constant::Bool(node(value, range.clone())), range)
+    }
+
+    /// the character `value` at `range`
+    fn character(value: char, range: Range<usize>) -> sir::Expression {
+        constant(sir::Constant::Character(node(value, range.clone())), range)
+    }
+
+    fn doc(text: &str) -> Option<sir::Documentation> {
+        Some(vec![text.to_string()].into())
     }
 
     #[test]
     fn command_span_includes_keyword_and_dot() {
         let file = lower("Def x := 1.\nEval x.");
-        assert_eq!(file.commands[0].span(), Span::new(0, 11));
-        assert_eq!(file.commands[1].span(), Span::new(12, 19));
+        assert_eq!(file.commands[0].span(), span(0..11));
+        assert_eq!(file.commands[1].span(), span(12..19));
     }
 
     #[test]
-    fn use_resolved_to_its_definition() {
-        let expr = eval("Def x := 1.\nEval x.");
-        assert_eq!(
-            expr.kind,
-            sir::ExpressionKind::Variable(reference("x", 0, 17))
-        );
-        assert_eq!(expr.span(), Span::new(17, 18));
+    fn expressions() {
+        let cases = [
+            // an unknown name is no error here: nothing is resolved
+            ("Eval x.", var_e("x", 5..6)),
+            ("Eval 42.", number(42, 5..7)),
+            ("Eval __Constant_true__.", boolean(true, 5..22)),
+            ("Eval __Constant_false__.", boolean(false, 5..23)),
+            ("Eval 'c'.", character('c', 5..8)),
+            // the parentheses only widen the span
+            (
+                "Eval ((x)).",
+                sir::Expression {
+                    span: span(5..10),
+                    ..var_e("x", 7..8)
+                },
+            ),
+            (
+                "Eval x : T.",
+                expr(
+                    sir::ExpressionKind::Typed {
+                        expr: Box::new(var_e("x", 5..6)),
+                        ty: var_t("T", 9..10),
+                    },
+                    5..10,
+                ),
+            ),
+            ("Eval (* one *) 1 (* still one *).", number(1, 15..16)),
+        ];
+        for (src, expected) in cases {
+            assert_eq!(last(src), sir::CommandKind::Eval(expected), "{src}");
+        }
     }
 
     #[test]
-    fn constants() {
-        let number = eval("Eval 42.");
-        assert_eq!(
-            number.kind,
-            sir::ExpressionKind::Constant(sir::Constant::Number(sir::Node {
-                value: 42u8.into(),
-                span: Span::new(5, 7)
-            }))
-        );
-        let builtin = eval("Eval __Constant_true__.");
-        assert_eq!(
-            builtin.kind,
-            sir::ExpressionKind::Constant(sir::Constant::Builtin(sir::Node {
-                value: sir::expression::constant::BuiltinConstant::True,
-                span: Span::new(5, 22)
-            }))
-        );
-        let character = eval("Eval 'c'.");
-        assert_eq!(
-            character.kind,
-            sir::ExpressionKind::Constant(sir::Constant::Character(sir::Node {
-                value: 'c',
-                span: Span::new(5, 8)
-            }))
-        );
-    }
-
-    #[test]
-    fn parentheses_dropped_span_kept() {
-        let expr = eval("Def x := 1.\nEval (x).");
-        assert_eq!(
-            expr.kind,
-            sir::ExpressionKind::Variable(reference("x", 0, 18))
-        );
-        assert_eq!(expr.span(), Span::new(17, 20));
-    }
-
-    #[test]
-    fn typed_expression() {
-        let expr = eval("Type T := __Type_Nat__.\nDef x := 1.\nEval x : T.");
-        assert_eq!(expr.span(), Span::new(41, 46));
-        let sir::ExpressionKind::Typed { expr: inner, ty } = expr.kind else {
-            panic!("not typed: {:?}", expr.kind)
-        };
-        assert_eq!(
-            inner.kind,
-            sir::ExpressionKind::Variable(reference("x", 1, 41))
-        );
-        assert_eq!(ty, sir::Type::Variable(reference("T", 0, 45)));
+    fn definitions_and_help() {
+        let cases = [
+            (
+                "(** the answer *)\nDef a : __Type_Nat__ := 42.",
+                sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
+                    doc: doc("the answer"),
+                    pattern: var_p("a", 22..23),
+                    ty: Some(builtin_t(BuiltinType::Nat, 26..38)),
+                    body: number(42, 42..44),
+                })),
+            ),
+            (
+                "Type T := __Type_Nat__.",
+                sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+                    doc: None,
+                    name: node("T".into(), 5..6),
+                    ty: builtin_t(BuiltinType::Nat, 10..22),
+                }),
+            ),
+            ("Help y.", sir::CommandKind::Help(node("y".into(), 5..6))),
+        ];
+        for (src, expected) in cases {
+            assert_eq!(last(src), expected, "{src}");
+        }
     }
 
     #[test]
     fn keywords_merged() {
-        assert!(matches!(last("$ 1."), sir::CommandKind::Eval(_)));
-        assert!(matches!(last("?: 1."), sir::CommandKind::TypeOf(_)));
-        assert!(matches!(
-            last("Def x := 1.\n? x."),
-            sir::CommandKind::Help(_)
-        ));
-        assert!(matches!(
-            last("Ty T := __Type_Nat__."),
-            sir::CommandKind::TypeDefinition(_)
-        ));
-        let file = lower("Def a := 1.\nDefinition b := 2.");
-        assert_eq!(file.commands.len(), 2);
+        // each variant lowered to the same node, printed with the long keyword
+        for (short, long) in [
+            ("$ 1.", "Eval 1."),
+            ("?: 1.", "TypeOf 1."),
+            ("? x.", "Help x."),
+            ("Def a := 1.", "Definition a := 1."),
+            ("Ty T := __Type_Nat__.", "Type T := __Type_Nat__."),
+        ] {
+            assert_eq!(printed(short), printed(long), "{short}");
+        }
     }
 
     #[test]
-    fn comments_dropped() {
-        let commented = eval("Eval (* one *) 1 (* still one *).");
-        assert_eq!(
-            commented.kind,
-            sir::ExpressionKind::Constant(sir::Constant::Number(sir::Node {
-                value: 1u8.into(),
-                span: Span::new(15, 16)
-            }))
-        );
-        // a comment is not documentation
-        let file = lower("(* not a doc *)\nDef a := 1.");
-        assert_eq!(file.defs[&sir::DefId(0)].doc, None);
+    fn source_order_kept() {
+        // the redefinition and the use before the definition stay as written
+        let src = "Eval a.\nDefinition a := 1.\nDefinition a := 2.";
+        assert_eq!(printed(src), src);
     }
 
-    #[test]
-    fn typeof_and_help() {
-        assert!(matches!(last("TypeOf 1."), sir::CommandKind::TypeOf(_)));
-        assert_eq!(
-            last("Def x := 1.\nHelp x."),
-            sir::CommandKind::Help(reference("x", 0, 17))
-        );
-    }
-
-    #[test]
-    fn expression_definition() {
-        let file = lower("(** the answer *)\nDef a : __Type_Nat__ := 42.");
-        let sir::CommandKind::ExpressionDefinition(def) = &file.commands[0].kind else {
-            panic!("not a definition")
-        };
-        let id = sir::DefId(0);
-        assert_eq!(def.pattern, sir::Pattern::Variable(reference("a", 0, 22)));
-        assert!(def.ty.is_some());
-        // the tables of the file
-        let info = &file.defs[&id];
-        assert_eq!(info.name, name("a", 22));
-        assert_eq!(info.kind, sir::DefKind::Expression);
-        assert_eq!(info.span, def.span());
-        assert_eq!(
-            info.doc,
-            Some(sir::Documentation::from(vec!["the answer".to_string()]))
-        );
-    }
-
-    #[test]
-    fn type_definition() {
-        let sir::CommandKind::TypeDefinition(def) = last("Type T := __Type_Nat__.") else {
-            panic!("not a type definition")
-        };
-        assert_eq!(def.name, name("T", 5));
-        assert_eq!(
-            def.ty,
-            sir::Type::Builtin(sir::Node {
-                value: sir::ty::BuiltinType::Nat,
-                span: Span::new(10, 22)
+    /// the documentation of the module and of each definition of `src`
+    fn docs(src: &str) -> (Option<sir::Documentation>, Vec<Option<sir::Documentation>>) {
+        let file = lower(src);
+        let defs = file
+            .commands
+            .iter()
+            .filter_map(|cmd| match &cmd.kind {
+                sir::CommandKind::ExpressionDefinition(def) => Some(def.doc.clone()),
+                _ => None,
             })
-        );
-        assert_eq!(lower("Type T := __Type_Nat__.").defs[&def.id].doc, None);
+            .collect();
+        (file.module_doc, defs)
     }
 
     #[test]
-    fn redefinition_gets_a_new_id() {
-        // the body of the second `a` refers to the first one
-        let file = lower("Def a := 1.\nDef a := a.\nEval a.");
-        let sir::CommandKind::ExpressionDefinition(second) = &file.commands[1].kind else {
-            panic!("not a definition")
-        };
-        assert_eq!(
-            second.pattern,
-            sir::Pattern::Variable(reference("a", 1, 16))
-        );
-        assert_eq!(
-            second.body.kind,
-            sir::ExpressionKind::Variable(reference("a", 0, 21))
-        );
-        let sir::CommandKind::Eval(expr) = &file.commands[2].kind else {
-            panic!("not an eval")
-        };
-        assert_eq!(
-            expr.kind,
-            sir::ExpressionKind::Variable(reference("a", 1, 29))
-        );
+    fn documentation_of_the_module_or_of_the_definition() {
+        let cases = [
+            // stuck to the definition
+            ("(** d *)\nDef a := 1.", None, vec![doc("d")]),
+            // followed by a blank line: the module
+            ("(** m *)\n\nDef a := 1.", doc("m"), vec![None]),
+            (
+                "(** m *)\n\n(** d *)\nDef a := 1.",
+                doc("m"),
+                vec![doc("d")],
+            ),
+            // a comment is not documentation
+            ("(* c *)\n\nDef a := 1.", None, vec![None]),
+            ("(* c *)\nDef a := 1.", None, vec![None]),
+            // a file with only its documentation
+            ("(** m *)\n\n", doc("m"), vec![]),
+            // further down and separated from `b`: attached to nothing (a
+            // warning, beta.6)
+            (
+                "Def a := 1.\n(** x *)\n\nDef b := 2.",
+                None,
+                vec![None, None],
+            ),
+        ];
+        for (src, module, defs) in cases {
+            assert_eq!(docs(src), (module, defs), "{src}");
+        }
     }
 
     #[test]
-    fn unknown_names() {
-        assert_eq!(codes("Eval x."), [301]);
-        assert_eq!(codes("Help y."), [301]);
-        assert_eq!(codes("Def a : U := 1 : V."), [301, 301]);
-        // a use before its definition
-        assert_eq!(codes("Eval a.\nDef a := 1."), [301]);
-    }
-
-    #[test]
-    fn names_of_the_wrong_kind() {
-        assert_eq!(codes("Type T := __Type_Nat__.\nEval T."), [301]);
-        assert_eq!(codes("Def a := 1.\nDef b : a := 1."), [301]);
-        // `Help` takes both
-        assert_eq!(codes("Type T := __Type_Nat__.\nHelp T."), []);
-    }
-
-    #[test]
-    fn command_with_an_error_left_out_without_cascade() {
-        let lowered = lower_in(
-            &mut Lowerer::default(),
-            SourceId::Repl,
-            "Def a := x.\nEval a.",
-        );
-        assert_eq!(lowered.errors.len(), 1);
-        assert_eq!(lowered.value.commands.len(), 1);
-    }
-
-    #[test]
-    fn name_hidden_by_the_other_kind() {
-        let lowered = lower_in(
-            &mut Lowerer::builder().build(),
-            SourceId::Repl,
-            "Type N := __Type_Nat__.\nDef N := 1.\nDef x : N := 2.",
-        );
-        let text = (&lowered.errors)
-            .into_iter()
-            .map(|err| format!("{err:?}"))
-            .collect::<String>();
-        assert!(text.contains("hidden by an expression"), "{text}");
-    }
-
-    #[test]
-    fn the_project_grows_with_each_file() {
-        let mut lowerer = Lowerer::builder().build();
-        let stdlib = SourceId::File(PathBuf::from("stdlib.st"));
-        let first = lower_in(&mut lowerer, stdlib.clone(), "Def a := 1.");
-        let second = lower_in(&mut lowerer, SourceId::Repl, "Def b := a.");
-        let third = lower_in(&mut lowerer, SourceId::Repl, "Eval b.");
-
-        assert!(first.is_ok() && second.is_ok() && third.is_ok());
-        assert_ne!(first.value.file, second.value.file);
-        assert_eq!(second.value.file, third.value.file);
-        assert_eq!(lowerer.def(sir::DefId(1)).name.value, "b");
-        assert_eq!(lowerer.def(sir::DefId(1)).file, second.value.file);
-        // each file only has its own definitions
-        assert_eq!(
-            first.value.defs.keys().copied().collect::<Vec<_>>(),
-            [sir::DefId(0)]
-        );
-        assert_eq!(
-            second.value.defs.keys().copied().collect::<Vec<_>>(),
-            [sir::DefId(1)]
-        );
-        assert!(third.value.defs.is_empty());
+    fn printed_with_its_documentation() {
+        let src = "(** m *)\n\n(** d *)\nDefinition a := 1.\nEval a.";
+        assert_eq!(printed(src), src);
     }
 }

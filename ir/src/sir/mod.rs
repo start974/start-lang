@@ -1,26 +1,24 @@
 //! Surface IR: untyped abstract syntax tree.
 //!
-//! Built from `pir` by the lowering: one node per construct, a span on every
-//! node, no comments, no parentheses and no keyword variants. Every
-//! definition gets a `DefId`, and every use is resolved to it (`Node<Identifier>`, shown `a@3`).
+//! Built from `pir` by the lowering: `pir` without its artefacts (keyword
+//! variants, parentheses, comments, trivia), a span on every node, the
+//! documentation as text, the commands in source order. No name is resolved:
+//! a use is its name and its span (`resolution` builds `kir` from it).
+//!
+//! Every field is public: the nodes are built directly, as the construction
+//! API of `sir`, for code built without a source; unstable until v1.0.
 
 pub mod command;
-pub mod definition;
 pub mod expression;
 pub mod file;
-pub mod node;
 pub mod ty;
 
-pub use crate::common::Documentation;
-pub use command::Command;
-pub use command::CommandKind;
-pub use definition::{DefId, DefInfo, DefKind, FileId, Identifier};
-pub use expression::Expression;
-pub use expression::ExpressionKind;
+pub use crate::common::{Documentation, Node};
+pub use command::{Command, CommandKind};
 pub use expression::constant::Constant;
 pub use expression::definition::ExpressionDefinition;
 pub use expression::pattern::Pattern;
+pub use expression::{Expression, ExpressionKind};
 pub use file::File;
-pub use node::Node;
 pub use ty::Type;
 pub use ty::definition::TypeDefinition;

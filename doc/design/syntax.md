@@ -35,6 +35,7 @@ All keywords are lowercase with short names, no long aliases.
 | Visibility   | `pub`                                                                                          | reserved   |
 | Expressions  | `let`, `in`, `if`, `then`, `else`, `match`, `with`, `where`, `assert`, `copy`, `free`, `panic` | reserved   |
 | Commands     | `eval`, `typeof`, `help`                                                                       | reserved   |
+| Built-ins    | `bool`, `char`, `i8` … `i64`, `u8` … `u64`, `true`, `false` (no stdlib in v0.2: names come with `std`) | reserved   |
 | File kinds   | `synt`, `code`, `prop` (`proof` is already reserved)                                           | contextual |
 | Path roots   | `lib`, `super`, `self`                                                                         | contextual |
 | Renaming     | `as`                                                                                           | contextual |
@@ -106,8 +107,8 @@ def next : State i32 i32 :=
   of type aliases is always an error.
 
 ```
-pub def rec even : ℕ -> 𝔹 := | 0 => true  | n + 1 => odd n
-pub def rec odd  : ℕ -> 𝔹 := | 0 => false | n + 1 => even n
+pub def rec even : u32 -> bool := | 0 => true  | n + 1 => odd n
+pub def rec odd  : u32 -> bool := | 0 => false | n + 1 => even n
 
 def a : ℕ := b              (* error: cycle without rec *)
 def b : ℕ := a

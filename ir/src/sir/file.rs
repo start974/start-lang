@@ -1,46 +1,51 @@
-use crate::sir::{Command, CommandKind, DefId, DefInfo, FileId, Pattern};
+use crate::location::SourceId;
+use crate::sir::{Command, CommandKind, Documentation};
 use pp::pretty::*;
-use std::collections::BTreeMap;
 
 // ============================================================================
 // File
 // ============================================================================
 
-/// commands of a file, in source order, with the tables of its definitions
+/// commands of a file, in source order, and its module documentation
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
-    pub file: FileId,
+    /// where the file comes from
+    pub source: SourceId,
+    /// the first `(** … *)` of the file, followed by a blank line
+    pub module_doc: Option<Documentation>,
     pub commands: Vec<Command>,
-    /// the definitions of the file, with their documentation, in source order
-    pub defs: BTreeMap<DefId, DefInfo>,
 }
 
-/// the commands, each definition after its documentation
+/// `(** doc *)` on its own line
+fn pretty_doc<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
+    theme
+        .documentation(&"(**")
+        .append(Doc::space())
+        .append(doc.pretty(theme))
+        .append(Doc::space())
+        .append(theme.documentation(&"*)"))
+        .append(Doc::hardline())
+}
+
+/// the module documentation and a blank line, then the commands, each
+/// definition after its documentation
 impl Pretty for File {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::intersperse(
+        let module_doc = match &self.module_doc {
+            Some(doc) => pretty_doc(doc, theme).append(Doc::hardline()),
+            None => Doc::nil(),
+        };
+        module_doc.append(Doc::intersperse(
             self.commands.iter().map(|cmd| {
                 let doc = match &cmd.kind {
-                    CommandKind::ExpressionDefinition(def) => {
-                        let Pattern::Variable(var) = &def.pattern;
-                        self.defs[&var.value.id].doc.as_ref()
-                    }
-                    CommandKind::TypeDefinition(def) => self.defs[&def.id].doc.as_ref(),
+                    CommandKind::ExpressionDefinition(def) => def.doc.as_ref(),
+                    CommandKind::TypeDefinition(def) => def.doc.as_ref(),
                     _ => None,
                 };
-                match doc {
-                    Some(doc) => theme
-                        .documentation(&"(**")
-                        .append(Doc::space())
-                        .append(doc.pretty(theme))
-                        .append(Doc::space())
-                        .append(theme.documentation(&"*)"))
-                        .append(Doc::hardline()),
-                    None => Doc::nil(),
-                }
-                .append(cmd.pretty(theme))
+                doc.map_or(Doc::nil(), |doc| pretty_doc(doc, theme))
+                    .append(cmd.pretty(theme))
             }),
             Doc::hardline(),
-        )
+        ))
     }
 }

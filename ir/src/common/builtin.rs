@@ -72,6 +72,17 @@ impl BuiltinConstant {
     }
 }
 
+/// the constant of a boolean
+impl From<bool> for BuiltinConstant {
+    fn from(value: bool) -> Self {
+        if value {
+            BuiltinConstant::True
+        } else {
+            BuiltinConstant::False
+        }
+    }
+}
+
 /// printed as written in the source
 impl Pretty for BuiltinConstant {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {

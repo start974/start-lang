@@ -1,9 +1,28 @@
 # `--debug`: each phase prints the IR it built
 
-## `lowering`: `sir`
+## `lowering`: `sir`, no name resolved
 
 ```
 $ startlang run --debug lowering sir.st
+Type N := Nat.
+(** the answer *)
+Definition a : N := (42 : Nat).
+Definition b := true.
+Definition c := 'c'.
+Eval a.
+TypeOf b.
+Help a.
+42
+𝔹
+a : N
+  the answer
+
+```
+
+## `resolution`: `kir`, every use resolved to its definition
+
+```
+$ startlang run --debug resolution sir.st
 Type N@7 := Nat@1.
 (** the answer *)
 Definition a@8 : N@7 := (42 : Nat@1).
@@ -50,13 +69,15 @@ global #2 a@7 : ℕ := 1
 
 ## Only the phases without error
 
-The lowering fails: the parser prints its IR, the lowering and the typer
-print nothing.
+The resolution fails: the parser and the lowering print their IR, the
+resolution and the typer print nothing.
 
 ```
-$ startlang run --debug parser,lowering,typer error.st
+$ startlang run --debug parser,lowering,resolution,typer error.st
 ? 45
 Def a := 1.
+Eval b.
+Definition a := 1.
 Eval b.
 [301] Error: Variable not found.
    ╭─[ error.st:2:6 ]
@@ -78,7 +99,7 @@ Eval b.
 $ startlang run --debug tokens ok.st
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
-  [possible values: lexer, parser, lowering, typer, codegen]
+  [possible values: lexer, parser, lowering, resolution, typer, codegen]
 
 For more information, try '--help'.
 

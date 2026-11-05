@@ -5,6 +5,7 @@ use crate::codegen::Codegen;
 use crate::lexer::Lexer;
 use crate::lowering::Lowerer;
 use crate::parser::Parser;
+use crate::resolution::Resolver;
 use crate::typing::Typer;
 use crate::vm::{Value, Vm};
 use crate::{Checked, CheckedResult, Partial};
@@ -32,6 +33,7 @@ pub struct Debug {
     pub lexer: bool,
     pub parser: bool,
     pub lowering: bool,
+    pub resolution: bool,
     pub typer: bool,
     pub codegen: bool,
 }
@@ -41,6 +43,7 @@ pub struct Debug {
 #[derive(Clone)]
 pub struct Stdlib {
     pub lowerer: Lowerer,
+    pub resolver: Resolver,
     pub typer: Typer,
     pub codegen: Codegen,
     pub vm: Vm,
@@ -56,6 +59,7 @@ impl Stdlib {
     pub fn load() -> Self {
         let mut stdlib = Stdlib {
             lowerer: Lowerer::builder().build(),
+            resolver: Resolver::builder().build(),
             typer: Typer::builder().build(),
             codegen: Codegen::builder().build(),
             vm: Vm::new(),
@@ -72,6 +76,7 @@ impl Stdlib {
     /// stdlib)
     pub fn debug(mut self, debug: Debug) -> Self {
         self.lowerer.debug = debug.lowering;
+        self.resolver.debug = debug.resolution;
         self.typer.debug = debug.typer;
         self.codegen.debug = debug.codegen;
         self.debug = debug;
@@ -102,7 +107,8 @@ impl Stdlib {
             .build()
             .run(&tokens)?;
         let sir = self.lowerer.run(&pir)?;
-        let tir = self.typer.run(&sir)?;
+        let kir = self.resolver.run(&sir)?;
+        let tir = self.typer.run(&kir)?;
         let lir = self.codegen.run(&tir)?;
         self.vm.run(&lir)?;
         let values = self.evaluate(&tir)?;

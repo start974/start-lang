@@ -1,5 +1,5 @@
 //! Diagnostics of the typing errors (codes 3xx; 301, an unknown name, is
-//! found by the lowering).
+//! found by the resolution).
 
 use errors::{Error, Message};
 use ir::location::Span;

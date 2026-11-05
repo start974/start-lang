@@ -13,6 +13,7 @@ pub enum Debug {
     Lexer,
     Parser,
     Lowering,
+    Resolution,
     Typer,
     Codegen,
 }
@@ -33,6 +34,7 @@ pub fn run(path: &Path, debug: &[Debug]) -> i32 {
         lexer: debug.contains(&Debug::Lexer),
         parser: debug.contains(&Debug::Parser),
         lowering: debug.contains(&Debug::Lowering),
+        resolution: debug.contains(&Debug::Resolution),
         typer: debug.contains(&Debug::Typer),
         codegen: debug.contains(&Debug::Codegen),
     };

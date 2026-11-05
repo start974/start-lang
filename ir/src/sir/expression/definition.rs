@@ -1,19 +1,21 @@
 use crate::location::{Span, Spanned};
-use crate::sir::{Expression, Pattern, Type};
+use crate::sir::{Documentation, Expression, Pattern, Type};
 use pp::pretty::*;
 
 // ============================================================================
 // Expression Definition
 // ============================================================================
 
-/// `pattern [: ty] := body`, the definition `id`
+/// `pattern : ty := body`, with the documentation written before it
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExpressionDefinition {
+    pub doc: Option<Documentation>,
     pub pattern: Pattern,
     pub ty: Option<Type>,
     pub body: Expression,
 }
 
+/// without its documentation (printed by the file)
 impl Pretty for ExpressionDefinition {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         let ty = match &self.ty {

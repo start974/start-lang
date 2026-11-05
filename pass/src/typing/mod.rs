@@ -1,4 +1,4 @@
-//! `sir` → `tir`: every expression gets its type, every variable its unique
+//! `kir` → `tir`: every expression gets its type, every variable its unique
 //! identifier (`a@0`).
 
 use crate::{Checked, CheckedResult, Partial};
@@ -6,11 +6,11 @@ use errors::{Errors, Message, ResultErrors as _};
 
 mod error;
 
-use ir::{sir, tir};
+use ir::{kir, tir};
 use std::collections::{BTreeMap, HashMap};
 
-/// definitions of a file, from the lowering
-type Defs = BTreeMap<sir::DefId, sir::DefInfo>;
+/// definitions of a file, from the resolution
+type Defs = BTreeMap<kir::DefId, kir::DefInfo>;
 
 /// types the files one after the other: the definitions of the previous
 /// files (stdlib, REPL inputs) are kept, by `DefId`
@@ -18,7 +18,7 @@ type Defs = BTreeMap<sir::DefId, sir::DefInfo>;
 pub struct Typer {
     /// every definition typed; a use of a definition missing here is a use of
     /// one whose typing failed
-    defs: HashMap<sir::DefId, tir::DefInfo>,
+    defs: HashMap<kir::DefId, tir::DefInfo>,
     /// print the `tir`; set again by `Stdlib::debug` once the stdlib is loaded
     pub(crate) debug: bool,
 }
@@ -58,8 +58,8 @@ impl Typer {
 
     /// type every command of the file: the commands that typed, and every
     /// error; going back to the state before a file with errors is up to the
-    /// caller (`Stdlib::run`), as for the lowerer
-    pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<tir::File> {
+    /// caller (`Stdlib::run`), as for the resolver
+    pub fn run(&mut self, file: &Checked<kir::File>) -> CheckedResult<tir::File> {
         let typed: Partial<Vec<_>> = file
             .commands
             .iter()
@@ -82,21 +82,21 @@ impl Typer {
     }
 
     /// type one command; `None` for a command that leaves nothing to run
-    fn command(&mut self, cmd: &sir::Command, defs: &Defs) -> Result<Option<tir::CommandKind>> {
+    fn command(&mut self, cmd: &kir::Command, defs: &Defs) -> Result<Option<tir::CommandKind>> {
         Ok(match &cmd.kind {
-            sir::CommandKind::ExpressionDefinition(def) => Some(
+            kir::CommandKind::ExpressionDefinition(def) => Some(
                 tir::CommandKind::ExpressionDefinition(Box::new(self.definition(def, defs)?)),
             ),
-            sir::CommandKind::TypeDefinition(def) => {
+            kir::CommandKind::TypeDefinition(def) => {
                 let ty = self.ty(&def.ty)?;
                 self.bind(def.id, ty, defs);
                 None
             }
-            sir::CommandKind::Eval(expr) => Some(tir::CommandKind::Eval(self.expression(expr)?)),
-            sir::CommandKind::TypeOf(expr) => {
+            kir::CommandKind::Eval(expr) => Some(tir::CommandKind::Eval(self.expression(expr)?)),
+            kir::CommandKind::TypeOf(expr) => {
                 Some(tir::CommandKind::TypeOf(self.expression(expr)?))
             }
-            sir::CommandKind::Help(var) => Some(tir::CommandKind::Help(tir::Help {
+            kir::CommandKind::Help(var) => Some(tir::CommandKind::Help(tir::Help {
                 def: self.def(var)?.clone(),
                 span: var.span,
             })),
@@ -104,15 +104,15 @@ impl Typer {
     }
 
     /// the definition a use refers to; none, silently, for a definition whose
-    /// typing failed (already reported): the lowering resolved every name
-    fn def(&self, var: &sir::Node<sir::Identifier>) -> Result<&tir::DefInfo> {
+    /// typing failed (already reported): the resolution resolved every name
+    fn def(&self, var: &kir::Node<kir::Identifier>) -> Result<&tir::DefInfo> {
         self.defs
             .get(&var.value.id)
             .ok_or_else(|| std::iter::empty().collect())
     }
 
     /// add the definition `id` of `defs`, of type `ty`, with its documentation
-    fn bind(&mut self, id: sir::DefId, ty: tir::Type, defs: &Defs) -> tir::Identifier {
+    fn bind(&mut self, id: kir::DefId, ty: tir::Type, defs: &Defs) -> tir::Identifier {
         let info = &defs[&id];
         let identifier = tir::Identifier {
             name: info.name.value.clone(),
@@ -141,23 +141,23 @@ impl Typer {
     }
 
     /// convert constant
-    fn constant(constant: &sir::Constant) -> tir::Constant {
+    fn constant(constant: &kir::Constant) -> tir::Constant {
         match constant {
-            sir::Constant::Number(n) => tir::Constant::Nat(n.value.clone()),
-            sir::Constant::Character(c) => tir::Constant::Char(c.value),
-            sir::Constant::Builtin(builtin) => tir::Constant::Bool(builtin.value.value()),
+            kir::Constant::Number(n) => tir::Constant::Nat(n.value.clone()),
+            kir::Constant::Character(c) => tir::Constant::Char(c.value),
+            kir::Constant::Builtin(builtin) => tir::Constant::Bool(builtin.value.value()),
         }
     }
 
     /// convert expression
-    fn expression(&self, expression: &sir::Expression) -> Result<tir::Expression> {
+    fn expression(&self, expression: &kir::Expression) -> Result<tir::Expression> {
         let (kind, ty) = match &expression.kind {
-            sir::ExpressionKind::Constant(c) => {
+            kir::ExpressionKind::Constant(c) => {
                 let c = Self::constant(c);
                 let ty = c.ty();
                 (tir::ExpressionKind::Constant(c), ty)
             }
-            sir::ExpressionKind::Variable(var) => {
+            kir::ExpressionKind::Variable(var) => {
                 let def = self.def(var)?;
                 let var = tir::Node {
                     value: def.id.clone(),
@@ -165,7 +165,7 @@ impl Typer {
                 };
                 (tir::ExpressionKind::Variable(var), def.ty.clone())
             }
-            sir::ExpressionKind::Typed { expr, ty: sir_ty } => {
+            kir::ExpressionKind::Typed { expr, ty: sir_ty } => {
                 let (expr, ty) = self.expression(expr).combine(self.ty(sir_ty))?;
                 let expr = Self::restrict(expr, ty)?;
                 (expr.kind, expr.ty)
@@ -179,10 +179,10 @@ impl Typer {
     }
 
     /// convert type
-    fn ty(&self, ty: &sir::Type) -> Result<tir::Type> {
+    fn ty(&self, ty: &kir::Type) -> Result<tir::Type> {
         match ty {
-            sir::Type::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
-            sir::Type::Variable(var) => {
+            kir::Type::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
+            kir::Type::Variable(var) => {
                 let def = self.def(var)?;
                 Ok(tir::Type::Alias {
                     name: def.id.clone(),
@@ -196,7 +196,7 @@ impl Typer {
     /// a definition that fails is not added
     fn definition(
         &mut self,
-        def: &sir::ExpressionDefinition,
+        def: &kir::ExpressionDefinition,
         defs: &Defs,
     ) -> Result<tir::ExpressionDefinition> {
         let (body, ty) = self
@@ -206,7 +206,7 @@ impl Typer {
             Some(ty) => Self::restrict(body, ty)?,
             None => body,
         };
-        let sir::Pattern::Variable(var) = &def.pattern;
+        let kir::Pattern::Variable(var) = &def.pattern;
         let id = self.bind(var.value.id, body.ty.clone(), defs);
         Ok(tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(tir::Node {
@@ -221,7 +221,7 @@ impl Typer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{lexer::Lexer, lowering::Lowerer, parser::Parser};
+    use crate::{lexer::Lexer, lowering::Lowerer, parser::Parser, resolution::Resolver};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -229,17 +229,17 @@ mod tests {
     /// errors is forgotten, as `compile` does
     #[derive(Default)]
     struct Session {
-        lowerer: Lowerer,
+        resolver: Resolver,
         typer: Typer,
     }
 
     impl Session {
         /// type `src`: the type of each command, or the error codes
         fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
-            let (lowerer, typer) = (self.lowerer.clone(), self.typer.clone());
+            let (resolver, typer) = (self.resolver.clone(), self.typer.clone());
             let typed = self.typed(src);
             if typed.is_err() {
-                (self.lowerer, self.typer) = (lowerer, typer);
+                (self.resolver, self.typer) = (resolver, typer);
             }
             typed
                 .map(|file| {
@@ -265,8 +265,9 @@ mod tests {
                 .source(SourceId::Repl)
                 .build()
                 .run(&tokens)?;
-            let sir = self.lowerer.run(&pir)?;
-            Ok(self.typer.run(&sir)?.into_inner())
+            let sir = Lowerer::default().run(&pir)?;
+            let kir = self.resolver.run(&sir)?;
+            Ok(self.typer.run(&kir)?.into_inner())
         }
     }
 
@@ -372,8 +373,9 @@ mod tests {
             .run(&tokens.ok().unwrap())
             .ok()
             .unwrap();
-        let sir = session.lowerer.run(&pir).ok().unwrap();
-        let typed = Partial::from(session.typer.run(&sir));
+        let sir = Lowerer::default().run(&pir).ok().unwrap();
+        let kir = session.resolver.run(&sir).ok().unwrap();
+        let typed = Partial::from(session.typer.run(&kir));
         assert_eq!(typed.errors.len(), 1);
         assert_eq!(typed.value.commands.len(), 2);
         let recovery = (&typed.errors)

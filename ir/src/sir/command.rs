@@ -1,5 +1,5 @@
 use crate::location::{Span, Spanned};
-use crate::sir::{Expression, ExpressionDefinition, Identifier, Node, TypeDefinition};
+use crate::sir::{Expression, ExpressionDefinition, Node, TypeDefinition};
 use pp::pretty::*;
 
 // ============================================================================
@@ -12,8 +12,8 @@ pub enum CommandKind {
     TypeDefinition(TypeDefinition),
     Eval(Expression),
     TypeOf(Expression),
-    /// the definition asked for
-    Help(Node<Identifier>),
+    /// the name asked for
+    Help(Node<String>),
 }
 
 // ============================================================================

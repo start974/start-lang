@@ -1,4 +1,4 @@
-pub use crate::sir::Identifier;
+pub use crate::kir::Identifier;
 use crate::tir::{DefKind, Documentation, Type};
 
 // ============================================================================

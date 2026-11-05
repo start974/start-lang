@@ -1,5 +1,5 @@
 use crate::location::{Span, Spanned};
-use crate::sir::{Identifier, Node};
+use crate::sir::Node;
 use pp::pretty::*;
 
 // ============================================================================
@@ -8,7 +8,7 @@ use pp::pretty::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pattern {
     /// the name defined
-    Variable(Node<Identifier>),
+    Variable(Node<String>),
 }
 
 impl Pretty for Pattern {

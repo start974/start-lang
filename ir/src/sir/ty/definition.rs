@@ -1,27 +1,24 @@
 use crate::location::{Span, Spanned};
-use crate::sir::{DefId, Identifier, Node, ty};
+use crate::sir::{Documentation, Node, ty};
 use pp::pretty::*;
 
 // ============================================================================
 // Type Definition
 // ============================================================================
 
-/// `name := ty`, the definition `id`
+/// `name := ty`, with the documentation written before it
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeDefinition {
-    pub id: DefId,
+    pub doc: Option<Documentation>,
     pub name: Node<String>,
     pub ty: ty::Type,
 }
 
+/// without its documentation (printed by the file)
 impl Pretty for TypeDefinition {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let name = Identifier {
-            name: self.name.value.clone(),
-            id: self.id,
-        };
         theme
-            .ty_var(&name)
+            .ty_var(&self.name.value)
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(

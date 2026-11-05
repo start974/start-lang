@@ -27,7 +27,7 @@ pub struct Command {
     pub span: Span,
 }
 
-/// the command, as `sir` prints it (debug output)
+/// the command, as `kir` prints it (debug output)
 impl Pretty for Command {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         let (keyword, doc) = match &self.kind {

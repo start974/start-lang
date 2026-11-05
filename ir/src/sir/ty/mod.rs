@@ -1,12 +1,8 @@
 use crate::location::{Span, Spanned};
-use crate::sir::{Identifier, Node};
+use crate::sir::Node;
 use pp::pretty::*;
 
 pub mod definition;
-
-// ============================================================================
-// Builtin
-// ============================================================================
 
 pub use crate::common::BuiltinType;
 
@@ -17,8 +13,8 @@ pub use crate::common::BuiltinType;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Type {
     Builtin(Node<BuiltinType>),
-    /// use of a type definition, resolved by the lowering
-    Variable(Node<Identifier>),
+    /// use of a type name, not resolved
+    Variable(Node<String>),
 }
 
 impl Pretty for Type {

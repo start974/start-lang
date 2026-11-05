@@ -1,6 +1,6 @@
 //! Typed IR: typed abstract syntax tree.
 //!
-//! Built from `sir` by `typing`: same layout as `sir`, a span on every node,
+//! Built from `kir` by `typing`: same layout as `kir`, a span on every node,
 //! every expression has its type, and every use names its definition
 //! (`Identifier`, shown `a@0`). Type definitions leave no command: they only
 //! give a type to their name.
@@ -12,7 +12,7 @@ pub mod file;
 pub mod ty;
 
 pub use crate::common::Documentation;
-pub use crate::sir::{DefId, DefKind, Node};
+pub use crate::kir::{DefId, DefKind, Node};
 pub use command::{Command, CommandKind, Help};
 pub use definition::{DefInfo, Identifier};
 pub use expression::Expression;

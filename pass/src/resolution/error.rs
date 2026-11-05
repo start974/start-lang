@@ -1,8 +1,8 @@
-//! Diagnostics of the lowering errors: names that resolve to no definition.
+//! Diagnostics of the resolution errors: names that resolve to no definition.
 
 use errors::{Error, Message};
+use ir::kir::DefKind;
 use ir::location::Span;
-use ir::sir::DefKind;
 
 /// no definition of `kind` (any kind for `None`) named `name` is visible;
 /// `hidden_by`: the kind of the definition of that name that hides it

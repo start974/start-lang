@@ -16,3 +16,13 @@ impl<T> Spanned for Node<T> {
         self.span
     }
 }
+
+/// the value and span of a token, without its trivia
+impl<T: Clone> From<&crate::token::Token<T>> for Node<T> {
+    fn from(token: &crate::token::Token<T>) -> Self {
+        Node {
+            value: token.value.clone(),
+            span: token.span,
+        }
+    }
+}

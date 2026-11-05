@@ -9,8 +9,8 @@ Scalars, all copyable:
 | `i8`, `i16`, `i32`, `i64`, `isize` | signed machine integers |
 | `u8`, `u16`, `u32`, `u64`, `usize` | unsigned machine integers |
 | `f32`, `f64` | IEEE 754 floats (literals `1.5`, suffix `1.5f32`) |
-| `𝔹` | `true`, `false` |
-| `Char` | Unicode characters |
+| `bool` | `true`, `false` |
+| `char` | Unicode characters |
 | `unit` | `()` |
 | `never` | no value: type of an expression that does not terminate (`panic "message"`), compatible with every type; removed with polymorphism (`panic : string -> α`) |
 
@@ -96,7 +96,7 @@ def head : const list i32 -> i32 :=
 - Global definitions are never consumed (a `const` global never changes). Passed to a
   `const` parameter, they are read; passed to a consuming parameter, they
   are implicitly copied.
-- Scalars (integers, floats, `𝔹`, `Char`, `unit`) are copied freely; `const`
+- Scalars (integers, floats, `bool`, `char`, `unit`) are copied freely; `const`
   is useless on them.
 
 ```
