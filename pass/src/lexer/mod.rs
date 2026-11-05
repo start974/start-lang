@@ -67,7 +67,7 @@ impl LexerBuilder {
 mod tests {
     use super::*;
     use ir::location::Spanned as _;
-    use ir::token::{Operator, TokenKind};
+    use ir::token::{DocComment, Operator, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
@@ -88,6 +88,48 @@ mod tests {
         assert_eq!(tokens[2], TokenKind::Operator(Operator::Dot));
         assert_eq!(tokens[5], TokenKind::Operator(Operator::Dot));
         assert_eq!(tokens[6], TokenKind::EndOfInput);
+    }
+
+    /// the trivia before the first token of `text`
+    fn leading(text: &str) -> Vec<Trivia> {
+        Lexer::builder()
+            .build()
+            .run(text)
+            .unwrap_or_else(|_| panic!("lexing error in {text}"))
+            .into_inner()
+            .into_iter()
+            .next()
+            .unwrap()
+            .leading
+    }
+
+    #[test]
+    fn documentation_stuck_to_the_definition() {
+        assert_eq!(
+            leading("(** doc of a *)\nDef a := 1."),
+            vec![DocComment::from("doc of a").into()]
+        );
+    }
+
+    #[test]
+    fn documentation_separated_by_a_blank_line() {
+        // the module documentation: the blank line after it is kept
+        assert_eq!(
+            leading("(** module *)\n\n(** doc of a *)\nDef a := 1."),
+            vec![
+                DocComment::from("module").into(),
+                Trivia::BlankLines,
+                DocComment::from("doc of a").into(),
+            ]
+        );
+    }
+
+    #[test]
+    fn blank_line_with_spaces() {
+        assert_eq!(
+            leading("(** module *)\n  \t\nDef a := 1."),
+            vec![DocComment::from("module").into(), Trivia::BlankLines]
+        );
     }
 
     #[test]

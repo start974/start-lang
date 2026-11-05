@@ -1,7 +1,7 @@
 use crate::lexer::ErrorChumsky;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
-use chumsky::text::{newline, whitespace};
+use chumsky::text::{inline_whitespace, newline, whitespace};
 use ir::location::Span;
 use ir::token;
 use ir::token::{Comment, DocComment, Token, TokenKind, Trivia};
@@ -43,12 +43,17 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
 // Token
 // ===========================================================================
 pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> + Sized {
-    /// trivia(rule) = (LINE{2,} | WS* COMMENT)* WS* rule
+    /// trivia(rule) = ((INLINE_WS* LINE){2,} | WS* COMMENT)* WS* rule
     fn with_trivia(
         self,
         offset: usize,
     ) -> impl Parser<'src, &'src str, Token<T>, Err<ErrorChumsky<'src>>> {
-        let lines = newline().repeated().at_least(2).to(Trivia::BlankLines);
+        // a line with only spaces or tabs is blank too
+        let lines = inline_whitespace()
+            .then(newline())
+            .repeated()
+            .at_least(2)
+            .to(Trivia::BlankLines);
         let comment = whitespace().ignore_then(comment());
 
         let trivia = (lines.or(comment)).repeated().collect::<Vec<Trivia>>();
