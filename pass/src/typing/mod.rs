@@ -9,11 +9,11 @@ mod error;
 use ir::{kir, tir};
 use std::collections::{BTreeMap, HashMap};
 
-/// definitions of a file, from the resolution
+/// definitions of a module, from the resolution
 type Defs = BTreeMap<kir::DefRef, kir::DefInfo>;
 
-/// types the files one after the other: the definitions of the previous
-/// files (the previous inputs of the TUI) are kept, by id
+/// types the modules one after the other: the definitions of the previous
+/// modules (the previous inputs of the TUI) are kept, by id
 #[derive(Debug, Default, Clone)]
 pub struct Typer {
     /// every definition typed; a use of a definition missing here is a use of
@@ -56,14 +56,14 @@ impl Typer {
         self.defs.values()
     }
 
-    /// type every command of the file: the commands that typed, and every
-    /// error; going back to the state before a file with errors is up to the
+    /// type every command of the module: the commands that typed, and every
+    /// error; going back to the state before a module with errors is up to the
     /// caller (the TUI), as for the resolver
-    pub fn run(&mut self, file: &Checked<kir::File>) -> CheckedResult<tir::File> {
-        let typed: Partial<Vec<_>> = file
+    pub fn run(&mut self, module: &Checked<kir::Module>) -> CheckedResult<tir::Module> {
+        let typed: Partial<Vec<_>> = module
             .commands
             .iter()
-            .map(|cmd| match self.command(cmd, &file.defs) {
+            .map(|cmd| match self.command(cmd, &module.defs) {
                 Ok(kind) => Partial::ok(kind.map(|kind| tir::Command {
                     kind,
                     span: cmd.span,
@@ -75,7 +75,8 @@ impl Typer {
             })
             .collect();
         typed
-            .map(|commands| tir::File {
+            .map(|commands| tir::Module {
+                id: module.id,
                 commands: commands.into_iter().flatten().collect(),
             })
             .check_debug(self.debug)
@@ -232,8 +233,9 @@ mod tests {
                 (self.resolver, self.typer) = (resolver, typer);
             }
             typed
-                .map(|file| {
-                    file.commands
+                .map(|module| {
+                    module
+                        .commands
                         .iter()
                         .map(|cmd| match &cmd.kind {
                             tir::CommandKind::ExpressionDefinition(def) => {
@@ -249,7 +251,7 @@ mod tests {
                 .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
         }
 
-        fn typed(&mut self, src: &str) -> Result<tir::File> {
+        fn typed(&mut self, src: &str) -> Result<tir::Module> {
             let tokens = Lexer::builder().build().run(src)?;
             let pir = Parser::builder()
                 .source(SourceId::Repl)
@@ -291,11 +293,11 @@ mod tests {
     #[test]
     fn restriction_keeps_the_alias_and_the_span() {
         let mut session = Session::default();
-        let file = session
+        let module = session
             .typed("Type T := char.\nEval ('x' : T).")
             .ok()
             .unwrap();
-        let tir::CommandKind::Eval(expr) = &file.commands[0].kind else {
+        let tir::CommandKind::Eval(expr) = &module.commands[0].kind else {
             panic!("an Eval");
         };
         assert!(matches!(&expr.ty, tir::Type::Alias { name, .. } if name.name == "T"));

@@ -1,7 +1,8 @@
-//! `sir` → `kir`, for every file of a project (files, TUI inputs),
-//! the first pass between them: every expression and type definition gets a
-//! id (`ExprId`, `TypeId`), unique in the project for its kind, and every use is resolved to the
-//! definition it refers to: the last one with that name, before it.
+//! `sir` → `kir`, for every file of a project (files, TUI inputs), the first
+//! pass between them: each file makes a module; every expression and type
+//! definition gets an id (`ExprId`, `TypeId`: its module and its index in
+//! it), and every use is resolved to the definition it refers to: the last
+//! one with that name, before it, in this module or a previous one.
 
 mod error;
 
@@ -19,16 +20,22 @@ type Result<T> = std::result::Result<T, Errors>;
 // Resolver
 // ============================================================================
 
-/// resolves the files of a project; it grows with each file: the sources,
-/// the definitions and the names visible after it
+/// a module and its definitions, by kind
+#[derive(Debug, Clone)]
+struct Module {
+    info: kir::ModuleInfo,
+    /// indexed by the `item` of an `ExprId`
+    exprs: Vec<kir::DefInfo>,
+    /// indexed by the `item` of a `TypeId`
+    types: Vec<kir::DefInfo>,
+}
+
+/// resolves the files of a project; it grows with each file: the modules
+/// and the names visible after it (a module imports the previous ones)
 #[derive(Debug, Default, Clone)]
 pub struct Resolver {
-    /// file of each source
-    files: HashMap<SourceId, kir::FileId>,
-    /// every expression definition, indexed by `ExprId`
-    exprs: Vec<kir::DefInfo>,
-    /// every type definition, indexed by `TypeId`
-    types: Vec<kir::DefInfo>,
+    /// every module, indexed by `ModuleId`; the last one is being resolved
+    modules: Vec<Module>,
     /// the definition each name refers to at this point, of any kind (one
     /// namespace): the last one
     scope: HashMap<String, kir::DefRef>,
@@ -65,20 +72,43 @@ impl Resolver {
     /// the definition `id`
     pub fn def(&self, id: kir::DefRef) -> &kir::DefInfo {
         match id {
-            kir::DefRef::Expr(id) => &self.exprs[id.0],
-            kir::DefRef::Type(id) => &self.types[id.0],
+            kir::DefRef::Expr(id) => &self.modules[id.module.0 as usize].exprs[id.item as usize],
+            kir::DefRef::Type(id) => &self.modules[id.module.0 as usize].types[id.item as usize],
         }
     }
 
-    /// resolve every command of `file`; a command with an unknown name is
-    /// left out, with its errors
-    pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::File> {
-        let id = self.file(&file.source);
-        let (first_expr, first_type) = (self.exprs.len(), self.types.len());
+    /// the module `id`
+    pub fn module(&self, id: kir::ModuleId) -> &kir::ModuleInfo {
+        &self.modules[id.0 as usize].info
+    }
+
+    /// the names of the modules from the root to `id`, separated by `.`
+    pub fn path(&self, id: kir::ModuleId) -> String {
+        let info = self.module(id);
+        match info.parent {
+            Some(parent) => format!("{}.{}", self.path(parent), info.name),
+            None => info.name.clone(),
+        }
+    }
+
+    /// resolve every command of `file`, in a new module importing the
+    /// previous ones; a command with an unknown name is left out, with its
+    /// errors
+    pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::Module> {
+        let module = kir::ModuleId(self.modules.len() as u32);
+        self.modules.push(Module {
+            info: kir::ModuleInfo {
+                parent: None,
+                name: module_name(&file.source),
+                doc: file.module_doc.clone(),
+            },
+            exprs: Vec::new(),
+            types: Vec::new(),
+        });
         let commands: Partial<Vec<_>> = file
             .commands
             .iter()
-            .map(|cmd| match self.command(cmd, id) {
+            .map(|cmd| match self.command(cmd) {
                 Ok(cmd) => Partial::ok(Some(cmd)),
                 Err(errs) => Partial::ok(None).with_errors(
                     errs.into_iter()
@@ -86,45 +116,64 @@ impl Resolver {
                 ),
             })
             .collect();
-        // the definitions made by this file
-        let exprs = (first_expr..self.exprs.len()).map(|i| kir::ExprId(i).into());
-        let types = (first_type..self.types.len()).map(|i| kir::TypeId(i).into());
-        let defs = exprs
-            .chain(types)
-            .map(|id| (id, self.def(id).clone()))
-            .collect();
+        // the definitions made by this file: its module
+        let current = &self.modules[module.0 as usize];
+        let exprs = (current.exprs.iter().enumerate()).map(|(item, info)| {
+            let id = kir::ExprId {
+                module,
+                item: item as u32,
+            };
+            (id.into(), info.clone())
+        });
+        let types = (current.types.iter().enumerate()).map(|(item, info)| {
+            let id = kir::TypeId {
+                module,
+                item: item as u32,
+            };
+            (id.into(), info.clone())
+        });
+        let defs = exprs.chain(types).collect();
         commands
-            .map(|commands| kir::File {
-                file: id,
+            .map(|commands| kir::Module {
+                id: module,
                 commands: commands.into_iter().flatten().collect(),
                 defs,
             })
             .check_debug(self.debug)
     }
 
-    /// the `FileId` of `source`, given the first time it is seen
-    fn file(&mut self, source: &SourceId) -> kir::FileId {
-        if let Some(id) = self.files.get(source) {
-            return *id;
-        }
-        let id = kir::FileId(self.files.len() as u32);
-        self.files.insert(source.clone(), id);
-        id
+    /// the module being resolved, and its id
+    fn current(&mut self) -> (kir::ModuleId, &mut Module) {
+        let module = kir::ModuleId(self.modules.len() as u32 - 1);
+        (
+            module,
+            self.modules.last_mut().expect("`run` makes a module"),
+        )
     }
 
-    /// a new expression definition, visible after it
+    /// a new expression definition of the current module, visible after it
     fn define_expr(&mut self, info: kir::DefInfo) -> kir::ExprId {
-        let id = kir::ExprId(self.exprs.len());
-        self.scope.insert(info.name.value.clone(), id.into());
-        self.exprs.push(info);
+        let name = info.name.value.clone();
+        let (module, current) = self.current();
+        let id = kir::ExprId {
+            module,
+            item: current.exprs.len() as u32,
+        };
+        current.exprs.push(info);
+        self.scope.insert(name, id.into());
         id
     }
 
-    /// a new type definition, visible after it
+    /// a new type definition of the current module, visible after it
     fn define_type(&mut self, info: kir::DefInfo) -> kir::TypeId {
-        let id = kir::TypeId(self.types.len());
-        self.scope.insert(info.name.value.clone(), id.into());
-        self.types.push(info);
+        let name = info.name.value.clone();
+        let (module, current) = self.current();
+        let id = kir::TypeId {
+            module,
+            item: current.types.len() as u32,
+        };
+        current.types.push(info);
+        self.scope.insert(name, id.into());
         id
     }
 
@@ -188,13 +237,13 @@ impl Resolver {
     }
 
     /// resolve one command
-    fn command(&mut self, cmd: &sir::Command, file: kir::FileId) -> Result<kir::Command> {
+    fn command(&mut self, cmd: &sir::Command) -> Result<kir::Command> {
         let kind = match &cmd.kind {
-            sir::CommandKind::ExpressionDefinition(def) => kir::CommandKind::ExpressionDefinition(
-                Box::new(self.expression_definition(def, file)?),
-            ),
+            sir::CommandKind::ExpressionDefinition(def) => {
+                kir::CommandKind::ExpressionDefinition(Box::new(self.expression_definition(def)?))
+            }
             sir::CommandKind::TypeDefinition(def) => {
-                kir::CommandKind::TypeDefinition(self.type_definition(def, file)?)
+                kir::CommandKind::TypeDefinition(self.type_definition(def)?)
             }
             sir::CommandKind::Eval(expr) => kir::CommandKind::Eval(self.expression(expr)?),
             sir::CommandKind::TypeOf(expr) => kir::CommandKind::TypeOf(self.expression(expr)?),
@@ -213,7 +262,6 @@ impl Resolver {
     fn expression_definition(
         &mut self,
         def: &sir::ExpressionDefinition,
-        file: kir::FileId,
     ) -> Result<kir::ExpressionDefinition> {
         let body = self
             .expression(&def.body)
@@ -221,7 +269,6 @@ impl Resolver {
         let sir::Pattern::Variable(name) = &def.pattern;
         let id = self.define_expr(kir::DefInfo {
             name: name.clone(),
-            file,
             span: def.span(),
             doc: def.doc.clone(),
         });
@@ -239,15 +286,10 @@ impl Resolver {
         })
     }
 
-    fn type_definition(
-        &mut self,
-        def: &sir::TypeDefinition,
-        file: kir::FileId,
-    ) -> Result<kir::TypeDefinition> {
+    fn type_definition(&mut self, def: &sir::TypeDefinition) -> Result<kir::TypeDefinition> {
         let ty = self.ty(&def.ty);
         let id = self.define_type(kir::DefInfo {
             name: def.name.clone(),
-            file,
             span: def.span(),
             doc: def.doc.clone(),
         });
@@ -290,6 +332,19 @@ impl Resolver {
     }
 }
 
+/// the name of the module a source makes: a file named after its stem, an
+/// input of the TUI after its name (`input 3` is `input_3`)
+fn module_name(source: &SourceId) -> String {
+    match source {
+        SourceId::File(path) => path
+            .file_stem()
+            .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned()),
+        SourceId::Url(url) => url.replace(' ', "_"),
+        SourceId::Repl => "repl".to_string(),
+        SourceId::Unknown => "unknown".to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,7 +357,7 @@ mod tests {
 
     /// lex, parse, lower and resolve `src`, a file of `source`, with
     /// `resolver`
-    fn resolve_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::File> {
+    fn resolve_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::Module> {
         let tokens = Lexer::builder()
             .build()
             .run(src)
@@ -319,7 +374,7 @@ mod tests {
     }
 
     /// `src` resolved alone, without error
-    fn resolve(src: &str) -> kir::File {
+    fn resolve(src: &str) -> kir::Module {
         let resolved = resolve_in(&mut Resolver::default(), SourceId::Repl, src);
         assert!(
             resolved.is_ok(),
@@ -337,6 +392,22 @@ mod tests {
     /// the errors of `src` resolved alone
     fn errors(src: &str) -> Errors {
         resolve_in(&mut Resolver::default(), SourceId::Repl, src).errors
+    }
+
+    /// the expression definition `item` of the module `module`
+    fn expr_id(module: u32, item: u32) -> kir::ExprId {
+        kir::ExprId {
+            module: kir::ModuleId(module),
+            item,
+        }
+    }
+
+    /// the type definition `item` of the module `module`
+    fn type_id(module: u32, item: u32) -> kir::TypeId {
+        kir::TypeId {
+            module: kir::ModuleId(module),
+            item,
+        }
     }
 
     /// the span `range`
@@ -364,14 +435,14 @@ mod tests {
     }
 
     /// a use of the expression definition `id`, named `name`, at `range`
-    fn var_e(name: &str, id: usize, range: Range<usize>) -> kir::Expression {
-        let var = reference(name, kir::ExprId(id), range.clone());
+    fn var_e(name: &str, id: u32, range: Range<usize>) -> kir::Expression {
+        let var = reference(name, expr_id(0, id), range.clone());
         expr(kir::ExpressionKind::Variable(var), range)
     }
 
     /// a use of the type definition `id`, named `name`, at `range`
-    fn var_t(name: &str, id: usize, range: Range<usize>) -> kir::Type {
-        kir::Type::Variable(reference(name, kir::TypeId(id), range))
+    fn var_t(name: &str, id: u32, range: Range<usize>) -> kir::Type {
+        kir::Type::Variable(reference(name, type_id(0, id), range))
     }
 
     #[test]
@@ -394,11 +465,11 @@ mod tests {
             // `help` takes both kinds
             (
                 "Def x := 1.\nHelp x.",
-                kir::CommandKind::Help(reference("x", kir::ExprId(0).into(), 17..18)),
+                kir::CommandKind::Help(reference("x", expr_id(0, 0).into(), 17..18)),
             ),
             (
                 "Type T := nat.\nHelp T.",
-                kir::CommandKind::Help(reference("T", kir::TypeId(0).into(), 20..21)),
+                kir::CommandKind::Help(reference("T", type_id(0, 0).into(), 20..21)),
             ),
         ];
         for (src, expected) in cases {
@@ -408,8 +479,8 @@ mod tests {
 
     #[test]
     fn ids_per_kind() {
-        let file = resolve("Type T := nat.\nDef x := 1.\nType U := nat.\nDef y := 2.");
-        let names: Vec<_> = file
+        let module = resolve("Type T := nat.\nDef x := 1.\nType U := nat.\nDef y := 2.");
+        let names: Vec<_> = module
             .defs
             .iter()
             .map(|(id, info)| (*id, info.name.value.as_str()))
@@ -417,18 +488,18 @@ mod tests {
         assert_eq!(
             names,
             [
-                (kir::TypeId(0).into(), "T"),
-                (kir::TypeId(1).into(), "U"),
-                (kir::ExprId(0).into(), "x"),
-                (kir::ExprId(1).into(), "y"),
+                (type_id(0, 0).into(), "T"),
+                (type_id(0, 1).into(), "U"),
+                (expr_id(0, 0).into(), "x"),
+                (expr_id(0, 1).into(), "y"),
             ]
         );
     }
 
     #[test]
     fn definitions_with_their_documentation() {
-        let file = resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.");
-        let a = &file.defs[&kir::ExprId(0).into()];
+        let module = resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.");
+        let a = &module.defs[&expr_id(0, 0).into()];
         assert_eq!(
             a.name,
             kir::Node {
@@ -438,23 +509,23 @@ mod tests {
         );
         assert_eq!(a.span, span(22..29));
         assert_eq!(a.doc, Some(vec!["the answer".to_string()].into()));
-        assert_eq!(file.defs[&kir::TypeId(0).into()].doc, None);
+        assert_eq!(module.defs[&type_id(0, 0).into()].doc, None);
     }
 
     #[test]
     fn redefinition_gets_a_new_id() {
         // the body of the second `a` refers to the first one
-        let file = resolve("Def a := 1.\nDef a := a.\nEval a.");
-        let kir::CommandKind::ExpressionDefinition(second) = &file.commands[1].kind else {
+        let module = resolve("Def a := 1.\nDef a := a.\nEval a.");
+        let kir::CommandKind::ExpressionDefinition(second) = &module.commands[1].kind else {
             panic!("not a definition")
         };
         assert_eq!(
             second.pattern,
-            kir::Pattern::Variable(reference("a", kir::ExprId(1), 16..17))
+            kir::Pattern::Variable(reference("a", expr_id(0, 1), 16..17))
         );
         assert_eq!(second.body, var_e("a", 0, 21..22));
         assert_eq!(
-            file.commands[2].kind,
+            module.commands[2].kind,
             kir::CommandKind::Eval(var_e("a", 1, 29..30))
         );
     }
@@ -501,23 +572,66 @@ mod tests {
     }
 
     #[test]
+    fn a_file_makes_a_module() {
+        let mut resolver = Resolver::default();
+        let source = SourceId::File(PathBuf::from("dir/answer.st"));
+        let kir = resolve_in(&mut resolver, source, "(** m *)\n\nDef a := 42.").value;
+        let module = resolver.module(kir.id);
+        assert_eq!(module.name, "answer");
+        assert_eq!(module.parent, None);
+        assert_eq!(module.doc, Some(vec!["m".to_string()].into()));
+        assert_eq!(resolver.path(kir.id), "answer");
+    }
+
+    #[test]
+    fn names_of_the_modules() {
+        let cases = [
+            (SourceId::Url("input 3".into()), "input_3"),
+            (SourceId::Repl, "repl"),
+            (SourceId::Unknown, "unknown"),
+        ];
+        for (source, name) in cases {
+            assert_eq!(module_name(&source), name);
+        }
+    }
+
+    #[test]
+    fn path_through_the_parents() {
+        let mut resolver = Resolver::default();
+        let parent = resolve_in(&mut resolver, SourceId::Url("a".into()), "").value;
+        let child = resolve_in(&mut resolver, SourceId::Url("b".into()), "").value;
+        resolver.modules[child.id.0 as usize].info.parent = Some(parent.id);
+        assert_eq!(resolver.path(child.id), "a.b");
+    }
+
+    #[test]
     fn the_project_grows_with_each_file() {
         let mut resolver = Resolver::builder().build();
         let file = SourceId::File(PathBuf::from("first.st"));
         let first = resolve_in(&mut resolver, file, "Def a := 1.");
+        // inputs of the TUI: a module each, importing the previous ones
         let second = resolve_in(&mut resolver, SourceId::Repl, "Def b := a.");
-        let third = resolve_in(&mut resolver, SourceId::Repl, "Eval b.");
+        let third = resolve_in(&mut resolver, SourceId::Repl, "Def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
-        assert_ne!(first.value.file, second.value.file);
-        assert_eq!(second.value.file, third.value.file);
-        let b = kir::ExprId(1).into();
+        // a module per file, even from the same source
+        assert_ne!(second.value.id, third.value.id);
+        // each file makes a module: `b` is the first definition of the second
+        let b = expr_id(1, 0).into();
         assert_eq!(resolver.def(b).name.value, "b");
-        assert_eq!(resolver.def(b).file, second.value.file);
         // each file only has its own definitions
-        let ids = |file: &kir::File| file.defs.keys().copied().collect::<Vec<_>>();
-        assert_eq!(ids(&first.value), [kir::ExprId(0).into()]);
+        let ids = |module: &kir::Module| module.defs.keys().copied().collect::<Vec<_>>();
+        assert_eq!(ids(&first.value), [expr_id(0, 0).into()]);
         assert_eq!(ids(&second.value), [b]);
-        assert!(third.value.defs.is_empty());
+        // a redefinition in a later input: the earlier id stays valid
+        assert_eq!(ids(&third.value), [expr_id(2, 0).into()]);
+        assert_eq!(resolver.def(b).name.value, "b");
+        assert_eq!(
+            third.value.commands[1].kind,
+            kir::CommandKind::Eval(expr(
+                kir::ExpressionKind::Variable(reference("b", expr_id(2, 0), 17..18)),
+                17..18
+            ))
+        );
     }
 }

@@ -96,9 +96,9 @@ resolution.
 | 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parser` |
 | 3 | Lower | `pir::File` → `sir::File` | an unknown name, or a name of the wrong kind (expression / type); the command is left out | `lowering` |
 | 4 | Check | `sir::File` → `sir::File` | rules of the file kind (v0.2.0-beta.3): commands only in `.snbx`, one `main` in `.scod` | `lowering` |
-| 5 | Type | `sir::File` + env → `tir::File` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `typing` |
-| 6 | Codegen | `tir::File` + globals → `lir::File` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
-| 7 | Run | `lir::File` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `vm` (Cranelift in v0.2.0-beta.5) |
+| 5 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `typing` |
+| 6 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
+| 7 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `vm` (Cranelift in v0.2.0-beta.5) |
 
 From v0.2.0-beta.3, *lower* only drops the artefacts of `pir`, and *type*
 is split: `resolution` (`sir` → `kir`, names resolved, ids),

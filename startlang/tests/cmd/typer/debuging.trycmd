@@ -2,19 +2,19 @@
 
 ```
 $ startlang run --debug typer debuging.st
-Definition long_number@0 : N1 :=
+Definition long_number@0.0 : N1 :=
   333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
-Definition a@1 : nat := 3.
-Definition n@2 : nat := 3.
-Definition n@3 : nat := a@1.
-Definition c@4
+Definition a@0.1 : nat := 3.
+Definition n@0.2 : nat := 3.
+Definition n@0.3 : nat := a@0.1.
+Definition c@0.4
     : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
-  long_number@0.
-Eval long_number@0.
-Definition b@5 : bool := true.
-Definition c@6 : char := '//'.
-Definition t@7 : bool := true.
-TypeOf b@5.
+  long_number@0.0.
+Eval long_number@0.0.
+Definition b@0.5 : bool := true.
+Definition c@0.6 : char := '//'.
+Definition t@0.7 : bool := true.
+TypeOf b@0.5.
 333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 bool
 

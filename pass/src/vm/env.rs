@@ -1,10 +1,10 @@
 use crate::vm::{Value, error};
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message};
-use ir::lir::{Expression, File, Global, GlobalId};
+use ir::lir::{Expression, Global, GlobalId, Module};
 
-/// runs the files one after the other: the values of the globals of the
-/// previous files (the inputs of the TUI) are kept, indexed by `GlobalId`
+/// runs the modules one after the other: the values of the globals of the
+/// previous modules (the inputs of the TUI) are kept, indexed by `GlobalId`
 #[derive(Debug, Default, Clone)]
 pub struct Vm {
     globals: Vec<Option<Value>>,
@@ -15,9 +15,9 @@ impl Vm {
         Self::default()
     }
 
-    /// define every global of `file`, in order; every (internal) error
-    pub fn run(&mut self, file: &Checked<File>) -> CheckedResult<()> {
-        let defined: Partial<()> = file
+    /// define every global of `module`, in order; every (internal) error
+    pub fn run(&mut self, module: &Checked<Module>) -> CheckedResult<()> {
+        let defined: Partial<()> = module
             .globals
             .iter()
             .map(|global| match self.define(global) {
@@ -117,8 +117,11 @@ mod tests {
             Type::Nat,
             Expression::Constant(Constant::Nat(3u8.into())),
         );
-        let file = Partial::ok(File { globals: vec![a] }).check().ok().unwrap();
-        assert!(vm.run(&file).is_ok());
+        let module = Partial::ok(Module { globals: vec![a] })
+            .check()
+            .ok()
+            .unwrap();
+        assert!(vm.run(&module).is_ok());
         assert_eq!(
             vm.evaluate(&Expression::Global(GlobalId(0))).ok(),
             Some(Value::Nat(3u8.into()))

@@ -8,11 +8,11 @@
 pub mod command;
 pub mod definition;
 pub mod expression;
-pub mod file;
+pub mod module;
 pub mod ty;
 
 pub use crate::common::Documentation;
-pub use crate::kir::{DefRef, ExprId, Node, TypeId};
+pub use crate::kir::{DefRef, ExprId, ModuleId, Node, TypeId};
 pub use command::{Command, CommandKind, Help};
 pub use definition::{DefInfo, Identifier};
 pub use expression::Expression;
@@ -20,5 +20,5 @@ pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
 pub use expression::definition::ExpressionDefinition;
 pub use expression::pattern::Pattern;
-pub use file::File;
+pub use module::Module;
 pub use ty::Type;

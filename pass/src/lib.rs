@@ -8,11 +8,11 @@
 //!
 //! Each pass is built with its builder when it takes arguments
 //! (`Lexer::builder().offset(n).build()`), else with `new` (`Vm::new()`); its
-//! `run` takes the `Checked` file of the pass before and returns, through
+//! `run` takes the `Checked` IR of the pass before and returns, through
 //! `Partial::check`, either the next representation, `Checked` (no error), or a
 //! `Partial`: the representation as far as it could be built, and every
 //! error. The resolver, the typer, the codegen and the vm keep their state
-//! between files (the inputs of the TUI); each tool (`startlang/src/run.rs`,
+//! between modules (a file, an input of the TUI); each tool (`startlang/src/run.rs`,
 //! the TUI, the LSP) builds its passes and runs them on a text.
 
 pub mod codegen;

@@ -2,17 +2,17 @@ use crate::lir::Global;
 use pp::pretty::*;
 
 // ============================================================================
-// File
+// Module
 // ============================================================================
 
-/// code of a file: its definitions, a global each, with its type; the vm
+/// code of a module: its definitions, a global each, with its type; the vm
 /// defines them in order, then evaluates the commands from them
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct File {
+pub struct Module {
     pub globals: Vec<Global>,
 }
 
-impl Pretty for File {
+impl Pretty for Module {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         Doc::intersperse(
             self.globals.iter().map(|global| global.pretty(theme)),

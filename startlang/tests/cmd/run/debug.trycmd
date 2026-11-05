@@ -23,14 +23,14 @@ a : N
 
 ```
 $ startlang run --debug resolution sir.st
-Type N@0 := nat.
+Type N@0.0 := nat.
 (** the answer *)
-Definition a@0 : N@0 := (42 : nat).
-Definition b@1 := true.
-Definition c@2 := 'c'.
-Eval a@0.
-TypeOf b@1.
-Help a@0.
+Definition a@0.0 : N@0.0 := (42 : nat).
+Definition b@0.1 := true.
+Definition c@0.2 := 'c'.
+Eval a@0.0.
+TypeOf b@0.1.
+Help a@0.0.
 42
 bool
 a : N
@@ -42,7 +42,7 @@ a : N
 
 ```
 $ startlang run --debug codegen ok.st
-global #0 a@0 : nat := 1
+global #0 a@0.0 : nat := 1
 1
 
 ```
@@ -60,9 +60,9 @@ IDENTIFIER(Eval)
 IDENTIFIER(a)
 OPERATOR(.)
 END_OF_INPUT
-Definition a@0 : nat := 1.
-Eval a@0.
-global #0 a@0 : nat := 1
+Definition a@0.0 : nat := 1.
+Eval a@0.0.
+global #0 a@0.0 : nat := 1
 1
 
 ```

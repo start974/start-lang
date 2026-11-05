@@ -3,18 +3,51 @@ use crate::location::{Span, Spanned};
 use std::fmt;
 
 // ============================================================================
+// Modules
+// ============================================================================
+
+/// identifier of a module, given by the resolution: its index in the arena
+/// of the modules of the project
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ModuleId(pub u32);
+
+/// a module: a file, or an input of the TUI (no directories until the
+/// projects, v0.3: every module is at the root)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleInfo {
+    pub parent: Option<ModuleId>,
+    pub name: String,
+    /// the first `(** … *)` of the module, followed by a blank line
+    pub doc: Option<Documentation>,
+}
+
+impl fmt::Display for ModuleId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+// ============================================================================
 // Definition Identifiers
 // ============================================================================
 
-/// identifier of an expression definition, given by the resolution and
-/// unique in a project: the `n`-th expression definition gets `n`
+/// identifier of an expression definition, given by the resolution: its
+/// module, and its index among the expression definitions of the module
+/// (shown `module.item`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ExprId(pub usize);
+pub struct ExprId {
+    pub module: ModuleId,
+    pub item: u32,
+}
 
-/// identifier of a type definition, given by the resolution and unique in a
-/// project: the `n`-th type definition gets `n`
+/// identifier of a type definition, given by the resolution: its module,
+/// and its index among the type definitions of the module (shown
+/// `module.item`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct TypeId(pub usize);
+pub struct TypeId {
+    pub module: ModuleId,
+    pub item: u32,
+}
 
 /// any definition: types and expressions share one namespace
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -37,13 +70,13 @@ impl From<TypeId> for DefRef {
 
 impl fmt::Display for ExprId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "{}.{}", self.module, self.item)
     }
 }
 
 impl fmt::Display for TypeId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "{}.{}", self.module, self.item)
     }
 }
 
@@ -79,15 +112,6 @@ impl<I: fmt::Display> fmt::Display for Identifier<I> {
 }
 
 // ============================================================================
-// File Identifier
-// ============================================================================
-
-/// identifier of a file (a source) of a project: the `n`-th file resolved
-/// gets `n`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct FileId(pub u32);
-
-// ============================================================================
 // Definition Information
 // ============================================================================
 
@@ -96,7 +120,6 @@ pub struct FileId(pub u32);
 pub struct DefInfo {
     /// defined name and its span
     pub name: Node<String>,
-    pub file: FileId,
     /// span of the whole definition (`a : Nat := 3`, `T := Nat`)
     pub span: Span,
     pub doc: Option<Documentation>,

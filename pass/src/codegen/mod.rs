@@ -15,8 +15,8 @@ mod error;
 // Codegen
 // ============================================================================
 
-/// generates the files one after the other: the globals of the previous
-/// files (the previous inputs of the TUI) are kept
+/// generates the modules one after the other: the globals of the previous
+/// modules (the previous inputs of the TUI) are kept
 #[derive(Debug, Default, Clone)]
 pub struct Codegen {
     /// global of every generated definition
@@ -51,11 +51,11 @@ impl Codegen {
         CodegenBuilder::default()
     }
 
-    /// code of a typed file: a global per definition, in order; the
+    /// code of a typed module: a global per definition, in order; the
     /// globals it could generate, and every (internal) error; the commands
     /// are generated apart (`expression`)
-    pub fn run(&mut self, file: &Checked<tir::File>) -> CheckedResult<lir::File> {
-        let globals: Partial<Vec<_>> = file
+    pub fn run(&mut self, module: &Checked<tir::Module>) -> CheckedResult<lir::Module> {
+        let globals: Partial<Vec<_>> = module
             .commands
             .iter()
             .filter_map(|cmd| match &cmd.kind {
@@ -73,7 +73,7 @@ impl Codegen {
             })
             .collect();
         globals
-            .map(|globals| lir::File {
+            .map(|globals| lir::Module {
                 globals: globals.into_iter().flatten().collect(),
             })
             .check_debug(self.debug)
@@ -121,11 +121,14 @@ mod tests {
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
-    fn var(name: &str, id: usize) -> tir::Node<tir::Identifier<tir::ExprId>> {
+    fn var(name: &str, id: u32) -> tir::Node<tir::Identifier<tir::ExprId>> {
         tir::Node {
             value: tir::Identifier {
                 name: name.to_string(),
-                id: tir::ExprId(id),
+                id: tir::ExprId {
+                    module: tir::ModuleId(0),
+                    item: id,
+                },
             },
             span: Span::default(),
         }
@@ -157,7 +160,7 @@ mod tests {
         let global_b = codegen.definition(&def_b).unwrap();
 
         assert_eq!(global_a.id, lir::GlobalId(0));
-        assert_eq!(global_a.symbol, "a@0");
+        assert_eq!(global_a.symbol, "a@0.0");
         assert_eq!(global_a.ty, lir::Type::Nat);
         assert_eq!(
             global_a.init,
@@ -188,7 +191,10 @@ mod tests {
                 ty: tir::Type::Alias {
                     name: tir::Identifier {
                         name: "T".to_string(),
-                        id: tir::TypeId(0),
+                        id: tir::TypeId {
+                            module: tir::ModuleId(0),
+                            item: 0,
+                        },
                     },
                     ty: Box::new(tir::Type::Builtin(BuiltinType::Char)),
                 },

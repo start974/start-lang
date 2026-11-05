@@ -1,22 +1,23 @@
-use crate::kir::{Command, CommandKind, DefInfo, DefRef, FileId, Pattern};
+use crate::kir::{Command, CommandKind, DefInfo, DefRef, ModuleId, Pattern};
 use pp::pretty::*;
 use std::collections::BTreeMap;
 
 // ============================================================================
-// File
+// Module
 // ============================================================================
 
-/// commands of a file, in source order, with the tables of its definitions
+/// a module (a file, or an input of the TUI): its commands in source
+/// order, with the tables of its definitions
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct File {
-    pub file: FileId,
+pub struct Module {
+    pub id: ModuleId,
     pub commands: Vec<Command>,
-    /// the definitions of the file, with their documentation, in source order
+    /// the definitions of the module, with their documentation
     pub defs: BTreeMap<DefRef, DefInfo>,
 }
 
 /// the commands, each definition after its documentation
-impl Pretty for File {
+impl Pretty for Module {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         Doc::intersperse(
             self.commands.iter().map(|cmd| {

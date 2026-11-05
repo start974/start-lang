@@ -1,17 +1,19 @@
-use crate::tir::Command;
+use crate::tir::{Command, ModuleId};
 use pp::pretty::*;
 
 // ============================================================================
-// File
+// Module
 // ============================================================================
 
-/// typed commands of a file, in source order
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct File {
+/// a typed module (a file, or an input of the TUI): its commands in source
+/// order
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Module {
+    pub id: ModuleId,
     pub commands: Vec<Command>,
 }
 
-impl Pretty for File {
+impl Pretty for Module {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         Doc::intersperse(
             self.commands.iter().map(|cmd| cmd.pretty(theme)),
