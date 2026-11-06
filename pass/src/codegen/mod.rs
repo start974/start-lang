@@ -118,17 +118,36 @@ impl Codegen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ir::kir;
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
-    fn var(name: &str, id: u32) -> tir::Node<tir::Identifier<tir::ExprId>> {
+    /// a module of definitions `x`, the ids being made by `kir` only
+    fn module() -> kir::Module {
+        kir::Program::default().new_module("m")
+    }
+
+    fn name() -> kir::Node<String> {
+        kir::Node {
+            value: "x".to_string(),
+            span: Span::default(),
+        }
+    }
+
+    /// the expression definition `item` of a module
+    fn expr_id(item: usize) -> tir::ExprId {
+        let mut module = module();
+        (0..=item)
+            .map(|_| module.define_expr(name(), Span::default()).id())
+            .last()
+            .expect("at least one")
+    }
+
+    fn var(name: &str, id: usize) -> tir::Node<tir::Identifier<tir::ExprId>> {
         tir::Node {
             value: tir::Identifier {
                 name: name.to_string(),
-                id: tir::ExprId {
-                    module: tir::ModuleId(0),
-                    item: id,
-                },
+                id: expr_id(id),
             },
             span: Span::default(),
         }
@@ -191,10 +210,7 @@ mod tests {
                 ty: tir::Type::Alias {
                     name: tir::Identifier {
                         name: "T".to_string(),
-                        id: tir::TypeId {
-                            module: tir::ModuleId(0),
-                            item: 0,
-                        },
+                        id: module().define_type(name(), Span::default()).id(),
                     },
                     ty: Box::new(tir::Type::Builtin(BuiltinType::Char)),
                 },

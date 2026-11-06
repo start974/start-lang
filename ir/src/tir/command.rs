@@ -1,5 +1,5 @@
 use crate::location::{Span, Spanned};
-use crate::tir::{DefInfo, DefRef, Expression, ExpressionDefinition};
+use crate::tir::{DefId, DefInfo, Expression, ExpressionDefinition};
 use pp::pretty::*;
 
 // ============================================================================
@@ -72,11 +72,11 @@ impl Pretty for Help {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         let def = &self.def;
         let doc_ty = match (def.id.id, &def.ty) {
-            (DefRef::Expr(_), ty) => Doc::nil()
+            (DefId::Expr(_), ty) => Doc::nil()
                 .append(theme.operator(&":"))
                 .append(Doc::softline())
                 .append(ty.pretty(theme).group()),
-            (DefRef::Type(_), ty) => Doc::nil()
+            (DefId::Type(_), ty) => Doc::nil()
                 .append(theme.operator(&":="))
                 .append(Doc::softline())
                 .append(ty.pretty(theme).group()),

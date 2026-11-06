@@ -1,6 +1,49 @@
-use crate::kir::{DefRef, Expression, ExpressionDefinition, Identifier, Node, TypeDefinition};
+use crate::kir::{ExprId, Expression, ModuleId, Node, TypeId};
 use crate::location::{Span, Spanned};
-use pp::pretty::*;
+use std::fmt;
+
+// ============================================================================
+// Definition Identifiers
+// ============================================================================
+
+/// any definition, for `Define` and `Help`: types and expressions share one
+/// namespace
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DefId {
+    Type(TypeId),
+    Expr(ExprId),
+}
+
+impl DefId {
+    /// the module of the definition
+    pub fn module(&self) -> ModuleId {
+        match self {
+            DefId::Type(id) => id.parent,
+            DefId::Expr(id) => id.parent,
+        }
+    }
+}
+
+impl From<ExprId> for DefId {
+    fn from(id: ExprId) -> Self {
+        DefId::Expr(id)
+    }
+}
+
+impl From<TypeId> for DefId {
+    fn from(id: TypeId) -> Self {
+        DefId::Type(id)
+    }
+}
+
+impl fmt::Display for DefId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DefId::Type(id) => id.fmt(f),
+            DefId::Expr(id) => id.fmt(f),
+        }
+    }
+}
 
 // ============================================================================
 // Command Kind
@@ -8,12 +51,13 @@ use pp::pretty::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CommandKind {
-    ExpressionDefinition(Box<ExpressionDefinition>),
-    TypeDefinition(TypeDefinition),
+    /// the place of the definition in the order of the commands; the
+    /// definition itself is in the `Module`
+    Define(DefId),
     Eval(Expression),
     TypeOf(Expression),
     /// the definition asked for
-    Help(Node<Identifier<DefRef>>),
+    Help(Node<DefId>),
 }
 
 // ============================================================================
@@ -26,24 +70,6 @@ pub enum CommandKind {
 pub struct Command {
     pub kind: CommandKind,
     pub span: Span,
-}
-
-impl Pretty for Command {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let (keyword, doc) = match &self.kind {
-            CommandKind::ExpressionDefinition(def) => ("Definition", def.pretty(theme)),
-            CommandKind::TypeDefinition(def) => ("Type", def.pretty(theme)),
-            CommandKind::Eval(expr) => ("Eval", expr.pretty(theme)),
-            CommandKind::TypeOf(expr) => ("TypeOf", expr.pretty(theme)),
-            CommandKind::Help(var) => ("Help", theme.expr_var(&var.value)),
-        };
-        theme
-            .keyword(&keyword)
-            .append(Doc::space())
-            .append(doc)
-            .append(theme.operator(&"."))
-            .group()
-    }
 }
 
 impl Spanned for Command {

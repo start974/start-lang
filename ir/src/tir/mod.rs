@@ -12,7 +12,7 @@ pub mod module;
 pub mod ty;
 
 pub use crate::common::Documentation;
-pub use crate::kir::{DefRef, ExprId, ModuleId, Node, TypeId};
+pub use crate::kir::{DefId, ExprId, ModuleId, Node, TypeId};
 pub use command::{Command, CommandKind, Help};
 pub use definition::{DefInfo, Identifier};
 pub use expression::Expression;
