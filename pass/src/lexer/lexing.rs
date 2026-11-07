@@ -1,4 +1,5 @@
 use crate::lexer::ErrorChumsky;
+use crate::lexer::error::Custom;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
@@ -16,6 +17,10 @@ use std::rc::Rc;
 /// COMMENT := "(*" <ANY>* "*)"
 /// DOCUMENTATION := "(**" <ANY>* "*)"
 /// ```
+/// in error (`Custom::CommentNotClosed`), ends at the end of the file:
+/// ```ebnf
+/// COMMENT_NOT_CLOSED := "(*" "*"? <ANY>* <END>
+/// ```
 pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<'src>>> {
     let start = just("(*")
         .ignore_then(just("*").or_not())
@@ -28,8 +33,15 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
                 .repeated()
                 .collect::<String>(),
         )
-        .then_ignore(just("*)"))
-        .map(|(is_doc, text)| {
+        .then(just("*)").to(true).or(end().to(false)))
+        .validate(|((is_doc, text), closed), e, emitter| {
+            if !closed {
+                let start = SimpleSpan::start(&e.span());
+                emitter.emit(Rich::custom(
+                    SimpleSpan::from(start..start + 2),
+                    Custom::CommentNotClosed.message(),
+                ));
+            }
             if is_doc {
                 DocComment::from(text.as_str()).into()
             } else {
@@ -195,7 +207,7 @@ fn invalid_escape<'src>(
     span: SimpleSpan,
     emitter: &mut chumsky::input::Emitter<ErrorChumsky<'src>>,
 ) -> char {
-    emitter.emit(Rich::custom(span, "invalid escape character"));
+    emitter.emit(Rich::custom(span, Custom::InvalidEscape.message()));
     char::REPLACEMENT_CHARACTER
 }
 
@@ -247,6 +259,11 @@ fn escape_unicode_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorCh
 ///    | digit{3} | "x" digit_hex{2} | "o" digit_oct{3}
 ///    | "u{" digit_hex+ "}")
 ///```
+/// in error (`Custom::InvalidEscape`), lexed as `REPLACEMENT_CHARACTER`: a
+/// number escape above 255, or a unicode one that is no character
+/// ```ebnf
+/// INVALID_ESCAPE := "\" (digit{3} | "o" digit_oct{3} | "u{" digit_hex+ "}")
+/// ```
 fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     just('\\').ignore_then(choice((
         just('\\').to('\\'),

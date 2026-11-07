@@ -50,7 +50,7 @@ mod tests {
     use super::*;
     use crate::{Settings as _, SettingsBuilder as _};
     use ir::location::Spanned as _;
-    use ir::token::{DocComment, Operator, TokenKind, Trivia};
+    use ir::token::{Comment, DocComment, Operator, Token, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
@@ -130,23 +130,32 @@ mod tests {
         assert_eq!(tokens.iter().next().unwrap().span().start(), 10);
     }
 
+    /// the text, recovery and help of the only error of `text`, and its tokens
+    fn only_error(text: &str) -> ([Option<String>; 3], Vec<Token<TokenKind>>) {
+        let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
+        assert_eq!(lexed.errors.len(), 1, "{text}");
+        let err = lexed.errors.into_iter().next().unwrap();
+        let theme = MessageTheme::default();
+        let show = |msg: Option<&errors::Message>| msg.map(|msg| msg.make_string(&theme));
+        (
+            [show(err.text()), show(err.recovery()), show(err.help())],
+            lexed.value.into_iter().collect(),
+        )
+    }
+
     #[test]
     fn invalid_escape_is_one_error_and_keeps_the_character() {
         for text in ["'\\300'", "'\\u{D800}'"] {
-            let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
-            assert_eq!(lexed.errors.len(), 1, "{text}");
-            let err = lexed.errors.into_iter().next().unwrap();
-            let theme = MessageTheme::default();
-            let text_of = |msg: Option<&errors::Message>| msg.map(|msg| msg.make_string(&theme));
+            let (messages, tokens) = only_error(text);
             assert_eq!(
-                text_of(err.text()).as_deref(),
-                Some("invalid escape character.")
+                messages,
+                [
+                    Some("invalid escape character.".into()),
+                    Some("the escape is replaced by '\u{FFFD}'".into()),
+                    Some("write a valid escape".into()),
+                ]
             );
-            assert_eq!(
-                text_of(err.recovery()).as_deref(),
-                Some("the escape is replaced by '\u{FFFD}'")
-            );
-            let tokens: Vec<_> = lexed.value.into_iter().map(|token| token.value).collect();
+            let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
             assert_eq!(
                 tokens,
                 vec![
@@ -155,6 +164,31 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn comment_not_closed_ends_at_the_end_of_the_file() {
+        let (messages, tokens) = only_error("Eval 1 (* abc");
+        assert_eq!(
+            messages,
+            [
+                Some("comment not closed.".into()),
+                Some("the comment ends at the end of the file".into()),
+                Some("close it with \"*)\"".into()),
+            ]
+        );
+        let end = tokens.last().unwrap();
+        assert_eq!(end.value, TokenKind::EndOfInput);
+        assert_eq!(end.leading, vec![Comment::from(" abc").into()]);
+    }
+
+    #[test]
+    fn end_of_input_inside_a_token() {
+        let (messages, _) = only_error("'");
+        assert_eq!(
+            messages[0].as_deref(),
+            Some("Lexer unexpected end of input.")
+        );
     }
 
     #[test]
