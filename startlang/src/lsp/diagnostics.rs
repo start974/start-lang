@@ -8,7 +8,7 @@ use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::{self, Codegen};
 use pass::lexer::{self, Lexer};
-use pass::lowering::{self, Lowerer};
+use pass::lowerer::{self, Lowerer};
 use pass::parser::{self, Parser};
 use pass::resolution::{self, Resolver};
 use pass::typing::{self, Typer};
@@ -43,7 +43,7 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
     let tokens = Lexer::new(lexer::Settings::builder().build()).run(text)?;
     let pir = Parser::new(parser::Settings::builder().source(source).build()).run(&tokens)?;
-    let sir = Lowerer::new(lowering::Settings::builder().build()).run(&pir)?;
+    let sir = Lowerer::new(lowerer::Settings::builder().build()).run(&pir)?;
     let kir = Resolver::new(resolution::Settings::builder().build()).run(&sir)?;
     let tir = Typer::new(typing::Settings::builder().build()).run(&kir)?;
     let mut codegen = Codegen::new(codegen::Settings::builder().build());

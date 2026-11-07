@@ -294,7 +294,7 @@ fn module_name(source: &SourceId) -> String {
 mod tests {
     use super::*;
     use crate::lexer::{self, Lexer};
-    use crate::lowering::Lowerer;
+    use crate::lowerer::Lowerer;
     use crate::parser::{self, Parser};
     use crate::{Settings as _, SettingsBuilder as _};
     use ir::kir::{Documented as _, Named as _, NamedStore as _};

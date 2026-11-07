@@ -25,7 +25,7 @@ v0.2.1--fix-lsp-hover
 | Crate | Contains |
 |-------|----------|
 | `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location` (sources, spans); `common` (shared by several) |
-| `pass` | every pass, one module each: `lexer`, `parser`, `lowering`, `resolution`, `typing`, `codegen`, `vm`; each tool of `startlang` builds the ones it needs |
+| `pass` | every pass, one module each: `lexer`, `parser`, `lowerer`, `resolution`, `typing`, `codegen`, `vm`; each tool of `startlang` builds the ones it needs |
 | `errors` | diagnostics: `Error`, `Errors`, `Message` |
 | `pp` | pretty printing: `Pretty`, `Theme` |
 | `startlang` | the binary: `run`, `tui`, `format`, `lsp` |

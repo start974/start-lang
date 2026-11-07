@@ -2,7 +2,7 @@
 //! other on a whole file:
 //!
 //! ```text
-//! source ─► lexer ─► parser ─► lowering ─► resolution ─► typing ─► codegen ─► vm
+//! source ─► lexer ─► parser ─► lowerer ──► resolution ─► typing ─► codegen ─► vm
 //!             tokens    pir        sir          kir          tir        lir      values
 //! ```
 //!
@@ -18,7 +18,7 @@
 pub mod codegen;
 mod grammar;
 pub mod lexer;
-pub mod lowering;
+pub mod lowerer;
 pub mod parser;
 mod partial;
 mod pass;

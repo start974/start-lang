@@ -61,14 +61,14 @@ node at three stages, found at the same path in each module.
 |------|------------|----|----------|----------|---------|
 | `token` | tokens | tokens | `lexer` | tokens, comments attached to them | parser |
 | `pir` | *parse IR* | CST, concrete syntax tree (renamed from `cst`) | `parser` | everything written: keywords as spelled (`Def` / `Definition`), parentheses, comments, documentation, operators | formatter, LSP (positions, comments) |
-| `sir` | *surface IR* | AST, untyped | `lowering` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
+| `sir` | *surface IR* | AST, untyped | `lowerer` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
 | `kir` | *kernel IR* (v0.2.0-beta.3) | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.5, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, typing, proofs (v0.6), obligations (v0.7) |
 | `tir` | *typed IR* | typed AST | `typing` | the information of `kir`, checked; every expression has its type on its node; its own environments | codegen, LSP hover |
 | `lir` | *low IR* | backend IR | `codegen` | an executable part ([backend](./backend.md)): a global per definition (`#0`) with its type, loaded as is by the vm / the JIT; the ordered commands, each with its span and answer (`eval`: expression, type and value, filled at compile time by the vm; `typeof`: type; `help`: the definition); the previous information kept on the side | VM, Cranelift (v0.2.0-beta.5), TUI, `run`, LSP |
 
 Naming rule: a representation is a module `ir::<letter>ir`; a pass going
 from one to the next is a module of the crate **`pass`**, named after the
-action (`pass::lexer`, `pass::parser`, `pass::lowering`, `pass::expand`,
+action (`pass::lexer`, `pass::parser`, `pass::lowerer`, `pass::expand`,
 `pass::typing`, `pass::codegen`, and `pass::vm` until Cranelift). Each pass is
 a type built by its builder, with one entry point `run` that takes a whole
 file and returns a `CheckedResult`: the next representation, `Checked` (no
@@ -94,11 +94,12 @@ resolution.
 | 0 | Load | path / REPL input → `Source` (id, content; `FileKind` in v0.2.0-beta.3) | unreadable file, unknown extension | `ir::location` |
 | 1 | Lex | `Source` → all tokens, up to `EndOfInput` | bad characters, unclosed comments / literals; lexing continues after an error | `lexer` |
 | 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parser` |
-| 3 | Lower | `pir::File` → `sir::File` | an unknown name, or a name of the wrong kind (expression / type); the command is left out | `lowering` |
-| 4 | Check | `sir::File` → `sir::File` | rules of the file kind (v0.2.0-beta.3): commands only in `.snbx`, one `main` in `.scod` | `lowering` |
-| 5 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `typing` |
-| 6 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
-| 7 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `vm` (Cranelift in v0.2.0-beta.5) |
+| 3 | Lower | `pir::File` → `sir::File` | none: structural only | `lowerer` |
+| 4 | Check | `sir::File` → `sir::File` | rules of the file kind (v0.2.0-beta.3): commands only in `.snbx`, one `main` in `.scod` | not written yet ([TODO](../../TODO.md) step 7) |
+| 5 | Resolve | `sir::File` → `kir::Module` | an unknown name, or a name of the wrong kind (expression / type); the command is left out | `resolution` |
+| 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `typing` |
+| 7 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
+| 8 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `vm` (Cranelift in v0.2.0-beta.5) |
 
 From v0.2.0-beta.3, *lower* only drops the artefacts of `pir`, and *type*
 is split: `resolution` (`sir` → `kir`, names resolved, ids),
@@ -117,7 +118,7 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 - **Phases are independent**: a phase runs only if the phase before has no
   error (its result is `Checked`); a file with a lexing error reports only
   the lexing errors.
-- **Nothing runs if any error was found** before phase 7: no `eval` output
+- **Nothing runs if any error was found** before phase 8: no `eval` output
   from a file that does not type-check (already the case today for the VM).
 - **Errors are sorted by position** before printing, whatever the phase.
 - **No driver**: each tool builds its passes and calls them one after the

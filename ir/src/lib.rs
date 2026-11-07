@@ -3,7 +3,7 @@
 //! - `token`: tokens, with their comments (built by `lexer`);
 //! - `pir`: parse IR, concrete syntax tree (built by `parser`);
 //! - `sir`: surface IR, untyped abstract syntax tree, no name resolved (built
-//!   by `lowering`);
+//!   by `lowerer`);
 //! - `kir`: kernel IR, names resolved (built by `resolution`);
 //! - `tir`: typed IR, typed abstract syntax tree (built by `typing`);
 //! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`).

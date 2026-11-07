@@ -11,10 +11,9 @@
 
 mod settings;
 pub use settings::{Settings, SettingsBuilder};
+mod lowering;
 
 use crate::{Checked, CheckedResult, Partial, Pass};
-use ir::location::Spanned;
-use ir::token::{Token, Trivia};
 use ir::{pir, sir};
 
 // ============================================================================
@@ -45,112 +44,7 @@ impl Pass for Lowerer {
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
-        let first = match (file.commands.first(), &file.end) {
-            (Some(cmd), _) => leading(&cmd.kind),
-            (None, Some(end)) => &end.leading,
-            (None, None) => &[][..],
-        };
-        Partial::ok(sir::File {
-            source: file.source.clone(),
-            module_doc: module_documentation(first),
-            commands: file.commands.iter().map(command).collect(),
-        })
-        .check_debug(self.settings.debug)
-    }
-}
-
-/// the trivia before the keyword of a command
-fn leading(kind: &pir::CommandKind) -> &[Trivia] {
-    match kind {
-        pir::CommandKind::ExpressionDefinition { keyword, .. } => &keyword.leading,
-        pir::CommandKind::TypeDefinition { keyword, .. } => &keyword.leading,
-        pir::CommandKind::Eval { keyword, .. } => &keyword.leading,
-        pir::CommandKind::TypeOf { keyword, .. } => &keyword.leading,
-        pir::CommandKind::Help { keyword, .. } => &keyword.leading,
-    }
-}
-
-/// the first documentation comment of the file, if a blank line follows it
-fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
-    let first = leading
-        .iter()
-        .position(|item| matches!(item, Trivia::DocComment(_)))?;
-    match (&leading[first], leading.get(first + 1)) {
-        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.0.clone().into()),
-        _ => None,
-    }
-}
-
-/// documentation comment written just before a keyword
-fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
-    match keyword.leading.last() {
-        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.0.clone().into()),
-        _ => None,
-    }
-}
-
-fn command(cmd: &pir::Command) -> sir::Command {
-    let kind = match &cmd.kind {
-        pir::CommandKind::ExpressionDefinition { keyword, def } => {
-            sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
-                doc: documentation(keyword),
-                pattern: pattern(&def.pattern),
-                ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
-                body: expression(&def.body),
-            }))
-        }
-        pir::CommandKind::TypeDefinition { keyword, def } => {
-            sir::CommandKind::TypeDefinition(sir::TypeDefinition {
-                doc: documentation(keyword),
-                name: (&def.name).into(),
-                ty: ty(&def.ty),
-            })
-        }
-        pir::CommandKind::Eval { expr, .. } => sir::CommandKind::Eval(expression(expr)),
-        pir::CommandKind::TypeOf { expr, .. } => sir::CommandKind::TypeOf(expression(expr)),
-        pir::CommandKind::Help { var, .. } => sir::CommandKind::Help(var.into()),
-    };
-    sir::Command {
-        kind,
-        span: cmd.span(),
-    }
-}
-
-fn pattern(pattern: &pir::Pattern) -> sir::Pattern {
-    match pattern {
-        pir::Pattern::Variable(var) => sir::Pattern::Variable(var.into()),
-    }
-}
-
-fn ty(ty: &pir::Type) -> sir::Type {
-    match ty {
-        pir::Type::Builtin(b) => sir::Type::Builtin(b.into()),
-        pir::Type::Variable(var) => sir::Type::Variable(var.into()),
-    }
-}
-
-fn constant(constant: &pir::Constant) -> sir::Constant {
-    match constant {
-        pir::Constant::Bool(b) => sir::Constant::Bool(b.into()),
-        pir::Constant::Number(n) => sir::Constant::Number(n.into()),
-        pir::Constant::Character(c) => sir::Constant::Character(c.into()),
-    }
-}
-
-fn expression(expr: &pir::Expression) -> sir::Expression {
-    let kind = match expr {
-        pir::Expression::Variable(var) => sir::ExpressionKind::Variable(var.into()),
-        pir::Expression::Constant(c) => sir::ExpressionKind::Constant(constant(c)),
-        // the parentheses only widen the span
-        pir::Expression::Paren(paren) => expression(&paren.inner).kind,
-        pir::Expression::Typed { expr, ty: t, .. } => sir::ExpressionKind::Typed {
-            expr: Box::new(expression(expr)),
-            ty: ty(t),
-        },
-    };
-    sir::Expression {
-        kind,
-        span: expr.span(),
+        Partial::ok(lowering::file(file)).check_debug(self.settings.debug)
     }
 }
 
@@ -160,7 +54,7 @@ mod tests {
     use crate::lexer::{self, Lexer};
     use crate::parser::{self, Parser};
     use crate::{Settings as _, SettingsBuilder as _};
-    use ir::location::{SourceId, Span};
+    use ir::location::{SourceId, Span, Spanned as _};
     use pp::pretty::{Pretty as _, Theme};
     use sir::ty::BuiltinType;
     use std::ops::Range;
@@ -289,6 +183,17 @@ mod tests {
                     5..10,
                 ),
             ),
+            // a typed expression in parentheses: the span of the parentheses
+            (
+                "Eval (x : T).",
+                expr(
+                    sir::ExpressionKind::Typed {
+                        expr: Box::new(var_e("x", 6..7)),
+                        ty: var_t("T", 10..11),
+                    },
+                    5..12,
+                ),
+            ),
             ("Eval (* one *) 1 (* still one *).", number(1, 15..16)),
         ];
         for (src, expected) in cases {
@@ -314,6 +219,14 @@ mod tests {
                     doc: None,
                     name: node("T".into(), 5..6),
                     ty: builtin_t(BuiltinType::Nat, 10..13),
+                }),
+            ),
+            (
+                "(** t *)\nType T := nat.",
+                sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+                    doc: doc("t"),
+                    name: node("T".into(), 14..15),
+                    ty: builtin_t(BuiltinType::Nat, 19..22),
                 }),
             ),
             ("Help y.", sir::CommandKind::Help(node("y".into(), 5..6))),
@@ -385,6 +298,17 @@ mod tests {
         ];
         for (src, module, defs) in cases {
             assert_eq!(docs(src), (module, defs), "{src}");
+        }
+    }
+
+    #[test]
+    fn empty_file() {
+        // parsed up to its end, or not (no `end`)
+        let parsed = lower("");
+        let unparsed = lowering::file(&pir::File::default());
+        for file in [parsed, unparsed] {
+            assert_eq!(file.module_doc, None);
+            assert!(file.commands.is_empty());
         }
     }
 

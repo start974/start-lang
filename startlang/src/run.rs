@@ -7,7 +7,7 @@ use errors::Errors;
 use ir::location::SourceId;
 use pass::codegen::{self, Codegen};
 use pass::lexer::{self, Lexer};
-use pass::lowering::{self, Lowerer};
+use pass::lowerer::{self, Lowerer};
 use pass::parser::{self, Parser};
 use pass::resolution::{self, Resolver};
 use pass::typing::{self, Typer};
@@ -59,7 +59,7 @@ fn compile(source: SourceId, text: &str, debug: &[Debug]) -> Result<Compiled, Er
     )
     .run(&tokens)?;
     let sir = Lowerer::new(
-        lowering::Settings::builder()
+        lowerer::Settings::builder()
             .debug(on(Debug::Lowering))
             .build(),
     )
