@@ -153,7 +153,7 @@ mod tests {
     }
 
     fn nat(start: usize, end: usize) -> Type {
-        Type::Builtin(node(BuiltinType::Nat, start, end))
+        Type::builtin(node(BuiltinType::Nat, start, end))
     }
 
     #[test]

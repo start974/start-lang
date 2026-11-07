@@ -215,8 +215,8 @@ impl Resolver {
 
     fn ty(&self, ty: &sir::Type) -> Result<kir::Type> {
         Ok(match ty {
-            sir::Type::Builtin(b) => kir::Type::Builtin(b.clone()),
-            sir::Type::Variable(var) => kir::Type::Variable(self.resolve_type(var)?),
+            sir::Type::Builtin(b) => kir::Type::builtin(b.clone()),
+            sir::Type::Variable(var) => kir::Type::variable(self, self.resolve_type(var)?),
         })
     }
 
@@ -255,6 +255,15 @@ fn module_name(source: &SourceId) -> String {
         SourceId::Url(url) => url.replace(' ', "_"),
         SourceId::Repl => "repl".to_string(),
         SourceId::Unknown => "unknown".to_string(),
+    }
+}
+
+/// the type definitions visible by a name at this point
+// shortcut: placeholder until the scopes are implemented (3.5), linear in the
+// number of names
+impl kir::TypeScope for Resolver {
+    fn has_type(&self, id: kir::TypeId) -> bool {
+        self.scope.values().any(|&def| def == id.into())
     }
 }
 
@@ -340,9 +349,18 @@ mod tests {
         expr(kir::ExpressionKind::Variable(var), range)
     }
 
+    /// a scope of every type: the expected uses are checked by the tests
+    struct Any;
+
+    impl kir::TypeScope for Any {
+        fn has_type(&self, _: kir::TypeId) -> bool {
+            true
+        }
+    }
+
     /// a use of the type definition `item` of `module`, at `range`
     fn var_t(module: &kir::Module, item: usize, range: Range<usize>) -> kir::Type {
-        kir::Type::Variable(reference(type_id(module, item), range))
+        kir::Type::variable(&Any, reference(type_id(module, item), range))
     }
 
     #[test]

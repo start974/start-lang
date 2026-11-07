@@ -197,7 +197,7 @@ mod tests {
         let mut def = module
             .define_expr(node("a".to_string(), 0, 1), Span::new(0, 12))
             .with_doc(doc.clone())
-            .with_ty(Type::Builtin(node(BuiltinType::Nat, 4, 7)));
+            .with_ty(Type::builtin(node(BuiltinType::Nat, 4, 7)));
         // the id is known before the body
         let id = def.id();
         def.set_body(three(11, 12));
@@ -237,7 +237,7 @@ mod tests {
         let mut module = Module::new(ModuleId(0), "m");
         let mut def = module.define_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
         def.set_doc(vec!["x".to_string()].into());
-        def.set_ty(Type::Builtin(node(BuiltinType::Bool, 0, 1)));
+        def.set_ty(Type::builtin(node(BuiltinType::Bool, 0, 1)));
         let id = def
             .with_doc(vec!["y".to_string()].into())
             .with_body(three(0, 1))

@@ -199,9 +199,9 @@ impl Typer {
 
     /// convert type
     fn ty(&self, ty: &kir::Type) -> Result<tir::Type> {
-        match ty {
-            kir::Type::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
-            kir::Type::Variable(var) => Ok(tir::Type::Alias {
+        match ty.kind() {
+            kir::TypeKind::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
+            kir::TypeKind::Variable(var) => Ok(tir::Type::Alias {
                 name: self.identifier(var)?.value,
                 ty: Box::new(self.def(var.value)?.ty.clone()),
             }),

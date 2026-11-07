@@ -4,6 +4,7 @@ use pp::pretty::*;
 
 pub mod constant;
 pub mod definition;
+pub mod scope;
 
 // ============================================================================
 // Expression
