@@ -95,10 +95,13 @@ impl Pass for Resolver {
             .iter()
             .map(|cmd| match self.command(id, cmd) {
                 Ok(()) => Partial::ok(()),
-                Err(errs) => Partial::ok(()).with_errors(
-                    errs.into_iter()
-                        .map(|err| err.with_recovery(Message::text("the command is left out"))),
-                ),
+                Err(errs) => {
+                    let recovery = recovery(&cmd.kind);
+                    Partial::ok(()).with_errors(
+                        errs.into_iter()
+                            .map(|err| err.with_recovery(Message::text(recovery))),
+                    )
+                }
             })
             .collect();
         self.program.define_module(id);
@@ -267,13 +270,28 @@ impl Resolver {
     }
 }
 
+/// what is done with `kind` when it has an error: a definition keeps its
+/// name, without body, so its uses are not reported again
+fn recovery(kind: &sir::CommandKind) -> &'static str {
+    match kind {
+        sir::CommandKind::ExpressionDefinition(_) | sir::CommandKind::TypeDefinition(_) => {
+            "the definition is left out, its uses are not checked"
+        }
+        sir::CommandKind::Eval(_) | sir::CommandKind::TypeOf(_) | sir::CommandKind::Help(_) => {
+            "the command is left out"
+        }
+    }
+}
+
 /// the name of the module a source makes: a file or a URL (LSP) named after
 /// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
-/// name (`input 3` is `input_3`)
+/// name (`input 3` is `input_3`); `unknown` without a name (`..`)
 fn module_name(source: &SourceId) -> String {
     let stem = |path: &Path| {
-        path.file_stem()
-            .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned())
+        path.file_stem().map_or_else(
+            || "unknown".to_string(),
+            |stem| stem.to_string_lossy().into_owned(),
+        )
     };
     match source {
         SourceId::File(path) => stem(path),
@@ -500,6 +518,25 @@ mod tests {
     }
 
     #[test]
+    fn recovery_of_a_definition_or_a_command() {
+        let cases = [
+            (
+                "Def a := x.",
+                "the definition is left out, its uses are not checked",
+            ),
+            (
+                "Type T := U.",
+                "the definition is left out, its uses are not checked",
+            ),
+            ("Eval x.", "the command is left out"),
+        ];
+        for (src, recovery) in cases {
+            let text = format!("{:?}", errors(src));
+            assert!(text.contains(recovery), "{src}: {text}");
+        }
+    }
+
+    #[test]
     fn command_with_an_error_left_out_without_cascade() {
         let resolved = resolve_in(
             &mut Resolver::default(),
@@ -545,9 +582,12 @@ mod tests {
             ),
             (SourceId::Repl, "repl"),
             (SourceId::Unknown, "unknown"),
+            // a path without a file name
+            (SourceId::File(PathBuf::from("..")), "unknown"),
+            (SourceId::File(PathBuf::from("/")), "unknown"),
         ];
         for (source, name) in cases {
-            assert_eq!(module_name(&source), name);
+            assert_eq!(module_name(&source), name, "{source:?}");
         }
     }
 

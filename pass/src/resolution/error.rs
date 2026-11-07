@@ -19,7 +19,9 @@ pub fn variable_not_found(name: &str, expected: Expected, span: Span) -> Error {
         .with_span(span)
         .with_text(
             Message::text(match expected {
-                Expected::Any | Expected::Expression => "Variable ",
+                // `help` takes both kinds
+                Expected::Any => "Name ",
+                Expected::Expression => "Variable ",
                 Expected::Type => "Type ",
             })
             .append(Message::text(name).important())

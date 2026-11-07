@@ -32,7 +32,7 @@ $ startlang run builtin.st
    │
  2 │ ? nat.
    │   ─┬─  
-   │    ╰─── Variable nat not found.
+   │    ╰─── Name nat not found.
    │ 
    │ Help: define nat before this use, or check its spelling
    │ 
@@ -50,7 +50,7 @@ $ startlang run error.st
    │
  1 │ ? Not_exists.
    │   ─────┬────  
-   │        ╰────── Variable Not_exists not found.
+   │        ╰────── Name Not_exists not found.
    │ 
    │ Help: define Not_exists before this use, or check its spelling
    │ 
