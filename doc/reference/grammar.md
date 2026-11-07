@@ -87,13 +87,14 @@ eq_def := EQ_DEF            display as operator
 dot := DOT                  display as operator
 colon := COLON              display as operator
 l_paren := L_PAREN          display as operator
-r_paren := L_PAREN          display as operator
+r_paren := R_PAREN          display as operator
 ```
 
 ### Constant
 
 ```
 constant :=
+| "true" | "false"          display as constant
 | NUMBER                    display as number
 | CHARACTER                 display as character
 ```
@@ -110,7 +111,10 @@ pattern :=
 ```ebnf
 type_var := IDENTIFIER      display as ty_var
 
+type_builtin := "nat" | "bool" | "char"     display as builtin
+
 type :=
+| type_builtin
 | type_var
 ```
 
@@ -177,17 +181,18 @@ keyword_help :=
 
 ```ebnf
 dot := DOT               display as operator
+help_var := IDENTIFIER   display as expr_var
 ```
 
 ```ebnf
 command_kind :=
 | keyword_definition expr_definition
 | keyword_type type_definition
-| keyword_help IDENTIFIER
+| keyword_help help_var
 | keyword_eval expr
 | keyword_typeof expr
 
-command := command_kind DOT
+command := command_kind dot
 ```
 
 ## Program

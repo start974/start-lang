@@ -29,10 +29,10 @@ where
 // ===========================================================================
 
 /// parse pattern
-/// ```ebfn
+/// ```ebnf
 /// pattern :=
 /// | IDENTIFIER
-///```
+/// ```
 pub fn pattern<'tokens, I>() -> impl Parser<'tokens, I, pir::Pattern, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -49,11 +49,12 @@ where
 // ===========================================================================
 
 /// parse constant
-/// ```ebfn
+/// ```ebnf
 /// constant :=
+/// | "true" | "false"
 /// | NUMBER
 /// | CHARACTER
-///```
+/// ```
 pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -81,9 +82,9 @@ where
 }
 
 /// parse variable
-/// ```ebfn
+/// ```ebnf
 /// variable := IDENTIFIER
-///```
+/// ```
 pub fn variable<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -93,13 +94,13 @@ where
     }
 }
 
-/// parse expression0
-/// ```ebfn
-/// expression0 :=
+/// parse expression@0
+/// ```ebnf
+/// expression@0 :=
 /// | constant
 /// | variable
-/// | "(" expression ")"
-///```
+/// | l_paren expression r_paren
+/// ```
 fn expression0<'tokens, I>(
     expr: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>,
 ) -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
@@ -128,12 +129,12 @@ where
     choice((constant, variable, parens))
 }
 
-/// parse expression1
-/// ```ebfn
-/// expr@1 :=
-/// | expr@0 COLON ty
-/// | expr@0
-///```
+/// parse expression@1
+/// ```ebnf
+/// expression@1 :=
+/// | expression@0 colon type
+/// | expression@0
+/// ```
 fn expression1<'tokens, I>(
     expr0: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>> + Clone,
 ) -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
@@ -153,16 +154,9 @@ where
     choice((type_restriction, expr0))
 }
 /// parse expression
-/// ```ebfn
-/// expr0 :=
-/// | variable
-/// | constant
-/// | "(" expr@1 ")"
-///
-/// expr@1 :=
-/// | expr@0 colon ty
-/// | expr@0
-///```
+/// ```ebnf
+/// expression := expression@1
+/// ```
 pub fn expression<'tokens, I>() -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -175,9 +169,9 @@ where
 }
 
 /// parse expression definition
-/// ```ebfn
-/// expr_definition := pattern (colon type)? EQ_DEF expression
-///```
+/// ```ebnf
+/// expr_definition := pattern (colon type)? eq_def expression
+/// ```
 pub fn expression_definition<'tokens, I>()
 -> impl Parser<'tokens, I, pir::ExpressionDefinition, Extra<'tokens>>
 where
@@ -207,9 +201,9 @@ where
 // ===========================================================================
 // Type
 // ===========================================================================
-/// parse type
-/// ```ebfn
-/// type_variable := IDENTIFIER
+/// parse type variable
+/// ```ebnf
+/// type_var := IDENTIFIER
 /// ```
 pub fn ty_variable<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
@@ -219,6 +213,9 @@ where
 }
 
 /// parse type builtin
+/// ```ebnf
+/// type_builtin := "nat" | "bool" | "char"
+/// ```
 pub fn ty_builtin<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::ty::BuiltinType>, Extra<'tokens>>
 where
@@ -238,9 +235,10 @@ where
 }
 
 /// parse type
-/// ```ebfn
+/// ```ebnf
 /// type :=
-/// | type_variable
+/// | type_builtin
+/// | type_var
 /// ```
 pub fn ty<'tokens, I>() -> impl Parser<'tokens, I, pir::Type, Extra<'tokens>>
 where
@@ -253,8 +251,8 @@ where
 }
 
 /// parse type definition
-/// ```ebfn
-/// type_definition := type_variable EQ_DEF type
+/// ```ebnf
+/// type_definition := type_var eq_def type
 /// ```
 pub fn type_definition<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Extra<'tokens>>
 where
@@ -268,11 +266,11 @@ where
 }
 
 // ===========================================================================
-// Type
+// Help
 // ===========================================================================
-/// parse type
-/// ```ebfn
-/// help_variable := IDENTIFIER
+/// parse help variable
+/// ```ebnf
+/// help_var := IDENTIFIER
 /// ```
 pub fn help_variable<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
@@ -355,14 +353,14 @@ where
 }
 
 /// parse command
-/// ```ebfn
+/// ```ebnf
 /// command_kind :=
 /// | keyword_definition expr_definition
 /// | keyword_type type_definition
 /// | keyword_eval expr
 /// | keyword_typeof expr
-/// | keyword_help variable
-///```
+/// | keyword_help help_var
+/// ```
 pub fn command_kind<'tokens, I>() -> impl Parser<'tokens, I, pir::CommandKind, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -389,9 +387,9 @@ where
 }
 
 /// parse command with dot
-/// ```ebfn
-/// command := command_kind "."
-///```
+/// ```ebnf
+/// command := command_kind dot
+/// ```
 pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
@@ -426,9 +424,9 @@ where
 
 /// parse a whole file; a broken command is skipped up to the next `.` (its
 /// error is recorded) and parsing goes on with the next command
-/// ```ebfn
+/// ```ebnf
 /// file := command* END_OF_INPUT
-///```
+/// ```
 pub fn file<'tokens, I>() -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,

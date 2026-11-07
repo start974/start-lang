@@ -10,9 +10,9 @@ use ir::location::Spanned;
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
-pub use parsing::file;
+use parsing::file;
 
-pub type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, Token<TokenKind>>;
+type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, Token<TokenKind>>;
 
 /// parser of the token stream of one source
 #[derive(Debug, Default, Clone)]
@@ -143,5 +143,106 @@ mod tests {
                 Some("end of input".into()),
             ]
         );
+    }
+
+    /// the commands of `text`, which has no error
+    fn commands(text: &str) -> Vec<pir::CommandKind> {
+        let parsed = parse(text);
+        assert!(parsed.is_ok(), "errors in {text}");
+        parsed
+            .value
+            .commands
+            .into_iter()
+            .map(|cmd| cmd.kind)
+            .collect()
+    }
+
+    /// the expression of the only command of `text`, an `Eval`
+    fn eval(text: &str) -> pir::Expression {
+        match commands(text).pop() {
+            Some(pir::CommandKind::Eval { expr, .. }) => expr,
+            kind => panic!("not an Eval: {kind:?}"),
+        }
+    }
+
+    #[test]
+    fn every_command_with_each_keyword() {
+        use pir::CommandKind;
+        let keywords: Vec<_> = commands(
+            "Def a := 1. Definition b := 2. Type T := nat. Ty U := T.
+             Eval a. $ a. TypeOf a. ?: a. Help a. ? a.",
+        )
+        .into_iter()
+        .map(|kind| match kind {
+            CommandKind::ExpressionDefinition { keyword, .. } => format!("{:?}", keyword.value),
+            CommandKind::TypeDefinition { keyword, .. } => format!("{:?}", keyword.value),
+            CommandKind::Eval { keyword, .. } => format!("{:?}", keyword.value),
+            CommandKind::TypeOf { keyword, .. } => format!("{:?}", keyword.value),
+            CommandKind::Help { keyword, var } => format!("{:?} {}", keyword.value, var.value),
+        })
+        .collect();
+        assert_eq!(
+            keywords,
+            [
+                "Def",
+                "Definition",
+                "Type",
+                "Ty",
+                "Eval",
+                "EvalOp",
+                "TypeOf",
+                "TypeOfOp",
+                "Help a",
+                "HelpOp a"
+            ]
+        );
+    }
+
+    #[test]
+    fn constants() {
+        use pir::{Constant, Expression};
+        assert!(matches!(eval("Eval true."), Expression::Constant(Constant::Bool(b)) if b.value));
+        assert!(matches!(
+            eval("Eval 42."),
+            Expression::Constant(Constant::Number(_))
+        ));
+        assert!(
+            matches!(eval("Eval 'c'."), Expression::Constant(Constant::Character(c)) if c.value == 'c')
+        );
+        assert!(matches!(eval("Eval x."), Expression::Variable(x) if x.value == "x"));
+    }
+
+    #[test]
+    fn typed_expression_in_parentheses() {
+        use pir::{Expression, Type};
+        let Expression::Paren(paren) = eval("Eval (1 : nat).") else {
+            panic!("not in parentheses")
+        };
+        let Expression::Typed { expr, ty, .. } = *paren.inner else {
+            panic!("not typed")
+        };
+        assert!(matches!(*expr, Expression::Constant(_)));
+        assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Nat));
+
+        let Expression::Typed { ty, .. } = eval("Eval x : T.") else {
+            panic!("not typed")
+        };
+        assert!(matches!(ty, Type::Variable(t) if t.value == "T"));
+    }
+
+    #[test]
+    fn definitions_with_their_types() {
+        use pir::{CommandKind, Type};
+        let mut kinds = commands("Def a : bool := true. Type T := char.").into_iter();
+        let Some(CommandKind::ExpressionDefinition { def, .. }) = kinds.next() else {
+            panic!("not an expression definition")
+        };
+        let typed_by = def.typed_by.expect("typed");
+        assert!(matches!(typed_by.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Bool));
+        let Some(CommandKind::TypeDefinition { def, .. }) = kinds.next() else {
+            panic!("not a type definition")
+        };
+        assert_eq!(def.name.value, "T");
+        assert!(matches!(def.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
     }
 }
