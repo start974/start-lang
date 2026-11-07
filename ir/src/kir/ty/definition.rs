@@ -35,22 +35,55 @@ pub struct TypeDef {
     /// span of the whole definition (`T := nat`)
     span: Span,
     doc: Option<Documentation>,
-    /// none when it has an error (reported): the definition keeps its id, its
-    /// uses fail without an error of their own
-    ty: Option<Type>,
+    state: State,
+}
+
+/// a type definition is declared, then defined or left out, once
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum State {
+    Declared,
+    Defined(Type),
+    /// it has an error (reported): the definition keeps its id, its uses
+    /// fail without an error of their own
+    LeftOut,
 }
 
 impl TypeDef {
-    /// made by its module (`Module::define_type`), which gives its id:
-    /// without documentation nor type (an error) until they are given
+    /// declared by its store (`TypeStore::declare_type`), which gives its
+    /// id: without documentation nor type
     pub(in crate::kir) fn new(id: TypeId, name: Node<String>, span: Span) -> Self {
         TypeDef {
             id,
             name,
             span,
             doc: None,
-            ty: None,
+            state: State::Declared,
         }
+    }
+
+    /// documented by `doc`
+    pub(in crate::kir) fn set_doc(&mut self, doc: Documentation) {
+        self.doc = Some(doc);
+    }
+
+    /// standing for `ty`
+    pub(in crate::kir) fn define(&mut self, ty: Type) {
+        self.finish(State::Defined(ty));
+    }
+
+    /// left without type
+    pub(in crate::kir) fn leave_out(&mut self) {
+        self.finish(State::LeftOut);
+    }
+
+    /// declared only: neither defined nor left out
+    pub(in crate::kir) fn is_pending(&self) -> bool {
+        self.state == State::Declared
+    }
+
+    fn finish(&mut self, state: State) {
+        assert_eq!(self.state, State::Declared, "a type defined once");
+        self.state = state;
     }
 
     /// its id
@@ -70,14 +103,17 @@ impl TypeDef {
 
     /// the type it stands for, none when it has an error
     pub fn ty(&self) -> Option<&Type> {
-        self.ty.as_ref()
+        match &self.state {
+            State::Defined(ty) => Some(ty),
+            State::Declared | State::LeftOut => None,
+        }
     }
 }
 
 /// `name@id := ty`
 impl PrettyIn for TypeDef {
     fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
-        let ty = match &self.ty {
+        let ty = match self.ty() {
             Some(ty) => ty.pretty_in(program, theme).group(),
             None => Doc::nil(),
         };
@@ -96,54 +132,36 @@ impl Spanned for TypeDef {
 }
 
 // ============================================================================
-// Define Type
+// Type Store
 // ============================================================================
 
-/// a type definition being made, already in its module: its id is known
-/// before its type (`Module::define_type`)
-#[derive(Debug)]
-pub struct DefineType<'m> {
-    def: &'m mut TypeDef,
-}
+/// where the type definitions are made: a definition is declared (its id,
+/// its name), then defined by its type or left out (an error), once. Between
+/// the calls, the store is free: the type of a definition can use the scope
+/// of the store
+pub trait TypeStore {
+    /// declare the type definition `name`, after the others; `span` is the
+    /// whole definition. Its id is valid at once, its type comes after
+    fn declare_type(&mut self, name: Node<String>, span: Span) -> TypeId;
 
-impl<'m> DefineType<'m> {
-    pub(in crate::kir) fn new(def: &'m mut TypeDef) -> Self {
-        DefineType { def }
-    }
+    /// the declared type definition `id` documented by `doc`
+    fn document_type(&mut self, id: TypeId, doc: Documentation);
 
-    /// its id
-    pub fn id(&self) -> TypeId {
-        self.def.id
-    }
+    /// the declared type definition `id` stands for `ty`; panics if it is
+    /// already defined or left out
+    fn define_type(&mut self, id: TypeId, ty: Type);
 
-    /// documented by `doc`
-    pub fn with_doc(mut self, doc: Documentation) -> Self {
-        self.set_doc(doc);
-        self
-    }
-
-    /// documented by `doc`
-    pub fn set_doc(&mut self, doc: Documentation) {
-        self.def.doc = Some(doc);
-    }
-
-    /// standing for `ty`; without it, the definition has an error
-    pub fn with_ty(mut self, ty: Type) -> Self {
-        self.set_ty(ty);
-        self
-    }
-
-    /// standing for `ty`; without it, the definition has an error
-    pub fn set_ty(&mut self, ty: Type) {
-        self.def.ty = Some(ty);
-    }
+    /// the declared type definition `id` left without type: it has an error
+    /// (reported), its uses fail without an error of their own; panics if it
+    /// is already defined or left out
+    fn leave_out_type(&mut self, id: TypeId);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, CommandKind, In, Module};
+    use crate::kir::{Command, CommandKind, In, Module, TypeStore};
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
         Node {
@@ -157,16 +175,15 @@ mod tests {
     }
 
     #[test]
-    fn a_type_defined_step_by_step() {
+    fn a_type_declared_then_defined() {
         let mut program = Program::default();
         let mut module = Module::new(program.next_id(), "m");
         let doc: Documentation = vec!["d".to_string()].into();
-        let mut def = module
-            .define_type(node("N".to_string(), 0, 1), Span::new(0, 8))
-            .with_doc(doc.clone());
-        // the id is known before the type
-        let id = def.id();
-        def.set_ty(nat(5, 8));
+        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
+        // declared: its id is valid, it has no type yet
+        assert_eq!(module.ty(id).ty(), None);
+        module.document_type(id, doc.clone());
+        module.define_type(id, nat(5, 8));
         module.command(Command {
             kind: CommandKind::Define(id.into()),
             span: Span::new(0, 9),
@@ -189,21 +206,38 @@ mod tests {
     }
 
     #[test]
-    fn without_a_type_it_has_an_error() {
+    fn left_out_it_has_an_error() {
         let mut module = Module::new(ModuleId(0), "m");
-        let id = module
-            .define_type(node("E".to_string(), 0, 1), Span::new(0, 4))
-            .id();
+        let id = module.declare_type(node("E".to_string(), 0, 1), Span::new(0, 4));
+        module.leave_out_type(id);
         let def = module.ty(id);
-        assert_eq!((def.ty(), def.doc()), (None, None));
+        assert_eq!((def.ty(), def.doc(), def.is_pending()), (None, None, false));
     }
 
     #[test]
-    fn set_again_the_last_wins() {
+    fn documented_again_the_last_wins() {
         let mut module = Module::new(ModuleId(0), "m");
-        let mut def = module.define_type(node("N".to_string(), 0, 1), Span::new(0, 1));
-        def.set_doc(vec!["a".to_string()].into());
-        let id = def.with_doc(vec!["b".to_string()].into()).id();
+        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
+        module.document_type(id, vec!["a".to_string()].into());
+        module.document_type(id, vec!["b".to_string()].into());
         assert_eq!(module.ty(id).doc(), Some(&vec!["b".to_string()].into()));
+    }
+
+    #[test]
+    #[should_panic(expected = "a type defined once")]
+    fn defined_twice() {
+        let mut module = Module::new(ModuleId(0), "m");
+        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
+        module.define_type(id, nat(0, 1));
+        module.define_type(id, nat(0, 1));
+    }
+
+    #[test]
+    #[should_panic(expected = "a type defined once")]
+    fn defined_after_left_out() {
+        let mut module = Module::new(ModuleId(0), "m");
+        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
+        module.leave_out_type(id);
+        module.define_type(id, nat(0, 1));
     }
 }

@@ -1,10 +1,20 @@
-use crate::kir::{Constant, ExprId, ExprScope, Node, PrettyIn, Program, Type};
+use crate::kir::{Constant, ExprId, Node, PrettyIn, Program, Type};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
 pub mod constant;
 pub mod definition;
-pub mod scope;
+
+// ============================================================================
+// Scope
+// ============================================================================
+
+/// the expression definitions visible where an expression use is built: as
+/// `TypeScope`, an id outside it panics
+pub trait ExprScope {
+    /// whether `id` is an expression definition of the scope
+    fn has_expr(&self, id: ExprId) -> bool;
+}
 
 // ============================================================================
 // Expression
@@ -107,7 +117,7 @@ mod tests {
         let mut module = Module::new(program.next_id(), "m");
         let x = module
             .define_expr(node("x".to_string(), 0, 1), Span::new(0, 6))
-            .id();
+            .without_body();
         program.add(module);
         (program, x)
     }

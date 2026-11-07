@@ -117,16 +117,20 @@ impl Spanned for ExprDef {
 // Define Expression
 // ============================================================================
 
-/// an expression definition being made, already in its module: its id is
-/// known before its body (`Module::define_expr`)
+/// an expression definition being made: its id is known before its body
+/// (`Module::define_expr`); it is added to its module only when finished,
+/// by `body`, or by `without_body` (an error)
 #[derive(Debug)]
+#[must_use = "a definition is added by `body` or `without_body`"]
 pub struct DefineExpr<'m> {
-    def: &'m mut ExprDef,
+    defs: &'m mut Vec<ExprDef>,
+    def: ExprDef,
 }
 
 impl<'m> DefineExpr<'m> {
-    pub(in crate::kir) fn new(def: &'m mut ExprDef) -> Self {
-        DefineExpr { def }
+    /// the definition `def`, to add to `defs` at the index of its id
+    pub(in crate::kir) fn new(defs: &'m mut Vec<ExprDef>, def: ExprDef) -> Self {
+        DefineExpr { defs, def }
     }
 
     /// its id
@@ -156,15 +160,22 @@ impl<'m> DefineExpr<'m> {
         self.def.ty = Some(ty);
     }
 
-    /// standing for `body`; without it, the definition has an error
-    pub fn with_body(mut self, body: Expression) -> Self {
-        self.set_body(body);
-        self
+    /// added, standing for `body`
+    pub fn body(mut self, body: Expression) -> ExprId {
+        self.def.body = Some(body);
+        self.add()
     }
 
-    /// standing for `body`; without it, the definition has an error
-    pub fn set_body(&mut self, body: Expression) {
-        self.def.body = Some(body);
+    /// added without body: it has an error (reported), its uses fail
+    /// without an error of their own
+    pub fn without_body(self) -> ExprId {
+        self.add()
+    }
+
+    fn add(self) -> ExprId {
+        let id = self.def.id;
+        self.defs.push(self.def);
+        id
     }
 }
 
@@ -172,7 +183,7 @@ impl<'m> DefineExpr<'m> {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, CommandKind, Constant, In, Module};
+    use crate::kir::{AnyScope, Command, CommandKind, Constant, In, Module};
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -191,13 +202,13 @@ mod tests {
         let mut program = Program::default();
         let mut module = Module::new(program.next_id(), "m");
         let doc: Documentation = vec!["d".to_string()].into();
-        let mut def = module
+        let def = module
             .define_expr(node("a".to_string(), 0, 1), Span::new(0, 12))
             .with_doc(doc.clone())
             .with_ty(Type::builtin(node(BuiltinType::Nat, 4, 7)));
         // the id is known before the body
         let id = def.id();
-        def.set_body(three(11, 12));
+        assert_eq!(def.body(three(11, 12)), id);
         module.command(Command {
             kind: CommandKind::Define(id.into()),
             span: Span::new(0, 13),
@@ -224,7 +235,7 @@ mod tests {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module
             .define_expr(node("e".to_string(), 0, 1), Span::new(0, 4))
-            .id();
+            .without_body();
         let def = module.expr(id);
         assert_eq!((def.ty(), def.body(), def.doc()), (None, None, None));
     }
@@ -235,10 +246,39 @@ mod tests {
         let mut def = module.define_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
         def.set_doc(vec!["x".to_string()].into());
         def.set_ty(Type::builtin(node(BuiltinType::Bool, 0, 1)));
-        let id = def
-            .with_doc(vec!["y".to_string()].into())
-            .with_body(three(0, 1))
-            .id();
+        let id = def.with_doc(vec!["y".to_string()].into()).body(three(0, 1));
         assert_eq!(module.expr(id).doc(), Some(&vec!["y".to_string()].into()));
+    }
+
+    #[test]
+    fn not_finished_it_is_not_added() {
+        let mut module = Module::new(ModuleId(0), "m");
+        let dropped = module
+            .define_expr(node("a".to_string(), 0, 1), Span::new(0, 1))
+            .id();
+        assert!(module.exprs().is_empty());
+        // its id is the one of the next definition
+        let b = module
+            .define_expr(node("b".to_string(), 0, 1), Span::new(0, 1))
+            .without_body();
+        assert_eq!(dropped, b);
+    }
+
+    #[test]
+    fn its_id_used_in_a_later_definition() {
+        let mut program = Program::default();
+        let mut module = Module::new(program.next_id(), "m");
+        let a = module
+            .define_expr(node("a".to_string(), 0, 1), Span::new(0, 6))
+            .body(three(5, 6));
+        let b = module
+            .define_expr(node("b".to_string(), 7, 8), Span::new(7, 13))
+            .body(Expression::variable(&AnyScope, node(a, 12, 13)));
+        program.add(module);
+        let shown = In {
+            value: program.expr(b),
+            program: &program,
+        };
+        assert_eq!(shown.make_string(&Theme::default()), "b@0.1 :=\n  a@0.0");
     }
 }

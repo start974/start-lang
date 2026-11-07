@@ -1,6 +1,6 @@
 use crate::kir::{
-    Command, CommandKind, DefId, DefineExpr, DefineType, Documentation, ExprDef, ExprId, Node,
-    PrettyIn, Program, TypeDef, TypeId,
+    Command, CommandKind, DefId, DefineExpr, Documentation, ExprDef, ExprId, Node, PrettyIn,
+    Program, Type, TypeDef, TypeId, TypeStore,
 };
 use crate::location::Span;
 use pp::pretty::*;
@@ -116,26 +116,14 @@ impl Module {
     }
 
     /// define the expression `name`, after the other expression definitions;
-    /// `span` is the whole definition. Its documentation, type and body are
-    /// given after
+    /// `span` is the whole definition. Its documentation and type are given
+    /// after, then its body, which adds it
     pub fn define_expr(&mut self, name: Node<String>, span: Span) -> DefineExpr<'_> {
         let id = ExprId {
             parent: self.id,
             item: self.exprs.len(),
         };
-        self.exprs.push(ExprDef::new(id, name, span));
-        DefineExpr::new(self.exprs.last_mut().expect("just pushed"))
-    }
-
-    /// define the type `name`, after the other type definitions; `span` is
-    /// the whole definition. Its documentation and type are given after
-    pub fn define_type(&mut self, name: Node<String>, span: Span) -> DefineType<'_> {
-        let id = TypeId {
-            parent: self.id,
-            item: self.types.len(),
-        };
-        self.types.push(TypeDef::new(id, name, span));
-        DefineType::new(self.types.last_mut().expect("just pushed"))
+        DefineExpr::new(&mut self.exprs, ExprDef::new(id, name, span))
     }
 
     /// the expression definition `id`, of this module
@@ -148,6 +136,12 @@ impl Module {
     pub fn ty(&self, id: TypeId) -> &TypeDef {
         assert_eq!(id.parent, self.id, "an id of this module");
         &self.types[id.item]
+    }
+
+    /// as `ty`, to change it
+    fn ty_mut(&mut self, id: TypeId) -> &mut TypeDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &mut self.types[id.item]
     }
 
     /// its expression definitions, in the order of their ids
@@ -234,6 +228,30 @@ impl PrettyIn for Module {
     }
 }
 
+/// its type definitions, in the order of their declarations
+impl TypeStore for Module {
+    fn declare_type(&mut self, name: Node<String>, span: Span) -> TypeId {
+        let id = TypeId {
+            parent: self.id,
+            item: self.types.len(),
+        };
+        self.types.push(TypeDef::new(id, name, span));
+        id
+    }
+
+    fn document_type(&mut self, id: TypeId, doc: Documentation) {
+        self.ty_mut(id).set_doc(doc);
+    }
+
+    fn define_type(&mut self, id: TypeId, ty: Type) {
+        self.ty_mut(id).define(ty);
+    }
+
+    fn leave_out_type(&mut self, id: TypeId) {
+        self.ty_mut(id).leave_out();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,11 +269,11 @@ mod tests {
         Module::new(ModuleId(id), "m")
     }
 
-    /// define the type `name`, with an error
-    fn define_type(module: &mut Module, name: &str) -> TypeId {
-        module
-            .define_type(node(name.to_string()), Span::default())
-            .id()
+    /// the type `name`, left out
+    fn left_out_type(module: &mut Module, name: &str) -> TypeId {
+        let id = module.declare_type(node(name.to_string()), Span::default());
+        module.leave_out_type(id);
+        id
     }
 
     fn colored(doc: Doc<'_>) -> String {
@@ -269,7 +287,7 @@ mod tests {
     fn help_on_a_type_shows_a_type() {
         let mut program = Program::default();
         let mut m = module(0);
-        let t = define_type(&mut m, "T");
+        let t = left_out_type(&mut m, "T");
         m.command(Command {
             kind: CommandKind::Help(node(t.into())),
             span: Span::default(),
@@ -304,9 +322,13 @@ mod tests {
     #[test]
     fn definitions_in_the_order_of_their_ids() {
         let mut m = module(0);
-        let t = define_type(&mut m, "T");
-        let a = m.define_expr(node("a".to_string()), Span::default()).id();
-        let b = m.define_expr(node("b".to_string()), Span::default()).id();
+        let t = left_out_type(&mut m, "T");
+        let a = m
+            .define_expr(node("a".to_string()), Span::default())
+            .without_body();
+        let b = m
+            .define_expr(node("b".to_string()), Span::default())
+            .without_body();
         let ids: Vec<_> = m.exprs().iter().map(ExprDef::id).collect();
         assert_eq!((ids, m.types()[0].id()), (vec![a, b], t));
         assert_eq!(m.def_name(b.into()).value, "b");
@@ -316,7 +338,7 @@ mod tests {
     #[should_panic(expected = "an id of this module")]
     fn an_id_of_another_module() {
         let mut other = module(1);
-        let t = define_type(&mut other, "T");
+        let t = left_out_type(&mut other, "T");
         module(0).ty(t);
     }
 
@@ -324,7 +346,7 @@ mod tests {
     #[should_panic(expected = "an id of this module")]
     fn a_define_of_another_module() {
         let mut other = module(1);
-        let t = define_type(&mut other, "T");
+        let t = left_out_type(&mut other, "T");
         module(0).command(Command {
             kind: CommandKind::Define(t.into()),
             span: Span::default(),

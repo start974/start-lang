@@ -24,10 +24,15 @@ impl Program {
         Module::new(self.next_id(), name)
     }
 
-    /// add `module`, made with the id `next_id` gave: the ids stay dense
+    /// add `module`, made with the id `next_id` gave: the ids stay dense;
+    /// each of its declarations is defined or left out
     pub fn add(&mut self, module: Module) -> ModuleId {
         let id = module.id();
         assert_eq!(id, self.next_id(), "a module is added with `next_id`");
+        assert!(
+            module.types().iter().all(|def| !def.is_pending()),
+            "a declared type is defined or left out"
+        );
         self.modules.push(module);
         id
     }
@@ -97,7 +102,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, Expression};
+    use crate::kir::{AnyScope, Expression, TypeStore};
     use crate::location::Span;
 
     fn node<T>(value: T) -> Node<T> {
@@ -115,8 +120,7 @@ mod tests {
         };
         module
             .define_expr(node(name.to_string()), Span::default())
-            .with_body(Expression::variable(&AnyScope, node(x)))
-            .id()
+            .body(Expression::variable(&AnyScope, node(x)))
     }
 
     #[test]
@@ -145,5 +149,14 @@ mod tests {
     #[should_panic(expected = "a module is added with `next_id`")]
     fn ids_stay_dense() {
         Program::default().add(Module::new(ModuleId(3), "a"));
+    }
+
+    #[test]
+    #[should_panic(expected = "a declared type is defined or left out")]
+    fn a_type_declared_only() {
+        let mut program = Program::default();
+        let mut a = program.new_module("a");
+        a.declare_type(node("T".to_string()), Span::default());
+        program.add(a);
     }
 }

@@ -1,15 +1,26 @@
-use crate::kir::{Node, PrettyIn, Program, TypeId, TypeScope};
+use crate::kir::{Node, PrettyIn, Program, TypeId};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
 pub mod definition;
-pub mod scope;
 
 // ============================================================================
 // Builtin
 // ============================================================================
 
 pub use crate::common::BuiltinType;
+
+// ============================================================================
+// Scope
+// ============================================================================
+
+/// the type definitions visible where a type use is built: a use is only made
+/// of an id of its scope. An id outside it is a bug of the caller (ids are
+/// made by `kir` only), so the constructors of the uses panic on it
+pub trait TypeScope {
+    /// whether `id` is a type definition of the scope
+    fn has_type(&self, id: TypeId) -> bool;
+}
 
 // ============================================================================
 // Type
@@ -71,7 +82,7 @@ impl Spanned for Type {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{In, Module};
+    use crate::kir::{In, Module, TypeStore};
 
     /// a scope of one type definition
     struct Only(TypeId);
@@ -93,10 +104,8 @@ mod tests {
     fn program() -> (Program, TypeId) {
         let mut program = Program::default();
         let mut module = Module::new(program.next_id(), "m");
-        let n = module
-            .define_type(node("N".to_string(), 0, 1), Span::new(0, 8))
-            .with_ty(Type::builtin(node(BuiltinType::Nat, 5, 8)))
-            .id();
+        let n = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
+        module.define_type(n, Type::builtin(node(BuiltinType::Nat, 5, 8)));
         program.add(module);
         (program, n)
     }
@@ -132,9 +141,7 @@ mod tests {
     fn a_variable_outside_its_scope() {
         let (program, n) = program();
         let mut module = program.new_module("m2");
-        let m = module
-            .define_type(node("M".to_string(), 0, 1), Span::new(0, 1))
-            .id();
+        let m = module.declare_type(node("M".to_string(), 0, 1), Span::new(0, 1));
         Type::variable(&Only(n), node(m, 0, 1));
     }
 }

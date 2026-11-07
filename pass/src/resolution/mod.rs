@@ -10,6 +10,7 @@ use error::Expected;
 
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message, ResultErrors as _};
+use ir::kir::TypeStore as _;
 use ir::location::{SourceId, Spanned};
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
@@ -185,13 +186,15 @@ impl Resolver {
         if let Some(doc) = &def.doc {
             defined.set_doc(doc.clone());
         }
-        let resolved = resolved.map(|(body, ty)| {
-            defined.set_body(body);
-            if let Some(ty) = ty {
-                defined.set_ty(ty);
+        let (id, resolved) = match resolved {
+            Ok((body, ty)) => {
+                if let Some(ty) = ty {
+                    defined.set_ty(ty);
+                }
+                (defined.body(body), Ok(()))
             }
-        });
-        let id = defined.id();
+            Err(errs) => (defined.without_body(), Err(errs)),
+        };
         self.scope.insert(name.value.clone(), id.into());
         resolved.map(|()| id)
     }
@@ -203,12 +206,20 @@ impl Resolver {
         def: &sir::TypeDefinition,
     ) -> Result<kir::TypeId> {
         let resolved = self.ty(&def.ty);
-        let mut defined = module.define_type(def.name.clone(), def.span());
+        let id = module.declare_type(def.name.clone(), def.span());
         if let Some(doc) = &def.doc {
-            defined.set_doc(doc.clone());
+            module.document_type(id, doc.clone());
         }
-        let resolved = resolved.map(|ty| defined.set_ty(ty));
-        let id = defined.id();
+        let resolved = match resolved {
+            Ok(ty) => {
+                module.define_type(id, ty);
+                Ok(())
+            }
+            Err(errs) => {
+                module.leave_out_type(id);
+                Err(errs)
+            }
+        };
         self.scope.insert(def.name.value.clone(), id.into());
         resolved.map(|()| id)
     }

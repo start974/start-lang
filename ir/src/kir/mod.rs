@@ -15,15 +15,16 @@ pub mod ty;
 pub use crate::common::Documentation;
 pub use crate::common::Node;
 pub use command::{Command, CommandKind, DefId, DefScope};
+pub use expression::ExprScope;
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
 pub use expression::definition::{DefineExpr, ExprDef, ExprId};
-pub use expression::scope::ExprScope;
 pub use module::{Module, ModuleId};
 pub use program::{In, PrettyIn, Program};
-pub use ty::definition::{DefineType, TypeDef, TypeId};
-pub use ty::scope::TypeScope;
+pub use ty::TypeScope;
+pub use ty::definition::TypeStore;
+pub use ty::definition::{TypeDef, TypeId};
 pub use ty::{Type, TypeKind};
 
 /// a scope of every definition, for the tests that build their uses by hand

@@ -119,6 +119,7 @@ impl Codegen {
 mod tests {
     use super::*;
     use ir::kir;
+    use ir::kir::TypeStore as _;
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
@@ -138,7 +139,7 @@ mod tests {
     fn expr_id(item: usize) -> tir::ExprId {
         let mut module = module();
         (0..=item)
-            .map(|_| module.define_expr(name(), Span::default()).id())
+            .map(|_| module.define_expr(name(), Span::default()).without_body())
             .last()
             .expect("at least one")
     }
@@ -210,7 +211,7 @@ mod tests {
                 ty: tir::Type::Alias {
                     name: tir::Identifier {
                         name: "T".to_string(),
-                        id: module().define_type(name(), Span::default()).id(),
+                        id: module().declare_type(name(), Span::default()),
                     },
                     ty: Box::new(tir::Type::Builtin(BuiltinType::Char)),
                 },
