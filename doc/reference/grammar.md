@@ -53,7 +53,7 @@ NUMBER := NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT
 ```ebnf
 CHARACTER := "'" CHARACTER_LIT "'"
 
-CHARACTER_LIT := [U+0000 .. U+D7FF] | [U+E000 .. U+10FFFF] | ESCAPE_CHAR
+CHARACTER_LIT := ESCAPE_CHAR | <ANY but "'", "\", "\n", "\r" or "\t">
 
 ESCAPE_CHAR := "\"
     ("\\" | "\"" | "\'" | "n" | "r" | "t"

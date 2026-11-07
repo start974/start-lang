@@ -10,7 +10,6 @@ fn build_cli_tests() {
 
     let patterns = ["tests/cmd/**/*.trycmd", "tests/cmd/**/*.toml"];
 
-    // Collecte des fichiers
     let files = patterns
         .iter()
         .flat_map(|pattern| glob(pattern).expect("valid glob pattern"))
@@ -25,7 +24,7 @@ fn build_cli_tests() {
             .to_string_lossy()
             .replace('-', "_");
 
-        // Nom unique du test
+        // `.` and `-` cannot be in a Rust name
         let test_name = path
             .file_stem()
             .expect("a test file has a name")
@@ -34,14 +33,12 @@ fn build_cli_tests() {
 
         let path_str = path.to_string_lossy().into_owned();
 
-        // Ajoute le test dans le bon module
         modules
             .entry(module_name)
             .or_default()
             .push((test_name, path_str));
     }
 
-    // Génération du code Rust
     let mut output = String::new();
     output.push_str("// AUTO-GENERATED FILE - DO NOT EDIT\n");
 

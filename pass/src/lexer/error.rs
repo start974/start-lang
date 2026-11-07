@@ -13,13 +13,19 @@ pub(super) enum Custom {
     CommentNotClosed,
     /// the number is read as 0
     NumberWithoutDigit,
+    /// the character is kept
+    UnescapedCharacter,
+    /// the character is replaced by `REPLACEMENT_CHARACTER`
+    EmptyCharacter,
 }
 
 impl Custom {
-    const ALL: [Custom; 3] = [
+    const ALL: [Custom; 5] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::NumberWithoutDigit,
+        Custom::UnescapedCharacter,
+        Custom::EmptyCharacter,
     ];
 
     pub(super) fn message(self) -> &'static str {
@@ -27,6 +33,8 @@ impl Custom {
             Custom::InvalidEscape => "invalid escape character",
             Custom::CommentNotClosed => "comment not closed",
             Custom::NumberWithoutDigit => "number without digit",
+            Custom::UnescapedCharacter => "unescaped character",
+            Custom::EmptyCharacter => "empty character",
         }
     }
 
@@ -35,6 +43,8 @@ impl Custom {
             Custom::InvalidEscape => "the escape is replaced by '\u{FFFD}'",
             Custom::CommentNotClosed => "the comment ends at the end of the file",
             Custom::NumberWithoutDigit => "the number is read as 0",
+            Custom::UnescapedCharacter => "the character is kept",
+            Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
         }
     }
 
@@ -47,6 +57,8 @@ impl Custom {
             Custom::NumberWithoutDigit => {
                 Message::text("write at least one digit of its base after the prefix")
             }
+            Custom::UnescapedCharacter => Message::text(r"write it as an escape: \', \n, \r or \t"),
+            Custom::EmptyCharacter => Message::text("write a character between the quotes"),
         }
     }
 

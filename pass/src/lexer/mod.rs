@@ -2,15 +2,15 @@
 
 mod settings;
 pub use settings::{Settings, SettingsBuilder};
-pub mod error;
-pub mod lexing;
+mod error;
+mod lexing;
 
 use crate::{CheckedResult, Partial, Pass};
 use ir::token::TokenStream;
 
-pub use lexing::lexer;
+use lexing::lexer;
 
-pub type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
+type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 
 /// lexer of one source
 #[derive(Debug, Default, Clone, Copy)]
@@ -229,6 +229,81 @@ mod tests {
             let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
             assert_eq!(tokens, expected, "{text}");
         }
+    }
+
+    #[test]
+    fn character_errors_are_one_error_and_keep_the_token() {
+        let unescaped = [
+            "unescaped character.",
+            "the character is kept",
+            r"write it as an escape: \', \n, \r or \t",
+        ];
+        let empty = [
+            "empty character.",
+            "the character is replaced by '\u{FFFD}'",
+            "write a character between the quotes",
+        ];
+        let invalid = [
+            "invalid escape character.",
+            "the escape is replaced by '\u{FFFD}'",
+            "write a valid escape",
+        ];
+        let replaced = char::REPLACEMENT_CHARACTER;
+        for (text, messages, kept) in [
+            ("'''", unescaped, '\''),
+            ("'\n'", unescaped, '\n'),
+            ("'\r'", unescaped, '\r'),
+            ("'\t'", unescaped, '\t'),
+            ("''", empty, replaced),
+            (r"'\q'", invalid, replaced),
+        ] {
+            let (found, tokens) = only_error(text);
+            assert_eq!(found, messages.map(|msg| Some(msg.into())), "{text:?}");
+            let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
+            assert_eq!(
+                tokens,
+                vec![TokenKind::Character(kept), TokenKind::EndOfInput],
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn escaped_characters() {
+        assert_eq!(
+            tokens(r"'\'' '\n' '\\' 'é'"),
+            vec![
+                TokenKind::Character('\''),
+                TokenKind::Character('\n'),
+                TokenKind::Character('\\'),
+                TokenKind::Character('é'),
+                TokenKind::EndOfInput,
+            ]
+        );
+    }
+
+    #[test]
+    fn numbers_in_every_base_with_underscores() {
+        let numbers: Vec<_> = tokens("42 1_000 0xff 0XA_b 0o17 0O7_7 0b101 0B1__0 007")
+            .into_iter()
+            .filter_map(|token| match token {
+                TokenKind::Number(n) => Some(u32::try_from(n).unwrap()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(numbers, [42, 1000, 255, 171, 15, 63, 5, 2, 7]);
+    }
+
+    #[test]
+    fn identifiers_unicode_and_quoted() {
+        assert_eq!(
+            tokens("x x' f'' _a été αβ"),
+            ["x", "x'", "f''", "_a", "été", "αβ"]
+                .map(|name| TokenKind::Identifier(name.into()))
+                .into_iter()
+                .chain([TokenKind::EndOfInput])
+                .collect::<Vec<_>>()
+        );
     }
 
     #[test]

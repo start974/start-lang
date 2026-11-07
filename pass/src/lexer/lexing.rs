@@ -82,13 +82,13 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
 
         let trivia = (lines.or(comment)).repeated().collect::<Vec<Trivia>>();
 
-        // Ajoute la location à la rule
         let rule_loc = self.map_with(move |value, e| {
             let span: SimpleSpan = e.span();
             (value, Span::new(span.start, span.end).with_offset(offset))
         });
 
-        // Consomme les derniers espaces/lignes avant le rule
+        // spaces and a single newline are not trivia: the formatter only keeps
+        // comments and blank lines
         trivia
             .then_ignore(whitespace())
             .then(rule_loc)
@@ -111,6 +111,7 @@ impl<'src, T, P> WithTrivia<'src, T> for P where
 /// ```ebnf
 /// IDENTIFIER := <IDENT> "'"*
 /// ```
+/// keywords are identifiers here, the parser recognizes them
 pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChumsky<'src>>> {
     text::unicode::ident()
         .then(just('\'').repeated().collect::<String>())
@@ -284,9 +285,10 @@ fn escape_unicode_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorCh
 ///    | "u{" digit_hex+ "}")
 ///```
 /// in error (`Custom::InvalidEscape`), lexed as `REPLACEMENT_CHARACTER`: a
-/// number escape above 255, or a unicode one that is no character
+/// number escape above 255, a unicode one that is no character, or an
+/// unknown escape
 /// ```ebnf
-/// INVALID_ESCAPE := "\" (digit{3} | "o" digit_oct{3} | "u{" digit_hex+ "}")
+/// INVALID_ESCAPE := "\" (digit{3} | "o" digit_oct{3} | "u{" digit_hex+ "}" | <ANY>)
 /// ```
 fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     just('\\').ignore_then(choice((
@@ -300,40 +302,37 @@ fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'s
         escape_number_char_prefixed('x', digit_hex(), 2, 16),
         escape_number_char_prefixed('o', digit_oct(), 3, 8),
         escape_unicode_char(),
+        any().validate(|_, e, emitter| invalid_escape(e.span(), emitter)),
     )))
-}
-
-/// lex caracter
-/// ```ebnf
-/// character_literal :=
-/// | ESCAPE_CHAR
-/// | [U+0000 .. U+D7FF]
-/// | [U+E000 .. U+10FFFF]
-/// ```
-fn character_lit<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
-    choice((
-        escape_char(),
-        any().filter(|c: &char| {
-            let cp = *c as u32;
-            (cp <= 0xD7FF) || (0xE000..=0x10FFFF).contains(&cp)
-        }),
-    ))
 }
 
 /// lex character
 /// ```ebnf
 /// CHARACTER := "'" CHARACTER_LIT "'"
+/// CHARACTER_LIT := ESCAPE_CHAR | <ANY but "'", "\", "\n", "\r" or "\t">
+/// ```
+/// in error, the character kept (`Custom::UnescapedCharacter`) or lexed as
+/// `REPLACEMENT_CHARACTER` (`Custom::EmptyCharacter`):
+/// ```ebnf
+/// UNESCAPED_CHARACTER := "'" ("'" | "\n" | "\r" | "\t") "'"
+/// EMPTY_CHARACTER := "''"
 /// ```
 pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     let quote = just('\'').labelled("'");
-    character_lit()
+    let lit = escape_char().or(none_of("'\\\n\r\t"));
+    let unescaped = one_of("'\n\r\t").validate(|c, e, emitter| {
+        emitter.emit(Rich::custom(e.span(), Custom::UnescapedCharacter.message()));
+        c
+    });
+    let empty = just("''").validate(|_, e, emitter| {
+        emitter.emit(Rich::custom(e.span(), Custom::EmptyCharacter.message()));
+        char::REPLACEMENT_CHARACTER
+    });
+    lit.or(unescaped)
         .delimited_by(quote, quote)
+        .or(empty)
         .labelled("character")
 }
-
-// ===========================================================================
-// Keyword
-// ===========================================================================
 
 // ===========================================================================
 // Operator
