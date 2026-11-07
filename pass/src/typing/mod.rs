@@ -7,17 +7,19 @@ use errors::{Errors, Message, ResultErrors as _};
 mod error;
 
 use ir::kir::{Documented as _, Named as _};
-use ir::location::Spanned as _;
+use ir::location::{Span, Spanned as _};
 use ir::{kir, tir};
 use std::collections::HashMap;
 
 /// types the modules one after the other: the definitions of the previous
 /// modules (the previous inputs of the TUI) are kept, by id
+#[allow(deprecated)] // `tir::DefId`, see `defs`
 #[derive(Debug, Default, Clone)]
 pub struct Typer {
     /// every definition typed; a use of a definition missing here is a use of
     /// one whose typing failed
-    defs: HashMap<kir::DefId, tir::DefInfo>,
+    /// by `tir::DefId` (deprecated) until `DefInfo` goes (step 4)
+    defs: HashMap<tir::DefId, tir::DefInfo>,
     /// print the `tir`
     pub(crate) debug: bool,
 }
@@ -45,6 +47,7 @@ impl TyperBuilder {
 
 type Result<T, E = Errors> = std::result::Result<T, E>;
 
+#[allow(deprecated)] // `tir::DefId`, see `defs`
 impl Typer {
     pub fn builder() -> TyperBuilder {
         TyperBuilder::default()
@@ -63,10 +66,7 @@ impl Typer {
             .commands()
             .iter()
             .map(|cmd| match self.command(cmd, module) {
-                Ok(kind) => Partial::ok(kind.map(|kind| tir::Command {
-                    kind,
-                    span: cmd.span,
-                })),
+                Ok(cmd) => Partial::ok(cmd),
                 Err(errs) => Partial::ok(None).with_errors(
                     errs.into_iter()
                         .map(|err| err.with_recovery(Message::text("the command is left out"))),
@@ -87,34 +87,40 @@ impl Typer {
         &mut self,
         cmd: &kir::Command,
         module: &kir::Module,
-    ) -> Result<Option<tir::CommandKind>> {
-        Ok(match &cmd.kind {
-            kir::CommandKind::Define(kir::DefId::Expr(id)) => {
-                Some(tir::CommandKind::ExpressionDefinition(Box::new(
-                    self.definition(*id, &module[*id])?,
-                )))
-            }
-            kir::CommandKind::Define(kir::DefId::Type(id)) => {
+    ) -> Result<Option<tir::Command>> {
+        let kind = match cmd.kind() {
+            kir::CommandKind::DefineExpr(id) => tir::CommandKind::ExpressionDefinition(Box::new(
+                self.definition(*id, &module[*id])?,
+            )),
+            kir::CommandKind::DefineType(id) => {
                 let def = &module[*id];
-                let ty = def.ty().expect("a `Define` is resolved");
+                let ty = def.ty().expect("a `DefineType` is resolved");
                 let ty = self.ty(ty)?;
                 self.bind((*id).into(), ty, def.name(), def.doc());
-                None
+                return Ok(None);
             }
-            kir::CommandKind::Eval(expr) => Some(tir::CommandKind::Eval(self.expression(expr)?)),
-            kir::CommandKind::TypeOf(expr) => {
-                Some(tir::CommandKind::TypeOf(self.expression(expr)?))
-            }
-            kir::CommandKind::Help(var) => Some(tir::CommandKind::Help(tir::Help {
-                def: self.def(var.value)?.clone(),
-                span: var.span,
-            })),
-        })
+            kir::CommandKind::Eval(expr) => tir::CommandKind::Eval(self.expression(expr)?),
+            kir::CommandKind::TypeOf(expr) => tir::CommandKind::TypeOf(self.expression(expr)?),
+            kir::CommandKind::HelpType(var) => self.help(var.value, var.span)?,
+            kir::CommandKind::HelpExpr(var) => self.help(var.value, var.span)?,
+        };
+        Ok(Some(tir::Command { kind }))
+    }
+
+    /// the help on the definition `id`, asked at `span`
+    fn help<I>(&self, id: I, span: Span) -> Result<tir::CommandKind>
+    where
+        I: Into<tir::DefId>,
+    {
+        Ok(tir::CommandKind::Help(tir::Help {
+            def: self.def(id)?.clone(),
+            span,
+        }))
     }
 
     /// the definition `id`; none, silently, for a definition whose typing
     /// failed (already reported): the resolution resolved every name
-    fn def(&self, id: impl Into<kir::DefId>) -> Result<&tir::DefInfo> {
+    fn def(&self, id: impl Into<tir::DefId>) -> Result<&tir::DefInfo> {
         self.defs
             .get(&id.into())
             .ok_or_else(|| std::iter::empty().collect())
@@ -123,7 +129,7 @@ impl Typer {
     /// the use `var` of a definition, named
     fn identifier<I>(&self, var: &kir::Node<I>) -> Result<tir::Node<tir::Identifier<I>>>
     where
-        I: Copy + Into<kir::DefId>,
+        I: Copy + Into<tir::DefId>,
     {
         Ok(tir::Node {
             value: tir::Identifier {
@@ -135,7 +141,7 @@ impl Typer {
     }
 
     /// add the definition `id`, of type `ty`, with its documentation
-    fn bind(&mut self, id: kir::DefId, ty: tir::Type, name: &str, doc: &kir::Documentation) {
+    fn bind(&mut self, id: tir::DefId, ty: tir::Type, name: &str, doc: &kir::Documentation) {
         self.defs.insert(
             id,
             tir::DefInfo {

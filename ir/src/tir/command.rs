@@ -1,5 +1,7 @@
 use crate::location::{Span, Spanned};
-use crate::tir::{DefId, DefInfo, Expression, ExpressionDefinition};
+#[allow(deprecated)]
+use crate::tir::DefId;
+use crate::tir::{DefInfo, Expression, ExpressionDefinition};
 use pp::pretty::*;
 
 // ============================================================================
@@ -19,12 +21,11 @@ pub enum CommandKind {
 // Command
 // ============================================================================
 
-/// typed command, with the span of the source it comes from
-/// (keyword and final dot included)
+/// typed command; no span: what was written is in `pir`, the spans in its
+/// nodes
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Command {
     pub kind: CommandKind,
-    pub span: Span,
 }
 
 /// the command, as `kir` prints it (debug output)
@@ -45,12 +46,6 @@ impl Pretty for Command {
     }
 }
 
-impl Spanned for Command {
-    fn span(&self) -> Span {
-        self.span
-    }
-}
-
 // ============================================================================
 // Help
 // ============================================================================
@@ -68,6 +63,7 @@ impl Spanned for Help {
     }
 }
 
+#[allow(deprecated)]
 impl Pretty for Help {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         let def = &self.def;

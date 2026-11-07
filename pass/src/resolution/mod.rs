@@ -19,18 +19,46 @@ use std::collections::HashMap;
 type Result<T> = std::result::Result<T, Errors>;
 
 // ============================================================================
+// Definition Identifiers
+// ============================================================================
+
+/// a definition of either kind, for the one namespace of the names: what a
+/// name refers to before its kind is checked
+#[deprecated(note = "use `kir::ExprId` or `kir::TypeId`, the id of its kind")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DefId {
+    Type(kir::TypeId),
+    Expr(kir::ExprId),
+}
+
+#[allow(deprecated)]
+impl From<kir::ExprId> for DefId {
+    fn from(id: kir::ExprId) -> Self {
+        DefId::Expr(id)
+    }
+}
+
+#[allow(deprecated)]
+impl From<kir::TypeId> for DefId {
+    fn from(id: kir::TypeId) -> Self {
+        DefId::Type(id)
+    }
+}
+
+// ============================================================================
 // Resolver
 // ============================================================================
 
 /// resolves the files of a project; it grows with each file: the modules
 /// and the names visible after it (a module imports the previous ones)
+#[allow(deprecated)] // `DefId`, see `scope`
 #[derive(Debug, Default, Clone)]
 pub struct Resolver {
     /// every module resolved
     program: kir::Program,
     /// the definition each name refers to at this point, of any kind (one
     /// namespace): the last one
-    scope: HashMap<String, kir::DefId>,
+    scope: HashMap<String, DefId>,
     /// print the `kir`
     pub(crate) debug: bool,
 }
@@ -56,6 +84,7 @@ impl ResolverBuilder {
     }
 }
 
+#[allow(deprecated)] // `DefId`, see `scope`
 impl Resolver {
     pub fn builder() -> ResolverBuilder {
         ResolverBuilder::default()
@@ -76,20 +105,17 @@ impl Resolver {
         if let Some(doc) = &file.module_doc {
             module.set_doc(doc.clone());
         }
-        let commands: Partial<Vec<_>> = file
+        let commands: Partial<()> = file
             .commands
             .iter()
             .map(|cmd| match self.command(&mut module, cmd) {
-                Ok(cmd) => Partial::ok(Some(cmd)),
-                Err(errs) => Partial::ok(None).with_errors(
+                Ok(()) => Partial::ok(()),
+                Err(errs) => Partial::ok(()).with_errors(
                     errs.into_iter()
                         .map(|err| err.with_recovery(Message::text("the command is left out"))),
                 ),
             })
             .collect();
-        for cmd in commands.value.into_iter().flatten() {
-            module.command(cmd);
-        }
         let id = self.program.add(module);
         let module = self.program.module(id);
         if self.debug && commands.errors.is_empty() {
@@ -107,11 +133,7 @@ impl Resolver {
     }
 
     /// the definition `var` refers to, of any kind; `expected` for the error
-    fn resolve(
-        &self,
-        var: &sir::Node<String>,
-        expected: Expected,
-    ) -> Result<kir::Node<kir::DefId>> {
+    fn resolve(&self, var: &sir::Node<String>, expected: Expected) -> Result<kir::Node<DefId>> {
         let id = *self
             .scope
             .get(&var.value)
@@ -126,13 +148,11 @@ impl Resolver {
     fn resolve_expr(&self, var: &sir::Node<String>) -> Result<kir::Node<kir::ExprId>> {
         let found = self.resolve(var, Expected::Expression)?;
         match found.value {
-            kir::DefId::Expr(id) => Ok(kir::Node {
+            DefId::Expr(id) => Ok(kir::Node {
                 value: id,
                 span: found.span,
             }),
-            kir::DefId::Type(_) => {
-                Err(error::type_used_as_expression(&var.value, var.span()).into())
-            }
+            DefId::Type(_) => Err(error::type_used_as_expression(&var.value, var.span()).into()),
         }
     }
 
@@ -140,35 +160,36 @@ impl Resolver {
     fn resolve_type(&self, var: &sir::Node<String>) -> Result<kir::Node<kir::TypeId>> {
         let found = self.resolve(var, Expected::Type)?;
         match found.value {
-            kir::DefId::Type(id) => Ok(kir::Node {
+            DefId::Type(id) => Ok(kir::Node {
                 value: id,
                 span: found.span,
             }),
-            kir::DefId::Expr(_) => {
-                Err(error::expression_used_as_type(&var.value, var.span()).into())
-            }
+            DefId::Expr(_) => Err(error::expression_used_as_type(&var.value, var.span()).into()),
         }
     }
 
-    /// resolve one command of `module`
-    fn command(&mut self, module: &mut kir::Module, cmd: &sir::Command) -> Result<kir::Command> {
-        let kind = match &cmd.kind {
+    /// resolve one command, added to `module`
+    fn command(&mut self, module: &mut kir::Module, cmd: &sir::Command) -> Result<()> {
+        let command = match &cmd.kind {
             sir::CommandKind::ExpressionDefinition(def) => {
-                kir::CommandKind::Define(self.expression_definition(module, def)?.into())
+                return self.expression_definition(module, def).map(|_| ());
             }
             sir::CommandKind::TypeDefinition(def) => {
-                kir::CommandKind::Define(self.type_definition(module, def)?.into())
+                return self.type_definition(module, def).map(|_| ());
             }
-            sir::CommandKind::Eval(expr) => kir::CommandKind::Eval(self.expression(expr)?),
-            sir::CommandKind::TypeOf(expr) => kir::CommandKind::TypeOf(self.expression(expr)?),
+            sir::CommandKind::Eval(expr) => kir::Command::eval(self.expression(expr)?),
+            sir::CommandKind::TypeOf(expr) => kir::Command::type_of(self.expression(expr)?),
             sir::CommandKind::Help(var) => {
-                kir::CommandKind::Help(self.resolve(var, Expected::Any)?)
+                let found = self.resolve(var, Expected::Any)?;
+                let span = found.span;
+                match found.value {
+                    DefId::Type(value) => kir::Command::help_type(self, kir::Node { value, span }),
+                    DefId::Expr(value) => kir::Command::help_expr(self, kir::Node { value, span }),
+                }
             }
         };
-        Ok(kir::Command {
-            kind,
-            span: cmd.span,
-        })
+        module.command(command);
+        Ok(())
     }
 
     /// the name is defined even when the body has an error (without body):
@@ -183,6 +204,7 @@ impl Resolver {
             .combine(def.ty.as_ref().map(|ty| self.ty(ty)).transpose());
         let sir::Pattern::Variable(name) = &def.pattern;
         let id = module.declare_expr(name.clone(), def.span());
+        module.command(kir::Command::define_expr(module, id));
         if let Some(doc) = &def.doc {
             module.set_doc_of(id, doc.clone());
         }
@@ -211,6 +233,7 @@ impl Resolver {
     ) -> Result<kir::TypeId> {
         let resolved = self.ty(&def.ty);
         let id = module.declare_type(def.name.clone(), def.span());
+        module.command(kir::Command::define_type(module, id));
         if let Some(doc) = &def.doc {
             module.set_doc_of(id, doc.clone());
         }
@@ -269,6 +292,7 @@ fn module_name(source: &SourceId) -> String {
 /// the type definitions visible by a name at this point
 // shortcut: placeholder until the scopes are implemented (3.5), linear in the
 // number of names
+#[allow(deprecated)] // `DefId`, see `scope`
 impl kir::Scope<kir::TypeId> for Resolver {
     fn has(&self, id: kir::TypeId) -> bool {
         self.scope.values().any(|&def| def == id.into())
@@ -276,6 +300,7 @@ impl kir::Scope<kir::TypeId> for Resolver {
 }
 
 /// as its scope of types
+#[allow(deprecated)] // `DefId`, see `scope`
 impl kir::Scope<kir::ExprId> for Resolver {
     fn has(&self, id: kir::ExprId) -> bool {
         self.scope.values().any(|&def| def == id.into())
@@ -396,16 +421,16 @@ mod tests {
             }),
             // `help` takes both kinds
             ("Def x := 1.\nHelp x.", |m| {
-                kir::CommandKind::Help(reference(expr_id(m, 0).into(), 17..18))
+                kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
             }),
             ("Type T := nat.\nHelp T.", |m| {
-                kir::CommandKind::Help(reference(type_id(m, 0).into(), 20..21))
+                kir::CommandKind::HelpType(reference(type_id(m, 0), 20..21))
             }),
         ];
         for (src, expected) in cases {
             let module = resolve(src);
             let last = module.commands().last().expect("a command");
-            assert_eq!(last.kind, expected(&module), "{src}");
+            assert_eq!(last.kind(), &expected(&module), "{src}");
         }
     }
 
@@ -414,12 +439,11 @@ mod tests {
         let module = resolve("Type T := nat.\nDef x := 1.\nType U := nat.\nDef y := 2.");
         let m = &module;
         let names = [
-            type_id(m, 0).into(),
-            type_id(m, 1).into(),
-            expr_id(m, 0).into(),
-            expr_id(m, 1).into(),
-        ]
-        .map(|id: kir::DefId| module.name_of(id).to_string());
+            module.name_of(type_id(m, 0)),
+            module.name_of(type_id(m, 1)),
+            module.name_of(expr_id(m, 0)),
+            module.name_of(expr_id(m, 1)),
+        ];
         let ids: Vec<_> = [type_id(m, 0), type_id(m, 1)]
             .map(|id| id.to_string())
             .into();
@@ -427,17 +451,16 @@ mod tests {
         assert_eq!(names, ["T", "U", "x", "y"]);
         // each definition placed in the commands
         let defines: Vec<_> = (module.commands().iter())
-            .map(|cmd| cmd.kind.clone())
+            .map(|cmd| cmd.kind().clone())
             .collect();
         assert_eq!(
             defines,
             [
-                type_id(m, 0).into(),
-                expr_id(m, 0).into(),
-                type_id(m, 1).into(),
-                expr_id(m, 1).into()
+                kir::CommandKind::DefineType(type_id(m, 0)),
+                kir::CommandKind::DefineExpr(expr_id(m, 0)),
+                kir::CommandKind::DefineType(type_id(m, 1)),
+                kir::CommandKind::DefineExpr(expr_id(m, 1)),
             ]
-            .map(kir::CommandKind::Define)
         );
     }
 
@@ -457,15 +480,15 @@ mod tests {
         let module = resolve("Def a := 1.\nDef a := a.\nEval a.");
         let m = &module;
         assert_eq!(
-            module.commands()[1].kind,
-            kir::CommandKind::Define(expr_id(m, 1).into())
+            module.commands()[1].kind(),
+            &kir::CommandKind::DefineExpr(expr_id(m, 1))
         );
         let second = &module[expr_id(m, 1)];
         assert_eq!(second.name_span(), span(16..17));
         assert_eq!(second.body(), Some(&var_e(m, 0, 21..22)));
         assert_eq!(
-            module.commands()[2].kind,
-            kir::CommandKind::Eval(var_e(m, 1, 29..30))
+            module.commands()[2].kind(),
+            &kir::CommandKind::Eval(var_e(m, 1, 29..30))
         );
     }
 
@@ -507,9 +530,17 @@ mod tests {
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
-        assert_eq!(resolved.value.commands().len(), 2);
-        // the broken definitions keep their id, without body
+        // the broken definitions keep their id and their place, without body
         let m = &resolved.value;
+        let kinds: Vec<_> = m.commands().iter().map(kir::Command::kind).collect();
+        assert_eq!(
+            kinds[..2],
+            [
+                &kir::CommandKind::DefineExpr(expr_id(m, 0)),
+                &kir::CommandKind::DefineType(type_id(m, 0))
+            ]
+        );
+        assert_eq!(kinds.len(), 4);
         assert_eq!(m[expr_id(m, 0)].body(), None);
         assert_eq!(m[type_id(m, 0)].ty(), None);
     }
@@ -561,8 +592,8 @@ mod tests {
         assert_eq!(resolver.program().name_of(b2), "b");
         assert_eq!(resolver.program().name_of(b), "b");
         assert_eq!(
-            third.value.commands()[1].kind,
-            kir::CommandKind::Eval(var(b2, 17..18))
+            third.value.commands()[1].kind(),
+            &kir::CommandKind::Eval(var(b2, 17..18))
         );
     }
 }

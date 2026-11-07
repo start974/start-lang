@@ -1,7 +1,7 @@
 use crate::kir::module::Parent;
 use crate::kir::{
-    DefId, Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, Named, NamedStore,
-    TypeDef, TypeId,
+    Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, Named, NamedStore, TypeDef,
+    TypeId,
 };
 use pp::pretty::*;
 use std::ops::Index;
@@ -56,8 +56,10 @@ impl Program {
     }
 
     /// a use of the definition `id`: `name@id`
-    pub fn reference(&self, id: impl Into<DefId>) -> String {
-        let id = id.into();
+    pub fn reference<Id>(&self, id: Id) -> String
+    where
+        Id: Copy + std::fmt::Display + Into<DefOrModule>,
+    {
         format!("{}@{id}", self.name_of(id))
     }
 
@@ -97,7 +99,8 @@ where
     fn set_doc_of(&mut self, id: Id, doc: Documentation) {
         match id.into() {
             DefOrModule::Module(id) => self.module_mut(id).set_doc_of(id, doc),
-            DefOrModule::Def(id) => self.module_mut(id.module()).set_doc_of(id, doc),
+            DefOrModule::Expr(id) => self.module_mut(id.parent).set_doc_of(id, doc),
+            DefOrModule::Type(id) => self.module_mut(id.parent).set_doc_of(id, doc),
         }
     }
 }
@@ -110,7 +113,8 @@ where
     fn name_of(&self, id: Id) -> &str {
         match id.into() {
             DefOrModule::Module(id) => self.module(id).name_of(id),
-            DefOrModule::Def(id) => self.module(id.module()).name_of(id),
+            DefOrModule::Expr(id) => self.module(id.parent).name_of(id),
+            DefOrModule::Type(id) => self.module(id.parent).name_of(id),
         }
     }
 }
@@ -118,7 +122,8 @@ where
 /// the ids of the items of a program
 pub enum DefOrModule {
     Module(ModuleId),
-    Def(DefId),
+    Expr(ExprId),
+    Type(TypeId),
 }
 
 impl From<ModuleId> for DefOrModule {
@@ -127,21 +132,15 @@ impl From<ModuleId> for DefOrModule {
     }
 }
 
-impl From<DefId> for DefOrModule {
-    fn from(id: DefId) -> Self {
-        DefOrModule::Def(id)
-    }
-}
-
 impl From<ExprId> for DefOrModule {
     fn from(id: ExprId) -> Self {
-        DefOrModule::Def(id.into())
+        DefOrModule::Expr(id)
     }
 }
 
 impl From<TypeId> for DefOrModule {
     fn from(id: TypeId) -> Self {
-        DefOrModule::Def(id.into())
+        DefOrModule::Type(id)
     }
 }
 

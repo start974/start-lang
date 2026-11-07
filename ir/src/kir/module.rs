@@ -1,6 +1,6 @@
 use crate::kir::{
-    Command, CommandKind, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId,
-    ExprStore, Expression, Named, NamedStore, Node, PrettyIn, Program, Type, TypeDef, TypeId,
+    Command, CommandKind, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
+    Expression, Named, NamedStore, Node, PrettyIn, Program, Scope, Type, TypeDef, TypeId,
     TypeStore,
 };
 use crate::location::Span;
@@ -90,10 +90,6 @@ impl Module {
 
     /// add `cmd` after the other commands
     pub fn command(&mut self, cmd: Command) {
-        if let CommandKind::Define(id) = cmd.kind {
-            // panics if `id` is not a definition of this module
-            self.name_of(id);
-        }
         self.commands.push(cmd);
     }
 
@@ -126,25 +122,25 @@ impl Module {
         program: &'a Program,
         theme: &Theme,
     ) -> Doc<'a> {
-        let (doc, keyword, body) = match &cmd.kind {
-            CommandKind::Define(DefId::Expr(id)) => {
+        let (doc, keyword, body) = match cmd.kind() {
+            CommandKind::DefineExpr(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Definition", def.pretty_in(program, theme))
             }
-            CommandKind::Define(DefId::Type(id)) => {
+            CommandKind::DefineType(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Type", def.pretty_in(program, theme))
             }
             CommandKind::Eval(expr) => (Doc::nil(), "Eval", expr.pretty_in(program, theme)),
             CommandKind::TypeOf(expr) => (Doc::nil(), "TypeOf", expr.pretty_in(program, theme)),
-            CommandKind::Help(var) => {
-                let name = program.reference(var.value);
-                let name = match var.value {
-                    DefId::Expr(_) => theme.expr_var(&name),
-                    DefId::Type(_) => theme.ty_var(&name),
-                };
+            CommandKind::HelpType(var) => {
+                let name = theme.ty_var(&program.reference(var.value));
+                (Doc::nil(), "Help", name)
+            }
+            CommandKind::HelpExpr(var) => {
+                let name = theme.expr_var(&program.reference(var.value));
                 (Doc::nil(), "Help", name)
             }
         };
@@ -249,6 +245,20 @@ impl Index<TypeId> for Module {
     }
 }
 
+/// its own expression definitions: the scope of a `DefineExpr`
+impl Scope<ExprId> for Module {
+    fn has(&self, id: ExprId) -> bool {
+        id.parent == self.id && id.item < self.exprs.len()
+    }
+}
+
+/// its own type definitions: the scope of a `DefineType`
+impl Scope<TypeId> for Module {
+    fn has(&self, id: TypeId) -> bool {
+        id.parent == self.id && id.item < self.types.len()
+    }
+}
+
 impl Documented for Module {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -285,15 +295,6 @@ impl DocumentedStore<TypeId> for Module {
     }
 }
 
-impl DocumentedStore<DefId> for Module {
-    fn set_doc_of(&mut self, id: DefId, doc: Documentation) {
-        match id {
-            DefId::Expr(id) => self.set_doc_of(id, doc),
-            DefId::Type(id) => self.set_doc_of(id, doc),
-        }
-    }
-}
-
 /// itself (its own id only) and its definitions
 impl NamedStore<ModuleId> for Module {
     fn name_of(&self, id: ModuleId) -> &str {
@@ -314,19 +315,10 @@ impl NamedStore<TypeId> for Module {
     }
 }
 
-impl NamedStore<DefId> for Module {
-    fn name_of(&self, id: DefId) -> &str {
-        match id {
-            DefId::Expr(id) => self.name_of(id),
-            DefId::Type(id) => self.name_of(id),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::In;
+    use crate::kir::{AnyScope, In};
     use pp::StreamColored;
 
     fn node<T>(value: T) -> Node<T> {
@@ -359,10 +351,7 @@ mod tests {
         let mut program = Program::default();
         let mut m = module(0);
         let t = left_out_type(&mut m, "T");
-        m.command(Command {
-            kind: CommandKind::Help(node(t.into())),
-            span: Span::default(),
-        });
+        m.command(Command::help_type(&AnyScope, node(t)));
         program.add(m);
         let theme = Theme::colored();
         let shown = In {
@@ -406,7 +395,7 @@ mod tests {
         let ids: Vec<_> = m.exprs().iter().map(ExprDef::id).collect();
         assert_eq!((ids, m.types()[0].id()), (vec![a, b], t));
         assert_eq!(m.name_of(b), "b");
-        assert_eq!(m.name_of(DefId::from(t)), "T");
+        assert_eq!(m.name_of(t), "T");
     }
 
     #[test]
@@ -418,24 +407,53 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "an id of this module")]
-    fn a_define_of_another_module() {
-        let mut other = module(1);
-        let t = left_out_type(&mut other, "T");
-        module(0).command(Command {
-            kind: CommandKind::Define(t.into()),
-            span: Span::default(),
-        });
+    fn defines_in_order_with_the_commands() {
+        let mut m = module(0);
+        let t = left_out_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()), Span::default());
+        // declared, not placed: not shown
+        let tmp = m.declare_expr(node("tmp".to_string()), Span::default());
+        m.command(Command::define_type(&m, t));
+        let help = Command::help_type(&AnyScope, node(t));
+        m.command(help.clone());
+        m.command(Command::define_expr(&m, a));
+        let kinds: Vec<_> = m.commands().iter().map(Command::kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                &CommandKind::DefineType(t),
+                help.kind(),
+                &CommandKind::DefineExpr(a)
+            ]
+        );
+        assert_eq!(m[tmp].name(), "tmp");
     }
 
     #[test]
-    fn any_definition_documented_by_its_id() {
+    fn its_own_definitions_as_scope() {
+        let mut m = module(0);
+        let mut other = module(1);
+        let t = left_out_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()), Span::default());
+        let u = left_out_type(&mut other, "U");
+        let b = other.declare_expr(node("b".to_string()), Span::default());
+        assert!(m.has(t) && m.has(a));
+        assert!(!m.has(u) && !m.has(b));
+        // an id of this module not declared in it yet
+        let mut longer = module(0);
+        longer.declare_expr(node("a".to_string()), Span::default());
+        let next = longer.declare_expr(node("c".to_string()), Span::default());
+        assert!(!m.has(next));
+    }
+
+    #[test]
+    fn definitions_documented_by_their_id() {
         let mut m = module(0);
         let t = left_out_type(&mut m, "T");
         let a = m.declare_expr(node("a".to_string()), Span::default());
         m.leave_out_expr(a);
-        m.set_doc_of(DefId::from(t), vec!["t".to_string()].into());
-        m.set_doc_of(DefId::from(a), vec!["a".to_string()].into());
+        m.set_doc_of(t, vec!["t".to_string()].into());
+        m.set_doc_of(a, vec!["a".to_string()].into());
         assert_eq!(m[t].doc().lines(), ["t"]);
         assert_eq!(m[a].doc().lines(), ["a"]);
     }

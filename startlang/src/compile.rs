@@ -70,7 +70,7 @@ pub fn outputs(compiled: &Compiled) -> impl Iterator<Item = Output<'_>> {
                 values.next().expect("the vm computes a value per Eval"),
                 expr.span(),
             ),
-            tir::CommandKind::TypeOf(expr) => Output::Type(&expr.ty, cmd.span),
+            tir::CommandKind::TypeOf(expr) => Output::Type(&expr.ty, expr.span()),
             tir::CommandKind::Help(help) => Output::Help(help),
         })
 }

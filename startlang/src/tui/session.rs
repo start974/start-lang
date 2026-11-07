@@ -6,8 +6,8 @@ use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
-use ir::location::{SourceId, Spanned};
-use ir::tir;
+use ir::location::SourceId;
+use ir::{pir, tir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexer;
 use pass::lowering::Lowerer;
@@ -90,12 +90,12 @@ impl Session {
 
     /// each command formatted (the line numbers going on from one to the
     /// next), then the summary of its typed command, if it has one: the
-    /// typed commands come in order with the same span, without the type
-    /// definitions
+    /// input has no error, so the typed commands come in order, one per
+    /// command but the type definitions
     fn commands(&self, compiled: Compiled) -> Vec<Part> {
         let Compiled { pir, tir, values } = compiled;
         let mut values = values.iter().cloned();
-        let mut typed = tir.commands.iter().peekable();
+        let mut typed = tir.commands.iter();
         pir.into_inner()
             .commands
             .into_iter()
@@ -105,9 +105,10 @@ impl Session {
                     text: styled(&command.make_string(&self.theme)),
                 };
                 *first += code.height() as usize;
-                let summary = typed
-                    .next_if(|typed| typed.span == command.span())
-                    .map(|typed| self.summary(typed, &mut values));
+                let summary = match command.kind {
+                    pir::CommandKind::TypeDefinition { .. } => None,
+                    _ => typed.next().map(|typed| self.summary(typed, &mut values)),
+                };
                 Some(std::iter::once(code).chain(summary))
             })
             .flatten()

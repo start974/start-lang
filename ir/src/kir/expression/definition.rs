@@ -139,8 +139,8 @@ impl Spanned for ExprDef {
 /// id, its name), then defined by its body or left out (an error), once;
 /// between the calls, the store is free; documented by `Documented`
 pub trait ExprStore {
-    /// declare the expression definition `name`, after the others; `span` is
-    /// the whole definition. Its id is valid at once, its body comes after
+    /// declare the expression definition `name`, after the others; `span` is the whole
+    /// definition. Its id is valid at once, its body comes after
     fn declare_expr(&mut self, name: Node<String>, span: Span) -> ExprId;
 
     /// the declared expression definition `id` of the type `ty`, written by
@@ -161,9 +161,7 @@ pub trait ExprStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{
-        AnyScope, Command, CommandKind, Constant, DocumentedStore, ExprStore, In, Module,
-    };
+    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module};
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -188,10 +186,7 @@ mod tests {
         module.set_doc_of(id, doc.clone());
         module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
         module.define_expr(id, three(11, 12));
-        module.command(Command {
-            kind: CommandKind::Define(id.into()),
-            span: Span::new(0, 13),
-        });
+        module.command(Command::define_expr(&module, id));
         program.add(module);
 
         let a = &program[id];
