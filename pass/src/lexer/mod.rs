@@ -35,12 +35,9 @@ impl Pass for Lexer {
     /// lex the whole text: the tokens it could read, and every lexing error
     fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {
         use chumsky::Parser as _;
-        let (tokens, errs) = lexer(self.settings.offset).parse(text).into_output_errors();
+        let (tokens, errs) = lexer().parse(text).into_output_errors();
         Partial::ok(TokenStream::from(tokens.unwrap_or_default()))
-            .with_errors(
-                errs.iter()
-                    .map(|err| error::error_lexing(err, self.settings.offset)),
-            )
+            .with_errors(errs.iter().map(|err| error::error_lexing(err)))
             .check_debug(self.settings.debug)
     }
 }
@@ -65,9 +62,8 @@ mod tests {
 
     #[test]
     fn keeps_its_settings() {
-        let settings = Settings::builder().offset(3).debug(true).build();
+        let settings = Settings::builder().debug(true).build();
         let lexer = Lexer::new(settings);
-        assert_eq!(lexer.settings().offset, 3);
         assert!(lexer.settings().debug);
     }
 
@@ -122,12 +118,12 @@ mod tests {
     }
 
     #[test]
-    fn offset_moves_the_spans() {
-        let tokens = Lexer::new(Settings::builder().offset(10).build())
-            .run("Eval 1.")
+    fn spans_are_positions_in_the_source() {
+        let tokens = Lexer::new(Settings::builder().build())
+            .run("  Eval 1.")
             .ok()
             .unwrap();
-        assert_eq!(tokens.iter().next().unwrap().span().start(), 10);
+        assert_eq!(tokens.iter().next().unwrap().span().start(), 2);
     }
 
     /// the text, recovery and help of the only error of `text`, and its tokens

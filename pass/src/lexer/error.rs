@@ -71,7 +71,7 @@ impl Custom {
     }
 }
 
-pub fn error_lexing(err: &ErrorChumsky<'_>, offset: usize) -> Error {
+pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
     let (text, recovery, help) = match err.reason() {
         RichReason::Custom(msg) => {
             let custom = Custom::of(msg);
@@ -85,7 +85,7 @@ pub fn error_lexing(err: &ErrorChumsky<'_>, offset: usize) -> Error {
     };
     let span = err.span();
     Error::new(201, Message::text("Lexing error"))
-        .with_span(Span::new(span.start, span.end).with_offset(offset))
+        .with_span(Span::new(span.start, span.end))
         .with_text(text.with_text("."))
         .with_recovery(Message::text(recovery))
         .with_help(help)

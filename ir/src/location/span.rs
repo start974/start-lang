@@ -18,11 +18,6 @@ impl Span {
     pub fn end(self) -> usize {
         self.1
     }
-
-    /// add offset to span
-    pub fn with_offset(self, offset: usize) -> Span {
-        Span(self.start() + offset, self.end() + offset)
-    }
 }
 
 /// union of spans: from the first start to the last end
@@ -87,13 +82,6 @@ mod tests {
         let span2 = Span::new(3, 7);
         let union = span1 + span2;
         assert_eq!(union, Span::new(1, 7));
-    }
-
-    #[test]
-    fn with_offset() {
-        let span = Span::new(2, 6);
-        let offset_span = span.with_offset(3);
-        assert_eq!(offset_span, Span::new(5, 9));
     }
 
     #[test]

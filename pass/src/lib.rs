@@ -7,7 +7,7 @@
 //! ```
 //!
 //! Each pass implements `Pass`: it is made with `new` from its settings, built
-//! by their builder (`Lexer::new(lexer::Settings::builder().offset(n).build())`),
+//! by their builder (`Lexer::new(lexer::Settings::builder().debug(true).build())`),
 //! and keeps them; the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
 //! `Partial::check`, either the next representation, `Checked` (no error), or a
 //! `Partial`: the representation as far as it could be built, and every

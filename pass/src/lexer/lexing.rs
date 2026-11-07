@@ -68,10 +68,7 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
 // ===========================================================================
 pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> + Sized {
     /// trivia(rule) = ((INLINE_WS* LINE){2,} | WS* COMMENT)* WS* rule
-    fn with_trivia(
-        self,
-        offset: usize,
-    ) -> impl Parser<'src, &'src str, Token<T>, Err<ErrorChumsky<'src>>> {
+    fn with_trivia(self) -> impl Parser<'src, &'src str, Token<T>, Err<ErrorChumsky<'src>>> {
         // a line with only spaces or tabs is blank too
         let lines = inline_whitespace()
             .then(newline())
@@ -84,7 +81,7 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
 
         let rule_loc = self.map_with(move |value, e| {
             let span: SimpleSpan = e.span();
-            (value, Span::new(span.start, span.end).with_offset(offset))
+            (value, Span::new(span.start, span.end))
         });
 
         // spaces and a single newline are not trivia: the formatter only keeps
@@ -354,15 +351,14 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
 // ===========================================================================
 // Lexer
 // ===========================================================================
-/// lex a whole source, whose first byte is at `offset`, up to `EndOfInput`;
+/// lex a whole source, up to `EndOfInput`;
 /// on a bad character, the error is recorded and lexing goes on after it
 /// ```ebnf
 /// tokens := trivia(TOKEN)* trivia(END_OF_INPUT)
 /// ```
-pub fn lexer<'src>(
-    offset: usize,
-) -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>> {
-    let end_of_input = || end().to(TokenKind::EndOfInput).with_trivia(offset);
+pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>>
+{
+    let end_of_input = || end().to(TokenKind::EndOfInput).with_trivia();
 
     // a token is only tried before the last comments and spaces, so the
     // recovery never reads inside them
@@ -373,7 +369,7 @@ pub fn lexer<'src>(
             number().map(TokenKind::Number),
             character().map(TokenKind::Character),
         ))
-        .with_trivia(offset)
+        .with_trivia()
         .recover_with(skip_then_retry_until(any().ignored(), end())),
     );
 
