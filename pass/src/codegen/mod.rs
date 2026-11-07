@@ -101,6 +101,7 @@ impl Codegen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Builder as _;
     use ir::kir;
     use ir::kir::{ExprStore as _, ModuleStore as _, TypeStore as _};
     use ir::location::Span;
@@ -150,7 +151,7 @@ mod tests {
     /// `a := 3` then `b := a`
     #[test]
     fn definitions_become_dense_globals() {
-        let mut codegen = Codegen::default();
+        let mut codegen = Codegen::builder().build();
         let def_a = tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(var("a", 0)),
             body: expr(tir::ExpressionKind::Constant(tir::Constant::Nat(
@@ -179,7 +180,8 @@ mod tests {
     fn unknown_identifier_is_an_error() {
         let use_a = expr(tir::ExpressionKind::Variable(var("a", 0)));
         assert_eq!(
-            Codegen::default()
+            Codegen::builder()
+                .build()
                 .expression(&use_a)
                 .map_err(|err| err.code()),
             Err(901)
@@ -188,7 +190,7 @@ mod tests {
 
     #[test]
     fn alias_is_resolved() {
-        let mut codegen = Codegen::default();
+        let mut codegen = Codegen::builder().build();
         let def = tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(var("c", 1)),
             body: tir::Expression {

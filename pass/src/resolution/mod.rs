@@ -22,51 +22,25 @@ use std::path::Path;
 type Result<T> = std::result::Result<T, Errors>;
 
 // ============================================================================
-// Definition Identifiers
-// ============================================================================
-
-/// a definition of either kind, for the one namespace of the names: what a
-/// name refers to before its kind is checked
-#[deprecated(note = "use `kir::ExprId` or `kir::TypeId`, the id of its kind")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DefId {
-    Type(kir::TypeId),
-    Expr(kir::ExprId),
-}
-
-#[allow(deprecated)]
-impl From<kir::ExprId> for DefId {
-    fn from(id: kir::ExprId) -> Self {
-        DefId::Expr(id)
-    }
-}
-
-#[allow(deprecated)]
-impl From<kir::TypeId> for DefId {
-    fn from(id: kir::TypeId) -> Self {
-        DefId::Type(id)
-    }
-}
-
-// ============================================================================
 // Resolver
 // ============================================================================
 
 /// resolves the files of a project; it grows with each file: the modules
 /// and the names visible after it (a module imports the previous ones)
-#[allow(deprecated)] // `DefId`, see `scope`
 #[derive(Debug, Default, Clone)]
 pub struct Resolver {
     /// every module resolved
     program: kir::Program,
-    /// the definition each name refers to at this point, of any kind (one
-    /// namespace): the last one
-    scope: HashMap<String, DefId>,
+    /// the expression definition each name refers to at this point: the last
+    /// one
+    exprs: HashMap<String, kir::ExprId>,
+    /// as `exprs`, for the types; one namespace: a name is in `exprs` or in
+    /// `types`, never in both
+    types: HashMap<String, kir::TypeId>,
     /// print the `kir`
     debug: bool,
 }
 
-#[allow(deprecated)] // `DefId`, see `scope`
 impl Resolver {
     /// every module resolved
     pub fn program(&self) -> &kir::Program {
@@ -74,7 +48,6 @@ impl Resolver {
     }
 }
 
-#[allow(deprecated)] // `DefId`, see `scope`
 impl Pass for Resolver {
     type Builder = Builder;
     type Input = Checked<sir::File>;
@@ -121,41 +94,28 @@ impl Pass for Resolver {
     }
 }
 
-#[allow(deprecated)] // `DefId`, see `scope`
 impl Resolver {
-    /// the definition `var` refers to, of any kind; `expected` for the error
-    fn resolve(&self, var: &sir::Node<String>, expected: Expected) -> Result<kir::Node<DefId>> {
-        let id = *self
-            .scope
-            .get(&var.value)
-            .ok_or_else(|| error::variable_not_found(&var.value, expected, var.span()))?;
-        Ok(kir::Node {
-            value: id,
-            span: var.span(),
-        })
-    }
-
     /// the expression definition `var` refers to
     fn resolve_expr(&self, var: &sir::Node<String>) -> Result<kir::Node<kir::ExprId>> {
-        let found = self.resolve(var, Expected::Expression)?;
-        match found.value {
-            DefId::Expr(id) => Ok(kir::Node {
-                value: id,
-                span: found.span,
-            }),
-            DefId::Type(_) => Err(error::type_used_as_expression(&var.value, var.span()).into()),
+        let (name, span) = (&var.value, var.span());
+        match self.exprs.get(name) {
+            Some(&value) => Ok(kir::Node { value, span }),
+            None if self.types.contains_key(name) => {
+                Err(error::type_used_as_expression(name, span).into())
+            }
+            None => Err(error::variable_not_found(name, Expected::Expression, span).into()),
         }
     }
 
     /// the type definition `var` refers to
     fn resolve_type(&self, var: &sir::Node<String>) -> Result<kir::Node<kir::TypeId>> {
-        let found = self.resolve(var, Expected::Type)?;
-        match found.value {
-            DefId::Type(id) => Ok(kir::Node {
-                value: id,
-                span: found.span,
-            }),
-            DefId::Expr(_) => Err(error::expression_used_as_type(&var.value, var.span()).into()),
+        let (name, span) = (&var.value, var.span());
+        match self.types.get(name) {
+            Some(&value) => Ok(kir::Node { value, span }),
+            None if self.exprs.contains_key(name) => {
+                Err(error::expression_used_as_type(name, span).into())
+            }
+            None => Err(error::variable_not_found(name, Expected::Type, span).into()),
         }
     }
 
@@ -171,12 +131,14 @@ impl Resolver {
             sir::CommandKind::Eval(expr) => kir::Command::eval(self.expression(expr)?),
             sir::CommandKind::TypeOf(expr) => kir::Command::type_of(self.expression(expr)?),
             sir::CommandKind::Help(var) => {
-                let found = self.resolve(var, Expected::Any)?;
-                let span = found.span;
+                let (name, span) = (&var.value, var.span());
                 let scope = &self.program;
-                match found.value {
-                    DefId::Type(value) => kir::Command::help_type(scope, kir::Node { value, span }),
-                    DefId::Expr(value) => kir::Command::help_expr(scope, kir::Node { value, span }),
+                match (self.exprs.get(name), self.types.get(name)) {
+                    (Some(&value), _) => kir::Command::help_expr(scope, kir::Node { value, span }),
+                    (_, Some(&value)) => kir::Command::help_type(scope, kir::Node { value, span }),
+                    (None, None) => {
+                        return Err(error::variable_not_found(name, Expected::Any, span).into());
+                    }
                 }
             }
         };
@@ -214,7 +176,8 @@ impl Resolver {
                 Err(errs)
             }
         };
-        self.scope.insert(name.value.clone(), id.into());
+        self.types.remove(&name.value);
+        self.exprs.insert(name.value.clone(), id);
         resolved.map(|()| id)
     }
 
@@ -241,7 +204,8 @@ impl Resolver {
                 Err(errs)
             }
         };
-        self.scope.insert(def.name.value.clone(), id.into());
+        self.exprs.remove(&def.name.value);
+        self.types.insert(def.name.value.clone(), id);
         resolved.map(|()| id)
     }
 
@@ -325,7 +289,8 @@ mod tests {
             .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
-        let sir = Lowerer::default()
+        let sir = Lowerer::builder()
+            .build()
             .run(&pir)
             .unwrap_or_else(|_| panic!("lowering error in {src}"));
         resolver.run(&sir).into()
@@ -333,7 +298,7 @@ mod tests {
 
     /// `src` resolved alone, without error
     fn resolve(src: &str) -> kir::Module {
-        let resolved = resolve_in(&mut Resolver::default(), SourceId::Repl, src);
+        let resolved = resolve_in(&mut Resolver::builder().build(), SourceId::Repl, src);
         assert!(
             resolved.is_ok(),
             "{} errors in {src}",
@@ -344,7 +309,7 @@ mod tests {
 
     /// the errors of `src` resolved alone
     fn errors(src: &str) -> Errors {
-        resolve_in(&mut Resolver::default(), SourceId::Repl, src).errors
+        resolve_in(&mut Resolver::builder().build(), SourceId::Repl, src).errors
     }
 
     /// the expression definition `item` of `module`: the ids are made by
@@ -461,12 +426,18 @@ mod tests {
 
     #[test]
     fn definitions_with_their_documentation() {
-        let module = resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.");
+        let module = resolve(
+            "(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.\n(** a type *)\nType U := nat.",
+        );
         let a = &module[expr_id(&module, 0)];
         assert_eq!((a.name(), a.name_span()), ("a", span(22..23)));
         assert_eq!(a.span(), span(22..29));
         assert_eq!(a.doc(), &vec!["the answer".to_string()].into());
         assert!(module[type_id(&module, 0)].doc().is_empty());
+        assert_eq!(
+            module[type_id(&module, 1)].doc(),
+            &vec!["a type".to_string()].into()
+        );
     }
 
     #[test]
@@ -539,7 +510,7 @@ mod tests {
     #[test]
     fn command_with_an_error_left_out_without_cascade() {
         let resolved = resolve_in(
-            &mut Resolver::default(),
+            &mut Resolver::builder().build(),
             SourceId::Repl,
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
@@ -561,7 +532,7 @@ mod tests {
 
     #[test]
     fn a_file_makes_a_module() {
-        let mut resolver = Resolver::default();
+        let mut resolver = Resolver::builder().build();
         let source = SourceId::File(PathBuf::from("dir/answer.st"));
         let kir = resolve_in(&mut resolver, source, "(** m *)\n\nDef a := 42.").value;
         let module = resolver.program().module(kir.id());

@@ -62,7 +62,7 @@ mod tests {
             .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
-        Partial::from(Lowerer::default().run(&pir)).value
+        Partial::from(Lowerer::builder().build().run(&pir)).value
     }
 
     /// `src` lowered, then printed

@@ -280,7 +280,7 @@ mod tests {
                 .source(SourceId::Url(format!("input {input}")))
                 .build()
                 .run(&tokens)?;
-            let sir = Lowerer::default().run(&pir)?;
+            let sir = Lowerer::builder().build().run(&pir)?;
             let kir = self.resolver.run(&sir)?;
             Ok(self.typer.run(&kir)?.into_inner())
         }
@@ -386,7 +386,7 @@ mod tests {
             .run(&tokens.ok().unwrap())
             .ok()
             .unwrap();
-        let sir = Lowerer::default().run(&pir).ok().unwrap();
+        let sir = Lowerer::builder().build().run(&pir).ok().unwrap();
         let kir = session.resolver.run(&sir).ok().unwrap();
         let typed = Partial::from(session.typer.run(&kir));
         assert_eq!(typed.errors.len(), 1);
