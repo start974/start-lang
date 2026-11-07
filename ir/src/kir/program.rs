@@ -33,6 +33,10 @@ impl Program {
             module.types().iter().all(|def| !def.is_pending()),
             "a declared type is defined or left out"
         );
+        assert!(
+            module.exprs().iter().all(|def| !def.is_pending()),
+            "a declared expression is defined or left out"
+        );
         self.modules.push(module);
         id
     }
@@ -102,7 +106,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, Expression, TypeStore};
+    use crate::kir::{AnyScope, ExprStore, Expression, TypeStore};
     use crate::location::Span;
 
     fn node<T>(value: T) -> Node<T> {
@@ -118,9 +122,9 @@ mod tests {
             parent: module.id(),
             item: 0,
         };
-        module
-            .define_expr(node(name.to_string()), Span::default())
-            .body(Expression::variable(&AnyScope, node(x)))
+        let id = module.declare_expr(node(name.to_string()), Span::default());
+        module.define_expr(id, Expression::variable(&AnyScope, node(x)));
+        id
     }
 
     #[test]
@@ -157,6 +161,15 @@ mod tests {
         let mut program = Program::default();
         let mut a = program.new_module("a");
         a.declare_type(node("T".to_string()), Span::default());
+        program.add(a);
+    }
+
+    #[test]
+    #[should_panic(expected = "a declared expression is defined or left out")]
+    fn an_expression_declared_only() {
+        let mut program = Program::default();
+        let mut a = program.new_module("a");
+        a.declare_expr(node("x".to_string()), Span::default());
         program.add(a);
     }
 }

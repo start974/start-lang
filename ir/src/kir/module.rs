@@ -1,6 +1,6 @@
 use crate::kir::{
-    Command, CommandKind, DefId, DefineExpr, Documentation, ExprDef, ExprId, Node, PrettyIn,
-    Program, Type, TypeDef, TypeId, TypeStore,
+    Command, CommandKind, DefId, Documentation, ExprDef, ExprId, ExprStore, Expression, Node,
+    PrettyIn, Program, Type, TypeDef, TypeId, TypeStore,
 };
 use crate::location::Span;
 use pp::pretty::*;
@@ -115,17 +115,6 @@ impl Module {
         self.commands.push(cmd);
     }
 
-    /// define the expression `name`, after the other expression definitions;
-    /// `span` is the whole definition. Its documentation and type are given
-    /// after, then its body, which adds it
-    pub fn define_expr(&mut self, name: Node<String>, span: Span) -> DefineExpr<'_> {
-        let id = ExprId {
-            parent: self.id,
-            item: self.exprs.len(),
-        };
-        DefineExpr::new(&mut self.exprs, ExprDef::new(id, name, span))
-    }
-
     /// the expression definition `id`, of this module
     pub fn expr(&self, id: ExprId) -> &ExprDef {
         assert_eq!(id.parent, self.id, "an id of this module");
@@ -136,6 +125,12 @@ impl Module {
     pub fn ty(&self, id: TypeId) -> &TypeDef {
         assert_eq!(id.parent, self.id, "an id of this module");
         &self.types[id.item]
+    }
+
+    /// as `expr`, to change it
+    fn expr_mut(&mut self, id: ExprId) -> &mut ExprDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &mut self.exprs[id.item]
     }
 
     /// as `ty`, to change it
@@ -225,6 +220,34 @@ impl PrettyIn for Module {
                 .map(|cmd| self.pretty_command(cmd, program, theme)),
             Doc::hardline(),
         )
+    }
+}
+
+/// its expression definitions, in the order of their declarations
+impl ExprStore for Module {
+    fn declare_expr(&mut self, name: Node<String>, span: Span) -> ExprId {
+        let id = ExprId {
+            parent: self.id,
+            item: self.exprs.len(),
+        };
+        self.exprs.push(ExprDef::new(id, name, span));
+        id
+    }
+
+    fn document_expr(&mut self, id: ExprId, doc: Documentation) {
+        self.expr_mut(id).set_doc(doc);
+    }
+
+    fn type_expr(&mut self, id: ExprId, ty: Type) {
+        self.expr_mut(id).set_ty(ty);
+    }
+
+    fn define_expr(&mut self, id: ExprId, body: Expression) {
+        self.expr_mut(id).define(body);
+    }
+
+    fn leave_out_expr(&mut self, id: ExprId) {
+        self.expr_mut(id).leave_out();
     }
 }
 
@@ -323,12 +346,8 @@ mod tests {
     fn definitions_in_the_order_of_their_ids() {
         let mut m = module(0);
         let t = left_out_type(&mut m, "T");
-        let a = m
-            .define_expr(node("a".to_string()), Span::default())
-            .without_body();
-        let b = m
-            .define_expr(node("b".to_string()), Span::default())
-            .without_body();
+        let a = m.declare_expr(node("a".to_string()), Span::default());
+        let b = m.declare_expr(node("b".to_string()), Span::default());
         let ids: Vec<_> = m.exprs().iter().map(ExprDef::id).collect();
         assert_eq!((ids, m.types()[0].id()), (vec![a, b], t));
         assert_eq!(m.def_name(b.into()).value, "b");

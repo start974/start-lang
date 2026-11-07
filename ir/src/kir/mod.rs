@@ -19,7 +19,7 @@ pub use expression::ExprScope;
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
-pub use expression::definition::{DefineExpr, ExprDef, ExprId};
+pub use expression::definition::{ExprDef, ExprId, ExprStore};
 pub use module::{Module, ModuleId};
 pub use program::{In, PrettyIn, Program};
 pub use ty::TypeScope;

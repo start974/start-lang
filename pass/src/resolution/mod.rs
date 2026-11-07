@@ -10,7 +10,7 @@ use error::Expected;
 
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message, ResultErrors as _};
-use ir::kir::TypeStore as _;
+use ir::kir::{ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Spanned};
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
@@ -182,18 +182,22 @@ impl Resolver {
             .expression(&def.body)
             .combine(def.ty.as_ref().map(|ty| self.ty(ty)).transpose());
         let sir::Pattern::Variable(name) = &def.pattern;
-        let mut defined = module.define_expr(name.clone(), def.span());
+        let id = module.declare_expr(name.clone(), def.span());
         if let Some(doc) = &def.doc {
-            defined.set_doc(doc.clone());
+            module.document_expr(id, doc.clone());
         }
-        let (id, resolved) = match resolved {
+        let resolved = match resolved {
             Ok((body, ty)) => {
                 if let Some(ty) = ty {
-                    defined.set_ty(ty);
+                    module.type_expr(id, ty);
                 }
-                (defined.body(body), Ok(()))
+                module.define_expr(id, body);
+                Ok(())
             }
-            Err(errs) => (defined.without_body(), Err(errs)),
+            Err(errs) => {
+                module.leave_out_expr(id);
+                Err(errs)
+            }
         };
         self.scope.insert(name.value.clone(), id.into());
         resolved.map(|()| id)

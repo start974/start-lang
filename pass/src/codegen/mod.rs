@@ -119,7 +119,7 @@ impl Codegen {
 mod tests {
     use super::*;
     use ir::kir;
-    use ir::kir::TypeStore as _;
+    use ir::kir::{ExprStore as _, TypeStore as _};
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
@@ -139,7 +139,7 @@ mod tests {
     fn expr_id(item: usize) -> tir::ExprId {
         let mut module = module();
         (0..=item)
-            .map(|_| module.define_expr(name(), Span::default()).without_body())
+            .map(|_| module.declare_expr(name(), Span::default()))
             .last()
             .expect("at least one")
     }
