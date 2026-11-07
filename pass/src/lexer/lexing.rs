@@ -12,27 +12,39 @@ use std::rc::Rc;
 // ===========================================================================
 // Comment
 // ===========================================================================
-/// lex comment or documentation comment
+/// lex comment or documentation comment; comments nest, their text is kept
+/// as written (nested comments included)
 /// ```ebnf
-/// COMMENT := "(*" <ANY>* "*)"
-/// DOCUMENTATION := "(**" <ANY>* "*)"
+/// COMMENT := "(*" COMMENT_BODY "*)"
+/// DOCUMENTATION := "(**" COMMENT_BODY "*)"
+/// COMMENT_BODY := (COMMENT | <ANY but "(*" or "*)">)*
 /// ```
-/// in error (`Custom::CommentNotClosed`), ends at the end of the file:
+/// in error (`Custom::CommentNotClosed`, on the outermost "(*"), ends at the
+/// end of the file:
 /// ```ebnf
-/// COMMENT_NOT_CLOSED := "(*" "*"? <ANY>* <END>
+/// COMMENT_NOT_CLOSED := "(*" "*"? COMMENT_BODY <END>
 /// ```
 pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<'src>>> {
     let start = just("(*")
-        .ignore_then(just("*").or_not())
+        // `(**)` is an empty comment, not a documentation left open
+        .ignore_then(just("*").then_ignore(just(")").not()).or_not())
         .map(|opt| opt.is_some());
+    // a nested comment not closed runs to the end: only the outermost reports it
+    let body = recursive(|body| {
+        let nested = just("(*")
+            .then(body)
+            .then(just("*)").ignored().or(end()))
+            .ignored();
+        let other = any()
+            .and_is(just("(*").not())
+            .and_is(just("*)").not())
+            .ignored();
+        nested.or(other).repeated()
+    })
+    .to_slice();
 
     start
-        .then(
-            any()
-                .and_is(just("*)").not())
-                .repeated()
-                .collect::<String>(),
-        )
+        .then(body)
         .then(just("*)").to(true).or(end().to(false)))
         .validate(|((is_doc, text), closed), e, emitter| {
             if !closed {
@@ -43,9 +55,9 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
                 ));
             }
             if is_doc {
-                DocComment::from(text.as_str()).into()
+                DocComment::from(text).into()
             } else {
-                Comment::from(text.as_str()).into()
+                Comment::from(text).into()
             }
         })
         .labelled("comment")

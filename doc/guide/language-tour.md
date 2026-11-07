@@ -52,6 +52,7 @@ Aliases are unfolded when types are compared.
 
 ```
 (* a comment *)
+(* comments nest: (* this one *) is inside *)
 
 (** a documentation comment,
     shown by Help *)

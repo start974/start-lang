@@ -183,6 +183,34 @@ mod tests {
     }
 
     #[test]
+    fn comments_nest() {
+        assert_eq!(
+            leading("(* a (* b *) c *) Def"),
+            vec![Comment::from(" a (* b *) c ").into()]
+        );
+        assert_eq!(
+            leading("(** a (* b *) *) Def"),
+            vec![DocComment::from(" a (* b *) ").into()]
+        );
+    }
+
+    #[test]
+    fn empty_comment() {
+        assert_eq!(leading("(**) Def"), vec![Comment::from("").into()]);
+        assert_eq!(leading("(***) Def"), vec![DocComment::from("").into()]);
+    }
+
+    #[test]
+    fn nested_comment_not_closed_is_one_error() {
+        let (messages, tokens) = only_error("(* a (* b *)");
+        assert_eq!(messages[0].as_deref(), Some("comment not closed."));
+        assert_eq!(
+            tokens.last().unwrap().leading,
+            vec![Comment::from(" a (* b *)").into()]
+        );
+    }
+
+    #[test]
     fn end_of_input_inside_a_token() {
         let (messages, _) = only_error("'");
         assert_eq!(

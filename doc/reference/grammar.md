@@ -11,8 +11,13 @@ All token in lexer can be separated by space
 
 ### Comment
 
+Comments nest: a `(*` inside a comment needs its own `*)`. `(**)` is an
+empty comment.
+
 ```ebnf
-COMMENT := "(*" <ANY>* "*)"
+COMMENT := "(*" COMMENT_BODY "*)"
+DOCUMENTATION := "(**" COMMENT_BODY "*)"
+COMMENT_BODY := (COMMENT | <ANY but "(*" or "*)">)*
 ```
 
 ### Identifier
