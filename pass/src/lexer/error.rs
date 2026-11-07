@@ -11,15 +11,22 @@ pub(super) enum Custom {
     InvalidEscape,
     /// the comment ends at the end of the file
     CommentNotClosed,
+    /// the number is read as 0
+    NumberWithoutDigit,
 }
 
 impl Custom {
-    const ALL: [Custom; 2] = [Custom::InvalidEscape, Custom::CommentNotClosed];
+    const ALL: [Custom; 3] = [
+        Custom::InvalidEscape,
+        Custom::CommentNotClosed,
+        Custom::NumberWithoutDigit,
+    ];
 
     pub(super) fn message(self) -> &'static str {
         match self {
             Custom::InvalidEscape => "invalid escape character",
             Custom::CommentNotClosed => "comment not closed",
+            Custom::NumberWithoutDigit => "number without digit",
         }
     }
 
@@ -27,6 +34,7 @@ impl Custom {
         match self {
             Custom::InvalidEscape => "the escape is replaced by '\u{FFFD}'",
             Custom::CommentNotClosed => "the comment ends at the end of the file",
+            Custom::NumberWithoutDigit => "the number is read as 0",
         }
     }
 
@@ -35,6 +43,9 @@ impl Custom {
             Custom::InvalidEscape => Message::text("write a valid escape"),
             Custom::CommentNotClosed => {
                 Message::text("close it with ").append(Message::quoted("*)"))
+            }
+            Custom::NumberWithoutDigit => {
+                Message::text("write at least one digit of its base after the prefix")
             }
         }
     }

@@ -181,7 +181,14 @@ fn number_base_prefixed<'src>(
     digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
 ) -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
     let prefix = just("0").then(just(prefix_lower).or(just(prefix_upper)));
-    prefix.ignore_then(number_f(radix, digit))
+    prefix
+        .ignore_then(number_f(radix, digit).or_not())
+        .validate(|number, e, emitter| {
+            number.unwrap_or_else(|| {
+                emitter.emit(Rich::custom(e.span(), Custom::NumberWithoutDigit.message()));
+                BigUint::default()
+            })
+        })
 }
 
 /// lex number `digit ( digit | _)*
@@ -204,6 +211,11 @@ pub fn number_bin<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChum
 }
 
 /// lex number
+/// in error (`Custom::NumberWithoutDigit`), lexed as 0: a base prefix without
+/// a digit of its base after it
+/// ```ebnf
+/// NUMBER_WITHOUT_DIGIT := "0" ("x" | "X" | "o" | "O" | "b" | "B")
+/// ```
 pub fn number<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
     // lex decimal number or hexadecimal or octal or binary
     choice((number_hex(), number_oct(), number_bin(), number_dec())).labelled("number")

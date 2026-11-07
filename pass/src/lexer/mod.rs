@@ -211,6 +211,27 @@ mod tests {
     }
 
     #[test]
+    fn base_prefix_without_digit_is_read_as_zero() {
+        for (text, rest) in [("0x", None), ("0o9", Some(9u8)), ("0b2", Some(2))] {
+            let (messages, tokens) = only_error(text);
+            assert_eq!(
+                messages,
+                [
+                    Some("number without digit.".into()),
+                    Some("the number is read as 0".into()),
+                    Some("write at least one digit of its base after the prefix".into()),
+                ],
+                "{text}"
+            );
+            let mut expected = vec![TokenKind::Number(0u8.into())];
+            expected.extend(rest.map(|n| TokenKind::Number(n.into())));
+            expected.push(TokenKind::EndOfInput);
+            let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
+            assert_eq!(tokens, expected, "{text}");
+        }
+    }
+
+    #[test]
     fn end_of_input_inside_a_token() {
         let (messages, _) = only_error("'");
         assert_eq!(
