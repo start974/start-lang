@@ -9,8 +9,8 @@
 //!
 //! Structural only: no error.
 
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+mod builder;
+pub use builder::Builder;
 mod lowering;
 
 use crate::{Checked, CheckedResult, Partial, Pass};
@@ -23,37 +23,29 @@ use ir::{pir, sir};
 /// lowers a file; no state between files
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Lowerer {
-    /// what it is set with
-    settings: Settings,
+    /// print the `sir`
+    debug: bool,
 }
 
 impl Pass for Lowerer {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = Checked<pir::File>;
     type Output = sir::File;
-
-    fn new(settings: Settings) -> Self {
-        Self { settings }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// lower every command of `file`
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
-        Partial::ok(lowering::file(file)).check_debug(self.settings.debug)
+        Partial::ok(lowering::file(file)).check_debug(self.debug)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::{self, Lexer};
-    use crate::parser::{self, Parser};
-    use crate::{Settings as _, SettingsBuilder as _};
+    use crate::Builder as _;
+    use crate::lexer::Lexer;
+    use crate::parser::Parser;
     use ir::location::{SourceId, Span, Spanned as _};
     use pp::pretty::{Pretty as _, Theme};
     use sir::ty::BuiltinType;
@@ -61,10 +53,13 @@ mod tests {
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        let tokens = Lexer::new(lexer::Settings::builder().build())
+        let tokens = Lexer::builder()
+            .build()
             .run(src)
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::new(parser::Settings::builder().source(SourceId::Repl).build())
+        let pir = Parser::builder()
+            .source(SourceId::Repl)
+            .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
         Partial::from(Lowerer::default().run(&pir)).value

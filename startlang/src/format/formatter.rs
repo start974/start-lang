@@ -4,9 +4,9 @@ use ariadne::Source;
 use errors::{Error, Errors};
 use ir::location::SourceId;
 use ir::pir;
-use pass::lexer::{self, Lexer};
-use pass::parser::{self, Parser};
-use pass::{Pass as _, Settings as _, SettingsBuilder as _};
+use pass::lexer::Lexer;
+use pass::parser::Parser;
+use pass::{Builder as _, Pass as _};
 use pp::pretty::Pretty as _;
 use pp::theme::Theme;
 use std::path::{Path, PathBuf};
@@ -50,14 +50,11 @@ impl Formatter {
 
     /// lex and parse the whole content
     fn parse_content(&mut self) -> Option<pir::File> {
-        let parsed = Lexer::new(lexer::Settings::builder().build())
+        let parsed = Lexer::builder()
+            .build()
             .run(&self.content)
             .map_err(Errors::from)
-            .and_then(|tokens| {
-                Parser::new(parser::Settings::builder().build())
-                    .run(&tokens)
-                    .map_err(Errors::from)
-            });
+            .and_then(|tokens| Parser::builder().build().run(&tokens).map_err(Errors::from));
         match parsed {
             Ok(file) => Some(file.into_inner()),
             Err(errs) => {

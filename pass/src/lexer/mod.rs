@@ -1,7 +1,7 @@
 //! Source → tokens: the whole source at once, up to `EndOfInput`.
 
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+mod builder;
+pub use builder::Builder;
 mod error;
 mod lexing;
 
@@ -15,22 +15,14 @@ type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 /// lexer of one source
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Lexer {
-    /// what it is set with
-    settings: Settings,
+    /// print the tokens
+    debug: bool,
 }
 
 impl Pass for Lexer {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = str;
     type Output = TokenStream;
-
-    fn new(settings: Settings) -> Self {
-        Self { settings }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// lex the whole text: the tokens it could read, and every lexing error
     fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {
@@ -38,20 +30,21 @@ impl Pass for Lexer {
         let (tokens, errs) = lexer().parse(text).into_output_errors();
         Partial::ok(TokenStream::from(tokens.unwrap_or_default()))
             .with_errors(errs.iter().map(|err| error::error_lexing(err)))
-            .check_debug(self.settings.debug)
+            .check_debug(self.debug)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Settings as _, SettingsBuilder as _};
+    use crate::Builder as _;
     use ir::location::Spanned as _;
     use ir::token::{Comment, DocComment, Operator, Token, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
-        Lexer::new(Settings::builder().build())
+        Lexer::builder()
+            .build()
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_inner()
@@ -61,10 +54,9 @@ mod tests {
     }
 
     #[test]
-    fn keeps_its_settings() {
-        let settings = Settings::builder().debug(true).build();
-        let lexer = Lexer::new(settings);
-        assert!(lexer.settings().debug);
+    fn built_with_its_parameters() {
+        let lexer = Lexer::builder().debug(true).build();
+        assert!(lexer.debug);
     }
 
     #[test]
@@ -78,7 +70,8 @@ mod tests {
 
     /// the trivia before the first token of `text`
     fn leading(text: &str) -> Vec<Trivia> {
-        Lexer::new(Settings::builder().build())
+        Lexer::builder()
+            .build()
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_inner()
@@ -119,16 +112,13 @@ mod tests {
 
     #[test]
     fn spans_are_positions_in_the_source() {
-        let tokens = Lexer::new(Settings::builder().build())
-            .run("  Eval 1.")
-            .ok()
-            .unwrap();
+        let tokens = Lexer::builder().build().run("  Eval 1.").ok().unwrap();
         assert_eq!(tokens.iter().next().unwrap().span().start(), 2);
     }
 
     /// the text, recovery and help of the only error of `text`, and its tokens
     fn only_error(text: &str) -> ([Option<String>; 3], Vec<Token<TokenKind>>) {
-        let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
+        let lexed = Partial::from(Lexer::builder().build().run(text));
         assert_eq!(lexed.errors.len(), 1, "{text}");
         let err = lexed.errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
@@ -304,7 +294,7 @@ mod tests {
 
     /// the text, expected and found of the first error of `text`
     fn text_and_found(text: &str) -> [Option<String>; 3] {
-        let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
+        let lexed = Partial::from(Lexer::builder().build().run(text));
         let err = lexed.errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
         [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
@@ -336,8 +326,7 @@ mod tests {
 
     #[test]
     fn every_lexing_error_is_reported() {
-        let lexed =
-            Partial::from(Lexer::new(Settings::builder().build()).run("Eval 1 # 2.\nEval 3 ~ 4."));
+        let lexed = Partial::from(Lexer::builder().build().run("Eval 1 # 2.\nEval 3 ~ 4."));
         assert_eq!(lexed.errors.len(), 2);
         // each error says how it was corrected
         for err in &lexed.errors {

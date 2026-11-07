@@ -5,14 +5,14 @@ use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
-use pass::codegen::{self, Codegen};
-use pass::lexer::{self, Lexer};
-use pass::lowerer::{self, Lowerer};
-use pass::parser::{self, Parser};
-use pass::resolution::{self, Resolver};
-use pass::typing::{self, Typer};
+use pass::codegen::Codegen;
+use pass::lexer::Lexer;
+use pass::lowerer::Lowerer;
+use pass::parser::Parser;
+use pass::resolution::Resolver;
+use pass::typing::Typer;
 use pass::vm::Vm;
-use pass::{Pass as _, Settings as _, SettingsBuilder as _};
+use pass::{Builder as _, Pass as _};
 use std::path::Path;
 
 /// a phase whose IR `--debug` prints
@@ -49,33 +49,22 @@ pub fn run(path: &Path, debug: &[Debug]) -> i32 {
 /// pass only runs if there is no error
 fn compile(source: SourceId, text: &str, debug: &[Debug]) -> Result<Compiled, Errors> {
     let on = |phase| debug.contains(&phase);
-    let tokens =
-        Lexer::new(lexer::Settings::builder().debug(on(Debug::Lexer)).build()).run(text)?;
-    let pir = Parser::new(
-        parser::Settings::builder()
-            .source(source)
-            .debug(on(Debug::Parser))
-            .build(),
-    )
-    .run(&tokens)?;
-    let sir = Lowerer::new(
-        lowerer::Settings::builder()
-            .debug(on(Debug::Lowering))
-            .build(),
-    )
-    .run(&pir)?;
-    let kir = Resolver::new(
-        resolution::Settings::builder()
-            .debug(on(Debug::Resolution))
-            .build(),
-    )
-    .run(&sir)?;
-    let tir = Typer::new(typing::Settings::builder().debug(on(Debug::Typer)).build()).run(&kir)?;
-    let mut codegen = Codegen::new(
-        codegen::Settings::builder()
-            .debug(on(Debug::Codegen))
-            .build(),
-    );
+    let tokens = Lexer::builder().debug(on(Debug::Lexer)).build().run(text)?;
+    let pir = Parser::builder()
+        .source(source)
+        .debug(on(Debug::Parser))
+        .build()
+        .run(&tokens)?;
+    let sir = Lowerer::builder()
+        .debug(on(Debug::Lowering))
+        .build()
+        .run(&pir)?;
+    let kir = Resolver::builder()
+        .debug(on(Debug::Resolution))
+        .build()
+        .run(&sir)?;
+    let tir = Typer::builder().debug(on(Debug::Typer)).build().run(&kir)?;
+    let mut codegen = Codegen::builder().debug(on(Debug::Codegen)).build();
     let lir = codegen.run(&tir)?;
     let mut vm = Vm::new();
     vm.run(&lir)?;

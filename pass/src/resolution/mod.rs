@@ -4,9 +4,9 @@
 //! it), and every use is resolved to the definition it refers to: the last
 //! one with that name, before it, in this module or a previous one.
 
+mod builder;
 mod error;
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+pub use builder::Builder;
 
 use error::Expected;
 
@@ -61,8 +61,8 @@ pub struct Resolver {
     /// the definition each name refers to at this point, of any kind (one
     /// namespace): the last one
     scope: HashMap<String, DefId>,
-    /// what it is set with
-    settings: Settings,
+    /// print the `kir`
+    debug: bool,
 }
 
 #[allow(deprecated)] // `DefId`, see `scope`
@@ -75,20 +75,9 @@ impl Resolver {
 
 #[allow(deprecated)] // `DefId`, see `scope`
 impl Pass for Resolver {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = Checked<sir::File>;
     type Output = kir::Module;
-
-    fn new(settings: Settings) -> Self {
-        Self {
-            settings,
-            ..Self::default()
-        }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// resolve every command of `file`, in a new module importing the
     /// previous ones; a command with an unknown name is left out, with its
@@ -113,7 +102,7 @@ impl Pass for Resolver {
             .collect();
         self.program.define_module(id);
         let module = self.program.module(id);
-        if self.settings.debug && commands.errors.is_empty() {
+        if self.debug && commands.errors.is_empty() {
             let shown = kir::In {
                 value: module,
                 program: &self.program,
@@ -293,10 +282,10 @@ fn module_name(source: &SourceId) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::{self, Lexer};
+    use crate::Builder as _;
+    use crate::lexer::Lexer;
     use crate::lowerer::Lowerer;
-    use crate::parser::{self, Parser};
-    use crate::{Settings as _, SettingsBuilder as _};
+    use crate::parser::Parser;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::Span;
     use std::ops::Range;
@@ -305,10 +294,13 @@ mod tests {
     /// lex, parse, lower and resolve `src`, a file of `source`, with
     /// `resolver`
     fn resolve_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::Module> {
-        let tokens = Lexer::new(lexer::Settings::builder().build())
+        let tokens = Lexer::builder()
+            .build()
             .run(src)
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::new(parser::Settings::builder().source(source).build())
+        let pir = Parser::builder()
+            .source(source)
+            .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
         let sir = Lowerer::default()
@@ -552,7 +544,7 @@ mod tests {
 
     #[test]
     fn the_project_grows_with_each_file() {
-        let mut resolver = Resolver::new(Settings::builder().build());
+        let mut resolver = Resolver::builder().build();
         let file = SourceId::File(PathBuf::from("first.st"));
         let first = resolve_in(&mut resolver, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones

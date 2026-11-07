@@ -1,12 +1,12 @@
 //! Tokens → `pir::File`: the whole token stream at once.
 
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+mod builder;
+pub use builder::Builder;
 mod error;
 mod parsing;
 
 use crate::{Checked, CheckedResult, Partial, Pass};
-use ir::location::Spanned;
+use ir::location::{SourceId, Spanned};
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
@@ -17,22 +17,16 @@ type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, Token<TokenKind>>;
 /// parser of the token stream of one source
 #[derive(Debug, Default, Clone)]
 pub struct Parser {
-    /// what it is set with
-    settings: Settings,
+    /// source of the tokens, kept in the `pir::File`
+    source: SourceId,
+    /// print the `pir`
+    debug: bool,
 }
 
 impl Pass for Parser {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = Checked<TokenStream>;
     type Output = pir::File;
-
-    fn new(settings: Settings) -> Self {
-        Self { settings }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// parse the whole token stream: the commands it could read, and every
     /// parsing error
@@ -54,27 +48,28 @@ impl Pass for Parser {
 
         let (file, errs) = file().parse(input).into_output_errors();
         let file = pir::File {
-            source: self.settings.source.clone(),
+            source: self.source.clone(),
             ..file.unwrap_or_default()
         };
         Partial::ok(file)
             .with_errors(errs.iter().map(error::error_parsing))
-            .check_debug(self.settings.debug)
+            .check_debug(self.debug)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::{self, Lexer};
-    use crate::{Settings as _, SettingsBuilder as _};
+    use crate::Builder as _;
+    use crate::lexer::Lexer;
     use pp::MessageTheme;
 
     fn parse(text: &str) -> Partial<pir::File> {
-        let tokens = Lexer::new(lexer::Settings::builder().build())
+        let tokens = Lexer::builder()
+            .build()
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"));
-        Parser::new(Settings::builder().build()).run(&tokens).into()
+        Parser::builder().build().run(&tokens).into()
     }
 
     #[test]

@@ -9,8 +9,8 @@ use errors::{Errors, Message};
 use ir::{lir, tir};
 use std::collections::HashMap;
 
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+mod builder;
+pub use builder::Builder;
 mod error;
 
 // ============================================================================
@@ -23,25 +23,14 @@ mod error;
 pub struct Codegen {
     /// global of every generated definition
     globals: HashMap<tir::ExprId, lir::GlobalId>,
-    /// what it is set with
-    settings: Settings,
+    /// print the `lir`
+    debug: bool,
 }
 
 impl Pass for Codegen {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = Checked<tir::Module>;
     type Output = lir::Module;
-
-    fn new(settings: Settings) -> Self {
-        Self {
-            settings,
-            ..Self::default()
-        }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// code of a typed module: a global per definition, in order; the
     /// globals it could generate, and every (internal) error; the commands
@@ -68,7 +57,7 @@ impl Pass for Codegen {
             .map(|globals| lir::Module {
                 globals: globals.into_iter().flatten().collect(),
             })
-            .check_debug(self.settings.debug)
+            .check_debug(self.debug)
     }
 }
 

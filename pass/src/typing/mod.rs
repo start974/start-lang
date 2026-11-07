@@ -4,8 +4,8 @@
 use crate::{Checked, CheckedResult, Partial, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 
-mod settings;
-pub use settings::{Settings, SettingsBuilder};
+mod builder;
+pub use builder::Builder;
 mod error;
 
 use ir::kir::{Documented as _, Named as _};
@@ -22,8 +22,8 @@ pub struct Typer {
     /// one whose typing failed
     /// by `tir::DefId` (deprecated) until `DefInfo` goes (step 4)
     defs: HashMap<tir::DefId, tir::DefInfo>,
-    /// what it is set with
-    settings: Settings,
+    /// print the `tir`
+    debug: bool,
 }
 
 type Result<T, E = Errors> = std::result::Result<T, E>;
@@ -38,20 +38,9 @@ impl Typer {
 
 #[allow(deprecated)] // `tir::DefId`, see `defs`
 impl Pass for Typer {
-    type Settings = Settings;
+    type Builder = Builder;
     type Input = Checked<kir::Module>;
     type Output = tir::Module;
-
-    fn new(settings: Settings) -> Self {
-        Self {
-            settings,
-            ..Self::default()
-        }
-    }
-
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
 
     /// type every command of the module: the commands that typed, and every
     /// error; going back to the state before a module with errors is up to the
@@ -73,7 +62,7 @@ impl Pass for Typer {
                 id: module.id(),
                 commands: commands.into_iter().flatten().collect(),
             })
-            .check_debug(self.settings.debug)
+            .check_debug(self.debug)
     }
 }
 
@@ -240,11 +229,11 @@ impl Typer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::{self, Lexer};
+    use crate::Builder as _;
+    use crate::lexer::Lexer;
     use crate::lowerer::Lowerer;
-    use crate::parser::{self, Parser};
+    use crate::parser::Parser;
     use crate::resolution::Resolver;
-    use crate::{Settings as _, SettingsBuilder as _};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -284,8 +273,10 @@ mod tests {
         }
 
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
-            let tokens = Lexer::new(lexer::Settings::builder().build()).run(src)?;
-            let pir = Parser::new(parser::Settings::builder().source(SourceId::Repl).build())
+            let tokens = Lexer::builder().build().run(src)?;
+            let pir = Parser::builder()
+                .source(SourceId::Repl)
+                .build()
                 .run(&tokens)?;
             let sir = Lowerer::default().run(&pir)?;
             let kir = self.resolver.run(&sir)?;
@@ -385,9 +376,11 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let tokens = Lexer::new(lexer::Settings::builder().build())
+        let tokens = Lexer::builder()
+            .build()
             .run("Eval 1.\nEval 1 : char.\nTypeOf 'c'.");
-        let pir = Parser::new(parser::Settings::builder().build())
+        let pir = Parser::builder()
+            .build()
             .run(&tokens.ok().unwrap())
             .ok()
             .unwrap();
