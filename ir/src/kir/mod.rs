@@ -20,7 +20,7 @@ pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
 pub use expression::definition::{ExprDef, ExprId, ExprStore};
-pub use module::{Module, ModuleId};
+pub use module::{Module, ModuleId, ModuleStore};
 pub use program::{In, PrettyIn, Program};
 use state::State;
 pub use ty::definition::TypeStore;

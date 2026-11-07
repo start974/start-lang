@@ -161,7 +161,9 @@ pub trait ExprStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module};
+    use crate::kir::{
+        AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module, ModuleStore,
+    };
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -178,7 +180,8 @@ mod tests {
     #[test]
     fn an_expression_declared_then_defined() {
         let mut program = Program::default();
-        let mut module = Module::new(program.next_id(), "m");
+        let m = program.declare_module("m");
+        let module = program.building(m);
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 12));
         // declared: its id is valid, it has no body yet
@@ -186,8 +189,8 @@ mod tests {
         module.set_doc_of(id, doc.clone());
         module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
         module.define_expr(id, three(11, 12));
-        module.command(Command::define_expr(&module, id));
-        program.add(module);
+        module.command(Command::define_expr(&*module, id));
+        program.define_module(m);
 
         let a = &program[id];
         assert_eq!((a.id(), id.to_string()), (id, "0.0".to_string()));
@@ -251,12 +254,13 @@ mod tests {
     #[test]
     fn its_id_used_in_a_later_definition() {
         let mut program = Program::default();
-        let mut module = Module::new(program.next_id(), "m");
+        let m = program.declare_module("m");
+        let module = program.building(m);
         let a = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 6));
         module.define_expr(a, three(5, 6));
         let b = module.declare_expr(node("b".to_string(), 7, 8), Span::new(7, 13));
         module.define_expr(b, Expression::variable(&AnyScope, node(a, 12, 13)));
-        program.add(module);
+        program.define_module(m);
         let shown = In {
             value: &program[b],
             program: &program,

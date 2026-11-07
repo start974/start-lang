@@ -70,7 +70,7 @@ impl Spanned for Type {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{In, Module, TypeStore};
+    use crate::kir::{In, ModuleStore, TypeStore};
 
     /// a scope of one type definition
     struct Only(TypeId);
@@ -91,10 +91,11 @@ mod tests {
     /// a program with one module, defining the type `N`
     fn program() -> (Program, TypeId) {
         let mut program = Program::default();
-        let mut module = Module::new(program.next_id(), "m");
+        let m = program.declare_module("m");
+        let module = program.building(m);
         let n = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
         module.define_type(n, Type::builtin(node(BuiltinType::Nat, 5, 8)));
-        program.add(module);
+        program.define_module(m);
         (program, n)
     }
 
@@ -127,8 +128,9 @@ mod tests {
     #[test]
     #[should_panic(expected = "a type of the scope")]
     fn a_variable_outside_its_scope() {
-        let (program, n) = program();
-        let mut module = program.new_module("m2");
+        let (mut program, n) = program();
+        let m2 = program.declare_module("m2");
+        let module = program.building(m2);
         let m = module.declare_type(node("M".to_string(), 0, 1), Span::new(0, 1));
         Type::variable(&Only(n), node(m, 0, 1));
     }

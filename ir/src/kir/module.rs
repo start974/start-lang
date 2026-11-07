@@ -56,6 +56,8 @@ pub struct Module {
     types: Vec<TypeDef>,
     /// private: a `Define` is of a definition of the module
     commands: Vec<Command>,
+    /// built, no longer changed by its store (`ModuleStore::define_module`)
+    pub(super) defined: bool,
 }
 
 impl Module {
@@ -70,6 +72,7 @@ impl Module {
             exprs: Vec::new(),
             types: Vec::new(),
             commands: Vec::new(),
+            defined: false,
         }
     }
 
@@ -315,10 +318,31 @@ impl NamedStore<TypeId> for Module {
     }
 }
 
+// ============================================================================
+// Module Store
+// ============================================================================
+
+/// where the modules are made: a module is declared (its id, its name),
+/// built (its definitions and commands, `building`), then defined once each
+/// of its declarations is defined or left out. While it is built, its
+/// definitions are already in the scope of the program
+pub trait ModuleStore {
+    /// declare the module `name`, after the others, at the root; its id is
+    /// valid at once
+    fn declare_module(&mut self, name: impl Into<String>) -> ModuleId;
+
+    /// the declared module `id`, to build; panics if it is already defined
+    fn building(&mut self, id: ModuleId) -> &mut Module;
+
+    /// the declared module `id` is built: panics if a declaration of it is
+    /// neither defined nor left out, or if it is already defined
+    fn define_module(&mut self, id: ModuleId);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, In};
+    use crate::kir::{AnyScope, In, ModuleStore};
     use pp::StreamColored;
 
     fn node<T>(value: T) -> Node<T> {
@@ -349,10 +373,11 @@ mod tests {
     #[test]
     fn help_on_a_type_shows_a_type() {
         let mut program = Program::default();
-        let mut m = module(0);
-        let t = left_out_type(&mut m, "T");
+        let id = program.declare_module("m");
+        let m = program.building(id);
+        let t = left_out_type(m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
-        program.add(m);
+        program.define_module(id);
         let theme = Theme::colored();
         let shown = In {
             value: program.module(ModuleId(0)),

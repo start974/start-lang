@@ -1,7 +1,7 @@
 use crate::kir::module::Parent;
 use crate::kir::{
-    Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, Named, NamedStore, TypeDef,
-    TypeId,
+    Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, ModuleStore, Named,
+    NamedStore, Scope, TypeDef, TypeId,
 };
 use pp::pretty::*;
 use std::ops::Index;
@@ -10,39 +10,17 @@ use std::ops::Index;
 // Program
 // ============================================================================
 
-/// every module resolved, indexed by `ModuleId`: what a module sees of the
-/// others. A module is built apart (`new_module`), then added
+/// every module, indexed by `ModuleId`: what a module sees of the others.
+/// Its modules are made by its `ModuleStore`
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Program {
     modules: Vec<Module>,
 }
 
 impl Program {
-    /// the id of the next module added
-    pub fn next_id(&self) -> ModuleId {
-        ModuleId(self.modules.len())
-    }
-
-    /// a new module named `name`, to add when built: its id is the next one
-    pub fn new_module(&self, name: impl Into<String>) -> Module {
-        Module::new(self.next_id(), name)
-    }
-
-    /// add `module`, made with the id `next_id` gave: the ids stay dense;
-    /// each of its declarations is defined or left out
-    pub fn add(&mut self, module: Module) -> ModuleId {
-        let id = module.id();
-        assert_eq!(id, self.next_id(), "a module is added with `next_id`");
-        assert!(
-            module.types().iter().all(|def| !def.state.is_pending()),
-            "a declared type is defined or left out"
-        );
-        assert!(
-            module.exprs().iter().all(|def| !def.state.is_pending()),
-            "a declared expression is defined or left out"
-        );
-        self.modules.push(module);
-        id
+    /// its modules, in the order of their ids, the one being built included
+    pub fn modules(&self) -> &[Module] {
+        &self.modules
     }
 
     /// the module `id`
@@ -50,7 +28,7 @@ impl Program {
         &self.modules[id.0]
     }
 
-    /// as `module`, to change it
+    /// as `module`, to change it, defined or not
     fn module_mut(&mut self, id: ModuleId) -> &mut Module {
         &mut self.modules[id.0]
     }
@@ -91,7 +69,52 @@ impl Index<TypeId> for Program {
     }
 }
 
-/// any module or definition added, by its id
+// ============================================================================
+// Module Store
+// ============================================================================
+
+impl ModuleStore for Program {
+    fn declare_module(&mut self, name: impl Into<String>) -> ModuleId {
+        let id = ModuleId(self.modules.len());
+        self.modules.push(Module::new(id, name));
+        id
+    }
+
+    fn building(&mut self, id: ModuleId) -> &mut Module {
+        let module = self.module_mut(id);
+        assert!(!module.defined, "a module built until it is defined");
+        module
+    }
+
+    fn define_module(&mut self, id: ModuleId) {
+        let module = self.building(id);
+        assert!(
+            module.types().iter().all(|def| !def.state.is_pending()),
+            "a declared type is defined or left out"
+        );
+        assert!(
+            module.exprs().iter().all(|def| !def.state.is_pending()),
+            "a declared expression is defined or left out"
+        );
+        module.defined = true;
+    }
+}
+
+/// the expression definitions of its modules, built or defined
+impl Scope<ExprId> for Program {
+    fn has(&self, id: ExprId) -> bool {
+        self.modules.get(id.parent.0).is_some_and(|m| m.has(id))
+    }
+}
+
+/// the type definitions of its modules, built or defined
+impl Scope<TypeId> for Program {
+    fn has(&self, id: TypeId) -> bool {
+        self.modules.get(id.parent.0).is_some_and(|m| m.has(id))
+    }
+}
+
+/// any module or definition, by its id
 impl<Id> DocumentedStore<Id> for Program
 where
     Id: Into<DefOrModule>,
@@ -105,7 +128,7 @@ where
     }
 }
 
-/// any module or definition added, by its id
+/// any module or definition, by its id
 impl<Id> NamedStore<Id> for Program
 where
     Id: Into<DefOrModule>,
@@ -196,11 +219,12 @@ mod tests {
     #[test]
     fn modules_with_their_definitions() {
         let mut program = Program::default();
-        let mut a = program.new_module("a");
-        let x = define(&mut a, "x");
-        let y = define(&mut a, "y");
-        program.add(a);
-        let b = program.add(program.new_module("b"));
+        let a = program.declare_module("a");
+        let x = define(program.building(a), "x");
+        let y = define(program.building(a), "y");
+        program.define_module(a);
+        let b = program.declare_module("b");
+        program.define_module(b);
         assert_eq!(
             (x.to_string(), y.to_string(), b),
             ("0.0".into(), "0.1".into(), ModuleId(1))
@@ -221,26 +245,82 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "a module is added with `next_id`")]
-    fn ids_stay_dense() {
-        Program::default().add(Module::new(ModuleId(3), "a"));
+    fn grown_module_by_module() {
+        let mut program = Program::default();
+        let ids = ["a", "b", "c"].map(|name| {
+            let id = program.declare_module(name);
+            program.define_module(id);
+            id
+        });
+        assert_eq!(ids, [ModuleId(0), ModuleId(1), ModuleId(2)]);
+        assert_eq!(program.path(ids[2]), "c");
+        let modules: Vec<_> = program
+            .modules()
+            .iter()
+            .map(|m| (m.id(), m.name()))
+            .collect();
+        assert_eq!(modules, [(ids[0], "a"), (ids[1], "b"), (ids[2], "c")]);
+    }
+
+    #[test]
+    #[should_panic(expected = "a module built until it is defined")]
+    fn a_module_built_after_it_is_defined() {
+        let mut program = Program::default();
+        let a = program.declare_module("a");
+        program.define_module(a);
+        program.building(a);
+    }
+
+    #[test]
+    #[should_panic(expected = "a module built until it is defined")]
+    fn a_module_defined_twice() {
+        let mut program = Program::default();
+        let a = program.declare_module("a");
+        program.define_module(a);
+        program.define_module(a);
     }
 
     #[test]
     #[should_panic(expected = "a declared type is defined or left out")]
     fn a_type_declared_only() {
         let mut program = Program::default();
-        let mut a = program.new_module("a");
-        a.declare_type(node("T".to_string()), Span::default());
-        program.add(a);
+        let a = program.declare_module("a");
+        program
+            .building(a)
+            .declare_type(node("T".to_string()), Span::default());
+        program.define_module(a);
     }
 
     #[test]
     #[should_panic(expected = "a declared expression is defined or left out")]
     fn an_expression_declared_only() {
         let mut program = Program::default();
-        let mut a = program.new_module("a");
-        a.declare_expr(node("x".to_string()), Span::default());
-        program.add(a);
+        let a = program.declare_module("a");
+        program
+            .building(a)
+            .declare_expr(node("x".to_string()), Span::default());
+        program.define_module(a);
+    }
+
+    #[test]
+    fn the_scope_of_a_module_being_built() {
+        let mut program = Program::default();
+        let a = program.declare_module("a");
+        let x = define(program.building(a), "x");
+        let t = program
+            .building(a)
+            .declare_type(node("T".to_string()), Span::default());
+        program.building(a).leave_out_type(t);
+        program.define_module(a);
+        let b = program.declare_module("b");
+        let y = define(program.building(b), "y");
+        // of the module being built, of a previous module
+        assert!(program.has(y) && program.has(x) && program.has(t));
+        // the next item of the module, of a previous module
+        let next = |parent, item| ExprId { parent, item };
+        assert!(!program.has(next(b, 1)) && !program.has(next(a, 1)));
+        assert!(!program.has(TypeId { parent: b, item: 0 }));
+        // the next module
+        assert!(!program.has(next(ModuleId(2), 0)));
     }
 }

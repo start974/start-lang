@@ -10,7 +10,7 @@ use error::Expected;
 
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message, ResultErrors as _};
-use ir::kir::{Documented as _, DocumentedStore as _, ExprStore as _, TypeStore as _};
+use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
 use ir::location::{SourceId, Spanned};
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
@@ -101,14 +101,14 @@ impl Resolver {
     // both variants hold the whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::Module> {
-        let mut module = self.program.new_module(module_name(&file.source));
+        let id = self.program.declare_module(module_name(&file.source));
         if let Some(doc) = &file.module_doc {
-            module.set_doc(doc.clone());
+            self.program.set_doc_of(id, doc.clone());
         }
         let commands: Partial<()> = file
             .commands
             .iter()
-            .map(|cmd| match self.command(&mut module, cmd) {
+            .map(|cmd| match self.command(id, cmd) {
                 Ok(()) => Partial::ok(()),
                 Err(errs) => Partial::ok(()).with_errors(
                     errs.into_iter()
@@ -116,7 +116,7 @@ impl Resolver {
                 ),
             })
             .collect();
-        let id = self.program.add(module);
+        self.program.define_module(id);
         let module = self.program.module(id);
         if self.debug && commands.errors.is_empty() {
             let shown = kir::In {
@@ -168,27 +168,28 @@ impl Resolver {
         }
     }
 
-    /// resolve one command, added to `module`
-    fn command(&mut self, module: &mut kir::Module, cmd: &sir::Command) -> Result<()> {
+    /// resolve one command, added to the module `id`, being built
+    fn command(&mut self, id: kir::ModuleId, cmd: &sir::Command) -> Result<()> {
         let command = match &cmd.kind {
             sir::CommandKind::ExpressionDefinition(def) => {
-                return self.expression_definition(module, def).map(|_| ());
+                return self.expression_definition(id, def).map(|_| ());
             }
             sir::CommandKind::TypeDefinition(def) => {
-                return self.type_definition(module, def).map(|_| ());
+                return self.type_definition(id, def).map(|_| ());
             }
             sir::CommandKind::Eval(expr) => kir::Command::eval(self.expression(expr)?),
             sir::CommandKind::TypeOf(expr) => kir::Command::type_of(self.expression(expr)?),
             sir::CommandKind::Help(var) => {
                 let found = self.resolve(var, Expected::Any)?;
                 let span = found.span;
+                let scope = &self.program;
                 match found.value {
-                    DefId::Type(value) => kir::Command::help_type(self, kir::Node { value, span }),
-                    DefId::Expr(value) => kir::Command::help_expr(self, kir::Node { value, span }),
+                    DefId::Type(value) => kir::Command::help_type(scope, kir::Node { value, span }),
+                    DefId::Expr(value) => kir::Command::help_expr(scope, kir::Node { value, span }),
                 }
             }
         };
-        module.command(command);
+        self.program.building(id).command(command);
         Ok(())
     }
 
@@ -196,15 +197,16 @@ impl Resolver {
     /// its uses after it are not reported again
     fn expression_definition(
         &mut self,
-        module: &mut kir::Module,
+        module: kir::ModuleId,
         def: &sir::ExpressionDefinition,
     ) -> Result<kir::ExprId> {
         let resolved = self
             .expression(&def.body)
             .combine(def.ty.as_ref().map(|ty| self.ty(ty)).transpose());
+        let module = self.program.building(module);
         let sir::Pattern::Variable(name) = &def.pattern;
         let id = module.declare_expr(name.clone(), def.span());
-        module.command(kir::Command::define_expr(module, id));
+        module.command(kir::Command::define_expr(&*module, id));
         if let Some(doc) = &def.doc {
             module.set_doc_of(id, doc.clone());
         }
@@ -228,12 +230,13 @@ impl Resolver {
     /// as `expression_definition`, for a type
     fn type_definition(
         &mut self,
-        module: &mut kir::Module,
+        module: kir::ModuleId,
         def: &sir::TypeDefinition,
     ) -> Result<kir::TypeId> {
         let resolved = self.ty(&def.ty);
+        let module = self.program.building(module);
         let id = module.declare_type(def.name.clone(), def.span());
-        module.command(kir::Command::define_type(module, id));
+        module.command(kir::Command::define_type(&*module, id));
         if let Some(doc) = &def.doc {
             module.set_doc_of(id, doc.clone());
         }
@@ -254,14 +257,14 @@ impl Resolver {
     fn ty(&self, ty: &sir::Type) -> Result<kir::Type> {
         Ok(match ty {
             sir::Type::Builtin(b) => kir::Type::builtin(b.clone()),
-            sir::Type::Variable(var) => kir::Type::variable(self, self.resolve_type(var)?),
+            sir::Type::Variable(var) => kir::Type::variable(&self.program, self.resolve_type(var)?),
         })
     }
 
     fn expression(&self, expr: &sir::Expression) -> Result<kir::Expression> {
         Ok(match &expr.kind {
             sir::ExpressionKind::Variable(var) => {
-                kir::Expression::variable(self, self.resolve_expr(var)?)
+                kir::Expression::variable(&self.program, self.resolve_expr(var)?)
             }
             sir::ExpressionKind::Constant(c) => kir::Expression::constant(match c {
                 sir::Constant::Bool(b) => kir::Constant::Bool(b.clone()),
@@ -289,31 +292,13 @@ fn module_name(source: &SourceId) -> String {
     }
 }
 
-/// the type definitions visible by a name at this point
-// shortcut: placeholder until the scopes are implemented (3.5), linear in the
-// number of names
-#[allow(deprecated)] // `DefId`, see `scope`
-impl kir::Scope<kir::TypeId> for Resolver {
-    fn has(&self, id: kir::TypeId) -> bool {
-        self.scope.values().any(|&def| def == id.into())
-    }
-}
-
-/// as its scope of types
-#[allow(deprecated)] // `DefId`, see `scope`
-impl kir::Scope<kir::ExprId> for Resolver {
-    fn has(&self, id: kir::ExprId) -> bool {
-        self.scope.values().any(|&def| def == id.into())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::lexer::Lexer;
     use crate::lowering::Lowerer;
     use crate::parser::Parser;
-    use ir::kir::{Named as _, NamedStore as _};
+    use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::Span;
     use std::ops::Range;
     use std::path::PathBuf;

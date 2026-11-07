@@ -90,7 +90,7 @@ impl Spanned for Expression {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, ExprStore, In, Module};
+    use crate::kir::{AnyScope, ExprStore, In, ModuleStore};
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -103,10 +103,11 @@ mod tests {
     /// a program with one module, defining `x` (left out)
     fn program() -> (Program, ExprId) {
         let mut program = Program::default();
-        let mut module = Module::new(program.next_id(), "m");
+        let m = program.declare_module("m");
+        let module = program.building(m);
         let x = module.declare_expr(node("x".to_string(), 0, 1), Span::new(0, 6));
         module.leave_out_expr(x);
-        program.add(module);
+        program.define_module(m);
         (program, x)
     }
 

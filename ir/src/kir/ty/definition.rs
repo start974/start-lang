@@ -135,7 +135,7 @@ pub trait TypeStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, DocumentedStore, In, Module, TypeStore};
+    use crate::kir::{Command, DocumentedStore, In, Module, ModuleStore, TypeStore};
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
         Node {
@@ -151,15 +151,16 @@ mod tests {
     #[test]
     fn a_type_declared_then_defined() {
         let mut program = Program::default();
-        let mut module = Module::new(program.next_id(), "m");
+        let m = program.declare_module("m");
+        let module = program.building(m);
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
         // declared: its id is valid, it has no type yet
         assert_eq!(module[id].ty(), None);
         module.set_doc_of(id, doc.clone());
         module.define_type(id, nat(5, 8));
-        module.command(Command::define_type(&module, id));
-        program.add(module);
+        module.command(Command::define_type(&*module, id));
+        program.define_module(m);
 
         let n = &program[id];
         assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
