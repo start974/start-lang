@@ -1,4 +1,6 @@
-use crate::kir::{Documentation, ModuleId, Node, PrettyIn, Program, Type};
+use crate::kir::{
+    Documentation, Documented, ModuleId, Named, Node, PrettyIn, Program, State, Type,
+};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 use std::fmt;
@@ -34,18 +36,10 @@ pub struct TypeDef {
     name: Node<String>,
     /// span of the whole definition (`T := nat`)
     span: Span,
-    doc: Option<Documentation>,
-    state: State,
-}
-
-/// a type definition is declared, then defined or left out, once
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum State {
-    Declared,
-    Defined(Type),
-    /// it has an error (reported): the definition keeps its id, its uses
-    /// fail without an error of their own
-    LeftOut,
+    /// empty when there is none
+    doc: Documentation,
+    /// declared, then defined or left out
+    pub(in crate::kir) state: State<Type>,
 }
 
 impl TypeDef {
@@ -56,34 +50,9 @@ impl TypeDef {
             id,
             name,
             span,
-            doc: None,
+            doc: Documentation::default(),
             state: State::Declared,
         }
-    }
-
-    /// documented by `doc`
-    pub(in crate::kir) fn set_doc(&mut self, doc: Documentation) {
-        self.doc = Some(doc);
-    }
-
-    /// standing for `ty`
-    pub(in crate::kir) fn define(&mut self, ty: Type) {
-        self.finish(State::Defined(ty));
-    }
-
-    /// left without type
-    pub(in crate::kir) fn leave_out(&mut self) {
-        self.finish(State::LeftOut);
-    }
-
-    /// declared only: neither defined nor left out
-    pub(in crate::kir) fn is_pending(&self) -> bool {
-        self.state == State::Declared
-    }
-
-    fn finish(&mut self, state: State) {
-        assert_eq!(self.state, State::Declared, "a type defined once");
-        self.state = state;
     }
 
     /// its id
@@ -91,22 +60,14 @@ impl TypeDef {
         self.id
     }
 
-    /// defined name and its span
-    pub fn name(&self) -> &Node<String> {
-        &self.name
-    }
-
-    /// its documentation
-    pub fn doc(&self) -> Option<&Documentation> {
-        self.doc.as_ref()
+    /// the span of its name
+    pub fn name_span(&self) -> Span {
+        self.name.span
     }
 
     /// the type it stands for, none when it has an error
     pub fn ty(&self) -> Option<&Type> {
-        match &self.state {
-            State::Defined(ty) => Some(ty),
-            State::Declared | State::LeftOut => None,
-        }
+        self.state.get()
     }
 }
 
@@ -125,6 +86,22 @@ impl PrettyIn for TypeDef {
     }
 }
 
+impl Documented for TypeDef {
+    fn doc(&self) -> &Documentation {
+        &self.doc
+    }
+
+    fn set_doc(&mut self, doc: Documentation) {
+        self.doc = doc;
+    }
+}
+
+impl Named for TypeDef {
+    fn name(&self) -> &str {
+        &self.name.value
+    }
+}
+
 impl Spanned for TypeDef {
     fn span(&self) -> Span {
         self.span
@@ -138,14 +115,11 @@ impl Spanned for TypeDef {
 /// where the type definitions are made: a definition is declared (its id,
 /// its name), then defined by its type or left out (an error), once. Between
 /// the calls, the store is free: the type of a definition can use the scope
-/// of the store
+/// of the store. Documented by `Documented`
 pub trait TypeStore {
     /// declare the type definition `name`, after the others; `span` is the
     /// whole definition. Its id is valid at once, its type comes after
     fn declare_type(&mut self, name: Node<String>, span: Span) -> TypeId;
-
-    /// the declared type definition `id` documented by `doc`
-    fn document_type(&mut self, id: TypeId, doc: Documentation);
 
     /// the declared type definition `id` stands for `ty`; panics if it is
     /// already defined or left out
@@ -161,7 +135,7 @@ pub trait TypeStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, CommandKind, In, Module, TypeStore};
+    use crate::kir::{Command, CommandKind, DocumentedStore, In, Module, TypeStore};
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
         Node {
@@ -181,8 +155,8 @@ mod tests {
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
         // declared: its id is valid, it has no type yet
-        assert_eq!(module.ty(id).ty(), None);
-        module.document_type(id, doc.clone());
+        assert_eq!(module[id].ty(), None);
+        module.set_doc_of(id, doc.clone());
         module.define_type(id, nat(5, 8));
         module.command(Command {
             kind: CommandKind::Define(id.into()),
@@ -190,10 +164,10 @@ mod tests {
         });
         program.add(module);
 
-        let n = program.ty(id);
+        let n = &program[id];
         assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
-        assert_eq!(n.name().value, "N");
-        assert_eq!((n.doc(), n.span()), (Some(&doc), Span::new(0, 8)));
+        assert_eq!(n.name(), "N");
+        assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 8)));
         assert_eq!(n.ty(), Some(&nat(5, 8)));
         let shown = In {
             value: program.module(id.parent),
@@ -210,21 +184,24 @@ mod tests {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_type(node("E".to_string(), 0, 1), Span::new(0, 4));
         module.leave_out_type(id);
-        let def = module.ty(id);
-        assert_eq!((def.ty(), def.doc(), def.is_pending()), (None, None, false));
+        let def = &module[id];
+        assert_eq!(
+            (def.ty(), def.doc().is_empty(), def.state.is_pending()),
+            (None, true, false)
+        );
     }
 
     #[test]
     fn documented_again_the_last_wins() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
-        module.document_type(id, vec!["a".to_string()].into());
-        module.document_type(id, vec!["b".to_string()].into());
-        assert_eq!(module.ty(id).doc(), Some(&vec!["b".to_string()].into()));
+        module.set_doc_of(id, vec!["a".to_string()].into());
+        module.set_doc_of(id, vec!["b".to_string()].into());
+        assert_eq!(module[id].doc(), &vec!["b".to_string()].into());
     }
 
     #[test]
-    #[should_panic(expected = "a type defined once")]
+    #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
@@ -233,7 +210,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "a type defined once")]
+    #[should_panic(expected = "a definition defined once")]
     fn defined_after_left_out() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));

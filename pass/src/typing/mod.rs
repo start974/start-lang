@@ -6,6 +6,7 @@ use errors::{Errors, Message, ResultErrors as _};
 
 mod error;
 
+use ir::kir::{Documented as _, Named as _};
 use ir::location::Spanned as _;
 use ir::{kir, tir};
 use std::collections::HashMap;
@@ -90,14 +91,14 @@ impl Typer {
         Ok(match &cmd.kind {
             kir::CommandKind::Define(kir::DefId::Expr(id)) => {
                 Some(tir::CommandKind::ExpressionDefinition(Box::new(
-                    self.definition(*id, module.expr(*id))?,
+                    self.definition(*id, &module[*id])?,
                 )))
             }
             kir::CommandKind::Define(kir::DefId::Type(id)) => {
-                let def = module.ty(*id);
+                let def = &module[*id];
                 let ty = def.ty().expect("a `Define` is resolved");
                 let ty = self.ty(ty)?;
-                self.bind((*id).into(), ty, &def.name().value, def.doc());
+                self.bind((*id).into(), ty, def.name(), def.doc());
                 None
             }
             kir::CommandKind::Eval(expr) => Some(tir::CommandKind::Eval(self.expression(expr)?)),
@@ -134,13 +135,7 @@ impl Typer {
     }
 
     /// add the definition `id`, of type `ty`, with its documentation
-    fn bind(
-        &mut self,
-        id: kir::DefId,
-        ty: tir::Type,
-        name: &str,
-        doc: Option<&kir::Documentation>,
-    ) {
+    fn bind(&mut self, id: kir::DefId, ty: tir::Type, name: &str, doc: &kir::Documentation) {
         self.defs.insert(
             id,
             tir::DefInfo {
@@ -149,7 +144,7 @@ impl Typer {
                     id,
                 },
                 ty,
-                doc: doc.cloned(),
+                doc: (!doc.is_empty()).then(|| doc.clone()),
             },
         );
     }
@@ -224,15 +219,14 @@ impl Typer {
             Some(ty) => Self::restrict(body, ty)?,
             None => body,
         };
-        self.bind(id.into(), body.ty.clone(), &def.name().value, def.doc());
-        let name = def.name();
+        self.bind(id.into(), body.ty.clone(), def.name(), def.doc());
         Ok(tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(tir::Node {
                 value: tir::Identifier {
-                    name: name.value.clone(),
+                    name: def.name().to_string(),
                     id,
                 },
-                span: name.span,
+                span: def.name_span(),
             }),
             body,
         })

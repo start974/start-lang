@@ -1,4 +1,4 @@
-use crate::kir::{Node, PrettyIn, Program, TypeId};
+use crate::kir::{Node, PrettyIn, Program, Scope, TypeId};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -9,18 +9,6 @@ pub mod definition;
 // ============================================================================
 
 pub use crate::common::BuiltinType;
-
-// ============================================================================
-// Scope
-// ============================================================================
-
-/// the type definitions visible where a type use is built: a use is only made
-/// of an id of its scope. An id outside it is a bug of the caller (ids are
-/// made by `kir` only), so the constructors of the uses panic on it
-pub trait TypeScope {
-    /// whether `id` is a type definition of the scope
-    fn has_type(&self, id: TypeId) -> bool;
-}
 
 // ============================================================================
 // Type
@@ -49,9 +37,9 @@ impl Type {
     /// it (a bug of the caller: ids are made by `kir`)
     pub fn variable<S>(scope: &S, var: Node<TypeId>) -> Self
     where
-        S: TypeScope,
+        S: Scope<TypeId>,
     {
-        assert!(scope.has_type(var.value), "a type of the scope");
+        assert!(scope.has(var.value), "a type of the scope");
         Type(TypeKind::Variable(var))
     }
 
@@ -87,8 +75,8 @@ mod tests {
     /// a scope of one type definition
     struct Only(TypeId);
 
-    impl TypeScope for Only {
-        fn has_type(&self, id: TypeId) -> bool {
+    impl Scope<TypeId> for Only {
+        fn has(&self, id: TypeId) -> bool {
             id == self.0
         }
     }

@@ -10,7 +10,7 @@ use error::Expected;
 
 use crate::{Checked, CheckedResult, Partial};
 use errors::{Errors, Message, ResultErrors as _};
-use ir::kir::{ExprStore as _, TypeStore as _};
+use ir::kir::{Documented as _, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Spanned};
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
@@ -184,7 +184,7 @@ impl Resolver {
         let sir::Pattern::Variable(name) = &def.pattern;
         let id = module.declare_expr(name.clone(), def.span());
         if let Some(doc) = &def.doc {
-            module.document_expr(id, doc.clone());
+            module.set_doc_of(id, doc.clone());
         }
         let resolved = match resolved {
             Ok((body, ty)) => {
@@ -212,7 +212,7 @@ impl Resolver {
         let resolved = self.ty(&def.ty);
         let id = module.declare_type(def.name.clone(), def.span());
         if let Some(doc) = &def.doc {
-            module.document_type(id, doc.clone());
+            module.set_doc_of(id, doc.clone());
         }
         let resolved = match resolved {
             Ok(ty) => {
@@ -269,15 +269,15 @@ fn module_name(source: &SourceId) -> String {
 /// the type definitions visible by a name at this point
 // shortcut: placeholder until the scopes are implemented (3.5), linear in the
 // number of names
-impl kir::TypeScope for Resolver {
-    fn has_type(&self, id: kir::TypeId) -> bool {
+impl kir::Scope<kir::TypeId> for Resolver {
+    fn has(&self, id: kir::TypeId) -> bool {
         self.scope.values().any(|&def| def == id.into())
     }
 }
 
-/// as its `TypeScope`
-impl kir::ExprScope for Resolver {
-    fn has_expr(&self, id: kir::ExprId) -> bool {
+/// as its scope of types
+impl kir::Scope<kir::ExprId> for Resolver {
+    fn has(&self, id: kir::ExprId) -> bool {
         self.scope.values().any(|&def| def == id.into())
     }
 }
@@ -288,6 +288,7 @@ mod tests {
     use crate::lexer::Lexer;
     use crate::lowering::Lowerer;
     use crate::parser::Parser;
+    use ir::kir::{Named as _, NamedStore as _};
     use ir::location::Span;
     use std::ops::Range;
     use std::path::PathBuf;
@@ -363,14 +364,14 @@ mod tests {
     /// a scope of every type: the expected uses are checked by the tests
     struct Any;
 
-    impl kir::TypeScope for Any {
-        fn has_type(&self, _: kir::TypeId) -> bool {
+    impl kir::Scope<kir::TypeId> for Any {
+        fn has(&self, _: kir::TypeId) -> bool {
             true
         }
     }
 
-    impl kir::ExprScope for Any {
-        fn has_expr(&self, _: kir::ExprId) -> bool {
+    impl kir::Scope<kir::ExprId> for Any {
+        fn has(&self, _: kir::ExprId) -> bool {
             true
         }
     }
@@ -418,7 +419,7 @@ mod tests {
             expr_id(m, 0).into(),
             expr_id(m, 1).into(),
         ]
-        .map(|id: kir::DefId| module.def_name(id).value.clone());
+        .map(|id: kir::DefId| module.name_of(id).to_string());
         let ids: Vec<_> = [type_id(m, 0), type_id(m, 1)]
             .map(|id| id.to_string())
             .into();
@@ -443,17 +444,11 @@ mod tests {
     #[test]
     fn definitions_with_their_documentation() {
         let module = resolve("(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.");
-        let a = module.expr(expr_id(&module, 0));
-        assert_eq!(
-            a.name(),
-            &kir::Node {
-                value: "a".to_string(),
-                span: span(22..23)
-            }
-        );
+        let a = &module[expr_id(&module, 0)];
+        assert_eq!((a.name(), a.name_span()), ("a", span(22..23)));
         assert_eq!(a.span(), span(22..29));
-        assert_eq!(a.doc(), Some(&vec!["the answer".to_string()].into()));
-        assert_eq!(module.ty(type_id(&module, 0)).doc(), None);
+        assert_eq!(a.doc(), &vec!["the answer".to_string()].into());
+        assert!(module[type_id(&module, 0)].doc().is_empty());
     }
 
     #[test]
@@ -465,8 +460,8 @@ mod tests {
             module.commands()[1].kind,
             kir::CommandKind::Define(expr_id(m, 1).into())
         );
-        let second = module.expr(expr_id(m, 1));
-        assert_eq!(second.name().span, span(16..17));
+        let second = &module[expr_id(m, 1)];
+        assert_eq!(second.name_span(), span(16..17));
         assert_eq!(second.body(), Some(&var_e(m, 0, 21..22)));
         assert_eq!(
             module.commands()[2].kind,
@@ -515,8 +510,8 @@ mod tests {
         assert_eq!(resolved.value.commands().len(), 2);
         // the broken definitions keep their id, without body
         let m = &resolved.value;
-        assert_eq!(m.expr(expr_id(m, 0)).body(), None);
-        assert_eq!(m.ty(type_id(m, 0)).ty(), None);
+        assert_eq!(m[expr_id(m, 0)].body(), None);
+        assert_eq!(m[type_id(m, 0)].ty(), None);
     }
 
     #[test]
@@ -527,7 +522,7 @@ mod tests {
         let module = resolver.program().module(kir.id());
         assert_eq!(module.name(), "answer");
         assert_eq!(module.parent(), kir::module::Parent::Program);
-        assert_eq!(module.doc(), Some(&vec!["m".to_string()].into()));
+        assert_eq!(module.doc(), &vec!["m".to_string()].into());
         assert_eq!(resolver.program().path(kir.id()), "answer");
     }
 
@@ -558,13 +553,13 @@ mod tests {
         // each file makes a module: `b` is the first definition of the second
         let (a, b) = (expr_id(&first.value, 0), expr_id(&second.value, 0));
         assert_eq!((a.to_string(), b.to_string()), ("0.0".into(), "1.0".into()));
-        assert_eq!(resolver.program().def_name(b).value, "b");
-        assert_eq!(second.value.expr(b).body(), Some(&var(a, 9..10)));
+        assert_eq!(resolver.program().name_of(b), "b");
+        assert_eq!(second.value[b].body(), Some(&var(a, 9..10)));
         // a redefinition in a later input: the earlier id stays valid
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");
-        assert_eq!(resolver.program().def_name(b2).value, "b");
-        assert_eq!(resolver.program().def_name(b).value, "b");
+        assert_eq!(resolver.program().name_of(b2), "b");
+        assert_eq!(resolver.program().name_of(b), "b");
         assert_eq!(
             third.value.commands()[1].kind,
             kir::CommandKind::Eval(var(b2, 17..18))

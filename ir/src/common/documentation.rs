@@ -1,8 +1,8 @@
 use pp::pretty::*;
 
-/// documentation of a definition, as text (the lines of its `(** … *)`
-/// comment)
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// documentation of a definition or a module, as text (the lines of its
+/// `(** … *)` comment); empty when there is none
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Documentation {
     /// documentation lines
     doc: Vec<String>,
@@ -12,6 +12,11 @@ impl Documentation {
     /// get documentation lines
     pub fn lines(&self) -> &[String] {
         &self.doc
+    }
+
+    /// without any line
+    pub fn is_empty(&self) -> bool {
+        self.doc.is_empty()
     }
 }
 
@@ -64,5 +69,11 @@ mod tests {
         let pp_str = doc.make_string(&theme);
         let expected = "This is line 1.\nThis is line 2.";
         assert_eq!(pp_str, expected);
+    }
+
+    #[test]
+    fn empty_by_default() {
+        assert!(Documentation::default().is_empty());
+        assert!(!Documentation::from(vec!["a".to_string()]).is_empty());
     }
 }

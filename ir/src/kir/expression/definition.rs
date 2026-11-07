@@ -1,4 +1,6 @@
-use crate::kir::{Documentation, Expression, ModuleId, Node, PrettyIn, Program, Type};
+use crate::kir::{
+    Documentation, Documented, Expression, ModuleId, Named, Node, PrettyIn, Program, State, Type,
+};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 use std::fmt;
@@ -34,20 +36,12 @@ pub struct ExprDef {
     name: Node<String>,
     /// span of the whole definition (`a : nat := 3`)
     span: Span,
-    doc: Option<Documentation>,
+    /// empty when there is none
+    doc: Documentation,
     /// the type written by the user (`a : T := …`)
     ty: Option<Type>,
-    state: State,
-}
-
-/// an expression definition is declared, then defined or left out, once
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum State {
-    Declared,
-    Defined(Expression),
-    /// it has an error (reported): the definition keeps its id, its uses
-    /// fail without an error of their own
-    LeftOut,
+    /// declared, then defined or left out
+    pub(in crate::kir) state: State<Expression>,
 }
 
 impl ExprDef {
@@ -58,15 +52,10 @@ impl ExprDef {
             id,
             name,
             span,
-            doc: None,
+            doc: Documentation::default(),
             ty: None,
             state: State::Declared,
         }
-    }
-
-    /// documented by `doc`
-    pub(in crate::kir) fn set_doc(&mut self, doc: Documentation) {
-        self.doc = Some(doc);
     }
 
     /// of the type `ty`, written by the user
@@ -74,39 +63,14 @@ impl ExprDef {
         self.ty = Some(ty);
     }
 
-    /// standing for `body`
-    pub(in crate::kir) fn define(&mut self, body: Expression) {
-        self.finish(State::Defined(body));
-    }
-
-    /// left without body
-    pub(in crate::kir) fn leave_out(&mut self) {
-        self.finish(State::LeftOut);
-    }
-
-    fn finish(&mut self, state: State) {
-        assert_eq!(self.state, State::Declared, "an expression defined once");
-        self.state = state;
-    }
-
-    /// neither defined nor left out
-    pub(in crate::kir) fn is_pending(&self) -> bool {
-        self.state == State::Declared
-    }
-
     /// its id
     pub fn id(&self) -> ExprId {
         self.id
     }
 
-    /// defined name and its span
-    pub fn name(&self) -> &Node<String> {
-        &self.name
-    }
-
-    /// its documentation
-    pub fn doc(&self) -> Option<&Documentation> {
-        self.doc.as_ref()
+    /// the span of its name
+    pub fn name_span(&self) -> Span {
+        self.name.span
     }
 
     /// the type written by the user
@@ -116,10 +80,7 @@ impl ExprDef {
 
     /// its body, none when it has an error
     pub fn body(&self) -> Option<&Expression> {
-        match &self.state {
-            State::Defined(body) => Some(body),
-            State::Declared | State::LeftOut => None,
-        }
+        self.state.get()
     }
 }
 
@@ -148,6 +109,22 @@ impl PrettyIn for ExprDef {
     }
 }
 
+impl Documented for ExprDef {
+    fn doc(&self) -> &Documentation {
+        &self.doc
+    }
+
+    fn set_doc(&mut self, doc: Documentation) {
+        self.doc = doc;
+    }
+}
+
+impl Named for ExprDef {
+    fn name(&self) -> &str {
+        &self.name.value
+    }
+}
+
 impl Spanned for ExprDef {
     fn span(&self) -> Span {
         self.span
@@ -160,14 +137,11 @@ impl Spanned for ExprDef {
 
 /// where the expression definitions are made, as `TypeStore`: declared (its
 /// id, its name), then defined by its body or left out (an error), once;
-/// between the calls, the store is free
+/// between the calls, the store is free; documented by `Documented`
 pub trait ExprStore {
     /// declare the expression definition `name`, after the others; `span` is
     /// the whole definition. Its id is valid at once, its body comes after
     fn declare_expr(&mut self, name: Node<String>, span: Span) -> ExprId;
-
-    /// the declared expression definition `id` documented by `doc`
-    fn document_expr(&mut self, id: ExprId, doc: Documentation);
 
     /// the declared expression definition `id` of the type `ty`, written by
     /// the user
@@ -187,7 +161,9 @@ pub trait ExprStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, Command, CommandKind, Constant, ExprStore, In, Module};
+    use crate::kir::{
+        AnyScope, Command, CommandKind, Constant, DocumentedStore, ExprStore, In, Module,
+    };
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -208,8 +184,8 @@ mod tests {
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 12));
         // declared: its id is valid, it has no body yet
-        assert_eq!(module.expr(id).body(), None);
-        module.document_expr(id, doc.clone());
+        assert_eq!(module[id].body(), None);
+        module.set_doc_of(id, doc.clone());
         module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
         module.define_expr(id, three(11, 12));
         module.command(Command {
@@ -218,10 +194,10 @@ mod tests {
         });
         program.add(module);
 
-        let a = program.expr(id);
+        let a = &program[id];
         assert_eq!((a.id(), id.to_string()), (id, "0.0".to_string()));
-        assert_eq!(a.name().value, "a");
-        assert_eq!((a.doc(), a.span()), (Some(&doc), Span::new(0, 12)));
+        assert_eq!(a.name(), "a");
+        assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 12)));
         assert_eq!(a.body(), Some(&three(11, 12)));
         let shown = In {
             value: program.module(id.parent),
@@ -238,10 +214,15 @@ mod tests {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_expr(node("e".to_string(), 0, 1), Span::new(0, 4));
         module.leave_out_expr(id);
-        let def = module.expr(id);
+        let def = &module[id];
         assert_eq!(
-            (def.ty(), def.body(), def.doc(), def.is_pending()),
-            (None, None, None, false)
+            (
+                def.ty(),
+                def.body(),
+                def.doc().is_empty(),
+                def.state.is_pending()
+            ),
+            (None, None, true, false)
         );
     }
 
@@ -249,13 +230,13 @@ mod tests {
     fn documented_again_the_last_wins() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
-        module.document_expr(id, vec!["x".to_string()].into());
-        module.document_expr(id, vec!["y".to_string()].into());
-        assert_eq!(module.expr(id).doc(), Some(&vec!["y".to_string()].into()));
+        module.set_doc_of(id, vec!["x".to_string()].into());
+        module.set_doc_of(id, vec!["y".to_string()].into());
+        assert_eq!(module[id].doc(), &vec!["y".to_string()].into());
     }
 
     #[test]
-    #[should_panic(expected = "an expression defined once")]
+    #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
@@ -264,7 +245,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "an expression defined once")]
+    #[should_panic(expected = "a definition defined once")]
     fn defined_after_left_out() {
         let mut module = Module::new(ModuleId(0), "m");
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
@@ -282,7 +263,7 @@ mod tests {
         module.define_expr(b, Expression::variable(&AnyScope, node(a, 12, 13)));
         program.add(module);
         let shown = In {
-            value: program.expr(b),
+            value: &program[b],
             program: &program,
         };
         assert_eq!(shown.make_string(&Theme::default()), "b@0.1 :=\n  a@0.0");

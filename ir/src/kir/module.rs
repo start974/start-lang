@@ -1,10 +1,12 @@
 use crate::kir::{
-    Command, CommandKind, DefId, Documentation, ExprDef, ExprId, ExprStore, Expression, Node,
-    PrettyIn, Program, Type, TypeDef, TypeId, TypeStore,
+    Command, CommandKind, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId,
+    ExprStore, Expression, Named, NamedStore, Node, PrettyIn, Program, Type, TypeDef, TypeId,
+    TypeStore,
 };
 use crate::location::Span;
 use pp::pretty::*;
 use std::fmt;
+use std::ops::Index;
 
 // ============================================================================
 // Module Identifiers
@@ -45,8 +47,9 @@ pub struct Module {
     id: ModuleId,
     name: String,
     parent: Parent,
-    /// the first `(** … *)` of the module, followed by a blank line
-    doc: Option<Documentation>,
+    /// the first `(** … *)` of the module, followed by a blank line; empty
+    /// when there is none
+    doc: Documentation,
     /// indexed by the `item` of an `ExprId`
     exprs: Vec<ExprDef>,
     /// indexed by the `item` of a `TypeId`
@@ -63,7 +66,7 @@ impl Module {
             id,
             name: name.into(),
             parent: Parent::Program,
-            doc: None,
+            doc: Documentation::default(),
             exprs: Vec::new(),
             types: Vec::new(),
             commands: Vec::new(),
@@ -75,30 +78,9 @@ impl Module {
         self.id
     }
 
-    /// its name
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
     /// where it is
     pub fn parent(&self) -> Parent {
         self.parent
-    }
-
-    /// its documentation
-    pub fn doc(&self) -> Option<&Documentation> {
-        self.doc.as_ref()
-    }
-
-    /// documented by `doc`
-    pub fn with_doc(mut self, doc: Documentation) -> Self {
-        self.set_doc(doc);
-        self
-    }
-
-    /// documented by `doc`
-    pub fn set_doc(&mut self, doc: Documentation) {
-        self.doc = Some(doc);
     }
 
     /// its commands, in source order
@@ -110,21 +92,9 @@ impl Module {
     pub fn command(&mut self, cmd: Command) {
         if let CommandKind::Define(id) = cmd.kind {
             // panics if `id` is not a definition of this module
-            self.def_name(id);
+            self.name_of(id);
         }
         self.commands.push(cmd);
-    }
-
-    /// the expression definition `id`, of this module
-    pub fn expr(&self, id: ExprId) -> &ExprDef {
-        assert_eq!(id.parent, self.id, "an id of this module");
-        &self.exprs[id.item]
-    }
-
-    /// the type definition `id`, of this module
-    pub fn ty(&self, id: TypeId) -> &TypeDef {
-        assert_eq!(id.parent, self.id, "an id of this module");
-        &self.types[id.item]
     }
 
     /// as `expr`, to change it
@@ -149,14 +119,6 @@ impl Module {
         &self.types
     }
 
-    /// the defined name of `id`, of this module, and its span
-    pub fn def_name(&self, id: DefId) -> &Node<String> {
-        match id {
-            DefId::Expr(id) => self.expr(id).name(),
-            DefId::Type(id) => self.ty(id).name(),
-        }
-    }
-
     /// a command: a definition after its documentation
     fn pretty_command<'a>(
         &'a self,
@@ -166,12 +128,12 @@ impl Module {
     ) -> Doc<'a> {
         let (doc, keyword, body) = match &cmd.kind {
             CommandKind::Define(DefId::Expr(id)) => {
-                let def = self.expr(*id);
+                let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Definition", def.pretty_in(program, theme))
             }
             CommandKind::Define(DefId::Type(id)) => {
-                let def = self.ty(*id);
+                let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Type", def.pretty_in(program, theme))
             }
@@ -197,18 +159,18 @@ impl Module {
     }
 }
 
-/// `(** doc *)` and a new line, if there is a `doc`
-fn documentation<'a>(doc: Option<&'a Documentation>, theme: &Theme) -> Doc<'a> {
-    match doc {
-        Some(doc) => theme
-            .documentation(&"(**")
-            .append(Doc::space())
-            .append(doc.pretty(theme))
-            .append(Doc::space())
-            .append(theme.documentation(&"*)"))
-            .append(Doc::hardline()),
-        None => Doc::nil(),
+/// `(** doc *)` and a new line, if `doc` is not empty
+fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
+    if doc.is_empty() {
+        return Doc::nil();
     }
+    theme
+        .documentation(&"(**")
+        .append(Doc::space())
+        .append(doc.pretty(theme))
+        .append(Doc::space())
+        .append(theme.documentation(&"*)"))
+        .append(Doc::hardline())
 }
 
 /// the commands; the uses are named from `program`
@@ -234,20 +196,16 @@ impl ExprStore for Module {
         id
     }
 
-    fn document_expr(&mut self, id: ExprId, doc: Documentation) {
-        self.expr_mut(id).set_doc(doc);
-    }
-
     fn type_expr(&mut self, id: ExprId, ty: Type) {
         self.expr_mut(id).set_ty(ty);
     }
 
     fn define_expr(&mut self, id: ExprId, body: Expression) {
-        self.expr_mut(id).define(body);
+        self.expr_mut(id).state.define(body);
     }
 
     fn leave_out_expr(&mut self, id: ExprId) {
-        self.expr_mut(id).leave_out();
+        self.expr_mut(id).state.leave_out();
     }
 }
 
@@ -262,16 +220,106 @@ impl TypeStore for Module {
         id
     }
 
-    fn document_type(&mut self, id: TypeId, doc: Documentation) {
-        self.ty_mut(id).set_doc(doc);
-    }
-
     fn define_type(&mut self, id: TypeId, ty: Type) {
-        self.ty_mut(id).define(ty);
+        self.ty_mut(id).state.define(ty);
     }
 
     fn leave_out_type(&mut self, id: TypeId) {
-        self.ty_mut(id).leave_out();
+        self.ty_mut(id).state.leave_out();
+    }
+}
+
+/// the expression definition `id`, of this module
+impl Index<ExprId> for Module {
+    type Output = ExprDef;
+
+    fn index(&self, id: ExprId) -> &ExprDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &self.exprs[id.item]
+    }
+}
+
+/// the type definition `id`, of this module
+impl Index<TypeId> for Module {
+    type Output = TypeDef;
+
+    fn index(&self, id: TypeId) -> &TypeDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &self.types[id.item]
+    }
+}
+
+impl Documented for Module {
+    fn doc(&self) -> &Documentation {
+        &self.doc
+    }
+
+    fn set_doc(&mut self, doc: Documentation) {
+        self.doc = doc;
+    }
+}
+
+impl Named for Module {
+    fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+/// itself (its own id only) and its definitions
+impl DocumentedStore<ModuleId> for Module {
+    fn set_doc_of(&mut self, id: ModuleId, doc: Documentation) {
+        assert_eq!(id, self.id, "an id of this module");
+        self.set_doc(doc);
+    }
+}
+
+impl DocumentedStore<ExprId> for Module {
+    fn set_doc_of(&mut self, id: ExprId, doc: Documentation) {
+        self.expr_mut(id).set_doc(doc);
+    }
+}
+
+impl DocumentedStore<TypeId> for Module {
+    fn set_doc_of(&mut self, id: TypeId, doc: Documentation) {
+        self.ty_mut(id).set_doc(doc);
+    }
+}
+
+impl DocumentedStore<DefId> for Module {
+    fn set_doc_of(&mut self, id: DefId, doc: Documentation) {
+        match id {
+            DefId::Expr(id) => self.set_doc_of(id, doc),
+            DefId::Type(id) => self.set_doc_of(id, doc),
+        }
+    }
+}
+
+/// itself (its own id only) and its definitions
+impl NamedStore<ModuleId> for Module {
+    fn name_of(&self, id: ModuleId) -> &str {
+        assert_eq!(id, self.id, "an id of this module");
+        self.name()
+    }
+}
+
+impl NamedStore<ExprId> for Module {
+    fn name_of(&self, id: ExprId) -> &str {
+        self[id].name()
+    }
+}
+
+impl NamedStore<TypeId> for Module {
+    fn name_of(&self, id: TypeId) -> &str {
+        self[id].name()
+    }
+}
+
+impl NamedStore<DefId> for Module {
+    fn name_of(&self, id: DefId) -> &str {
+        match id {
+            DefId::Expr(id) => self.name_of(id),
+            DefId::Type(id) => self.name_of(id),
+        }
     }
 }
 
@@ -331,15 +379,22 @@ mod tests {
     #[test]
     fn name_parent_and_doc() {
         let doc: Documentation = vec!["d".to_string()].into();
-        let m = Module::new(ModuleId(1), "b");
+        let mut m = Module::new(ModuleId(1), "b");
         assert_eq!(
-            (m.name(), m.parent(), m.doc()),
-            ("b", Parent::Program, None)
+            (
+                m.name(),
+                m.name_of(ModuleId(1)),
+                m.parent(),
+                m.doc().is_empty()
+            ),
+            ("b", "b", Parent::Program, true)
         );
-        let mut m = m.with_doc(doc.clone());
-        assert_eq!(m.doc(), Some(&doc));
-        m.set_doc(vec!["e".to_string()].into());
-        assert_ne!(m.doc(), Some(&doc));
+        m.set_doc_of(ModuleId(1), doc.clone());
+        assert_eq!(m.doc(), &doc);
+        let m = m.with_doc(Documentation::default());
+        assert!(m.doc().is_empty());
+        let m = m.with_doc_of(ModuleId(1), doc.clone());
+        assert_eq!(m.doc(), &doc);
     }
 
     #[test]
@@ -350,7 +405,8 @@ mod tests {
         let b = m.declare_expr(node("b".to_string()), Span::default());
         let ids: Vec<_> = m.exprs().iter().map(ExprDef::id).collect();
         assert_eq!((ids, m.types()[0].id()), (vec![a, b], t));
-        assert_eq!(m.def_name(b.into()).value, "b");
+        assert_eq!(m.name_of(b), "b");
+        assert_eq!(m.name_of(DefId::from(t)), "T");
     }
 
     #[test]
@@ -358,7 +414,7 @@ mod tests {
     fn an_id_of_another_module() {
         let mut other = module(1);
         let t = left_out_type(&mut other, "T");
-        module(0).ty(t);
+        let _ = &module(0)[t];
     }
 
     #[test]
@@ -370,5 +426,23 @@ mod tests {
             kind: CommandKind::Define(t.into()),
             span: Span::default(),
         });
+    }
+
+    #[test]
+    fn any_definition_documented_by_its_id() {
+        let mut m = module(0);
+        let t = left_out_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()), Span::default());
+        m.leave_out_expr(a);
+        m.set_doc_of(DefId::from(t), vec!["t".to_string()].into());
+        m.set_doc_of(DefId::from(a), vec!["a".to_string()].into());
+        assert_eq!(m[t].doc().lines(), ["t"]);
+        assert_eq!(m[a].doc().lines(), ["a"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "an id of this module")]
+    fn documented_with_another_module_id() {
+        module(0).set_doc_of(ModuleId(1), Documentation::default());
     }
 }

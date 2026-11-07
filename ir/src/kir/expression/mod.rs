@@ -1,20 +1,9 @@
-use crate::kir::{Constant, ExprId, Node, PrettyIn, Program, Type};
+use crate::kir::{Constant, ExprId, Node, PrettyIn, Program, Scope, Type};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
 pub mod constant;
 pub mod definition;
-
-// ============================================================================
-// Scope
-// ============================================================================
-
-/// the expression definitions visible where an expression use is built: as
-/// `TypeScope`, an id outside it panics
-pub trait ExprScope {
-    /// whether `id` is an expression definition of the scope
-    fn has_expr(&self, id: ExprId) -> bool;
-}
 
 // ============================================================================
 // Expression
@@ -44,9 +33,9 @@ impl Expression {
     /// have it (a bug of the caller: ids are made by `kir`)
     pub fn variable<S>(scope: &S, var: Node<ExprId>) -> Self
     where
-        S: ExprScope,
+        S: Scope<ExprId>,
     {
-        assert!(scope.has_expr(var.value), "an expression of the scope");
+        assert!(scope.has(var.value), "an expression of the scope");
         Expression(ExpressionKind::Variable(var))
     }
 
@@ -161,8 +150,8 @@ mod tests {
         /// a scope without any expression
         struct Empty;
 
-        impl ExprScope for Empty {
-            fn has_expr(&self, _: ExprId) -> bool {
+        impl Scope<ExprId> for Empty {
+            fn has(&self, _: ExprId) -> bool {
                 false
             }
         }

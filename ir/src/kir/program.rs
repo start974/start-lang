@@ -1,6 +1,10 @@
 use crate::kir::module::Parent;
-use crate::kir::{DefId, ExprDef, ExprId, Module, ModuleId, Node, TypeDef, TypeId};
+use crate::kir::{
+    DefId, Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, Named, NamedStore,
+    TypeDef, TypeId,
+};
 use pp::pretty::*;
+use std::ops::Index;
 
 // ============================================================================
 // Program
@@ -30,11 +34,11 @@ impl Program {
         let id = module.id();
         assert_eq!(id, self.next_id(), "a module is added with `next_id`");
         assert!(
-            module.types().iter().all(|def| !def.is_pending()),
+            module.types().iter().all(|def| !def.state.is_pending()),
             "a declared type is defined or left out"
         );
         assert!(
-            module.exprs().iter().all(|def| !def.is_pending()),
+            module.exprs().iter().all(|def| !def.state.is_pending()),
             "a declared expression is defined or left out"
         );
         self.modules.push(module);
@@ -46,26 +50,15 @@ impl Program {
         &self.modules[id.0]
     }
 
-    /// the expression definition `id`, of any module
-    pub fn expr(&self, id: ExprId) -> &ExprDef {
-        self.module(id.parent).expr(id)
-    }
-
-    /// the type definition `id`, of any module
-    pub fn ty(&self, id: TypeId) -> &TypeDef {
-        self.module(id.parent).ty(id)
-    }
-
-    /// the defined name of `id`, of any module, and its span
-    pub fn def_name(&self, id: impl Into<DefId>) -> &Node<String> {
-        let id = id.into();
-        self.module(id.module()).def_name(id)
+    /// as `module`, to change it
+    fn module_mut(&mut self, id: ModuleId) -> &mut Module {
+        &mut self.modules[id.0]
     }
 
     /// a use of the definition `id`: `name@id`
     pub fn reference(&self, id: impl Into<DefId>) -> String {
         let id = id.into();
-        format!("{}@{id}", self.def_name(id).value)
+        format!("{}@{id}", self.name_of(id))
     }
 
     /// the names of the modules from the root to `id`, separated by `.`: its
@@ -75,6 +68,80 @@ impl Program {
         match module.parent() {
             Parent::Program => module.name().to_string(),
         }
+    }
+}
+
+/// the expression definition `id`, of any module
+impl Index<ExprId> for Program {
+    type Output = ExprDef;
+
+    fn index(&self, id: ExprId) -> &ExprDef {
+        &self.module(id.parent)[id]
+    }
+}
+
+/// the type definition `id`, of any module
+impl Index<TypeId> for Program {
+    type Output = TypeDef;
+
+    fn index(&self, id: TypeId) -> &TypeDef {
+        &self.module(id.parent)[id]
+    }
+}
+
+/// any module or definition added, by its id
+impl<Id> DocumentedStore<Id> for Program
+where
+    Id: Into<DefOrModule>,
+{
+    fn set_doc_of(&mut self, id: Id, doc: Documentation) {
+        match id.into() {
+            DefOrModule::Module(id) => self.module_mut(id).set_doc_of(id, doc),
+            DefOrModule::Def(id) => self.module_mut(id.module()).set_doc_of(id, doc),
+        }
+    }
+}
+
+/// any module or definition added, by its id
+impl<Id> NamedStore<Id> for Program
+where
+    Id: Into<DefOrModule>,
+{
+    fn name_of(&self, id: Id) -> &str {
+        match id.into() {
+            DefOrModule::Module(id) => self.module(id).name_of(id),
+            DefOrModule::Def(id) => self.module(id.module()).name_of(id),
+        }
+    }
+}
+
+/// the ids of the items of a program
+pub enum DefOrModule {
+    Module(ModuleId),
+    Def(DefId),
+}
+
+impl From<ModuleId> for DefOrModule {
+    fn from(id: ModuleId) -> Self {
+        DefOrModule::Module(id)
+    }
+}
+
+impl From<DefId> for DefOrModule {
+    fn from(id: DefId) -> Self {
+        DefOrModule::Def(id)
+    }
+}
+
+impl From<ExprId> for DefOrModule {
+    fn from(id: ExprId) -> Self {
+        DefOrModule::Def(id.into())
+    }
+}
+
+impl From<TypeId> for DefOrModule {
+    fn from(id: TypeId) -> Self {
+        DefOrModule::Def(id.into())
     }
 }
 
@@ -106,7 +173,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, ExprStore, Expression, TypeStore};
+    use crate::kir::{AnyScope, Documented, ExprStore, Expression, Node, TypeStore};
     use crate::location::Span;
 
     fn node<T>(value: T) -> Node<T> {
@@ -139,11 +206,16 @@ mod tests {
             (x.to_string(), y.to_string(), b),
             ("0.0".into(), "0.1".into(), ModuleId(1))
         );
-        assert_eq!(program.def_name(y).value, "y");
+        assert_eq!(program.name_of(y), "y");
+        assert_eq!(program.name_of(b), "b");
+        program.set_doc_of(b, vec!["b".to_string()].into());
+        let program = program.with_doc_of(y, vec!["y".to_string()].into());
+        assert_eq!(program.module(b).doc().lines(), ["b"]);
+        assert_eq!(program[y].doc().lines(), ["y"]);
         assert_eq!(program.reference(x), "x@0.0");
         assert_eq!(program.path(b), "b");
         let shown = In {
-            value: program.expr(y).body().expect("a body"),
+            value: program[y].body().expect("a body"),
             program: &program,
         };
         assert_eq!(shown.make_string(&Theme::default()), "x@0.0");

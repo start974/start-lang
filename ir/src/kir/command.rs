@@ -1,4 +1,4 @@
-use crate::kir::{ExprId, ExprScope, Expression, ModuleId, Node, TypeId, TypeScope};
+use crate::kir::{ExprId, Expression, ModuleId, Node, TypeId};
 use crate::location::{Span, Spanned};
 use std::fmt;
 
@@ -41,21 +41,6 @@ impl fmt::Display for DefId {
         match self {
             DefId::Type(id) => id.fmt(f),
             DefId::Expr(id) => id.fmt(f),
-        }
-    }
-}
-
-/// the definitions of any kind visible where a `Help` is built: as
-/// `TypeScope`, an id outside it panics
-pub trait DefScope
-where
-    Self: TypeScope + ExprScope,
-{
-    /// whether `id` is a definition of the scope
-    fn has(&self, id: DefId) -> bool {
-        match id {
-            DefId::Type(id) => self.has_type(id),
-            DefId::Expr(id) => self.has_expr(id),
         }
     }
 }
