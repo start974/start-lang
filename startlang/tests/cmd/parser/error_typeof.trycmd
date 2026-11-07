@@ -8,12 +8,12 @@ $ startlang run no_space.st
    │
  1 │ TypeOf1.
    │ ───┬───  
-   │    ╰───── Parsing expect "command".
+   │    ╰───── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "command"
-   │       Found    : "TypeOf1".
+   │       Found    : "TypeOf1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -28,12 +28,12 @@ $ startlang run just_keyword.st
    │
  1 │ TypeOf.
    │       ┬  
-   │       ╰── Parsing expect "expression".
+   │       ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "expression"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -42,12 +42,12 @@ $ startlang run just_keyword.st
    │
  2 │ ?:.
    │   ┬  
-   │   ╰── Parsing expect "expression".
+   │   ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "expression"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯

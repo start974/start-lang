@@ -24,12 +24,12 @@ $ startlang format parser.st
    │
  1 │ Definition a
    │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+   │              ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -63,12 +63,12 @@ $ startlang format --print parser.st
    │
  1 │ Definition a
    │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+   │              ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -101,12 +101,12 @@ $ startlang format --diff parser.st
    │
  1 │ Definition a
    │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+   │              ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯

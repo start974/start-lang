@@ -7,12 +7,12 @@ $ startlang run no_expression.st
    │
  1 │ Definition a :=
    │                 │ 
-   │                 ╰─ Parsing expect "expression".
+   │                 ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "expression"
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -26,12 +26,12 @@ $ startlang run stop_ident.st
    │
  1 │ Definition a
    │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+   │              ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -46,12 +46,12 @@ $ startlang run def_not_space.st
    │
  1 │ Defa := 1.
    │ ──┬─  
-   │   ╰─── Parsing expect "command".
+   │   ╰─── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "command"
-   │       Found    : "Defa".
+   │       Found    : "Defa"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -66,12 +66,12 @@ $ startlang run no_eq_def.st
    │
  1 │ Definition a 1.
    │              ┬  
-   │              ╰── Parsing expect ":" or ":=".
+   │              ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ":="
-   │       Found    : "1".
+   │       Found    : "1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -86,12 +86,12 @@ $ startlang run wrong_name.st
    │
  1 │ Definition 1 := 3.
    │            ┬  
-   │            ╰── Parsing expect "pattern".
+   │            ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "pattern"
-   │       Found    : "1".
+   │       Found    : "1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -106,12 +106,12 @@ $ startlang run wrong_ty.st
    │
  1 │ Definition a : 1 := 1.
    │                ┬  
-   │                ╰── Parsing expect "type".
+   │                ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "type"
-   │       Found    : "1".
+   │       Found    : "1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -126,12 +126,12 @@ $ startlang run just_keyword.st
    │
  1 │ Definition.
    │           ┬  
-   │           ╰── Parsing expect "pattern".
+   │           ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "pattern"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -140,12 +140,12 @@ $ startlang run just_keyword.st
    │
  2 │ Def.
    │    ┬  
-   │    ╰── Parsing expect "pattern".
+   │    ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "pattern"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯

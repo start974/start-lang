@@ -8,12 +8,12 @@ $ startlang run no_space.st
    │
  1 │ Eval1.
    │ ──┬──  
-   │   ╰──── Parsing expect "command".
+   │   ╰──── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "command"
-   │       Found    : "Eval1".
+   │       Found    : "Eval1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -30,12 +30,12 @@ $ startlang run parent_unclosed1.st
    │
  1 │ Eval (1.
    │        ┬  
-   │        ╰── Parsing expect ":" or ")".
+   │        ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ")"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -51,12 +51,12 @@ $ startlang run parent_unclosed2.st
    │
  1 │ Eval (1.
    │        ┬  
-   │        ╰── Parsing expect ":" or ")".
+   │        ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", ")"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -71,12 +71,12 @@ $ startlang run just_keyword.st
    │
  1 │ Eval.
    │     ┬  
-   │     ╰── Parsing expect "expression".
+   │     ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "expression"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -85,12 +85,12 @@ $ startlang run just_keyword.st
    │
  2 │ $.
    │  ┬  
-   │  ╰── Parsing expect "expression".
+   │  ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "expression"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -105,12 +105,12 @@ $ startlang run not_end.st
    │
  1 │ Eval 1
    │        │ 
-   │        ╰─ Parsing expect ":" or ".".
+   │        ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":", "."
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯

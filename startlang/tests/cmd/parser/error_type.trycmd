@@ -8,12 +8,12 @@ $ startlang run not_end.st
    │
  1 │ Type N
    │        │ 
-   │        ╰─ Parsing expect ":=".
+   │        ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":="
-   │       Found    : "end of input".
+   │       Found    : end of input
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -27,12 +27,12 @@ $ startlang run no_eq_def.st
    │
  1 │ Type N nat.
    │        ─┬─  
-   │         ╰─── Parsing expect ":=".
+   │         ╰─── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : ":="
-   │       Found    : "nat".
+   │       Found    : "nat"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -47,12 +47,12 @@ $ startlang run no_space.st
    │
  1 │ TypeN := nat.
    │ ──┬──  
-   │   ╰──── Parsing expect "command".
+   │   ╰──── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "command"
-   │       Found    : "TypeN".
+   │       Found    : "TypeN"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -68,12 +68,12 @@ $ startlang run wrong_name.st
    │
  1 │ Type 1 := nat.
    │      ┬  
-   │      ╰── Parsing expect "type variable".
+   │      ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "type variable"
-   │       Found    : "1".
+   │       Found    : "1"
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -88,12 +88,12 @@ $ startlang run just_keyword.st
    │
  1 │ Type.
    │     ┬  
-   │     ╰── Parsing expect "type variable".
+   │     ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "type variable"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯
@@ -102,12 +102,12 @@ $ startlang run just_keyword.st
    │
  2 │ Ty.
    │   ┬  
-   │   ╰── Parsing expect "type variable".
+   │   ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: Expected : "type variable"
-   │       Found    : ".".
+   │       Found    : "."
    │       
    │       (the command is skipped up to the next ".")
 ───╯

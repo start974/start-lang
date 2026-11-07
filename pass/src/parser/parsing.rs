@@ -417,7 +417,7 @@ where
     select! {token @ Token{ value: TokenKind::EndOfInput, ..} =>
         token.with_value(EndOfInput)
     }
-    .labelled("")
+    .labelled("end of input")
 }
 
 // ===========================================================================
