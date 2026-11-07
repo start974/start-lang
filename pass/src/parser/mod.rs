@@ -1,10 +1,12 @@
 //! Tokens → `pir::File`: the whole token stream at once.
 
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
 mod error;
 mod parsing;
 
-use crate::{Checked, CheckedResult, Partial};
-use ir::location::{SourceId, Spanned};
+use crate::{Checked, CheckedResult, Partial, Pass};
+use ir::location::Spanned;
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
@@ -15,22 +17,28 @@ pub type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, Token<TokenKind>>
 /// parser of the token stream of one source
 #[derive(Debug, Default, Clone)]
 pub struct Parser {
-    /// source of the tokens, kept in the `pir::File`
-    source: SourceId,
-    /// print the `pir`
-    debug: bool,
+    /// what it is set with
+    settings: Settings,
 }
 
-impl Parser {
-    pub fn builder() -> ParserBuilder {
-        ParserBuilder::default()
+impl Pass for Parser {
+    type Settings = Settings;
+    type Input = Checked<TokenStream>;
+    type Output = pir::File;
+
+    fn new(settings: Settings) -> Self {
+        Self { settings }
+    }
+
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// parse the whole token stream: the commands it could read, and every
     /// parsing error
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    pub fn run(&self, tokens: &Checked<TokenStream>) -> CheckedResult<pir::File> {
+    fn run(&mut self, tokens: &Checked<TokenStream>) -> CheckedResult<pir::File> {
         use chumsky::prelude::*;
 
         let last = tokens.last_span();
@@ -46,55 +54,27 @@ impl Parser {
 
         let (file, errs) = file().parse(input).into_output_errors();
         let file = pir::File {
-            source: self.source.clone(),
+            source: self.settings.source.clone(),
             ..file.unwrap_or_default()
         };
         Partial::ok(file)
             .with_errors(errs.iter().map(error::error_parsing))
-            .check_debug(self.debug)
-    }
-}
-
-/// arguments of a `Parser`
-#[derive(Debug, Default, Clone)]
-pub struct ParserBuilder {
-    source: SourceId,
-    debug: bool,
-}
-
-impl ParserBuilder {
-    /// source of the tokens
-    pub fn source(mut self, source: SourceId) -> Self {
-        self.source = source;
-        self
-    }
-
-    /// print the `pir`
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-
-    pub fn build(self) -> Parser {
-        Parser {
-            source: self.source,
-            debug: self.debug,
-        }
+            .check_debug(self.settings.debug)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexer;
+    use crate::lexer::{self, Lexer};
+    use crate::{Settings as _, SettingsBuilder as _};
     use pp::MessageTheme;
 
     fn parse(text: &str) -> Partial<pir::File> {
-        let tokens = Lexer::builder()
-            .build()
+        let tokens = Lexer::new(lexer::Settings::builder().build())
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"));
-        Parser::builder().build().run(&tokens).into()
+        Parser::new(Settings::builder().build()).run(&tokens).into()
     }
 
     #[test]

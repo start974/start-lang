@@ -1,9 +1,11 @@
 //! `kir` → `tir`: every expression gets its type, every variable its unique
 //! identifier (`a@0`).
 
-use crate::{Checked, CheckedResult, Partial};
+use crate::{Checked, CheckedResult, Partial, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
 mod error;
 
 use ir::kir::{Documented as _, Named as _};
@@ -20,48 +22,41 @@ pub struct Typer {
     /// one whose typing failed
     /// by `tir::DefId` (deprecated) until `DefInfo` goes (step 4)
     defs: HashMap<tir::DefId, tir::DefInfo>,
-    /// print the `tir`
-    pub(crate) debug: bool,
-}
-
-/// arguments of a `Typer`
-#[derive(Debug, Default, Clone, Copy)]
-pub struct TyperBuilder {
-    debug: bool,
-}
-
-impl TyperBuilder {
-    /// print the `tir`
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-
-    pub fn build(self) -> Typer {
-        Typer {
-            debug: self.debug,
-            ..Typer::default()
-        }
-    }
+    /// what it is set with
+    settings: Settings,
 }
 
 type Result<T, E = Errors> = std::result::Result<T, E>;
 
 #[allow(deprecated)] // `tir::DefId`, see `defs`
 impl Typer {
-    pub fn builder() -> TyperBuilder {
-        TyperBuilder::default()
-    }
-
     /// every definition typed, in no order
     pub fn defs(&self) -> impl Iterator<Item = &tir::DefInfo> {
         self.defs.values()
+    }
+}
+
+#[allow(deprecated)] // `tir::DefId`, see `defs`
+impl Pass for Typer {
+    type Settings = Settings;
+    type Input = Checked<kir::Module>;
+    type Output = tir::Module;
+
+    fn new(settings: Settings) -> Self {
+        Self {
+            settings,
+            ..Self::default()
+        }
+    }
+
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// type every command of the module: the commands that typed, and every
     /// error; going back to the state before a module with errors is up to the
     /// caller (the TUI), as for the resolver
-    pub fn run(&mut self, module: &Checked<kir::Module>) -> CheckedResult<tir::Module> {
+    fn run(&mut self, module: &Checked<kir::Module>) -> CheckedResult<tir::Module> {
         let typed: Partial<Vec<_>> = module
             .commands()
             .iter()
@@ -78,9 +73,12 @@ impl Typer {
                 id: module.id(),
                 commands: commands.into_iter().flatten().collect(),
             })
-            .check_debug(self.debug)
+            .check_debug(self.settings.debug)
     }
+}
 
+#[allow(deprecated)] // `tir::DefId`, see `defs`
+impl Typer {
     /// type one command of `module`; `None` for a command that leaves
     /// nothing to run
     fn command(
@@ -242,7 +240,11 @@ impl Typer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{lexer::Lexer, lowering::Lowerer, parser::Parser, resolution::Resolver};
+    use crate::lexer::{self, Lexer};
+    use crate::lowering::Lowerer;
+    use crate::parser::{self, Parser};
+    use crate::resolution::Resolver;
+    use crate::{Settings as _, SettingsBuilder as _};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -282,10 +284,8 @@ mod tests {
         }
 
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
-            let tokens = Lexer::builder().build().run(src)?;
-            let pir = Parser::builder()
-                .source(SourceId::Repl)
-                .build()
+            let tokens = Lexer::new(lexer::Settings::builder().build()).run(src)?;
+            let pir = Parser::new(parser::Settings::builder().source(SourceId::Repl).build())
                 .run(&tokens)?;
             let sir = Lowerer::default().run(&pir)?;
             let kir = self.resolver.run(&sir)?;
@@ -385,11 +385,9 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let tokens = Lexer::builder()
-            .build()
+        let tokens = Lexer::new(lexer::Settings::builder().build())
             .run("Eval 1.\nEval 1 : char.\nTypeOf 'c'.");
-        let pir = Parser::builder()
-            .build()
+        let pir = Parser::new(parser::Settings::builder().build())
             .run(&tokens.ok().unwrap())
             .ok()
             .unwrap();

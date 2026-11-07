@@ -1,9 +1,11 @@
 //! Source → tokens: the whole source at once, up to `EndOfInput`.
 
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
 pub mod error;
 pub mod lexing;
 
-use crate::{CheckedResult, Partial};
+use crate::{CheckedResult, Partial, Pass};
 use ir::token::TokenStream;
 
 pub use lexing::lexer;
@@ -13,72 +15,60 @@ pub type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 /// lexer of one source
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Lexer {
-    /// position of the first byte of the text in its source
-    offset: usize,
-    /// print the tokens
-    debug: bool,
+    /// what it is set with
+    settings: Settings,
 }
 
-impl Lexer {
-    pub fn builder() -> LexerBuilder {
-        LexerBuilder::default()
+impl Pass for Lexer {
+    type Settings = Settings;
+    type Input = str;
+    type Output = TokenStream;
+
+    fn new(settings: Settings) -> Self {
+        Self { settings }
+    }
+
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// lex the whole text: the tokens it could read, and every lexing error
-    pub fn run(&self, text: &str) -> CheckedResult<TokenStream> {
+    fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {
         use chumsky::Parser as _;
-        let (tokens, errs) = lexer(self.offset).parse(text).into_output_errors();
+        let (tokens, errs) = lexer(self.settings.offset).parse(text).into_output_errors();
         Partial::ok(TokenStream::from(tokens.unwrap_or_default()))
-            .with_errors(errs.iter().map(|err| error::error_lexing(err, self.offset)))
-            .check_debug(self.debug)
-    }
-}
-
-/// arguments of a `Lexer`
-#[derive(Debug, Default, Clone, Copy)]
-pub struct LexerBuilder {
-    offset: usize,
-    debug: bool,
-}
-
-impl LexerBuilder {
-    /// position of the first byte of the text in its source (REPL inputs
-    /// follow each other in one source)
-    pub fn offset(mut self, offset: usize) -> Self {
-        self.offset = offset;
-        self
-    }
-
-    /// print the tokens
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-
-    pub fn build(self) -> Lexer {
-        Lexer {
-            offset: self.offset,
-            debug: self.debug,
-        }
+            .with_errors(
+                errs.iter()
+                    .map(|err| error::error_lexing(err, self.settings.offset)),
+            )
+            .check_debug(self.settings.debug)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Settings as _, SettingsBuilder as _};
     use ir::location::Spanned as _;
     use ir::token::{DocComment, Operator, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
-        Lexer::builder()
-            .build()
+        Lexer::new(Settings::builder().build())
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_inner()
             .into_iter()
             .map(|token| token.value)
             .collect()
+    }
+
+    #[test]
+    fn keeps_its_settings() {
+        let settings = Settings::builder().offset(3).debug(true).build();
+        let lexer = Lexer::new(settings);
+        assert_eq!(lexer.settings().offset, 3);
+        assert!(lexer.settings().debug);
     }
 
     #[test]
@@ -92,8 +82,7 @@ mod tests {
 
     /// the trivia before the first token of `text`
     fn leading(text: &str) -> Vec<Trivia> {
-        Lexer::builder()
-            .build()
+        Lexer::new(Settings::builder().build())
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_inner()
@@ -134,9 +123,7 @@ mod tests {
 
     #[test]
     fn offset_moves_the_spans() {
-        let tokens = Lexer::builder()
-            .offset(10)
-            .build()
+        let tokens = Lexer::new(Settings::builder().offset(10).build())
             .run("Eval 1.")
             .ok()
             .unwrap();
@@ -145,7 +132,8 @@ mod tests {
 
     #[test]
     fn every_lexing_error_is_reported() {
-        let lexed = Partial::from(Lexer::builder().build().run("Eval 1 # 2.\nEval 3 ~ 4."));
+        let lexed =
+            Partial::from(Lexer::new(Settings::builder().build()).run("Eval 1 # 2.\nEval 3 ~ 4."));
         assert_eq!(lexed.errors.len(), 2);
         // each error says how it was corrected
         for err in &lexed.errors {

@@ -5,10 +5,12 @@
 //! one with that name, before it, in this module or a previous one.
 
 mod error;
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
 
 use error::Expected;
 
-use crate::{Checked, CheckedResult, Partial};
+use crate::{Checked, CheckedResult, Partial, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
 use ir::location::{SourceId, Spanned};
@@ -59,40 +61,33 @@ pub struct Resolver {
     /// the definition each name refers to at this point, of any kind (one
     /// namespace): the last one
     scope: HashMap<String, DefId>,
-    /// print the `kir`
-    pub(crate) debug: bool,
-}
-
-/// arguments of a `Resolver`
-#[derive(Debug, Default, Clone, Copy)]
-pub struct ResolverBuilder {
-    debug: bool,
-}
-
-impl ResolverBuilder {
-    /// print the `kir`
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-
-    pub fn build(self) -> Resolver {
-        Resolver {
-            debug: self.debug,
-            ..Resolver::default()
-        }
-    }
+    /// what it is set with
+    settings: Settings,
 }
 
 #[allow(deprecated)] // `DefId`, see `scope`
 impl Resolver {
-    pub fn builder() -> ResolverBuilder {
-        ResolverBuilder::default()
-    }
-
     /// every module resolved
     pub fn program(&self) -> &kir::Program {
         &self.program
+    }
+}
+
+#[allow(deprecated)] // `DefId`, see `scope`
+impl Pass for Resolver {
+    type Settings = Settings;
+    type Input = Checked<sir::File>;
+    type Output = kir::Module;
+
+    fn new(settings: Settings) -> Self {
+        Self {
+            settings,
+            ..Self::default()
+        }
+    }
+
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// resolve every command of `file`, in a new module importing the
@@ -100,7 +95,7 @@ impl Resolver {
     /// errors
     // both variants hold the whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    pub fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::Module> {
+    fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::Module> {
         let id = self.program.declare_module(module_name(&file.source));
         if let Some(doc) = &file.module_doc {
             self.program.set_doc_of(id, doc.clone());
@@ -118,7 +113,7 @@ impl Resolver {
             .collect();
         self.program.define_module(id);
         let module = self.program.module(id);
-        if self.debug && commands.errors.is_empty() {
+        if self.settings.debug && commands.errors.is_empty() {
             let shown = kir::In {
                 value: module,
                 program: &self.program,
@@ -131,7 +126,10 @@ impl Resolver {
         }
         .check()
     }
+}
 
+#[allow(deprecated)] // `DefId`, see `scope`
+impl Resolver {
     /// the definition `var` refers to, of any kind; `expected` for the error
     fn resolve(&self, var: &sir::Node<String>, expected: Expected) -> Result<kir::Node<DefId>> {
         let id = *self
@@ -295,9 +293,10 @@ fn module_name(source: &SourceId) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexer;
+    use crate::lexer::{self, Lexer};
     use crate::lowering::Lowerer;
-    use crate::parser::Parser;
+    use crate::parser::{self, Parser};
+    use crate::{Settings as _, SettingsBuilder as _};
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::Span;
     use std::ops::Range;
@@ -306,13 +305,10 @@ mod tests {
     /// lex, parse, lower and resolve `src`, a file of `source`, with
     /// `resolver`
     fn resolve_in(resolver: &mut Resolver, source: SourceId, src: &str) -> Partial<kir::Module> {
-        let tokens = Lexer::builder()
-            .build()
+        let tokens = Lexer::new(lexer::Settings::builder().build())
             .run(src)
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::builder()
-            .source(source)
-            .build()
+        let pir = Parser::new(parser::Settings::builder().source(source).build())
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
         let sir = Lowerer::default()
@@ -556,7 +552,7 @@ mod tests {
 
     #[test]
     fn the_project_grows_with_each_file() {
-        let mut resolver = Resolver::builder().build();
+        let mut resolver = Resolver::new(Settings::builder().build());
         let file = SourceId::File(PathBuf::from("first.st"));
         let first = resolve_in(&mut resolver, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones

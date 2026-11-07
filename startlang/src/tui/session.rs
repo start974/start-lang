@@ -9,12 +9,13 @@ use errors::Errors;
 use ir::location::SourceId;
 use ir::{pir, tir};
 use pass::codegen::Codegen;
-use pass::lexer::Lexer;
-use pass::lowering::Lowerer;
-use pass::parser::Parser;
+use pass::lexer::{self, Lexer};
+use pass::lowering::{self, Lowerer};
+use pass::parser::{self, Parser};
 use pass::resolution::Resolver;
 use pass::typing::Typer;
 use pass::vm::{Value, Vm};
+use pass::{Pass as _, Settings as _, SettingsBuilder as _};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -37,9 +38,9 @@ impl Passes {
     /// every pass on `text`, after the previous inputs; the next pass only
     /// runs if there is no error
     fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
-        let tokens = Lexer::builder().build().run(text)?;
-        let pir = Parser::builder().source(source).build().run(&tokens)?;
-        let sir = Lowerer::builder().build().run(&pir)?;
+        let tokens = Lexer::new(lexer::Settings::builder().build()).run(text)?;
+        let pir = Parser::new(parser::Settings::builder().source(source).build()).run(&tokens)?;
+        let sir = Lowerer::new(lowering::Settings::builder().build()).run(&pir)?;
         let kir = self.resolver.run(&sir)?;
         let tir = self.typer.run(&kir)?;
         let lir = self.codegen.run(&tir)?;

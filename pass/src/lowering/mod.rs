@@ -9,7 +9,10 @@
 //!
 //! Structural only: no error.
 
-use crate::{Checked, CheckedResult, Partial};
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
+
+use crate::{Checked, CheckedResult, Partial, Pass};
 use ir::location::Spanned;
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
@@ -21,37 +24,27 @@ use ir::{pir, sir};
 /// lowers a file; no state between files
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Lowerer {
-    /// print the `sir`
-    pub(crate) debug: bool,
+    /// what it is set with
+    settings: Settings,
 }
 
-/// arguments of a `Lowerer`
-#[derive(Debug, Default, Clone, Copy)]
-pub struct LowererBuilder {
-    debug: bool,
-}
+impl Pass for Lowerer {
+    type Settings = Settings;
+    type Input = Checked<pir::File>;
+    type Output = sir::File;
 
-impl LowererBuilder {
-    /// print the `sir`
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
+    fn new(settings: Settings) -> Self {
+        Self { settings }
     }
 
-    pub fn build(self) -> Lowerer {
-        Lowerer { debug: self.debug }
-    }
-}
-
-impl Lowerer {
-    pub fn builder() -> LowererBuilder {
-        LowererBuilder::default()
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// lower every command of `file`
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    pub fn run(&self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
+    fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
         let first = match (file.commands.first(), &file.end) {
             (Some(cmd), _) => leading(&cmd.kind),
             (None, Some(end)) => &end.leading,
@@ -62,7 +55,7 @@ impl Lowerer {
             module_doc: module_documentation(first),
             commands: file.commands.iter().map(command).collect(),
         })
-        .check_debug(self.debug)
+        .check_debug(self.settings.debug)
     }
 }
 
@@ -164,8 +157,9 @@ fn expression(expr: &pir::Expression) -> sir::Expression {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexer;
-    use crate::parser::Parser;
+    use crate::lexer::{self, Lexer};
+    use crate::parser::{self, Parser};
+    use crate::{Settings as _, SettingsBuilder as _};
     use ir::location::{SourceId, Span};
     use pp::pretty::{Pretty as _, Theme};
     use sir::ty::BuiltinType;
@@ -173,13 +167,10 @@ mod tests {
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        let tokens = Lexer::builder()
-            .build()
+        let tokens = Lexer::new(lexer::Settings::builder().build())
             .run(src)
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::builder()
-            .source(SourceId::Repl)
-            .build()
+        let pir = Parser::new(parser::Settings::builder().source(SourceId::Repl).build())
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
         Partial::from(Lowerer::default().run(&pir)).value

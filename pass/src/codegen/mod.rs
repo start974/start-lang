@@ -4,11 +4,13 @@
 //! The state is kept between calls, so the REPL can generate one command at a
 //! time.
 
-use crate::{Checked, CheckedResult, Partial};
+use crate::{Checked, CheckedResult, Partial, Pass};
 use errors::{Errors, Message};
 use ir::{lir, tir};
 use std::collections::HashMap;
 
+mod settings;
+pub use settings::{Settings, SettingsBuilder};
 mod error;
 
 // ============================================================================
@@ -21,40 +23,30 @@ mod error;
 pub struct Codegen {
     /// global of every generated definition
     globals: HashMap<tir::ExprId, lir::GlobalId>,
-    /// print the `lir`
-    pub(crate) debug: bool,
+    /// what it is set with
+    settings: Settings,
 }
 
-/// arguments of a `Codegen`
-#[derive(Debug, Default, Clone, Copy)]
-pub struct CodegenBuilder {
-    debug: bool,
-}
+impl Pass for Codegen {
+    type Settings = Settings;
+    type Input = Checked<tir::Module>;
+    type Output = lir::Module;
 
-impl CodegenBuilder {
-    /// print the `lir`
-    pub fn debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-
-    pub fn build(self) -> Codegen {
-        Codegen {
-            debug: self.debug,
-            ..Codegen::default()
+    fn new(settings: Settings) -> Self {
+        Self {
+            settings,
+            ..Self::default()
         }
     }
-}
 
-impl Codegen {
-    pub fn builder() -> CodegenBuilder {
-        CodegenBuilder::default()
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     /// code of a typed module: a global per definition, in order; the
     /// globals it could generate, and every (internal) error; the commands
     /// are generated apart (`expression`)
-    pub fn run(&mut self, module: &Checked<tir::Module>) -> CheckedResult<lir::Module> {
+    fn run(&mut self, module: &Checked<tir::Module>) -> CheckedResult<lir::Module> {
         let globals: Partial<Vec<_>> = module
             .commands
             .iter()
@@ -76,9 +68,11 @@ impl Codegen {
             .map(|globals| lir::Module {
                 globals: globals.into_iter().flatten().collect(),
             })
-            .check_debug(self.debug)
+            .check_debug(self.settings.debug)
     }
+}
 
+impl Codegen {
     /// constant
     pub fn constant(constant: &tir::Constant) -> lir::Constant {
         match constant {
