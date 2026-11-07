@@ -12,10 +12,10 @@ $ startlang run no_space.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "command"
-   │       Found    : "Eval1"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "command"
+   │       Found:    "Eval1"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -34,10 +34,10 @@ $ startlang run parent_unclosed1.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ")"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ")"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -55,10 +55,10 @@ $ startlang run parent_unclosed2.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ")"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ")"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -75,10 +75,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "expression"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "expression"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
    ╭─[ just_keyword.st:2:2 ]
@@ -89,10 +89,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "expression"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "expression"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -109,10 +109,10 @@ $ startlang run not_end.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", "."
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", "."
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

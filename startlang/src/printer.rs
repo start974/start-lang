@@ -59,11 +59,7 @@ impl Printer {
     /// text of an error, with its place in the source
     pub fn render_error(&self, err: &Error) -> String {
         let cache = (self.source.clone(), Source::from(&self.content));
-        let mut text = Vec::new();
-        err.report(&self.source, &self.theme)
-            .write(cache, &mut text)
-            .expect("writing to memory does not fail");
-        String::from_utf8(text).expect("ariadne writes UTF-8")
+        err.render(&self.source, &self.theme, cache)
     }
 
     /// print every error

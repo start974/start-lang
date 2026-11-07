@@ -9,7 +9,8 @@ pub struct Error {
     header: Message,
     span: Span,
     text: Option<Message>,
-    note: Option<Message>,
+    /// what the pass expected here, and what it found instead
+    expected_found: Option<(Message, Message)>,
     /// how the pass corrected the error to go on
     recovery: Option<Message>,
     /// how the user can fix the error
@@ -24,7 +25,7 @@ impl Error {
             header,
             span: Span::default(),
             text: None,
-            note: None,
+            expected_found: None,
             recovery: None,
             help: None,
         }
@@ -42,12 +43,29 @@ impl Error {
         self.text.as_ref()
     }
 
-    pub fn note(&self) -> Option<&Message> {
-        self.note.as_ref()
+    pub fn expected(&self) -> Option<&Message> {
+        self.expected_found.as_ref().map(|(expected, _)| expected)
+    }
+
+    pub fn found(&self) -> Option<&Message> {
+        self.expected_found.as_ref().map(|(_, found)| found)
     }
 
     pub fn recovery(&self) -> Option<&Message> {
         self.recovery.as_ref()
+    }
+
+    /// the expected, found and recovery there are, with their name
+    pub fn named(&self) -> Vec<(&'static str, &Message)> {
+        [
+            ("Expected", self.expected()),
+            ("Found", self.found()),
+            ("Recovery", self.recovery()),
+        ]
+        .into_iter()
+        .filter_map(|(name, message)| Some((name, message?)))
+        .filter(|(_, message)| !message.is_nil())
+        .collect()
     }
 
     pub fn help(&self) -> Option<&Message> {
@@ -62,11 +80,9 @@ impl Error {
         self
     }
 
-    /// add note to error
-    pub fn with_note(mut self, note: Message) -> Self {
-        if !note.is_nil() {
-            self.note = Some(note);
-        }
+    /// what the pass expected here, and what it found instead
+    pub fn with_expected_found(mut self, expected: Message, found: Message) -> Self {
+        self.expected_found = Some((expected, found));
         self
     }
 
@@ -92,8 +108,9 @@ impl Error {
         self
     }
 
-    /// report of error
-    pub fn report<'a, 'id>(&self, id_source: &'a SourceId, theme: &Theme) -> Report<'a, 'id> {
+    /// report of error; ariadne only names `Note` and `Help`: the expected,
+    /// found and recovery are in its note
+    fn report<'a, 'id>(&self, id_source: &'a SourceId, theme: &Theme) -> Report<'a, 'id> {
         let config = Config::default().with_index_type(IndexType::Byte);
         let loc = Location::new(id_source, self.span);
         let mut report_builder = Report::build(ReportKind::Error, loc)
@@ -107,19 +124,9 @@ impl Error {
             }
             report_builder.add_label(label)
         }
-        // one note, so that ariadne does not number them
-        let recovery = self
-            .recovery
-            .as_ref()
-            .map(|recovery| Message::text("(").append(recovery.clone()).with_text(")"));
-        let note = match (&self.note, recovery) {
-            (Some(note), Some(recovery)) => {
-                Some(note.clone().with_line().with_line().append(recovery))
-            }
-            (note, recovery) => note.clone().or(recovery),
-        };
-        if let Some(note) = note {
-            report_builder.add_note(note.make_string(&theme.error.note));
+        // one note, so that ariadne does not number it
+        if let Some(note) = self.note(theme) {
+            report_builder.add_note(note);
         }
         if let Some(help) = &self.help {
             report_builder.add_help(help.make_string(&theme.error.note));
@@ -127,11 +134,45 @@ impl Error {
         report_builder.finish()
     }
 
+    /// the expected, found and recovery, one per line, their names aligned
+    fn note(&self, theme: &Theme) -> Option<String> {
+        let named = self.named();
+        let width = named.iter().map(|(name, _)| name.len()).max()? + 2;
+        let lines: Vec<String> = named
+            .iter()
+            .flat_map(|(name, message)| {
+                let text = message.make_string(&theme.error.note);
+                let name = format!("{name}:");
+                text.lines()
+                    .enumerate()
+                    .map(|(i, line)| match i {
+                        0 => format!("{name:<width$}{line}"),
+                        _ => format!("{:width$}{line}", ""),
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        // `Note:` alone on its line, the named messages under it
+        Some(format!("\n{}", lines.join("\n")))
+    }
+
+    /// text of the error, with its place in the source
+    pub fn render(
+        &self,
+        id_source: &SourceId,
+        theme: &Theme,
+        cache: impl Cache<SourceId>,
+    ) -> String {
+        let mut text = Vec::new();
+        self.report(id_source, theme)
+            .write(cache, &mut text)
+            .expect("writing to memory does not fail");
+        String::from_utf8(text).expect("ariadne writes UTF-8")
+    }
+
     /// print error on stderr
     pub fn eprint(&self, id_source: &SourceId, theme: &Theme, cache: &mut impl Cache<SourceId>) {
-        self.report(id_source, theme)
-            .eprint(cache)
-            .expect("cannot write the error on stderr");
+        eprint!("{}", self.render(id_source, theme, cache));
     }
 }
 
@@ -276,7 +317,7 @@ mod tests {
         let error = Error::new(1001, Message::text("Test error"))
             .with_span(Span::new(0, 5))
             .with_text(Message::text("This is a test error message."))
-            .with_note(Message::text("This is a note."))
+            .with_expected_found(Message::text("This is a note."), Message::nil())
             .with_help(Message::text("This is a help."));
         assert_eq!(error.code(), 1001);
         assert_eq!(error.header().make_string(&theme), "Test error");
@@ -284,9 +325,57 @@ mod tests {
             error.text().unwrap().make_string(&theme),
             "This is a test error message."
         );
-        assert_eq!(error.note().unwrap().make_string(&theme), "This is a note.");
+        assert_eq!(
+            error.expected().unwrap().make_string(&theme),
+            "This is a note."
+        );
         assert_eq!(error.help().unwrap().make_string(&theme), "This is a help.");
         assert_eq!(error.span(), Span::new(0, 5));
+    }
+
+    #[test]
+    fn named_in_their_order_without_the_empty_ones() {
+        let error = Error::new(1, Message::text("H"))
+            .with_recovery(Message::text("skipped"))
+            .with_expected_found(Message::nil(), Message::text("b"));
+        let named: Vec<_> = error
+            .named()
+            .into_iter()
+            .map(|(name, msg)| (name, msg.make_string(&MessageTheme::default())))
+            .collect();
+        assert_eq!(
+            named,
+            [
+                ("Found", "b".to_string()),
+                ("Recovery", "skipped".to_string())
+            ]
+        );
+    }
+
+    #[test]
+    fn rendered_expected_found_recovery_aligned_in_the_note() {
+        let error = Error::new(202, Message::text("Parsing error"))
+            .with_span(Span::new(5, 6))
+            .with_text(Message::text("unexpected token."))
+            .with_expected_found(Message::text("\":\", \".\""), Message::text("\"2\""))
+            .with_recovery(Message::text("the command is skipped"))
+            .with_help(Message::text("fix it"));
+        let source = SourceId::Unknown;
+        let cache = (source.clone(), ariadne::Source::from("Eval 2."));
+        let rendered = error.render(&source, &Theme::default(), cache);
+        let tail: Vec<_> = rendered.lines().rev().take(5).collect();
+        assert_eq!(
+            tail,
+            [
+                "───╯",
+                "   │       Recovery: the command is skipped",
+                "   │       Found:    \"2\"",
+                "   │       Expected: \":\", \".\"",
+                "   │ Note: ",
+            ],
+            "{rendered}"
+        );
+        assert!(rendered.contains("Help: fix it"), "{rendered}");
     }
 
     #[test]

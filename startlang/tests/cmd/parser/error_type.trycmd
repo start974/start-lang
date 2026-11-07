@@ -12,10 +12,10 @@ $ startlang run not_end.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":="
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":="
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -31,10 +31,10 @@ $ startlang run no_eq_def.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":="
-   │       Found    : "nat"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":="
+   │       Found:    "nat"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -51,10 +51,10 @@ $ startlang run no_space.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "command"
-   │       Found    : "TypeN"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "command"
+   │       Found:    "TypeN"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -72,10 +72,10 @@ $ startlang run wrong_name.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "type variable"
-   │       Found    : "1"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "type variable"
+   │       Found:    "1"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -92,10 +92,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "type variable"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "type variable"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
    ╭─[ just_keyword.st:2:3 ]
@@ -106,10 +106,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "type variable"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "type variable"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

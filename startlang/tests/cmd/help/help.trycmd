@@ -36,7 +36,8 @@ $ startlang run builtin.st
    │ 
    │ Help: define nat before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -53,7 +54,8 @@ $ startlang run error.st
    │ 
    │ Help: define Not_exists before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```

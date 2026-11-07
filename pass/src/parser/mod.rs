@@ -116,13 +116,13 @@ mod tests {
         assert_eq!(parsed.value.commands.len(), 1);
     }
 
-    /// the text and the note of the only error of `text`
-    fn only_error(text: &str) -> [Option<String>; 2] {
+    /// the text, expected and found of the only error of `text`
+    fn only_error(text: &str) -> [Option<String>; 3] {
         let parsed = parse(text);
         assert_eq!(parsed.errors.len(), 1, "{text}");
         let err = parsed.errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
-        [err.text(), err.note()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
+        [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
     }
 
     #[test]
@@ -131,14 +131,16 @@ mod tests {
             only_error("Eval 1 2."),
             [
                 Some("unexpected token.".into()),
-                Some("Expected : \":\", \".\"\nFound    : \"2\"".into()),
+                Some("\":\", \".\"".into()),
+                Some("\"2\"".into()),
             ]
         );
         assert_eq!(
             only_error("Eval 1"),
             [
                 Some("unexpected end of input.".into()),
-                Some("Expected : \":\", \".\"\nFound    : end of input".into()),
+                Some("\":\", \".\"".into()),
+                Some("end of input".into()),
             ]
         );
     }

@@ -11,10 +11,10 @@ $ startlang run no_expression.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "expression"
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "expression"
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -30,10 +30,10 @@ $ startlang run stop_ident.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ":="
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -50,10 +50,10 @@ $ startlang run def_not_space.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "command"
-   │       Found    : "Defa"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "command"
+   │       Found:    "Defa"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -70,10 +70,10 @@ $ startlang run no_eq_def.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : "1"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ":="
+   │       Found:    "1"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -90,10 +90,10 @@ $ startlang run wrong_name.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "pattern"
-   │       Found    : "1"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "pattern"
+   │       Found:    "1"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -110,10 +110,10 @@ $ startlang run wrong_ty.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "type"
-   │       Found    : "1"
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "type"
+   │       Found:    "1"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -130,10 +130,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "pattern"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "pattern"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
    ╭─[ just_keyword.st:2:4 ]
@@ -144,10 +144,10 @@ $ startlang run just_keyword.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : "pattern"
-   │       Found    : "."
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: "pattern"
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

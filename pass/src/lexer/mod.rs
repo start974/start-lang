@@ -302,12 +302,35 @@ mod tests {
         );
     }
 
+    /// the text, expected and found of the first error of `text`
+    fn text_and_found(text: &str) -> [Option<String>; 3] {
+        let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
+        let err = lexed.errors.into_iter().next().unwrap();
+        let theme = MessageTheme::default();
+        [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
+    }
+
+    #[test]
+    fn unexpected_character_names_it_in_found() {
+        assert_eq!(
+            text_and_found("Eval #."),
+            [
+                Some("unexpected character.".into()),
+                Some("\"token\"".into()),
+                Some("\"#\"".into())
+            ]
+        );
+    }
+
     #[test]
     fn end_of_input_inside_a_token() {
-        let (messages, _) = only_error("'");
         assert_eq!(
-            messages[0].as_deref(),
-            Some("Lexer unexpected end of input.")
+            text_and_found("'"),
+            [
+                Some("unexpected end of input.".into()),
+                Some("\"a character\", \"'\"".into()),
+                Some("end of input".into())
+            ]
         );
     }
 

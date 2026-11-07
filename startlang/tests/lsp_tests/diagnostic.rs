@@ -14,7 +14,22 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
     assert_eq!(d.range.start.character, 14);
     assert_eq!(d.range.end.line, 7);
     assert_eq!(d.range.end.character, 15);
-    assert_eq!(d.message, "Lexer expected \"'\", found \".\".");
+    assert_eq!(d.message, "unexpected character.");
+    // the blocks, then the help
+    let related: Vec<_> = d
+        .related_information
+        .unwrap()
+        .into_iter()
+        .map(|info| info.message)
+        .collect();
+    assert_eq!(
+        related[..3],
+        [
+            "Expected: \"'\"",
+            "Found: \".\"",
+            "Recovery: the character is skipped"
+        ]
+    );
 
     assert!(ds.next().is_none(), "There should be no more diagnostics.");
 }

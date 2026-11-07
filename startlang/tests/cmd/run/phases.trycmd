@@ -12,11 +12,14 @@ $ startlang run three.st
    │
  1 │ Def a := 1 # 2.
    │            ┬  
-   │            ╰── Lexer unknown token "#".
+   │            ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "token"
+   │       Found:    "#"
+   │       Recovery: the character is skipped
 ───╯
 
 ```
@@ -37,10 +40,10 @@ $ startlang run two_typing.st
    │ 
    │ Help: change this expression so that its type is bool, not nat
    │ 
-   │ Note: Expected : bool
-   │       Found    : nat
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: bool
+   │       Found:    nat
+   │       Recovery: the command is left out
 ───╯
 [302] Error: Type mismatch.
    ╭─[ two_typing.st:3:17 ]
@@ -51,10 +54,10 @@ $ startlang run two_typing.st
    │ 
    │ Help: change this expression so that its type is bool, not nat
    │ 
-   │ Note: Expected : bool
-   │       Found    : nat
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: bool
+   │       Found:    nat
+   │       Recovery: the command is left out
 ───╯
 
 ```

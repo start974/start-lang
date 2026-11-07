@@ -13,7 +13,8 @@ $ startlang run def_expr_type_not_found.st
    │ 
    │ Help: define Not_defined before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -32,7 +33,8 @@ $ startlang run var_not_found.st
    │ 
    │ Help: define not_defined before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -50,7 +52,8 @@ $ startlang run def_type_not_found.st
    │ 
    │ Help: define Not_definied before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -69,10 +72,10 @@ $ startlang run type_mismatch.st
    │ 
    │ Help: change this expression so that its type is nat, not bool
    │ 
-   │ Note: Expected : nat
-   │       Found    : bool
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: nat
+   │       Found:    bool
+   │       Recovery: the command is left out
 ───╯
 [302] Error: Type mismatch.
    ╭─[ type_mismatch.st:7:19 ]
@@ -83,10 +86,10 @@ $ startlang run type_mismatch.st
    │ 
    │ Help: change this expression so that its type is bool, not nat
    │ 
-   │ Note: Expected : bool
-   │       Found    : nat
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: bool
+   │       Found:    nat
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -103,7 +106,8 @@ $ startlang run many_error_def.st
    │ 
    │ Help: define Type_not_exist before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 [301] Error: Name not found.
    ╭─[ many_error_def.st:1:40 ]
@@ -114,7 +118,8 @@ $ startlang run many_error_def.st
    │ 
    │ Help: define Type_not_exist_also before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```

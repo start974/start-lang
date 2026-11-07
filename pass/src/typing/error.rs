@@ -16,13 +16,7 @@ pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> E
                 .append(found.clone())
                 .with_text("."),
         )
-        .with_note(
-            Message::text("Expected : ")
-                .append(Message::of_pretty(expected).important())
-                .with_line()
-                .with_text("Found    : ")
-                .append(found.clone()),
-        )
+        .with_expected_found(Message::of_pretty(expected).important(), found.clone())
         .with_help(
             Message::text("change this expression so that its type is ")
                 .append(Message::of_pretty(expected).important())

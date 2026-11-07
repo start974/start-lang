@@ -1,5 +1,5 @@
 use crate::lexer::ErrorChumsky;
-use crate::lexer::error::Custom;
+use crate::lexer::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
@@ -321,11 +321,12 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
         emitter.emit(Rich::custom(e.span(), Custom::UnescapedCharacter.message()));
         c
     });
-    let empty = just("''").validate(|_, e, emitter| {
+    let empty = quote.then(quote).validate(|_, e, emitter| {
         emitter.emit(Rich::custom(e.span(), Custom::EmptyCharacter.message()));
         char::REPLACEMENT_CHARACTER
     });
     lit.or(unescaped)
+        .labelled("a character")
         .delimited_by(quote, quote)
         .or(empty)
         .labelled("character")
@@ -369,6 +370,8 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
             number().map(TokenKind::Number),
             character().map(TokenKind::Character),
         ))
+        // a character that starts no token is reported as such
+        .labelled(TOKEN)
         .with_trivia()
         .recover_with(skip_then_retry_until(any().ignored(), end())),
     );

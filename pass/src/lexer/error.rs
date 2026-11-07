@@ -1,5 +1,5 @@
 use crate::lexer::ErrorChumsky;
-use chumsky::error::RichReason;
+use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
 use ir::location::Span;
 
@@ -72,37 +72,54 @@ impl Custom {
 }
 
 pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
-    let (text, recovery, help) = match err.reason() {
+    let span = err.span();
+    let error =
+        Error::new(201, Message::text("Lexing error")).with_span(Span::new(span.start, span.end));
+    match err.reason() {
         RichReason::Custom(msg) => {
             let custom = Custom::of(msg);
-            (Message::text(msg.clone()), custom.recovery(), custom.help())
+            error
+                .with_text(Message::text(msg).with_text("."))
+                .with_recovery(Message::text(custom.recovery()))
+                .with_help(custom.help())
         }
-        RichReason::ExpectedFound { .. } => (
-            expected_found(err),
-            "the character is skipped",
-            Message::text("remove or replace this character"),
-        ),
-    };
-    let span = err.span();
-    Error::new(201, Message::text("Lexing error"))
-        .with_span(Span::new(span.start, span.end))
-        .with_text(text.with_text("."))
-        .with_recovery(Message::text(recovery))
-        .with_help(help)
+        // the character is underlined: the text only says what is wrong
+        RichReason::ExpectedFound { .. } => {
+            let text = match err.found() {
+                Some(_) => "unexpected character.",
+                None => "unexpected end of input.",
+            };
+            error
+                .with_text(Message::text(text))
+                .with_expected_found(expected(err), found(err))
+                .with_recovery(Message::text("the character is skipped"))
+                .with_help(Message::text("remove or replace this character"))
+        }
+    }
 }
 
-/// what was expected, and what was found instead
-fn expected_found(err: &ErrorChumsky<'_>) -> Message {
-    let mut expected = err.expected();
-    let msg = match (expected.next(), expected.next()) {
-        (Some(expected), None) => Message::text("Lexer expected ")
-            .append(Message::quoted(expected.to_string()))
-            .append_if(err.found().is_some(), || Message::text(", found ")),
-        _ if err.found().is_none() => return Message::text("Lexer unexpected end of input"),
-        _ => Message::text("Lexer unknown token "),
+/// the label of a whole token, in `lexing`
+pub(super) const TOKEN: &str = "token";
+
+/// every token expected; before a character that starts no token, the
+/// spaces and comments that could come first are no help: only "token"
+fn expected(err: &ErrorChumsky<'_>) -> Message {
+    let token = RichPattern::Label(TOKEN.into());
+    let expected: Vec<_> = if err.expected().any(|expected| *expected == token) {
+        vec![token]
+    } else {
+        err.expected().cloned().collect()
     };
-    msg.append_opt(
-        err.found()
-            .map(|found| Message::quoted(found.to_string().escape_default()).important()),
-    )
+    let expected: Vec<_> = expected
+        .iter()
+        .map(|expected| Message::quoted(expected.to_string()).important())
+        .collect();
+    Message::intersperse(expected, Message::text(", "))
+}
+
+/// the character found, or the end of input
+fn found(err: &ErrorChumsky<'_>) -> Message {
+    err.found().map_or(Message::text("end of input"), |found| {
+        Message::quoted(found.to_string().escape_default()).important()
+    })
 }

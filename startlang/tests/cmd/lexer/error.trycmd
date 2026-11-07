@@ -9,11 +9,14 @@ $ startlang run char_unclosed1.st
    │
  1 │ Eval '1.
    │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+   │        ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "."
+   │       Recovery: the character is skipped
 ───╯
 
 ```
@@ -26,11 +29,14 @@ $ startlang run char_unclosed2.st
    │
  1 │ Eval 1'.
    │         ┬  
-   │         ╰── Lexer expected "'", found "/n".
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "/n"
+   │       Recovery: the character is skipped
 ───╯
 
 ```

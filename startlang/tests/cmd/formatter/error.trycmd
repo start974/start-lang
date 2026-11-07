@@ -7,11 +7,14 @@ $ startlang format lexer.st
    │
  1 │ Eval '1.
    │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+   │        ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "."
+   │       Recovery: the character is skipped
 ───╯
 
 ```
@@ -28,10 +31,10 @@ $ startlang format parser.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ":="
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -46,11 +49,14 @@ $ startlang format --print lexer.st
    │
  1 │ Eval '1.
    │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+   │        ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "."
+   │       Recovery: the character is skipped
 ───╯
 
 ```
@@ -67,10 +73,10 @@ $ startlang format --print parser.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ":="
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```
@@ -84,11 +90,14 @@ $ startlang format --diff lexer.st
    │
  1 │ Eval '1.
    │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+   │        ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "."
+   │       Recovery: the character is skipped
 ───╯
 
 ```
@@ -105,10 +114,10 @@ $ startlang format --diff parser.st
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : end of input
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected: ":", ":="
+   │       Found:    end of input
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

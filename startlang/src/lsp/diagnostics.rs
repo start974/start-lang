@@ -72,16 +72,18 @@ fn error(position_memo: &mut PositionMemo, url: &Url, err: &Error) -> Diagnostic
         .text()
         .unwrap_or_else(|| err.header())
         .make_string(&theme);
-    let related_information: Vec<_> = err
-        .note()
+    let named = err
+        .named()
         .into_iter()
-        .chain(err.help())
+        .map(|(name, message)| format!("{name}: {}", message.make_string(&theme)));
+    let related_information: Vec<_> = named
+        .chain(err.help().map(|help| help.make_string(&theme)))
         .map(|message| DiagnosticRelatedInformation {
             location: Location {
                 uri: url.clone(),
                 range,
             },
-            message: message.make_string(&theme),
+            message,
         })
         .collect();
     let related_information = (!related_information.is_empty()).then_some(related_information);
