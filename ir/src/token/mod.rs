@@ -318,7 +318,7 @@ impl Pretty for TokenStream {
 impl Spanned for TokenStream {
     fn span(&self) -> Span {
         match (self.tokens.first(), self.tokens.last()) {
-            (Some(first), Some(last)) => first.span().union(last.span()),
+            (Some(first), Some(last)) => first.span() + last.span(),
             _ => Span::default(),
         }
     }

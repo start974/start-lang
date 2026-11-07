@@ -65,7 +65,7 @@ impl Spanned for Expression {
             Expression::Variable(var) => var.span(),
             Expression::Constant(constant) => constant.span(),
             Expression::Paren(paren) => paren.span(),
-            Expression::Typed { expr, ty, .. } => expr.span().union(ty.span()),
+            Expression::Typed { expr, ty, .. } => expr.span() + ty.span(),
         }
     }
 }

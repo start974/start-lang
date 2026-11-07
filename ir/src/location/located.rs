@@ -32,7 +32,7 @@ impl<'a> Location<'a> {
     pub fn union(self, other: Location<'a>) -> Option<Location<'a>> {
         if self.id == other.id {
             Some(Location {
-                span: self.span.union(other.span),
+                span: self.span + other.span,
                 id: self.id,
             })
         } else {

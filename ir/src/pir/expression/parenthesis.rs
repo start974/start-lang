@@ -15,7 +15,7 @@ pub struct Paren<T> {
 
 impl<T> Spanned for Paren<T> {
     fn span(&self) -> Span {
-        self.l_paren.span().union(self.r_paren.span())
+        self.l_paren.span() + self.r_paren.span()
     }
 }
 

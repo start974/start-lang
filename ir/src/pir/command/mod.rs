@@ -75,7 +75,7 @@ impl Spanned for CommandKind {
             CommandKind::TypeOf { expr, .. } => expr.span(),
             CommandKind::Help { var, .. } => var.span(),
         };
-        span_keyword.union(span_content)
+        span_keyword + span_content
     }
 }
 
@@ -104,6 +104,6 @@ impl Pretty for Command {
 
 impl Spanned for Command {
     fn span(&self) -> Span {
-        self.kind.span().union(self.dot.span())
+        self.kind.span() + self.dot.span()
     }
 }

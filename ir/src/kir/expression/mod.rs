@@ -82,7 +82,7 @@ impl Spanned for Expression {
         match self.kind() {
             ExpressionKind::Variable(var) => var.span(),
             ExpressionKind::Constant(c) => c.span(),
-            ExpressionKind::Typed { expr, ty } => expr.span().union(ty.span()),
+            ExpressionKind::Typed { expr, ty } => expr.span() + ty.span(),
         }
     }
 }

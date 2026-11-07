@@ -31,6 +31,6 @@ impl Pretty for TypeDefinition {
 
 impl Spanned for TypeDefinition {
     fn span(&self) -> Span {
-        self.name.span().union(self.ty.span())
+        self.name.span() + self.ty.span()
     }
 }

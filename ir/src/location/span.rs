@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Span(usize, usize);
 
@@ -21,9 +23,13 @@ impl Span {
     pub fn with_offset(self, offset: usize) -> Span {
         Span(self.start() + offset, self.end() + offset)
     }
+}
 
-    /// union of spans
-    pub fn union(self, other: Span) -> Span {
+/// union of spans: from the first start to the last end
+impl Add for Span {
+    type Output = Span;
+
+    fn add(self, other: Span) -> Span {
         Span(
             std::cmp::min(self.start(), other.start()),
             std::cmp::max(self.end(), other.end()),
@@ -79,7 +85,7 @@ mod tests {
     fn union() {
         let span1 = Span::new(1, 5);
         let span2 = Span::new(3, 7);
-        let union = span1.union(span2);
+        let union = span1 + span2;
         assert_eq!(union, Span::new(1, 7));
     }
 

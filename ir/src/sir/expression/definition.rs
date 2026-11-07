@@ -38,6 +38,6 @@ impl Pretty for ExpressionDefinition {
 
 impl Spanned for ExpressionDefinition {
     fn span(&self) -> Span {
-        self.pattern.span().union(self.body.span())
+        self.pattern.span() + self.body.span()
     }
 }
