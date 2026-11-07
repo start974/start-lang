@@ -110,6 +110,37 @@ mod tests {
         );
     }
 
+    /// the tokens of `text`, up to `EndOfInput`
+    fn lex(text: &str) -> Vec<Token<TokenKind>> {
+        Lexer::builder()
+            .build()
+            .run(text)
+            .unwrap_or_else(|_| panic!("lexing error in {text}"))
+            .into_inner()
+            .into_iter()
+            .collect()
+    }
+
+    #[test]
+    fn comments_after_a_dot_on_its_line_are_its_own() {
+        // `Def a := 1 .` then `Def`: the doc documents nothing after the dot
+        let tokens = lex("Def a := 1. (** d *) (* c *)\nDef b := 2.");
+        assert_eq!(
+            tokens[4].trailing,
+            vec![DocComment::from("d").into(), Comment::from("c").into()]
+        );
+        assert!(tokens[5].leading.is_empty());
+    }
+
+    #[test]
+    fn comments_after_other_tokens_go_before_the_next() {
+        // after `Eval`: before `1`; on the line after the dot: before `Def`
+        let tokens = lex("Eval (* x *) 1.\n(* c *) Def b := 2.");
+        assert!(tokens.iter().all(|token| token.trailing.is_empty()));
+        assert_eq!(tokens[1].leading, vec![Comment::from("x").into()]);
+        assert_eq!(tokens[3].leading, vec![Comment::from("c").into()]);
+    }
+
     #[test]
     fn spans_are_positions_in_the_source() {
         let tokens = Lexer::builder().build().run("  Eval 1.").ok().unwrap();

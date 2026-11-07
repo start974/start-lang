@@ -360,11 +360,19 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
 /// lex a whole source, up to `EndOfInput`;
 /// on a bad character, the error is recorded and lexing goes on after it
 /// ```ebnf
-/// tokens := trivia(TOKEN)* trivia(EOI)
+/// tokens := (trivia(TOKEN) trailing)* trivia(EOI)
+/// trailing := (INLINE_WS* COMMENT | INLINE_WS* DOC)*
 /// ```
+/// the comments written after a `.` on its line are its own (`trailing`):
+/// they document nothing after it; after another token, they go before the
+/// next one
 pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>>
 {
     let end_of_input = || end().to(TokenKind::EndOfInput).with_trivia();
+    let trailing = inline_whitespace()
+        .ignore_then(comment())
+        .repeated()
+        .collect::<Vec<Trivia>>();
 
     // a token is only tried before the last comments and spaces, so the
     // recovery never reads inside them
@@ -378,6 +386,11 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         // a character that starts no token is reported as such
         .labelled(TOKEN)
         .with_trivia()
+        .then(trailing)
+        .map(|(mut token, trailing)| {
+            token.trailing = trailing;
+            token
+        })
         .recover_with(skip_then_retry_until(any().ignored(), end())),
     );
 
@@ -385,8 +398,22 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         .repeated()
         .collect::<Vec<_>>()
         .then(end_of_input())
-        .map(|(mut tokens, end)| {
-            tokens.push(end);
-            tokens
+        .map(|(tokens, end)| only_the_dot_trailing(tokens.into_iter().chain([end])))
+}
+
+/// `tokens`, where only a `.` keeps its trailing comments: those of another
+/// token go first in the trivia of the next one
+fn only_the_dot_trailing(tokens: impl Iterator<Item = Token<TokenKind>>) -> Vec<Token<TokenKind>> {
+    let mut carried = Vec::new();
+    tokens
+        .map(|mut token| {
+            if !carried.is_empty() {
+                token.leading = carried.drain(..).chain(token.leading).collect();
+            }
+            if token.value != TokenKind::Operator(token::Operator::Dot) {
+                carried = std::mem::take(&mut token.trailing);
+            }
+            token
         })
+        .collect()
 }

@@ -1,5 +1,6 @@
 //! Tokens: a value of the source, its span and the trivia written before it
-//! (comments, blank lines). The lexer makes `Token<TokenKind>`s, pir keeps a
+//! (comments, blank lines); a `.` also keeps the comments written after it on
+//! its line. The lexer makes `Token<TokenKind>`s, pir keeps a
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
 use crate::location::{Span, Spanned};
@@ -21,6 +22,9 @@ pub struct Token<T> {
     pub leading: Vec<Trivia>,
     pub value: T,
     pub span: Span,
+    /// comments written after it on its line, in order: only after the `.`
+    /// of a command, so that they document nothing after it
+    pub trailing: Vec<Trivia>,
 }
 
 impl<T> Token<T> {
@@ -30,6 +34,7 @@ impl<T> Token<T> {
             leading: Vec::new(),
             value,
             span,
+            trailing: Vec::new(),
         }
     }
 
@@ -39,6 +44,7 @@ impl<T> Token<T> {
             leading: self.leading.clone(),
             value,
             span: self.span,
+            trailing: self.trailing.clone(),
         }
     }
 
@@ -48,6 +54,7 @@ impl<T> Token<T> {
             leading: self.leading,
             value: f(self.value),
             span: self.span,
+            trailing: self.trailing,
         }
     }
 
@@ -112,6 +119,18 @@ impl<T> Token<T> {
                 _ => Doc::nil(),
             })
             .append(value)
+            .append(self.pretty_trailing(theme))
+    }
+
+    /// the comments after, each after a space
+    fn pretty_trailing(&self, theme: &Theme) -> Doc<'_> {
+        self.trailing.iter().fold(Doc::nil(), |doc, item| {
+            doc.append(Doc::space()).append(match item {
+                Trivia::Comment(comment) => comment.pretty(theme),
+                Trivia::DocComment(documentation) => documentation.pretty(theme),
+                Trivia::BlankLines => Doc::nil(),
+            })
+        })
     }
 }
 
@@ -125,6 +144,7 @@ pub struct TokenBuilder<T> {
     leading: Vec<Trivia>,
     value: T,
     span: Span,
+    trailing: Vec<Trivia>,
 }
 
 impl<T> TokenBuilder<T> {
@@ -152,11 +172,18 @@ impl<T> TokenBuilder<T> {
         items.into_iter().fold(self, Self::item)
     }
 
+    /// the comments written after it on its line
+    pub fn trailing(mut self, trailing: Vec<Trivia>) -> Self {
+        self.trailing = trailing;
+        self
+    }
+
     pub fn build(self) -> Token<T> {
         Token {
             leading: self.leading,
             value: self.value,
             span: self.span,
+            trailing: self.trailing,
         }
     }
 }

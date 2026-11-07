@@ -283,6 +283,9 @@ mod tests {
             ("(* c *)\nDef a := 1.", None, vec![None]),
             // a file with only its documentation
             ("(** m *)\n\n", doc("m"), vec![]),
+            // after the dot of `a`, on its line: attached to nothing (a
+            // warning, beta.6)
+            ("Def a := 1. (** x *)\nDef b := 2.", None, vec![None, None]),
             // further down and separated from `b`: attached to nothing (a
             // warning, beta.6)
             (
