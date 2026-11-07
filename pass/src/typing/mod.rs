@@ -273,9 +273,11 @@ mod tests {
         }
 
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
+            // a module per input, named as in the TUI
+            let input = self.resolver.program().modules().len();
             let tokens = Lexer::builder().build().run(src)?;
             let pir = Parser::builder()
-                .source(SourceId::Repl)
+                .source(SourceId::Url(format!("input {input}")))
                 .build()
                 .run(&tokens)?;
             let sir = Lowerer::default().run(&pir)?;

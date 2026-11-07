@@ -75,6 +75,12 @@ impl Index<TypeId> for Program {
 
 impl ModuleStore for Program {
     fn declare_module(&mut self, name: impl Into<String>) -> ModuleId {
+        let name = name.into();
+        // a path stands for one module: every module is at the root
+        assert!(
+            self.modules.iter().all(|module| module.name() != name),
+            "the module {name} is declared once"
+        );
         let id = ModuleId(self.modules.len());
         self.modules.push(Module::new(id, name));
         id
@@ -242,6 +248,15 @@ mod tests {
             program: &program,
         };
         assert_eq!(shown.make_string(&Theme::default()), "x@0.0");
+    }
+
+    #[test]
+    #[should_panic(expected = "the module a is declared once")]
+    fn a_module_name_is_declared_once() {
+        let mut program = Program::default();
+        let a = program.declare_module("a");
+        program.define_module(a);
+        program.declare_module("a");
     }
 
     #[test]

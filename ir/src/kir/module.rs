@@ -328,7 +328,7 @@ impl NamedStore<TypeId> for Module {
 /// definitions are already in the scope of the program
 pub trait ModuleStore {
     /// declare the module `name`, after the others, at the root; its id is
-    /// valid at once
+    /// valid at once; panics if a module `name` is already declared
     fn declare_module(&mut self, name: impl Into<String>) -> ModuleId;
 
     /// the declared module `id`, to build; panics if it is already defined

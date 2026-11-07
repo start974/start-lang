@@ -557,11 +557,12 @@ mod tests {
         let file = SourceId::File(PathBuf::from("first.st"));
         let first = resolve_in(&mut resolver, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
-        let second = resolve_in(&mut resolver, SourceId::Repl, "Def b := a.");
-        let third = resolve_in(&mut resolver, SourceId::Repl, "Def b := 2.\nEval b.");
+        let input = |n: usize| SourceId::Url(format!("input {n}"));
+        let second = resolve_in(&mut resolver, input(1), "Def b := a.");
+        let third = resolve_in(&mut resolver, input(2), "Def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
-        // a module per file, even from the same source
+        // a module per input
         assert_ne!(second.value.id(), third.value.id());
         // each file makes a module: `b` is the first definition of the second
         let (a, b) = (expr_id(&first.value, 0), expr_id(&second.value, 0));
