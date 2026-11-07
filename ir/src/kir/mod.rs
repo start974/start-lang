@@ -25,3 +25,21 @@ pub use program::{In, PrettyIn, Program};
 pub use ty::definition::{DefineType, TypeDef, TypeId};
 pub use ty::scope::TypeScope;
 pub use ty::{Type, TypeKind};
+
+/// a scope of every definition, for the tests that build their uses by hand
+#[cfg(test)]
+pub(crate) struct AnyScope;
+
+#[cfg(test)]
+impl TypeScope for AnyScope {
+    fn has_type(&self, _: TypeId) -> bool {
+        true
+    }
+}
+
+#[cfg(test)]
+impl ExprScope for AnyScope {
+    fn has_expr(&self, _: ExprId) -> bool {
+        true
+    }
+}

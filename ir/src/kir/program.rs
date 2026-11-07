@@ -97,7 +97,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{Expression, ExpressionKind};
+    use crate::kir::{AnyScope, Expression};
     use crate::location::Span;
 
     fn node<T>(value: T) -> Node<T> {
@@ -115,10 +115,7 @@ mod tests {
         };
         module
             .define_expr(node(name.to_string()), Span::default())
-            .with_body(Expression {
-                kind: ExpressionKind::Variable(node(x)),
-                span: Span::default(),
-            })
+            .with_body(Expression::variable(&AnyScope, node(x)))
             .id()
     }
 

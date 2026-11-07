@@ -6,6 +6,7 @@ use errors::{Errors, Message, ResultErrors as _};
 
 mod error;
 
+use ir::location::Spanned as _;
 use ir::{kir, tir};
 use std::collections::HashMap;
 
@@ -174,7 +175,7 @@ impl Typer {
 
     /// convert expression
     fn expression(&self, expression: &kir::Expression) -> Result<tir::Expression> {
-        let (kind, ty) = match &expression.kind {
+        let (kind, ty) = match expression.kind() {
             kir::ExpressionKind::Constant(c) => {
                 let c = Self::constant(c);
                 let ty = c.ty();
@@ -193,7 +194,7 @@ impl Typer {
         Ok(tir::Expression {
             kind,
             ty,
-            span: expression.span,
+            span: expression.span(),
         })
     }
 
@@ -331,8 +332,8 @@ mod tests {
         };
         assert!(matches!(&expr.ty, tir::Type::Alias { name, .. } if name.name == "T"));
         assert_eq!(expr.ty.builtin(), BuiltinType::Char);
-        // parentheses included
-        assert_eq!((expr.span.start(), expr.span.end()), (21, 30));
+        // the parentheses are not in it
+        assert_eq!((expr.span.start(), expr.span.end()), (22, 29));
     }
 
     #[test]

@@ -221,26 +221,19 @@ impl Resolver {
     }
 
     fn expression(&self, expr: &sir::Expression) -> Result<kir::Expression> {
-        let kind = match &expr.kind {
+        Ok(match &expr.kind {
             sir::ExpressionKind::Variable(var) => {
-                kir::ExpressionKind::Variable(self.resolve_expr(var)?)
+                kir::Expression::variable(self, self.resolve_expr(var)?)
             }
-            sir::ExpressionKind::Constant(c) => kir::ExpressionKind::Constant(match c {
+            sir::ExpressionKind::Constant(c) => kir::Expression::constant(match c {
                 sir::Constant::Bool(b) => kir::Constant::Bool(b.clone()),
                 sir::Constant::Number(n) => kir::Constant::Number(n.clone()),
                 sir::Constant::Character(c) => kir::Constant::Character(c.clone()),
             }),
             sir::ExpressionKind::Typed { expr, ty } => {
                 let (expr, ty) = self.expression(expr).combine(self.ty(ty))?;
-                kir::ExpressionKind::Typed {
-                    expr: Box::new(expr),
-                    ty,
-                }
+                kir::Expression::typed(expr, ty)
             }
-        };
-        Ok(kir::Expression {
-            kind,
-            span: expr.span,
         })
     }
 }
@@ -263,6 +256,13 @@ fn module_name(source: &SourceId) -> String {
 // number of names
 impl kir::TypeScope for Resolver {
     fn has_type(&self, id: kir::TypeId) -> bool {
+        self.scope.values().any(|&def| def == id.into())
+    }
+}
+
+/// as its `TypeScope`
+impl kir::ExprScope for Resolver {
+    fn has_expr(&self, id: kir::ExprId) -> bool {
         self.scope.values().any(|&def| def == id.into())
     }
 }
@@ -335,18 +335,14 @@ mod tests {
         }
     }
 
-    /// the expression `kind` at `range`
-    fn expr(kind: kir::ExpressionKind, range: Range<usize>) -> kir::Expression {
-        kir::Expression {
-            kind,
-            span: span(range),
-        }
+    /// a use of `id` at `range`
+    fn var(id: kir::ExprId, range: Range<usize>) -> kir::Expression {
+        kir::Expression::variable(&Any, reference(id, range))
     }
 
     /// a use of the expression definition `item` of `module`, at `range`
     fn var_e(module: &kir::Module, item: usize, range: Range<usize>) -> kir::Expression {
-        let var = reference(expr_id(module, item), range.clone());
-        expr(kir::ExpressionKind::Variable(var), range)
+        var(expr_id(module, item), range)
     }
 
     /// a scope of every type: the expected uses are checked by the tests
@@ -354,6 +350,12 @@ mod tests {
 
     impl kir::TypeScope for Any {
         fn has_type(&self, _: kir::TypeId) -> bool {
+            true
+        }
+    }
+
+    impl kir::ExprScope for Any {
+        fn has_expr(&self, _: kir::ExprId) -> bool {
             true
         }
     }
@@ -371,12 +373,9 @@ mod tests {
                 kir::CommandKind::Eval(var_e(m, 0, 17..18))
             }),
             ("Type T := nat.\nDef x := 1.\nEval x : T.", |m| {
-                kir::CommandKind::Eval(expr(
-                    kir::ExpressionKind::Typed {
-                        expr: Box::new(var_e(m, 0, 32..33)),
-                        ty: var_t(m, 0, 36..37),
-                    },
-                    32..37,
+                kir::CommandKind::Eval(kir::Expression::typed(
+                    var_e(m, 0, 32..33),
+                    var_t(m, 0, 36..37),
                 ))
             }),
             // `help` takes both kinds
@@ -545,13 +544,7 @@ mod tests {
         let (a, b) = (expr_id(&first.value, 0), expr_id(&second.value, 0));
         assert_eq!((a.to_string(), b.to_string()), ("0.0".into(), "1.0".into()));
         assert_eq!(resolver.program().def_name(b).value, "b");
-        assert_eq!(
-            second.value.expr(b).body(),
-            Some(&expr(
-                kir::ExpressionKind::Variable(reference(a, 9..10)),
-                9..10
-            ))
-        );
+        assert_eq!(second.value.expr(b).body(), Some(&var(a, 9..10)));
         // a redefinition in a later input: the earlier id stays valid
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");
@@ -559,10 +552,7 @@ mod tests {
         assert_eq!(resolver.program().def_name(b).value, "b");
         assert_eq!(
             third.value.commands()[1].kind,
-            kir::CommandKind::Eval(expr(
-                kir::ExpressionKind::Variable(reference(b2, 17..18)),
-                17..18
-            ))
+            kir::CommandKind::Eval(var(b2, 17..18))
         );
     }
 }

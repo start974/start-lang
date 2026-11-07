@@ -172,7 +172,7 @@ impl<'m> DefineExpr<'m> {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, CommandKind, Constant, ExpressionKind, In, Module};
+    use crate::kir::{Command, CommandKind, Constant, In, Module};
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -183,10 +183,7 @@ mod tests {
     }
 
     fn three(start: usize, end: usize) -> Expression {
-        Expression {
-            kind: ExpressionKind::Constant(Constant::Number(node(BigUint::from(3u8), start, end))),
-            span: Span::new(start, end),
-        }
+        Expression::constant(Constant::Number(node(BigUint::from(3u8), start, end)))
     }
 
     #[test]

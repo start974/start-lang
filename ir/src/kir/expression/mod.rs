@@ -1,4 +1,4 @@
-use crate::kir::{Constant, ExprId, Node, PrettyIn, Program, Type};
+use crate::kir::{Constant, ExprId, ExprScope, Node, PrettyIn, Program, Type};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -10,6 +10,7 @@ pub mod scope;
 // Expression
 // ============================================================================
 
+/// what an `Expression` is, to match on
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExpressionKind {
     /// use of a definition, resolved by the resolution
@@ -22,17 +23,45 @@ pub enum ExpressionKind {
     Typed { expr: Box<Expression>, ty: Type },
 }
 
-/// expression, with the span of the source it comes from
-/// (parentheses included)
+/// expression: built by `variable`, `constant` or `typed` only, so a use is
+/// always of a definition of its scope. Its span is the one of its nodes:
+/// the parentheses, gone with the lowering, are not in it
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Expression {
-    pub kind: ExpressionKind,
-    pub span: Span,
+pub struct Expression(ExpressionKind);
+
+impl Expression {
+    /// a use of the expression definition `var`; panics if `scope` does not
+    /// have it (a bug of the caller: ids are made by `kir`)
+    pub fn variable<S>(scope: &S, var: Node<ExprId>) -> Self
+    where
+        S: ExprScope,
+    {
+        assert!(scope.has_expr(var.value), "an expression of the scope");
+        Expression(ExpressionKind::Variable(var))
+    }
+
+    /// the constant `c`
+    pub fn constant(c: Constant) -> Self {
+        Expression(ExpressionKind::Constant(c))
+    }
+
+    /// `expr : ty`
+    pub fn typed(expr: Expression, ty: Type) -> Self {
+        Expression(ExpressionKind::Typed {
+            expr: Box::new(expr),
+            ty,
+        })
+    }
+
+    /// what it is
+    pub fn kind(&self) -> &ExpressionKind {
+        &self.0
+    }
 }
 
 impl PrettyIn for Expression {
     fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
-        match &self.kind {
+        match self.kind() {
             ExpressionKind::Variable(var) => theme.expr_var(&program.reference(var.value)),
             ExpressionKind::Constant(c) => c.pretty(theme),
             // always in parentheses: no precedence to know when they can go
@@ -50,6 +79,86 @@ impl PrettyIn for Expression {
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
-        self.span
+        match self.kind() {
+            ExpressionKind::Variable(var) => var.span(),
+            ExpressionKind::Constant(c) => c.span(),
+            ExpressionKind::Typed { expr, ty } => expr.span().union(ty.span()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::BuiltinType;
+    use crate::kir::{AnyScope, In, Module};
+    use num_bigint::BigUint;
+
+    fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
+        Node {
+            value,
+            span: Span::new(start, end),
+        }
+    }
+
+    /// a program with one module, defining `x`
+    fn program() -> (Program, ExprId) {
+        let mut program = Program::default();
+        let mut module = Module::new(program.next_id(), "m");
+        let x = module
+            .define_expr(node("x".to_string(), 0, 1), Span::new(0, 6))
+            .id();
+        program.add(module);
+        (program, x)
+    }
+
+    fn shown(expr: &Expression, program: &Program) -> String {
+        In {
+            value: expr,
+            program,
+        }
+        .make_string(&Theme::default())
+    }
+
+    #[test]
+    fn each_kind_built_with_its_span() {
+        let (program, x) = program();
+        let var = Expression::variable(&AnyScope, node(x, 1, 2));
+        assert_eq!(var.kind(), &ExpressionKind::Variable(node(x, 1, 2)));
+        assert_eq!(var.span(), Span::new(1, 2));
+        assert_eq!(shown(&var, &program), "x@0.0");
+        let three = Constant::Number(node(BigUint::from(3u8), 4, 5));
+        let c = Expression::constant(three.clone());
+        assert_eq!(c.kind(), &ExpressionKind::Constant(three));
+        assert_eq!(c.span(), Span::new(4, 5));
+        assert_eq!(shown(&c, &program), "3");
+        let nat = Type::builtin(node(BuiltinType::Nat, 8, 11));
+        let typed = Expression::typed(c.clone(), nat.clone());
+        assert_eq!(
+            typed.kind(),
+            &ExpressionKind::Typed {
+                expr: Box::new(c),
+                ty: nat
+            }
+        );
+        // from the expression to the type
+        assert_eq!(typed.span(), Span::new(4, 11));
+        assert_eq!(shown(&typed, &program), "(3 : nat)");
+    }
+
+    #[test]
+    #[should_panic(expected = "an expression of the scope")]
+    fn a_variable_outside_its_scope() {
+        /// a scope without any expression
+        struct Empty;
+
+        impl ExprScope for Empty {
+            fn has_expr(&self, _: ExprId) -> bool {
+                false
+            }
+        }
+
+        let (_, x) = program();
+        Expression::variable(&Empty, node(x, 0, 1));
     }
 }
