@@ -2,199 +2,240 @@
 
 [← Home](../Home.md)
 
+Special characters:
+
 - _<ANY>_ is any character
-- _<IDENT>_ is define as [Unicode Standard Annex #31](https://www.unicode.org/reports/tr31/)
+- _<END>_ is the end of the source
+- _<IDENT>_ is an identifier as defined by
+  [Unicode Standard Annex #31](https://www.unicode.org/reports/tr31/)
+- _<LF>_, _<CR>_, _<TAB>_ are the line feed, the carriage return and the tab
+
+Text in quotes is written as is, nothing is escaped in it: `"\"` is one
+backslash, `"""` one double quote.
+
+Names: a rule in lowercase (`expression`), a token in uppercase
+(`IDENTIFIER`), a fixed token as its text in quotes (`":="`). An error uses
+the same names in `Expected` and `Found`. Each rule is described just before
+its definition.
+
+`display as …` after a rule is the role it is shown with by the formatter
+and the printer (its color); it is not part of the grammar.
 
 ## Lexer
 
-All token in lexer can be separated by space
+- `tokens`: the whole source, as tokens
+- `TOKEN`: a name, a number, a character or an operator
+- `EOI`: the end of the source
+
+```ebnf
+tokens := trivia(TOKEN)* trivia(EOI)
+TOKEN := IDENTIFIER | NUMBER | CHAR | OPERATOR
+EOI := <END>
+```
+
+### Trivia
+
+Tokens are separated by spaces, blank lines and comments. The comments and
+the blank lines are kept for the formatter; the spaces and a single line
+feed are dropped.
+
+- `trivia(rule)`: `rule`, with the spaces, blank lines and comments before it
+- `BLANK_LINES`: two line feeds or more, with only spaces or tabs between
+- `WS`: a space, a tab or a line feed
+- `INLINE_WS`: a space or a tab
+- `NEWLINE`: a line feed
+
+```ebnf
+trivia(rule) := (BLANK_LINES | WS* COMMENT | WS* DOC)* WS* rule
+BLANK_LINES := (INLINE_WS* NEWLINE){2,}
+WS := INLINE_WS | NEWLINE
+INLINE_WS := " " | <TAB>
+NEWLINE := <LF> | <CR> <LF>
+```
 
 ### Comment
 
 Comments nest: a `(*` inside a comment needs its own `*)`. `(**)` is an
 empty comment.
 
+- `COMMENT`: a comment, `(* … *)`
+- `DOC`: a documentation comment, `(** … *)`
+- `COMMENT_BODY`: the text of a comment, nested comments included
+
 ```ebnf
 COMMENT := "(*" COMMENT_BODY "*)"
-DOCUMENTATION := "(**" COMMENT_BODY "*)"
+DOC := "(**" COMMENT_BODY "*)"
 COMMENT_BODY := (COMMENT | <ANY but "(*" or "*)">)*
 ```
 
 ### Identifier
 
+- `IDENTIFIER`: a name
+
 ```ebnf
-INDENTIFIER := IDENT "'"*
+IDENTIFIER := <IDENT> "'"*
 ```
 
 ### Number
 
-```ebnf
-NUMBER_F(DIGIT) := DIGIT ("_"* DIGIT)*
-```
+- `NUMBER`: a number
+- `NUMBER_DEC`, `NUMBER_HEX`, `NUMBER_OCT`, `NUMBER_BIT`: a number in base
+  10, 16, 8 or 2
+- `NUMBER_F(D)`: digits `D`, separated by `_`
+- `DIGIT`, `DIGIT_HEX`, `DIGIT_OCT`, `DIGIT_BIT`: a digit of base 10, 16, 8
+  or 2
 
 ```ebnf
-NUMBER_DEC := NUMBER_F DIGIT
-DIGIT := [0..9]
-
-NUMBER_HEX := "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
-DIGIT_HEX := DIGIT | [A..F] | [a..f]
-
-NUMBER_OCT := "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
-DigitOct := [0..7]
-
-NUMBER_BIT := "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
-DIGIT_BIT := [0..1]
-
 NUMBER := NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT
+
+NUMBER_DEC := NUMBER_F(DIGIT)
+NUMBER_HEX := "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
+NUMBER_OCT := "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
+NUMBER_BIT := "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
+
+NUMBER_F(D) := D ("_"* D)*
+
+DIGIT := [0..9]
+DIGIT_HEX := DIGIT | [A..F] | [a..f]
+DIGIT_OCT := [0..7]
+DIGIT_BIT := [0..1]
 ```
 
 ### Character
 
-```ebnf
-CHARACTER := "'" CHARACTER_LIT "'"
+- `CHAR`: a character in quotes, `'a'`
+- `CHAR_LIT`: a character or an escape, `a`, `\n`
+- `ESCAPE_CHAR`: an escape; `\DDD` (decimal) and `\oOOO` (octal) are at
+  most 255, `\u{…}` is a Unicode scalar value
 
-CHARACTER_LIT := ESCAPE_CHAR | <ANY but "'", "\", "\n", "\r" or "\t">
+```ebnf
+CHAR := "'" CHAR_LIT "'"
+
+CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <TAB>>
 
 ESCAPE_CHAR := "\"
-    ("\\" | "\"" | "\'" | "n" | "r" | "t"
-    | DIGIT{3} | "x" DIGITHEX{2} | "o" DIGITOCT{3}
-    | "u{" DIGITHEX+ "}")
+    ( "\" | """ | "'" | "n" | "r" | "t"
+    | DIGIT{3} | "x" DIGIT_HEX{2} | "o" DIGIT_OCT{3}
+    | "u{" DIGIT_HEX+ "}" )
 ```
 
 ### Operator
 
+- `OPERATOR`: an operator
+
 ```ebnf
-EVAL_OP := "$"
-HELP_OP := "?"
-TYPE_OF_OP := "?:"
-
-EQ_DEF := ":="
-COLON := ":"
-DOT := "."
-L_PAREN := "("
-R_PAREN := ")"
-
+OPERATOR := "$" | "?" | "?:" | ":=" | ":" | "." | "(" | ")"
 ```
 
 ## Parser
 
-All element in quotes is keyword in "IDENTIFIER"
-
-### Operator
-
-```
-eq_def := EQ_DEF            display as operator
-dot := DOT                  display as operator
-colon := COLON              display as operator
-l_paren := L_PAREN          display as operator
-r_paren := R_PAREN          display as operator
-```
+A word in quotes is an `IDENTIFIER` read as a keyword; other text in quotes
+is an `OPERATOR`.
 
 ### Constant
 
-```
+- `constant`: `true`, `false`, a number or a character
+
+```ebnf
 constant :=
-| "true" | "false"          display as constant
-| NUMBER                    display as number
-| CHARACTER                 display as character
+| "true" | "false"                  display as constant
+| NUMBER                            display as number
+| CHAR                              display as character
 ```
 
 ### Pattern
 
+- `pattern`: the name defined
+
 ```ebnf
-pattern :=
-| IDENTIFIER                display as def_var
+pattern := IDENTIFIER               display as def_var
 ```
 
 ### Type
 
+- `type`: a type
+- `type_var`: a type name
+- `type_builtin`: a built-in type, `nat`, `bool` or `char`
+
 ```ebnf
-type_var := IDENTIFIER      display as ty_var
-
-type_builtin := "nat" | "bool" | "char"     display as builtin
-
 type :=
 | type_builtin
 | type_var
+
+type_var := IDENTIFIER              display as ty_var
+type_builtin := "nat" | "bool" | "char"   display as builtin
 ```
 
-### Type Definition
+### Type definition
+
+- `type_def`: a type name and the type it stands for
 
 ```ebnf
-type_definition := type_var EQ_DEF type
+type_def := type_var ":=" type
 ```
 
 ### Expression
 
-```ebnf
-expr_var := IDENTIFIER      display as expr_var
+- `expression`: an expression
+- `expression@1`: an expression, with its type after `:` or not
+- `expression@0`: an expression in parentheses, a name or a constant
+- `expr_var`: the name of an expression
 
-expression@0 :=
-|  l_paren expression r_paren
-|  expr_var
-|  constant
+```ebnf
+expression := expression@1
 
 expression@1 :=
-| expression@0 colon type
+| expression@0 ":" type
 | expression@0
 
-expression = expression@1
+expression@0 :=
+| "(" expression ")"
+| expr_var
+| constant
+
+expr_var := IDENTIFIER              display as expr_var
 ```
 
-### Expression Definition
+### Expression definition
+
+- `expr_def`: a name, its type or not, and its value
 
 ```ebnf
-expr_definition := pattern (colon type)? eq_def expression
+expr_def := pattern (":" type)? ":=" expression
 ```
 
-## Command
+### Command
+
+- `command`: a command, `Def`, `Type`, `Eval`, `TypeOf` or `Help`, ended by
+  `.`
+- `cmd_kind`: a command without its `.`
+- `kw_def`, `kw_type`, `kw_eval`, `kw_typeof`, `kw_help`: the keyword of a
+  command, its long or its short form
+- `help_var`: the name to explain
 
 ```ebnf
-keyword_definition :=
-| "Definition"          display as keyword
-| "Def"                 display as keyword
+command := cmd_kind "."
+
+cmd_kind :=
+| kw_def expr_def
+| kw_type type_def
+| kw_eval expression
+| kw_typeof expression
+| kw_help help_var
+
+kw_def := "Def" | "Definition"      display as keyword
+kw_type := "Type" | "Ty"            display as keyword
+kw_eval := "Eval" | "$"             display as keyword
+kw_typeof := "TypeOf" | "?:"        display as keyword
+kw_help := "Help" | "?"             display as keyword
+
+help_var := IDENTIFIER              display as expr_var
 ```
+
+### File
+
+- `file`: the commands of a source, up to its end
 
 ```ebnf
-keyword_type :=
-| "Type"                 display as keyword
-| "Ty"                   display as keyword
+file := command* EOI
 ```
-
-```ebnf
-keyword_eval :=
-| "Eval"                display as keyword
-| EVAL_OP               display as keyword
-```
-
-```ebnf
-keyword_typeof :=
-| "TypeOf"               display as keyword
-|  TYPE_OF_OP            display as keyword
-```
-
-```ebnf
-keyword_help :=
-| "Help"                 display as keyword
-|  HELP_OP               display as keyword
-```
-
-```ebnf
-dot := DOT               display as operator
-help_var := IDENTIFIER   display as expr_var
-```
-
-```ebnf
-command_kind :=
-| keyword_definition expr_definition
-| keyword_type type_definition
-| keyword_help help_var
-| keyword_eval expr
-| keyword_typeof expr
-
-command := command_kind dot
-```
-
-## Program
-
-A program is a succession of `command`

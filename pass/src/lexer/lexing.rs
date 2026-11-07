@@ -16,7 +16,7 @@ use std::rc::Rc;
 /// as written (nested comments included)
 /// ```ebnf
 /// COMMENT := "(*" COMMENT_BODY "*)"
-/// DOCUMENTATION := "(**" COMMENT_BODY "*)"
+/// DOC := "(**" COMMENT_BODY "*)"
 /// COMMENT_BODY := (COMMENT | <ANY but "(*" or "*)">)*
 /// ```
 /// in error (`Custom::CommentNotClosed`, on the outermost "(*"), ends at the
@@ -60,14 +60,17 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
                 Comment::from(text).into()
             }
         })
-        .labelled("comment")
+        .labelled("COMMENT")
 }
 
 // ===========================================================================
 // Token
 // ===========================================================================
 pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> + Sized {
-    /// trivia(rule) = ((INLINE_WS* LINE){2,} | WS* COMMENT)* WS* rule
+    /// ```ebnf
+    /// trivia(rule) := (BLANK_LINES | WS* COMMENT | WS* DOC)* WS* rule
+    /// BLANK_LINES := (INLINE_WS* NEWLINE){2,}
+    /// ```
     fn with_trivia(self) -> impl Parser<'src, &'src str, Token<T>, Err<ErrorChumsky<'src>>> {
         // a line with only spaces or tabs is blank too
         let lines = inline_whitespace()
@@ -113,7 +116,7 @@ pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChums
     text::unicode::ident()
         .then(just('\'').repeated().collect::<String>())
         .map(|(ident, quotes)| format!("{ident}{quotes}"))
-        .labelled("identifier")
+        .labelled("IDENTIFIER")
 }
 
 // ===========================================================================
@@ -123,32 +126,34 @@ pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChums
 fn digit<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     any()
         .filter(|c: &char| c.is_ascii_digit())
-        .labelled("digit")
+        .labelled("DIGIT")
 }
 
 /// lex ascii hexadecimal digits
 fn digit_hex<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     any()
         .filter(|c: &char| c.is_ascii_hexdigit())
-        .labelled("digit_hex")
+        .labelled("DIGIT_HEX")
 }
 
 /// lex ascii octal digits (0-7)
 fn digit_oct<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     digit()
         .filter(|c: &char| *c != '8' && *c != '9')
-        .labelled("digit_oct")
+        .labelled("DIGIT_OCT")
 }
 
 /// lex ascii binary digits (0-1)
 fn digit_bin<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     any()
         .filter(|c: &char| *c == '0' || *c == '1')
-        .labelled("digit_bin")
+        .labelled("DIGIT_BIT")
 }
 
-/// lex number with a base
-/// digit ("_"* digit)*
+/// lex digits separated by `_`
+/// ```ebnf
+/// NUMBER_F(D) := D ("_"* D)*
+/// ```
 fn number_f<'src>(
     radix: u32,
     digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
@@ -191,21 +196,21 @@ fn number_base_prefixed<'src>(
 
 /// lex number `digit ( digit | _)*
 fn number_dec<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_f(10, digit()).labelled("number_dec")
+    number_f(10, digit()).labelled("NUMBER_DEC")
 }
 /// lex hexadecimal number `"0" ("x" | "X") digit_hex ( digit_hex | _)*`
 pub fn number_hex<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('x', 'X', 16, digit_hex()).labelled("number_hex")
+    number_base_prefixed('x', 'X', 16, digit_hex()).labelled("NUMBER_HEX")
 }
 
 /// lex octal number `"0" ("o" | "O") digit_oct ( digit_oct | _)*`
 pub fn number_oct<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('o', 'O', 8, digit_oct()).labelled("number_oct")
+    number_base_prefixed('o', 'O', 8, digit_oct()).labelled("NUMBER_OCT")
 }
 
 /// lex binary number `"0" ("b" | "B") digit_bin ( digit_bin | _)*`
 pub fn number_bin<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('b', 'B', 2, digit_bin()).labelled("number_bin")
+    number_base_prefixed('b', 'B', 2, digit_bin()).labelled("NUMBER_BIT")
 }
 
 /// lex number
@@ -216,7 +221,7 @@ pub fn number_bin<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChum
 /// ```
 pub fn number<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
     // lex decimal number or hexadecimal or octal or binary
-    choice((number_hex(), number_oct(), number_bin(), number_dec())).labelled("number")
+    choice((number_hex(), number_oct(), number_bin(), number_dec())).labelled("NUMBER")
 }
 
 // ===========================================================================
@@ -275,17 +280,17 @@ fn escape_unicode_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorCh
 }
 
 /// escape char
-///```ebnf
-/// escape_char := "\"
-///    ("\\" | "\"" | "\'" | "n" | "r" | "t"
-///    | digit{3} | "x" digit_hex{2} | "o" digit_oct{3}
-///    | "u{" digit_hex+ "}")
-///```
+/// ```ebnf
+/// ESCAPE_CHAR := "\"
+///     ( "\" | """ | "'" | "n" | "r" | "t"
+///     | DIGIT{3} | "x" DIGIT_HEX{2} | "o" DIGIT_OCT{3}
+///     | "u{" DIGIT_HEX+ "}" )
+/// ```
 /// in error (`Custom::InvalidEscape`), lexed as `REPLACEMENT_CHARACTER`: a
 /// number escape above 255, a unicode one that is no character, or an
 /// unknown escape
 /// ```ebnf
-/// INVALID_ESCAPE := "\" (digit{3} | "o" digit_oct{3} | "u{" digit_hex+ "}" | <ANY>)
+/// INVALID_ESCAPE := "\" (DIGIT{3} | "o" DIGIT_OCT{3} | "u{" DIGIT_HEX+ "}" | <ANY>)
 /// ```
 fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     just('\\').ignore_then(choice((
@@ -305,17 +310,17 @@ fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'s
 
 /// lex character
 /// ```ebnf
-/// CHARACTER := "'" CHARACTER_LIT "'"
-/// CHARACTER_LIT := ESCAPE_CHAR | <ANY but "'", "\", "\n", "\r" or "\t">
+/// CHAR := "'" CHAR_LIT "'"
+/// CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <TAB>>
 /// ```
 /// in error, the character kept (`Custom::UnescapedCharacter`) or lexed as
 /// `REPLACEMENT_CHARACTER` (`Custom::EmptyCharacter`):
 /// ```ebnf
-/// UNESCAPED_CHARACTER := "'" ("'" | "\n" | "\r" | "\t") "'"
+/// UNESCAPED_CHARACTER := "'" ("'" | <LF> | <CR> | <TAB>) "'"
 /// EMPTY_CHARACTER := "''"
 /// ```
 pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
-    let quote = just('\'').labelled("'");
+    let quote = just('\'').labelled("\"'\"");
     let lit = escape_char().or(none_of("'\\\n\r\t"));
     let unescaped = one_of("'\n\r\t").validate(|c, e, emitter| {
         emitter.emit(Rich::custom(e.span(), Custom::UnescapedCharacter.message()));
@@ -326,10 +331,10 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
         char::REPLACEMENT_CHARACTER
     });
     lit.or(unescaped)
-        .labelled("a character")
+        .labelled("CHAR_LIT")
         .delimited_by(quote, quote)
         .or(empty)
-        .labelled("character")
+        .labelled("CHAR")
 }
 
 // ===========================================================================
@@ -355,7 +360,7 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
 /// lex a whole source, up to `EndOfInput`;
 /// on a bad character, the error is recorded and lexing goes on after it
 /// ```ebnf
-/// tokens := trivia(TOKEN)* trivia(END_OF_INPUT)
+/// tokens := trivia(TOKEN)* trivia(EOI)
 /// ```
 pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>>
 {

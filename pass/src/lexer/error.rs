@@ -1,3 +1,4 @@
+use crate::grammar;
 use crate::lexer::ErrorChumsky;
 use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
@@ -99,27 +100,23 @@ pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
 }
 
 /// the label of a whole token, in `lexing`
-pub(super) const TOKEN: &str = "token";
+pub(super) const TOKEN: &str = "TOKEN";
 
 /// every token expected; before a character that starts no token, the
-/// spaces and comments that could come first are no help: only "token"
+/// spaces and comments that could come first are no help: only `TOKEN`
 fn expected(err: &ErrorChumsky<'_>) -> Message {
     let token = RichPattern::Label(TOKEN.into());
-    let expected: Vec<_> = if err.expected().any(|expected| *expected == token) {
-        vec![token]
+    if err.expected().any(|expected| *expected == token) {
+        grammar::expected([&token])
     } else {
-        err.expected().cloned().collect()
-    };
-    let expected: Vec<_> = expected
-        .iter()
-        .map(|expected| Message::quoted(expected.to_string()).important())
-        .collect();
-    Message::intersperse(expected, Message::text(", "))
+        grammar::expected(err.expected())
+    }
 }
 
-/// the character found, or the end of input
+/// the character found, or `EOI`
 fn found(err: &ErrorChumsky<'_>) -> Message {
-    err.found().map_or(Message::text("end of input"), |found| {
-        Message::quoted(found.to_string().escape_default()).important()
-    })
+    err.found()
+        .map_or(Message::text(grammar::EOI).important(), |found| {
+            Message::quoted(found.to_string().escape_default()).important()
+        })
 }

@@ -17,7 +17,7 @@ $ startlang run three.st
    │ Help: remove or replace this character
    │ 
    │ Note: 
-   │       Expected: "token"
+   │       Expected: TOKEN
    │       Found:    "#"
    │       Recovery: the character is skipped
 ───╯

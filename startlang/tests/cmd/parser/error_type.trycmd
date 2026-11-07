@@ -14,7 +14,7 @@ $ startlang run not_end.st
    │ 
    │ Note: 
    │       Expected: ":="
-   │       Found:    end of input
+   │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -33,7 +33,7 @@ $ startlang run no_eq_def.st
    │ 
    │ Note: 
    │       Expected: ":="
-   │       Found:    "nat"
+   │       Found:    IDENTIFIER "nat"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -52,8 +52,8 @@ $ startlang run no_space.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "command"
-   │       Found:    "TypeN"
+   │       Expected: command
+   │       Found:    IDENTIFIER "TypeN"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -73,8 +73,8 @@ $ startlang run wrong_name.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "type variable"
-   │       Found:    "1"
+   │       Expected: type_var
+   │       Found:    NUMBER "1"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -93,7 +93,7 @@ $ startlang run just_keyword.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "type variable"
+   │       Expected: type_var
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -107,7 +107,7 @@ $ startlang run just_keyword.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "type variable"
+   │       Expected: type_var
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯

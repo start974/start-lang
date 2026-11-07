@@ -16,6 +16,7 @@
 //! the TUI, the LSP) builds its passes and runs them on a text.
 
 pub mod codegen;
+mod grammar;
 pub mod lexer;
 pub mod lowering;
 pub mod parser;

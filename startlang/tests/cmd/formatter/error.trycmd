@@ -33,7 +33,7 @@ $ startlang format parser.st
    │ 
    │ Note: 
    │       Expected: ":", ":="
-   │       Found:    end of input
+   │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -75,7 +75,7 @@ $ startlang format --print parser.st
    │ 
    │ Note: 
    │       Expected: ":", ":="
-   │       Found:    end of input
+   │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -116,7 +116,7 @@ $ startlang format --diff parser.st
    │ 
    │ Note: 
    │       Expected: ":", ":="
-   │       Found:    end of input
+   │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
 

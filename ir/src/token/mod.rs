@@ -257,7 +257,7 @@ impl Pretty for TokenKind {
                 .append(Doc::text(")"))
                 .group(),
             TokenKind::Character(c) => Doc::nil()
-                .append(Doc::text("CHARACTER('"))
+                .append(Doc::text("CHAR('"))
                 .append(theme.character(*c))
                 .append(Doc::text("')"))
                 .group(),

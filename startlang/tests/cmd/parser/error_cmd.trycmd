@@ -34,8 +34,8 @@ $ startlang run command.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "command"
-   │       Found:    "3"
+   │       Expected: command
+   │       Found:    NUMBER "3"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -54,8 +54,8 @@ $ startlang run last_command.st
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: "command"
-   │       Found:    "a"
+   │       Expected: command
+   │       Found:    IDENTIFIER "a"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 

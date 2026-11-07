@@ -1,3 +1,4 @@
+use crate::grammar;
 use crate::parser::ErrorChumsky;
 use errors::{Error, Message};
 use ir::location::Span;
@@ -16,23 +17,26 @@ pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
     Error::new(202, Message::text("Parsing error"))
         .with_span(Span::new(span.start, span.end))
         .with_text(Message::text(text))
-        .with_expected_found(
-            expected(err),
-            found.map_or(Message::text("end of input"), |token| {
-                Message::quoted(token.to_string()).important()
-            }),
-        )
+        .with_expected_found(grammar::expected(err.expected()), self::found(found))
         .with_recovery(Message::text("the command is skipped up to the next \".\""))
         .with_help(Message::text(
             "write one of the expected tokens here, or end the command before with \".\"",
         ))
 }
 
-/// every token expected
-fn expected(err: &ErrorChumsky<'_>) -> Message {
-    let expected: Vec<_> = err
-        .expected()
-        .map(|expected| Message::quoted(expected.to_string()).important())
-        .collect();
-    Message::intersperse(expected, Message::text(", "))
+/// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `EOI`
+fn found(found: Option<&TokenKind>) -> Message {
+    let named = |name: &str, token: &TokenKind| {
+        Message::text(name)
+            .important()
+            .with_text(" ")
+            .append(Message::quoted(token).important())
+    };
+    match found {
+        None | Some(TokenKind::EndOfInput) => Message::text(grammar::EOI).important(),
+        Some(token @ TokenKind::Identifier(_)) => named("IDENTIFIER", token),
+        Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
+        Some(token @ TokenKind::Character(_)) => named("CHAR", token),
+        Some(token @ TokenKind::Operator(_)) => Message::quoted(token).important(),
+    }
 }

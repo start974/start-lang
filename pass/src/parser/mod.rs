@@ -132,7 +132,7 @@ mod tests {
             [
                 Some("unexpected token.".into()),
                 Some("\":\", \".\"".into()),
-                Some("\"2\"".into()),
+                Some("NUMBER \"2\"".into()),
             ]
         );
         assert_eq!(
@@ -140,7 +140,7 @@ mod tests {
             [
                 Some("unexpected end of input.".into()),
                 Some("\":\", \".\"".into()),
-                Some("end of input".into()),
+                Some("EOI".into()),
             ]
         );
     }

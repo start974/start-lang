@@ -316,7 +316,7 @@ mod tests {
             text_and_found("Eval #."),
             [
                 Some("unexpected character.".into()),
-                Some("\"token\"".into()),
+                Some("TOKEN".into()),
                 Some("\"#\"".into())
             ]
         );
@@ -328,8 +328,8 @@ mod tests {
             text_and_found("'"),
             [
                 Some("unexpected end of input.".into()),
-                Some("\"a character\", \"'\"".into()),
-                Some("end of input".into())
+                Some("CHAR_LIT, \"'\"".into()),
+                Some("EOI".into())
             ]
         );
     }
