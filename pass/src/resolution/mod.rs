@@ -17,6 +17,7 @@ use ir::location::{SourceId, Spanned};
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
 use std::collections::HashMap;
+use std::path::Path;
 
 type Result<T> = std::result::Result<T, Errors>;
 
@@ -266,14 +267,17 @@ impl Resolver {
     }
 }
 
-/// the name of the module a source makes: a file named after its stem, an
-/// input of the TUI after its name (`input 3` is `input_3`)
+/// the name of the module a source makes: a file or a URL (LSP) named after
+/// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
+/// name (`input 3` is `input_3`)
 fn module_name(source: &SourceId) -> String {
+    let stem = |path: &Path| {
+        path.file_stem()
+            .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned())
+    };
     match source {
-        SourceId::File(path) => path
-            .file_stem()
-            .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned()),
-        SourceId::Url(url) => url.replace(' ', "_"),
+        SourceId::File(path) => stem(path),
+        SourceId::Url(url) => stem(Path::new(url)).replace(' ', "_"),
         SourceId::Repl => "repl".to_string(),
         SourceId::Unknown => "unknown".to_string(),
     }
@@ -534,6 +538,11 @@ mod tests {
     fn names_of_the_modules() {
         let cases = [
             (SourceId::Url("input 3".into()), "input_3"),
+            // a document of the LSP: its stem, not the whole URL
+            (
+                SourceId::Url("file:///home/me/project/main.st".into()),
+                "main",
+            ),
             (SourceId::Repl, "repl"),
             (SourceId::Unknown, "unknown"),
         ];
