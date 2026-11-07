@@ -131,6 +131,33 @@ mod tests {
     }
 
     #[test]
+    fn invalid_escape_is_one_error_and_keeps_the_character() {
+        for text in ["'\\300'", "'\\u{D800}'"] {
+            let lexed = Partial::from(Lexer::new(Settings::builder().build()).run(text));
+            assert_eq!(lexed.errors.len(), 1, "{text}");
+            let err = lexed.errors.into_iter().next().unwrap();
+            let theme = MessageTheme::default();
+            let text_of = |msg: Option<&errors::Message>| msg.map(|msg| msg.make_string(&theme));
+            assert_eq!(
+                text_of(err.text()).as_deref(),
+                Some("invalid escape character.")
+            );
+            assert_eq!(
+                text_of(err.recovery()).as_deref(),
+                Some("the escape is replaced by '\u{FFFD}'")
+            );
+            let tokens: Vec<_> = lexed.value.into_iter().map(|token| token.value).collect();
+            assert_eq!(
+                tokens,
+                vec![
+                    TokenKind::Character(char::REPLACEMENT_CHARACTER),
+                    TokenKind::EndOfInput
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn every_lexing_error_is_reported() {
         let lexed =
             Partial::from(Lexer::new(Settings::builder().build()).run("Eval 1 # 2.\nEval 3 ~ 4."));

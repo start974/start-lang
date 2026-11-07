@@ -189,6 +189,16 @@ pub fn number<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<
 // Character
 // ===========================================================================
 
+/// an invalid escape: the error is reported and the character replaced by
+/// `REPLACEMENT_CHARACTER`, so the literal stays one token
+fn invalid_escape<'src>(
+    span: SimpleSpan,
+    emitter: &mut chumsky::input::Emitter<ErrorChumsky<'src>>,
+) -> char {
+    emitter.emit(Rich::custom(span, "invalid escape character"));
+    char::REPLACEMENT_CHARACTER
+}
+
 /// char with number
 fn escape_number_char<'src>(
     digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
@@ -197,10 +207,10 @@ fn escape_number_char<'src>(
 ) -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
     let digits = digit.repeated().exactly(number_digit).collect::<String>();
 
-    digits.try_map(move |digits, span| {
+    digits.validate(move |digits, e, emitter| {
         u8::from_str_radix(&digits, radix)
-            .map(|b| b as char)
-            .map_err(|_| Rich::custom(span, "Invalid escape character"))
+            .map(char::from)
+            .unwrap_or_else(|_| invalid_escape(e.span(), emitter))
     })
 }
 
@@ -222,11 +232,11 @@ fn escape_unicode_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorCh
                 .collect::<String>()
                 .delimited_by(just('{'), just('}')),
         )
-        .try_map(|digits, span| {
+        .validate(|digits, e, emitter| {
             u32::from_str_radix(&digits, 16)
                 .ok()
-                .and_then(std::char::from_u32)
-                .ok_or_else(|| Rich::custom(span, "invalid unicode escape"))
+                .and_then(char::from_u32)
+                .unwrap_or_else(|| invalid_escape(e.span(), emitter))
         })
 }
 
