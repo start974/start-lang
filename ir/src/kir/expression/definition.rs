@@ -164,6 +164,7 @@ mod tests {
     use crate::kir::{
         AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module, ModuleStore,
     };
+    use crate::location::SourceId;
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -180,7 +181,7 @@ mod tests {
     #[test]
     fn an_expression_declared_then_defined() {
         let mut program = Program::default();
-        let m = program.declare_module("m");
+        let m = program.declare_module(SourceId::File("m".into()));
         let module = program.building(m);
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 12));
@@ -209,7 +210,7 @@ mod tests {
 
     #[test]
     fn left_out_it_has_an_error() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_expr(node("e".to_string(), 0, 1), Span::new(0, 4));
         module.leave_out_expr(id);
         let def = &module[id];
@@ -226,7 +227,7 @@ mod tests {
 
     #[test]
     fn documented_again_the_last_wins() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
         module.set_doc_of(id, vec!["x".to_string()].into());
         module.set_doc_of(id, vec!["y".to_string()].into());
@@ -236,7 +237,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
         module.define_expr(id, three(0, 1));
         module.define_expr(id, three(0, 1));
@@ -245,7 +246,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "a definition defined once")]
     fn defined_after_left_out() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
         module.leave_out_expr(id);
         module.define_expr(id, three(0, 1));
@@ -254,7 +255,7 @@ mod tests {
     #[test]
     fn its_id_used_in_a_later_definition() {
         let mut program = Program::default();
-        let m = program.declare_module("m");
+        let m = program.declare_module(SourceId::File("m".into()));
         let module = program.building(m);
         let a = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 6));
         module.define_expr(a, three(5, 6));

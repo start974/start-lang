@@ -3,6 +3,7 @@ use crate::kir::{
     Documentation, DocumentedStore, ExprDef, ExprId, Module, ModuleId, ModuleStore, Named,
     NamedStore, Scope, TypeDef, TypeId,
 };
+use crate::location::SourceId;
 use pp::pretty::*;
 use std::ops::Index;
 
@@ -74,15 +75,16 @@ impl Index<TypeId> for Program {
 // ============================================================================
 
 impl ModuleStore for Program {
-    fn declare_module(&mut self, name: impl Into<String>) -> ModuleId {
-        let name = name.into();
+    fn declare_module(&mut self, source: SourceId) -> ModuleId {
+        let id = ModuleId(self.modules.len());
+        let module = Module::new(id, source);
         // a path stands for one module: every module is at the root
         assert!(
-            self.modules.iter().all(|module| module.name() != name),
-            "the module {name} is declared once"
+            self.modules.iter().all(|m| m.name() != module.name()),
+            "the module {} is declared once",
+            module.name()
         );
-        let id = ModuleId(self.modules.len());
-        self.modules.push(Module::new(id, name));
+        self.modules.push(module);
         id
     }
 
@@ -225,11 +227,11 @@ mod tests {
     #[test]
     fn modules_with_their_definitions() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         let x = define(program.building(a), "x");
         let y = define(program.building(a), "y");
         program.define_module(a);
-        let b = program.declare_module("b");
+        let b = program.declare_module(SourceId::File("b".into()));
         program.define_module(b);
         assert_eq!(
             (x.to_string(), y.to_string(), b),
@@ -254,16 +256,16 @@ mod tests {
     #[should_panic(expected = "the module a is declared once")]
     fn a_module_name_is_declared_once() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         program.define_module(a);
-        program.declare_module("a");
+        program.declare_module(SourceId::File("a".into()));
     }
 
     #[test]
     fn grown_module_by_module() {
         let mut program = Program::default();
         let ids = ["a", "b", "c"].map(|name| {
-            let id = program.declare_module(name);
+            let id = program.declare_module(SourceId::File(name.into()));
             program.define_module(id);
             id
         });
@@ -281,7 +283,7 @@ mod tests {
     #[should_panic(expected = "a module built until it is defined")]
     fn a_module_built_after_it_is_defined() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         program.define_module(a);
         program.building(a);
     }
@@ -290,7 +292,7 @@ mod tests {
     #[should_panic(expected = "a module built until it is defined")]
     fn a_module_defined_twice() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         program.define_module(a);
         program.define_module(a);
     }
@@ -299,7 +301,7 @@ mod tests {
     #[should_panic(expected = "a declared type is defined or left out")]
     fn a_type_declared_only() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         program
             .building(a)
             .declare_type(node("T".to_string()), Span::default());
@@ -310,7 +312,7 @@ mod tests {
     #[should_panic(expected = "a declared expression is defined or left out")]
     fn an_expression_declared_only() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         program
             .building(a)
             .declare_expr(node("x".to_string()), Span::default());
@@ -320,14 +322,14 @@ mod tests {
     #[test]
     fn the_scope_of_a_module_being_built() {
         let mut program = Program::default();
-        let a = program.declare_module("a");
+        let a = program.declare_module(SourceId::File("a".into()));
         let x = define(program.building(a), "x");
         let t = program
             .building(a)
             .declare_type(node("T".to_string()), Span::default());
         program.building(a).leave_out_type(t);
         program.define_module(a);
-        let b = program.declare_module("b");
+        let b = program.declare_module(SourceId::File("b".into()));
         let y = define(program.building(b), "y");
         // of the module being built, of a previous module
         assert!(program.has(y) && program.has(x) && program.has(t));

@@ -104,13 +104,14 @@ mod tests {
     use crate::Builder as _;
     use ir::kir;
     use ir::kir::{ExprStore as _, ModuleStore as _, TypeStore as _};
+    use ir::location::SourceId;
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
     /// a module of definitions `x`, the ids being made by `kir` only
     fn module() -> kir::Module {
         let mut program = kir::Program::default();
-        let m = program.declare_module("m");
+        let m = program.declare_module(SourceId::File("m".into()));
         program.building(m).clone()
     }
 

@@ -13,11 +13,10 @@ use error::Expected;
 use crate::{Checked, CheckedResult, Partial, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
-use ir::location::{SourceId, Spanned};
+use ir::location::Spanned;
 use ir::{kir, sir};
 use pp::{Pretty as _, Theme};
 use std::collections::HashMap;
-use std::path::Path;
 
 type Result<T> = std::result::Result<T, Errors>;
 
@@ -59,7 +58,7 @@ impl Pass for Resolver {
     // both variants hold the whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<kir::Module> {
-        let id = self.program.declare_module(module_name(&file.source));
+        let id = self.program.declare_module(file.source.clone());
         if let Some(doc) = &file.module_doc {
             self.program.set_doc_of(id, doc.clone());
         }
@@ -247,24 +246,6 @@ fn recovery(kind: &sir::CommandKind) -> &'static str {
     }
 }
 
-/// the name of the module a source makes: a file or a URL (LSP) named after
-/// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
-/// name (`input 3` is `input_3`); `unknown` without a name (`..`)
-fn module_name(source: &SourceId) -> String {
-    let stem = |path: &Path| {
-        path.file_stem().map_or_else(
-            || "unknown".to_string(),
-            |stem| stem.to_string_lossy().into_owned(),
-        )
-    };
-    match source {
-        SourceId::File(path) => stem(path),
-        SourceId::Url(url) => stem(Path::new(url)).replace(' ', "_"),
-        SourceId::Repl => "repl".to_string(),
-        SourceId::Unknown => "unknown".to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -273,7 +254,7 @@ mod tests {
     use crate::lowerer::Lowerer;
     use crate::parser::Parser;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
-    use ir::location::Span;
+    use ir::location::{SourceId, Span};
     use std::ops::Range;
     use std::path::PathBuf;
 
@@ -540,26 +521,6 @@ mod tests {
         assert_eq!(module.parent(), kir::module::Parent::Program);
         assert_eq!(module.doc(), &vec!["m".to_string()].into());
         assert_eq!(resolver.program().path(kir.id()), "answer");
-    }
-
-    #[test]
-    fn names_of_the_modules() {
-        let cases = [
-            (SourceId::Url("input 3".into()), "input_3"),
-            // a document of the LSP: its stem, not the whole URL
-            (
-                SourceId::Url("file:///home/me/project/main.st".into()),
-                "main",
-            ),
-            (SourceId::Repl, "repl"),
-            (SourceId::Unknown, "unknown"),
-            // a path without a file name
-            (SourceId::File(PathBuf::from("..")), "unknown"),
-            (SourceId::File(PathBuf::from("/")), "unknown"),
-        ];
-        for (source, name) in cases {
-            assert_eq!(module_name(&source), name, "{source:?}");
-        }
     }
 
     #[test]

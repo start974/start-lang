@@ -91,6 +91,7 @@ mod tests {
     use super::*;
     use crate::common::BuiltinType;
     use crate::kir::{AnyScope, ExprStore, In, ModuleStore};
+    use crate::location::SourceId;
     use num_bigint::BigUint;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -103,7 +104,7 @@ mod tests {
     /// a program with one module, defining `x` (left out)
     fn program() -> (Program, ExprId) {
         let mut program = Program::default();
-        let m = program.declare_module("m");
+        let m = program.declare_module(SourceId::File("m".into()));
         let module = program.building(m);
         let x = module.declare_expr(node("x".to_string(), 0, 1), Span::new(0, 6));
         module.leave_out_expr(x);

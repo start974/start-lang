@@ -3,10 +3,11 @@ use crate::kir::{
     Expression, Named, NamedStore, Node, PrettyIn, Program, Scope, Type, TypeDef, TypeId,
     TypeStore,
 };
-use crate::location::Span;
+use crate::location::{SourceId, Span};
 use pp::pretty::*;
 use std::fmt;
 use std::ops::Index;
+use std::path::Path;
 
 // ============================================================================
 // Module Identifiers
@@ -45,6 +46,9 @@ pub enum Parent {
 pub struct Module {
     /// private: the ids of its definitions hold it
     id: ModuleId,
+    /// where it comes from
+    source: SourceId,
+    /// made from `source`: `module_name`
     name: String,
     parent: Parent,
     /// the first `(** … *)` of the module, followed by a blank line; empty
@@ -61,12 +65,13 @@ pub struct Module {
 }
 
 impl Module {
-    /// the module `id` named `name`, at the root, without documentation,
+    /// the module `id` of `source`, at the root, without documentation,
     /// definitions nor commands
-    pub(super) fn new(id: ModuleId, name: impl Into<String>) -> Self {
+    pub(super) fn new(id: ModuleId, source: SourceId) -> Self {
         Module {
             id,
-            name: name.into(),
+            name: module_name(&source),
+            source,
             parent: Parent::Program,
             doc: Documentation::default(),
             exprs: Vec::new(),
@@ -79,6 +84,11 @@ impl Module {
     /// its id
     pub fn id(&self) -> ModuleId {
         self.id
+    }
+
+    /// where it comes from
+    pub fn source(&self) -> &SourceId {
+        &self.source
     }
 
     /// where it is
@@ -278,6 +288,24 @@ impl Named for Module {
     }
 }
 
+/// the name of the module a source makes: a file or a URL (LSP) named after
+/// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
+/// name (`input 3` is `input_3`); `unknown` without a name (`..`)
+fn module_name(source: &SourceId) -> String {
+    let stem = |path: &Path| {
+        path.file_stem().map_or_else(
+            || "unknown".to_string(),
+            |stem| stem.to_string_lossy().into_owned(),
+        )
+    };
+    match source {
+        SourceId::File(path) => stem(path),
+        SourceId::Url(url) => stem(Path::new(url)).replace(' ', "_"),
+        SourceId::Repl => "repl".to_string(),
+        SourceId::Unknown => "unknown".to_string(),
+    }
+}
+
 /// itself (its own id only) and its definitions
 impl DocumentedStore<ModuleId> for Module {
     fn set_doc_of(&mut self, id: ModuleId, doc: Documentation) {
@@ -327,9 +355,10 @@ impl NamedStore<TypeId> for Module {
 /// of its declarations is defined or left out. While it is built, its
 /// definitions are already in the scope of the program
 pub trait ModuleStore {
-    /// declare the module `name`, after the others, at the root; its id is
-    /// valid at once; panics if a module `name` is already declared
-    fn declare_module(&mut self, name: impl Into<String>) -> ModuleId;
+    /// declare the module of `source`, after the others, at the root; its id
+    /// is valid at once; panics if a module of the same name is already
+    /// declared
+    fn declare_module(&mut self, source: SourceId) -> ModuleId;
 
     /// the declared module `id`, to build; panics if it is already defined
     fn building(&mut self, id: ModuleId) -> &mut Module;
@@ -353,7 +382,7 @@ mod tests {
     }
 
     fn module(id: usize) -> Module {
-        Module::new(ModuleId(id), "m")
+        Module::new(ModuleId(id), SourceId::File("m".into()))
     }
 
     /// the type `name`, left out
@@ -373,7 +402,7 @@ mod tests {
     #[test]
     fn help_on_a_type_shows_a_type() {
         let mut program = Program::default();
-        let id = program.declare_module("m");
+        let id = program.declare_module(SourceId::File("m".into()));
         let m = program.building(id);
         let t = left_out_type(m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
@@ -391,9 +420,10 @@ mod tests {
     }
 
     #[test]
-    fn name_parent_and_doc() {
+    fn source_name_parent_and_doc() {
         let doc: Documentation = vec!["d".to_string()].into();
-        let mut m = Module::new(ModuleId(1), "b");
+        let mut m = Module::new(ModuleId(1), SourceId::File("dir/b.scod".into()));
+        assert_eq!(m.source(), &SourceId::File("dir/b.scod".into()));
         assert_eq!(
             (
                 m.name(),
@@ -487,5 +517,25 @@ mod tests {
     #[should_panic(expected = "an id of this module")]
     fn documented_with_another_module_id() {
         module(0).set_doc_of(ModuleId(1), Documentation::default());
+    }
+
+    #[test]
+    fn names_of_the_modules() {
+        let cases = [
+            (SourceId::Url("input 3".into()), "input_3"),
+            // a document of the LSP: its stem, not the whole URL
+            (
+                SourceId::Url("file:///home/me/project/main.st".into()),
+                "main",
+            ),
+            (SourceId::Repl, "repl"),
+            (SourceId::Unknown, "unknown"),
+            // a path without a file name
+            (SourceId::File(std::path::PathBuf::from("..")), "unknown"),
+            (SourceId::File(std::path::PathBuf::from("/")), "unknown"),
+        ];
+        for (source, name) in cases {
+            assert_eq!(module_name(&source), name, "{source:?}");
+        }
     }
 }

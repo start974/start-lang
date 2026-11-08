@@ -136,6 +136,7 @@ mod tests {
     use super::*;
     use crate::common::BuiltinType;
     use crate::kir::{Command, DocumentedStore, In, Module, ModuleStore, TypeStore};
+    use crate::location::SourceId;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
         Node {
@@ -151,7 +152,7 @@ mod tests {
     #[test]
     fn a_type_declared_then_defined() {
         let mut program = Program::default();
-        let m = program.declare_module("m");
+        let m = program.declare_module(SourceId::File("m".into()));
         let module = program.building(m);
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
@@ -179,7 +180,7 @@ mod tests {
 
     #[test]
     fn left_out_it_has_an_error() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_type(node("E".to_string(), 0, 1), Span::new(0, 4));
         module.leave_out_type(id);
         let def = &module[id];
@@ -191,7 +192,7 @@ mod tests {
 
     #[test]
     fn documented_again_the_last_wins() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
         module.set_doc_of(id, vec!["a".to_string()].into());
         module.set_doc_of(id, vec!["b".to_string()].into());
@@ -201,7 +202,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
         module.define_type(id, nat(0, 1));
         module.define_type(id, nat(0, 1));
@@ -210,7 +211,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "a definition defined once")]
     fn defined_after_left_out() {
-        let mut module = Module::new(ModuleId(0), "m");
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
         module.leave_out_type(id);
         module.define_type(id, nat(0, 1));
