@@ -10,7 +10,7 @@ use pass::codegen::Codegen;
 use pass::lexer::Lexer;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
-use pass::resolution::Resolver;
+use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
@@ -44,7 +44,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
     let tokens = Lexer::builder().build().run(text)?;
     let pir = Parser::builder().source(source).build().run(&tokens)?;
     let sir = Lowerer::builder().build().run(&pir)?;
-    let kir = Resolver::builder().build().run(&sir)?;
+    let kir = Resolver::<Ordered>::builder().build().run(&sir)?;
     let tir = Typer::builder().build().run(&kir)?;
     let mut codegen = Codegen::builder().build();
     let lir = codegen.run(&tir)?;

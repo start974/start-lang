@@ -9,7 +9,7 @@ use pass::codegen::Codegen;
 use pass::lexer::Lexer;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
-use pass::resolution::Resolver;
+use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
@@ -59,7 +59,7 @@ fn compile(source: SourceId, text: &str, debug: &[Debug]) -> Result<Compiled, Er
         .debug(on(Debug::Lowering))
         .build()
         .run(&pir)?;
-    let kir = Resolver::builder()
+    let kir = Resolver::<Ordered>::builder()
         .debug(on(Debug::Resolution))
         .build()
         .run(&sir)?;

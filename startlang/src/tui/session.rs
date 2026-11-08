@@ -6,13 +6,14 @@ use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
+use ir::kir;
 use ir::location::SourceId;
 use ir::{pir, tir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexer;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
-use pass::resolution::Resolver;
+use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::{Value, Vm};
 use pass::{Builder as _, Pass as _};
@@ -28,7 +29,8 @@ use ratatui::text::Text;
 /// snapshot, to go back to after an input with errors
 #[derive(Clone, Default)]
 struct Passes {
-    resolver: Resolver,
+    /// the modules of the previous inputs, for the resolver
+    program: kir::Program,
     typer: Typer,
     codegen: Codegen,
     vm: Vm,
@@ -41,8 +43,12 @@ impl Passes {
         let tokens = Lexer::builder().build().run(text)?;
         let pir = Parser::builder().source(source).build().run(&tokens)?;
         let sir = Lowerer::builder().build().run(&pir)?;
-        let kir = self.resolver.run(&sir)?;
+        let kir = Resolver::<Ordered>::builder()
+            .program(std::mem::take(&mut self.program))
+            .build()
+            .run(&sir)?;
         let tir = self.typer.run(&kir)?;
+        (self.program, _) = kir.into_inner();
         let lir = self.codegen.run(&tir)?;
         self.vm.run(&lir)?;
         let values = evaluate(&self.codegen, &self.vm, &tir)?;

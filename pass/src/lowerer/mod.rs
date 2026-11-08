@@ -29,8 +29,8 @@ pub struct Lowerer {
 
 impl Pass for Lowerer {
     type Builder = Builder;
-    type Input = Checked<pir::File>;
-    type Output = sir::File;
+    type Input<'i> = Checked<pir::File>;
+    type Output<'o> = sir::File;
 
     /// lower every command of `file`
     // both variants hold the whole file: boxing the error saves nothing

@@ -29,8 +29,8 @@ pub struct Codegen {
 
 impl Pass for Codegen {
     type Builder = Builder;
-    type Input = Checked<tir::Module>;
-    type Output = lir::Module;
+    type Input<'i> = Checked<tir::Module>;
+    type Output<'o> = lir::Module;
 
     /// code of a typed module: a global per definition, in order; the
     /// globals it could generate, and every (internal) error; the commands

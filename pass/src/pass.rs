@@ -7,10 +7,14 @@ use crate::CheckedResult;
 pub trait Pass: Sized {
     /// sets the parameters of the pass one by one, then builds it
     type Builder: Builder<Pass = Self>;
-    /// the IR it reads (`str` for the lexer, `Checked<pir::File>`, …)
-    type Input: ?Sized;
-    /// the IR it makes
-    type Output;
+    /// the IR it reads (`str` for the lexer, `Checked<pir::File>`, …),
+    /// borrowed for `'i`
+    type Input<'i>: ?Sized;
+    /// the IR it makes; it can borrow the pass for `'o` (the resolver gives
+    /// its module, kept in its program)
+    type Output<'o>
+    where
+        Self: 'o;
 
     /// its builder: the default parameters, an empty state
     fn builder() -> Self::Builder {
@@ -18,7 +22,7 @@ pub trait Pass: Sized {
     }
 
     /// run the pass on `input`: what it could make, and every error
-    fn run(&mut self, input: &Self::Input) -> CheckedResult<Self::Output>;
+    fn run<'o>(&'o mut self, input: &Self::Input<'_>) -> CheckedResult<Self::Output<'o>>;
 }
 
 /// builds a pass, one setter per parameter

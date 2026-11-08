@@ -21,8 +21,8 @@ pub struct Lexer {
 
 impl Pass for Lexer {
     type Builder = Builder;
-    type Input = str;
-    type Output = TokenStream;
+    type Input<'i> = str;
+    type Output<'o> = TokenStream;
 
     /// lex the whole text: the tokens it could read, and every lexing error
     fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {

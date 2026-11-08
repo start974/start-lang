@@ -25,8 +25,8 @@ pub struct Parser {
 
 impl Pass for Parser {
     type Builder = Builder;
-    type Input = Checked<TokenStream>;
-    type Output = pir::File;
+    type Input<'i> = Checked<TokenStream>;
+    type Output<'o> = pir::File;
 
     /// parse the whole token stream: the commands it could read, and every
     /// parsing error

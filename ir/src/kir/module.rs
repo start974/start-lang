@@ -118,6 +118,11 @@ impl Module {
         &mut self.types[id.item]
     }
 
+    /// built: every declaration defined or left out, no longer changed
+    pub fn is_defined(&self) -> bool {
+        self.defined
+    }
+
     /// its expression definitions, in the order of their ids
     pub fn exprs(&self) -> &[ExprDef] {
         &self.exprs

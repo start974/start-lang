@@ -2,7 +2,7 @@
 //! other on a whole file:
 //!
 //! ```text
-//! source ─► lexer ─► parser ─► lowerer ──► resolution ─► typing ─► codegen ─► vm
+//! source ─► lexer ─► parser ─► lowerer ──► resolver ──► typing ─► codegen ─► vm
 //!             tokens    pir        sir          kir          tir        lir      values
 //! ```
 //!
@@ -11,8 +11,9 @@
 //! (`Lexer::builder().debug(true).build().run(text)`); the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
 //! `Partial::check`, either the next representation, `Checked` (no error), or a
 //! `Partial`: the representation as far as it could be built, and every
-//! error. The resolver, the typer, the codegen and the vm keep their state
-//! between modules (a file, an input of the TUI); each tool (`startlang/src/run.rs`,
+//! error. The typer, the codegen and the vm keep their state between modules
+//! (a file, an input of the TUI), the resolver is given the program of the
+//! previous ones; each tool (`startlang/src/run.rs`,
 //! the TUI, the LSP) builds its passes and runs them on a text.
 
 pub mod codegen;
@@ -22,7 +23,7 @@ pub mod lowerer;
 pub mod parser;
 mod partial;
 mod pass;
-pub mod resolution;
+pub mod resolver;
 pub mod typing;
 pub mod vm;
 

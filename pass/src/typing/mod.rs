@@ -39,13 +39,19 @@ impl Typer {
 #[allow(deprecated)] // `tir::DefId`, see `defs`
 impl Pass for Typer {
     type Builder = Builder;
-    type Input = Checked<kir::Module>;
-    type Output = tir::Module;
+    /// a program, and its module to type
+    type Input<'i> = Checked<(kir::Program, kir::ModuleId)>;
+    type Output<'o> = tir::Module;
 
-    /// type every command of the module: the commands that typed, and every
-    /// error; going back to the state before a module with errors is up to the
-    /// caller (the TUI), as for the resolver
-    fn run(&mut self, module: &Checked<kir::Module>) -> CheckedResult<tir::Module> {
+    /// type every command of the module `id` of `program`: the commands that
+    /// typed, and every error; going back to the state before a module with
+    /// errors is up to the caller (the TUI)
+    fn run(
+        &mut self,
+        input: &Checked<(kir::Program, kir::ModuleId)>,
+    ) -> CheckedResult<tir::Module> {
+        let (program, id) = &**input;
+        let module = program.module(*id);
         let typed: Partial<Vec<_>> = module
             .commands()
             .iter()
@@ -233,7 +239,7 @@ mod tests {
     use crate::lexer::Lexer;
     use crate::lowerer::Lowerer;
     use crate::parser::Parser;
-    use crate::resolution::Resolver;
+    use crate::resolver::{Ordered, Resolver};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -241,17 +247,17 @@ mod tests {
     /// errors is forgotten, as `compile` does
     #[derive(Default)]
     struct Session {
-        resolver: Resolver,
+        program: kir::Program,
         typer: Typer,
     }
 
     impl Session {
         /// type `src`: the type of each command, or the error codes
         fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
-            let (resolver, typer) = (self.resolver.clone(), self.typer.clone());
+            let (program, typer) = (self.program.clone(), self.typer.clone());
             let typed = self.typed(src);
             if typed.is_err() {
-                (self.resolver, self.typer) = (resolver, typer);
+                (self.program, self.typer) = (program, typer);
             }
             typed
                 .map(|module| {
@@ -274,15 +280,20 @@ mod tests {
 
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
-            let input = self.resolver.program().modules().len();
+            let input = self.program.modules().len();
             let tokens = Lexer::builder().build().run(src)?;
             let pir = Parser::builder()
                 .source(SourceId::Url(format!("input {input}")))
                 .build()
                 .run(&tokens)?;
             let sir = Lowerer::builder().build().run(&pir)?;
-            let kir = self.resolver.run(&sir)?;
-            Ok(self.typer.run(&kir)?.into_inner())
+            let kir = Resolver::<Ordered>::builder()
+                .program(std::mem::take(&mut self.program))
+                .build()
+                .run(&sir)?;
+            let tir = self.typer.run(&kir)?.into_inner();
+            (self.program, _) = kir.into_inner();
+            Ok(tir)
         }
     }
 
@@ -387,7 +398,12 @@ mod tests {
             .ok()
             .unwrap();
         let sir = Lowerer::builder().build().run(&pir).ok().unwrap();
-        let kir = session.resolver.run(&sir).ok().unwrap();
+        let kir = Resolver::<Ordered>::builder()
+            .program(session.program)
+            .build()
+            .run(&sir)
+            .ok()
+            .unwrap();
         let typed = Partial::from(session.typer.run(&kir));
         assert_eq!(typed.errors.len(), 1);
         assert_eq!(typed.value.commands.len(), 2);

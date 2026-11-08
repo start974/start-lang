@@ -59,3 +59,16 @@ fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
                 .with_text(" here"),
         )
 }
+
+/// `name`, at `span`, is defined a second time in a file where a name is
+/// defined once (`Forward`)
+pub fn defined_twice(name: &str, span: Span) -> Error {
+    Error::new(304, Message::text("Name defined twice."))
+        .with_span(span)
+        .with_text(
+            Message::text(name)
+                .important()
+                .with_text(" is already defined in this file."),
+        )
+        .with_help(Message::text("rename one of the two definitions"))
+}
