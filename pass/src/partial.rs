@@ -84,6 +84,36 @@ impl<T> Partial<T> {
         }
     }
 
+    /// change the value only if there is no error: with errors, it stays as
+    /// far as it was built
+    pub fn map_ok<F>(mut self, f: F) -> Self
+    where
+        F: FnOnce(T) -> T,
+    {
+        if self.is_ok() {
+            self.value = f(self.value);
+        }
+        self
+    }
+
+    /// the value changed by `f` if there is no error, else `default`; the
+    /// errors kept
+    pub fn map_ok_or<U, F>(self, default: U, f: F) -> Partial<U>
+    where
+        F: FnOnce(T) -> U,
+    {
+        let value = if self.is_ok() { f(self.value) } else { default };
+        Partial::ok(value).with_errors(self.errors)
+    }
+
+    /// change each error, keep the value
+    pub fn map_errors<F>(self, f: F) -> Self
+    where
+        F: FnMut(Error) -> Error,
+    {
+        Partial::ok(self.value).with_errors(self.errors.into_iter().map(f))
+    }
+
     /// go on with the value, even if it has errors: the errors of both
     pub fn and_then<U, F>(self, f: F) -> Partial<U>
     where
@@ -216,6 +246,32 @@ mod tests {
         let partial = Partial::ok(2).with_error(error(1)).map(|n| n * 10);
         assert_eq!(partial.value, 20);
         assert_eq!(codes(&partial), [1]);
+    }
+
+    #[test]
+    fn map_ok_only_without_error() {
+        assert_eq!(Partial::ok(2).map_ok(|n| n * 10).value, 20);
+        let partial = Partial::ok(2).with_error(error(1)).map_ok(|n| n * 10);
+        assert_eq!(partial.value, 2);
+        assert_eq!(codes(&partial), [1]);
+    }
+
+    #[test]
+    fn map_ok_or_only_without_error() {
+        assert_eq!(Partial::ok(2).map_ok_or(0, |n| n * 10).value, 20);
+        let partial = Partial::ok(2).with_error(error(1)).map_ok_or(0, |n| n * 10);
+        assert_eq!(partial.value, 0);
+        assert_eq!(codes(&partial), [1]);
+    }
+
+    #[test]
+    fn map_errors_changes_each_error() {
+        let partial = Partial::ok(2)
+            .with_error(error(1))
+            .with_error(error(2))
+            .map_errors(|err| error(err.code() * 10));
+        assert_eq!(partial.value, 2);
+        assert_eq!(codes(&partial), [10, 20]);
     }
 
     #[test]
