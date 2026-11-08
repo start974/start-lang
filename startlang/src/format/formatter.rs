@@ -1,7 +1,7 @@
 use super::{Mode, diff::print_diff};
 use crate::error;
 use ariadne::Source;
-use errors::{Error, Errors};
+use errors::Error;
 use ir::location::SourceId;
 use ir::pir;
 use pass::lexer::Lexer;
@@ -53,8 +53,7 @@ impl Formatter {
         let parsed = Lexer::builder()
             .build()
             .run(&self.content)
-            .map_err(Errors::from)
-            .and_then(|tokens| Parser::builder().build().run(&tokens).map_err(Errors::from));
+            .and_then(|tokens| Parser::builder().build().run(&tokens));
         match parsed {
             Ok(file) => Some(file.into_inner()),
             Err(errs) => {

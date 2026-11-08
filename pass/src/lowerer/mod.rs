@@ -13,7 +13,8 @@ mod builder;
 pub use builder::Builder;
 mod lowering;
 
-use crate::{Checked, CheckedResult, Partial, Pass};
+use crate::checked::check_debug;
+use crate::{Checked, CheckedResult, Pass};
 use ir::{pir, sir};
 
 // ============================================================================
@@ -36,7 +37,7 @@ impl Pass for Lowerer {
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
-        Partial::ok(lowering::file(file)).check_debug(self.debug)
+        check_debug(Ok(lowering::file(file)), self.debug)
     }
 }
 
@@ -62,7 +63,11 @@ mod tests {
             .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
-        Partial::from(Lowerer::builder().build().run(&pir)).value
+        Lowerer::builder()
+            .build()
+            .run(&pir)
+            .unwrap_or_else(|_| panic!("lowering error in {src}"))
+            .into_inner()
     }
 
     /// `src` lowered, then printed

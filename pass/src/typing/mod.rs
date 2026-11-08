@@ -1,7 +1,8 @@
 //! `kir` → `tir`: every expression gets its type, every variable its unique
 //! identifier (`a@0`).
 
-use crate::{Checked, CheckedResult, Partial, Pass};
+use crate::checked::{all, check_debug};
+use crate::{Checked, CheckedResult, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 
 mod builder;
@@ -52,23 +53,18 @@ impl Pass for Typer {
     ) -> CheckedResult<tir::Module> {
         let (program, id) = &**input;
         let module = program.module(*id);
-        let typed: Partial<Vec<_>> = module
-            .commands()
-            .iter()
-            .map(|cmd| match self.command(cmd, module) {
-                Ok(cmd) => Partial::ok(cmd),
-                Err(errs) => Partial::ok(None).with_errors(
-                    errs.into_iter()
-                        .map(|err| err.with_recovery(Message::text("the command is left out"))),
-                ),
+        let typed = module.commands().iter().map(|cmd| {
+            self.command(cmd, module).map_err(|errs| {
+                errs.into_iter()
+                    .map(|err| err.with_recovery(Message::text("the command is left out")))
+                    .collect()
             })
-            .collect();
-        typed
-            .map(|commands| tir::Module {
-                id: module.id(),
-                commands: commands.into_iter().flatten().collect(),
-            })
-            .check_debug(self.debug)
+        });
+        let typed = all::<_, Vec<_>>(typed).map(|commands| tir::Module {
+            id: module.id(),
+            commands: commands.into_iter().flatten().collect(),
+        });
+        check_debug(typed, self.debug)
     }
 }
 
@@ -404,13 +400,9 @@ mod tests {
             .run(&sir)
             .ok()
             .unwrap();
-        let typed = Partial::from(session.typer.run(&kir));
-        assert_eq!(typed.errors.len(), 1);
-        assert_eq!(typed.value.commands.len(), 2);
-        let recovery = (&typed.errors)
-            .into_iter()
-            .next()
-            .and_then(|err| err.recovery());
+        let errors = session.typer.run(&kir).err().unwrap_or_default();
+        assert_eq!(errors.len(), 1);
+        let recovery = (&errors).into_iter().next().and_then(|err| err.recovery());
         assert_eq!(
             recovery.map(|msg| msg.make_string(&pp::MessageTheme::default())),
             Some("the command is left out".to_string())

@@ -5,7 +5,9 @@ pub use builder::Builder;
 mod error;
 mod parsing;
 
-use crate::{Checked, CheckedResult, Partial, Pass};
+use crate::checked::{check_debug, unless};
+use crate::{Checked, CheckedResult, Pass};
+use errors::Errors;
 use ir::location::{SourceId, Spanned};
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
@@ -33,6 +35,15 @@ impl Pass for Parser {
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, tokens: &Checked<TokenStream>) -> CheckedResult<pir::File> {
+        let (file, errors) = self.parse(tokens);
+        check_debug(unless(file, errors), self.debug)
+    }
+}
+
+impl Parser {
+    /// the commands of `tokens` it could read, the broken ones skipped, and
+    /// every parsing error
+    fn parse(&self, tokens: &TokenStream) -> (pir::File, Errors) {
         use chumsky::prelude::*;
 
         let last = tokens.last_span();
@@ -51,9 +62,7 @@ impl Pass for Parser {
             source: self.source.clone(),
             ..file.unwrap_or_default()
         };
-        Partial::ok(file)
-            .with_errors(errs.iter().map(error::error_parsing))
-            .check_debug(self.debug)
+        (file, errs.iter().map(error::error_parsing).collect())
     }
 }
 
@@ -64,12 +73,25 @@ mod tests {
     use crate::lexer::Lexer;
     use pp::MessageTheme;
 
-    fn parse(text: &str) -> Partial<pir::File> {
+    /// the commands of `text` parsed, and every parsing error
+    struct Parsed {
+        value: pir::File,
+        errors: Errors,
+    }
+
+    impl Parsed {
+        fn is_ok(&self) -> bool {
+            self.errors.is_empty()
+        }
+    }
+
+    fn parse(text: &str) -> Parsed {
         let tokens = Lexer::builder()
             .build()
             .run(text)
             .unwrap_or_else(|_| panic!("lexing error in {text}"));
-        Parser::builder().build().run(&tokens).into()
+        let (value, errors) = Parser::builder().build().parse(&tokens);
+        Parsed { value, errors }
     }
 
     #[test]

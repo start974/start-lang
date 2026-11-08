@@ -5,7 +5,9 @@ pub use builder::Builder;
 mod error;
 mod lexing;
 
-use crate::{CheckedResult, Partial, Pass};
+use crate::checked::{check_debug, unless};
+use crate::{CheckedResult, Pass};
+use errors::Errors;
 use ir::token::TokenStream;
 
 use lexing::lexer;
@@ -24,14 +26,20 @@ impl Pass for Lexer {
     type Input<'i> = str;
     type Output<'o> = TokenStream;
 
-    /// lex the whole text: the tokens it could read, and every lexing error
+    /// lex the whole text: its tokens, or every lexing error
     fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {
-        use chumsky::Parser as _;
-        let (tokens, errs) = lexer().parse(text).into_output_errors();
-        Partial::ok(TokenStream::from(tokens.unwrap_or_default()))
-            .with_errors(errs.iter().map(|err| error::error_lexing(err)))
-            .check_debug(self.debug)
+        let (tokens, errors) = lexed(text);
+        check_debug(unless(tokens, errors), self.debug)
     }
+}
+
+/// the tokens of `text` it could read, the characters in error skipped, and
+/// every lexing error
+fn lexed(text: &str) -> (TokenStream, Errors) {
+    use chumsky::Parser as _;
+    let (tokens, errs) = lexer().parse(text).into_output_errors();
+    let errors = errs.iter().map(|err| error::error_lexing(err)).collect();
+    (TokenStream::from(tokens.unwrap_or_default()), errors)
 }
 
 #[cfg(test)]
@@ -149,14 +157,14 @@ mod tests {
 
     /// the text, recovery and help of the only error of `text`, and its tokens
     fn only_error(text: &str) -> ([Option<String>; 3], Vec<Token<TokenKind>>) {
-        let lexed = Partial::from(Lexer::builder().build().run(text));
-        assert_eq!(lexed.errors.len(), 1, "{text}");
-        let err = lexed.errors.into_iter().next().unwrap();
+        let (tokens, errors) = lexed(text);
+        assert_eq!(errors.len(), 1, "{text}");
+        let err = errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
         let show = |msg: Option<&errors::Message>| msg.map(|msg| msg.make_string(&theme));
         (
             [show(err.text()), show(err.recovery()), show(err.help())],
-            lexed.value.into_iter().collect(),
+            tokens.into_iter().collect(),
         )
     }
 
@@ -325,8 +333,8 @@ mod tests {
 
     /// the text, expected and found of the first error of `text`
     fn text_and_found(text: &str) -> [Option<String>; 3] {
-        let lexed = Partial::from(Lexer::builder().build().run(text));
-        let err = lexed.errors.into_iter().next().unwrap();
+        let (_, errors) = lexed(text);
+        let err = errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
         [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
     }
@@ -357,17 +365,18 @@ mod tests {
 
     #[test]
     fn every_lexing_error_is_reported() {
-        let lexed = Partial::from(Lexer::builder().build().run("Eval 1 # 2.\nEval 3 ~ 4."));
-        assert_eq!(lexed.errors.len(), 2);
+        let (tokens, errors) = lexed("Eval 1 # 2.\nEval 3 ~ 4.");
+        assert_eq!(errors.len(), 2);
+        assert!(Lexer::builder().build().run("Eval 1 # 2.").is_err());
         // each error says how it was corrected
-        for err in &lexed.errors {
+        for err in &errors {
             let recovery = err
                 .recovery()
                 .map(|msg| msg.make_string(&MessageTheme::default()));
             assert_eq!(recovery.as_deref(), Some("the character is skipped"));
         }
         // the tokens around the errors are kept
-        let tokens: Vec<_> = lexed.value.into_iter().map(|token| token.value).collect();
+        let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
         assert_eq!(tokens.len(), 9);
         assert_eq!(tokens.last(), Some(&TokenKind::EndOfInput));
     }

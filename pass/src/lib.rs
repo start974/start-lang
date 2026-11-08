@@ -9,23 +9,22 @@
 //! Each pass implements `Pass`: its builder sets its parameters one by one,
 //! `build` makes it, then `run` runs it
 //! (`Lexer::builder().debug(true).build().run(text)`); the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
-//! `Partial::check`, either the next representation, `Checked` (no error), or a
-//! `Partial`: the representation as far as it could be built, and every
+//! `check`, either the next representation, `Checked` (no error), or every
 //! error. The typer, the codegen and the vm keep their state between modules
 //! (a file, an input of the TUI), the resolver is given the program of the
 //! previous ones; each tool (`startlang/src/run.rs`,
 //! the TUI, the LSP) builds its passes and runs them on a text.
 
+mod checked;
 pub mod codegen;
 mod grammar;
 pub mod lexer;
 pub mod lowerer;
 pub mod parser;
-mod partial;
 mod pass;
 pub mod resolver;
 pub mod typing;
 pub mod vm;
 
-pub use partial::{Checked, CheckedResult, Partial};
+pub use checked::{Checked, CheckedResult};
 pub use pass::{Builder, Pass};

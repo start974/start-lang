@@ -19,7 +19,8 @@ pub use resolving::Resolver;
 
 use scope::Scope;
 
-use crate::{Checked, CheckedResult, Partial, Pass};
+use crate::checked::check;
+use crate::{Checked, CheckedResult, Pass};
 use errors::Errors;
 
 use ir::{kir, sir};
@@ -93,21 +94,16 @@ where
     // both variants hold the whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
     fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<(kir::Program, kir::ModuleId)> {
-        let resolved = self.module(file);
-        let id = self.current();
-        Partial::from(resolved)
-            .map_ok(|()| {
-                if self.debug {
-                    let shown = kir::In {
-                        value: self.program.module(id),
-                        program: &self.program,
-                    };
-                    println!("{}", shown.make_string(&Theme::colored()));
-                }
-            })
-            // the resolver is done: it keeps nothing
-            .map(|()| (std::mem::take(self).program, id))
-            .check()
+        let id = self.module(file)?;
+        if self.debug {
+            let shown = kir::In {
+                value: self.program.module(id),
+                program: &self.program,
+            };
+            println!("{}", shown.make_string(&Theme::colored()));
+        }
+        // the resolver is done: it keeps nothing
+        check(Ok((std::mem::take(self).program, id)))
     }
 }
 
@@ -123,13 +119,22 @@ mod tests {
     use std::ops::Range;
     use std::path::PathBuf;
 
+    /// a module resolved, even with errors, and its errors
+    struct Resolved {
+        value: kir::Module,
+        errors: Errors,
+    }
+
+    impl Resolved {
+        fn is_ok(&self) -> bool {
+            self.errors.is_empty()
+        }
+    }
+
     /// lex, parse, lower and resolve `src`, a file of `source`, in the mode
-    /// `M`, after the modules of `program`; `program` gets the new module
-    fn resolve_in<M>(
-        program: &mut kir::Program,
-        source: SourceId,
-        src: &str,
-    ) -> Partial<kir::Module>
+    /// `M`, after the modules of `program`; `program` gets the new module,
+    /// even with errors
+    fn resolve_in<M>(program: &mut kir::Program, source: SourceId, src: &str) -> Resolved
     where
         M: Declare + Resolve + 'static,
     {
@@ -146,18 +151,15 @@ mod tests {
             .build()
             .run(&pir)
             .unwrap_or_else(|_| panic!("lowering error in {src}"));
-        let resolved = Resolver::<M>::builder()
+        let mut resolver = Resolver::<M>::builder()
             .program(std::mem::take(program))
-            .build()
-            .run(&sir);
-        let Partial {
-            value: (value, id),
-            errors,
-        } = Partial::from(resolved);
-        *program = value;
+            .build();
+        // the module, even with errors: `run` gives back only the errors then
+        let errors = resolver.module(&sir).err().unwrap_or_default();
+        *program = resolver.program;
         // a copy: the tests keep it after resolving another file
-        let module = program.module(id).clone();
-        Partial::ok(module).with_errors(errors)
+        let value = program.modules().last().expect("the new module").clone();
+        Resolved { value, errors }
     }
 
     /// `src` resolved alone, without error

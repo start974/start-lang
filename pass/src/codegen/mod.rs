@@ -4,7 +4,8 @@
 //! The state is kept between calls, so the REPL can generate one command at a
 //! time.
 
-use crate::{Checked, CheckedResult, Partial, Pass};
+use crate::checked::{all, check_debug};
+use crate::{Checked, CheckedResult, Pass};
 use errors::{Errors, Message};
 use ir::{lir, tir};
 use std::collections::HashMap;
@@ -36,7 +37,7 @@ impl Pass for Codegen {
     /// globals it could generate, and every (internal) error; the commands
     /// are generated apart (`expression`)
     fn run(&mut self, module: &Checked<tir::Module>) -> CheckedResult<lir::Module> {
-        let globals: Partial<Vec<_>> = module
+        let globals = module
             .commands
             .iter()
             .filter_map(|cmd| match &cmd.kind {
@@ -45,19 +46,17 @@ impl Pass for Codegen {
                 | tir::CommandKind::TypeOf(_)
                 | tir::CommandKind::Help(_) => None,
             })
-            .map(|global| match global {
-                Ok(global) => Partial::ok(Some(global)),
-                Err(errs) => Partial::ok(None).with_errors(
+            .map(|global| {
+                global.map_err(|errs| {
                     errs.into_iter()
-                        .map(|err| err.with_recovery(Message::text("the command is left out"))),
-                ),
-            })
-            .collect();
-        globals
-            .map(|globals| lir::Module {
-                globals: globals.into_iter().flatten().collect(),
-            })
-            .check_debug(self.debug)
+                        .map(|err| err.with_recovery(Message::text("the command is left out")))
+                        .collect()
+                })
+            });
+        check_debug(
+            all(globals).map(|globals| lir::Module { globals }),
+            self.debug,
+        )
     }
 }
 

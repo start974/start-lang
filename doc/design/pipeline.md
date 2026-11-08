@@ -69,14 +69,14 @@ node at three stages, found at the same path in each module.
 Naming rule: a representation is a module `ir::<letter>ir`; a pass going
 from one to the next is a module of the crate **`pass`**, named after the
 action (`pass::lexer`, `pass::parser`, `pass::lowerer`, `pass::expand`,
-`pass::typing`, `pass::codegen`, and `pass::vm` until Cranelift). Each pass is
-a type built by its builder, with one entry point `run` that takes a whole
-file and returns a `CheckedResult`: the next representation, `Checked` (no
-error), or a `Partial`: the representation as far as it could be built, and
-all its errors (`Lexer::builder().build().run(text)`); `run` takes the
-`Checked` result of the pass before, so a pass only runs if the one before
-had no error. The lowerer, the typer, the codegen and the vm keep their state
-between files (the inputs of the TUI); every builder has a `debug` flag that
+`pass::resolver`, `pass::typing`, `pass::codegen`, and `pass::vm` until
+Cranelift). Each pass is a type built by its builder, with one entry point
+`run` that takes a whole file and returns a `CheckedResult`: the next
+representation, `Checked` (no error), or all its errors
+(`Lexer::builder().build().run(text)`); `run` takes the `Checked` result of
+the pass before, so a pass only runs if the one before had no error. The
+typer, the codegen and the vm keep their state between files (the inputs of
+the TUI), the resolver is given the program of the previous ones; every builder has a `debug` flag that
 prints the representation the pass built (`--debug`).
 
 `sir` keeps the sugar and the notations as the user wrote them, for the LSP

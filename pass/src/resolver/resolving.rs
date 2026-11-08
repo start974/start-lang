@@ -7,7 +7,8 @@
 use super::error::{self, Expected};
 use super::scope::Scope;
 use super::{Declare, Ordered, Resolve, Result};
-use errors::{Errors, Message, ResultErrors as _};
+use crate::checked::all;
+use errors::{Message, ResultErrors as _};
 use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
 use ir::location::Spanned as _;
 use ir::{kir, sir};
@@ -37,26 +38,18 @@ where
 {
     /// the analysis of the module of `file`: declared, each command
     /// resolved, then defined, and checked by the program, only without
-    /// error; or the errors of every command
-    pub(super) fn module(&mut self, file: &sir::File) -> Result<()> {
+    /// error: its id; or the errors of every command
+    pub(super) fn module(&mut self, file: &sir::File) -> Result<kir::ModuleId> {
         let id = self
             .mode
             .declare_module(&mut self.program, &mut self.scope, file);
-        let errors: Errors = file
-            .commands
-            .iter()
-            .filter_map(|cmd| self.command(cmd).err())
-            .flatten()
-            .collect();
-        if !errors.is_empty() {
-            return Err(errors);
-        }
+        all::<_, ()>(file.commands.iter().map(|cmd| self.command(cmd)))?;
         self.program.define_module(id);
-        Ok(())
+        Ok(id)
     }
 
     /// the module being built: the last of the program
-    pub(super) fn current(&self) -> kir::ModuleId {
+    fn current(&self) -> kir::ModuleId {
         self.program
             .modules()
             .last()

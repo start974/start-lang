@@ -1,5 +1,6 @@
+use crate::checked::{all, check};
 use crate::vm::{Value, error};
-use crate::{Checked, CheckedResult, Partial};
+use crate::{Checked, CheckedResult};
 use errors::{Errors, Message};
 use ir::lir::{Expression, Global, GlobalId, Module};
 
@@ -17,21 +18,20 @@ impl Vm {
 
     /// define every global of `module`, in order; every (internal) error
     pub fn run(&mut self, module: &Checked<Module>) -> CheckedResult<()> {
-        let defined: Partial<()> = module
+        let defined = module
             .globals
             .iter()
             .map(|global| match self.define(global) {
-                Some(_) => Partial::new(),
-                None => not_computed(error::undefined(&global.symbol)),
-            })
-            .collect();
-        defined.check()
+                Some(_) => Ok(()),
+                None => Err(not_computed(error::undefined(&global.symbol))),
+            });
+        check(all(defined))
     }
 
     /// the value of a command (`Eval`), from the globals defined so far
     pub fn evaluate(&self, expr: &Expression) -> Result<Value, Errors> {
         self.eval(expr)
-            .ok_or_else(|| not_computed(error::undefined("eval")).errors)
+            .ok_or_else(|| not_computed(error::undefined("eval")))
     }
 
     /// value of a global, `None` if it was never defined
@@ -61,8 +61,9 @@ impl Vm {
 }
 
 /// an internal error of the vm, with its recovery
-fn not_computed(err: errors::Error) -> Partial<()> {
-    Partial::new().with_error(err.with_recovery(Message::text("the value is not computed")))
+fn not_computed(err: errors::Error) -> Errors {
+    err.with_recovery(Message::text("the value is not computed"))
+        .into()
 }
 
 #[cfg(test)]
@@ -117,10 +118,7 @@ mod tests {
             Type::Nat,
             Expression::Constant(Constant::Nat(3u8.into())),
         );
-        let module = Partial::ok(Module { globals: vec![a] })
-            .check()
-            .ok()
-            .unwrap();
+        let module = check(Ok(Module { globals: vec![a] })).ok().unwrap();
         assert!(vm.run(&module).is_ok());
         assert_eq!(
             vm.evaluate(&Expression::Global(GlobalId(0))).ok(),
