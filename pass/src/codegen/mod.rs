@@ -5,7 +5,7 @@
 //! time.
 
 use crate::checked::{all, check_debug};
-use crate::{Checked, CheckedResult, Pass};
+use crate::{CheckedResult, Pass};
 use errors::{Errors, Message};
 use ir::{lir, tir};
 use std::collections::HashMap;
@@ -30,13 +30,13 @@ pub struct Codegen {
 
 impl Pass for Codegen {
     type Builder = Builder;
-    type Input<'i> = Checked<tir::Module>;
+    type Input<'i> = tir::Module;
     type Output<'o> = lir::Module;
 
     /// code of a typed module: a global per definition, in order; the
     /// globals it could generate, and every (internal) error; the commands
     /// are generated apart (`expression`)
-    fn run(&mut self, module: &Checked<tir::Module>) -> CheckedResult<lir::Module> {
+    fn run(&mut self, module: &tir::Module) -> CheckedResult<lir::Module> {
         let globals = module
             .commands
             .iter()

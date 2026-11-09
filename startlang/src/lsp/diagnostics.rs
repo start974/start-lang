@@ -12,7 +12,7 @@ use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
-use pass::typing::Typer;
+use pass::typing::{Typer, Typing as _};
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
 use pp::{MessageTheme, Pretty, Theme};
@@ -42,7 +42,7 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let kir = text
+    let tir = text
         // content
         .lex(source)
         // tokens
@@ -50,8 +50,9 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // pir
         .map(|pir| pir.lower())
         // sir
-        .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))?;
-    let tir = Typer::builder().build().run(&kir)?;
+        .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))
+        // kir
+        .and_then(|kir| kir.typecheck(&mut Typer::default()))?;
     let mut codegen = Codegen::builder().build();
     let lir = codegen.run(&tir)?;
     let mut vm = Vm::new();

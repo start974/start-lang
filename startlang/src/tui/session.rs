@@ -15,7 +15,7 @@ use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
-use pass::typing::Typer;
+use pass::typing::{Typer, Typing as _};
 use pass::vm::{Value, Vm};
 use pp::StreamColored;
 use pp::pretty::*;
@@ -46,12 +46,17 @@ impl Passes {
             // tokens
             .and_then(|tokens| tokens.parse())?;
         // kept to format the commands
-        let kir = pir
+        let tir = pir
             .lower()
             // sir
-            .resolve::<Ordered>(std::mem::take(&mut self.program))?;
-        let tir = self.typer.run(&kir)?;
-        (self.program, _) = kir;
+            .resolve::<Ordered>(std::mem::take(&mut self.program))
+            // kir
+            .and_then(|kir| {
+                let tir = kir.typecheck(&mut self.typer);
+                // the program, for the next inputs
+                (self.program, _) = kir;
+                tir
+            })?;
         let lir = self.codegen.run(&tir)?;
         self.vm.run(&lir)?;
         let values = evaluate(&self.codegen, &self.vm, &tir)?;

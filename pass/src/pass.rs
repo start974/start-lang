@@ -3,11 +3,11 @@
 use crate::CheckedResult;
 
 /// a compilation pass: `Input` → `Output`; made by its builder, then run:
-/// `Typer::builder().debug(true).build().run(&kir)`
+/// `Codegen::builder().debug(true).build().run(&tir)`
 pub trait Pass: Sized {
     /// sets the parameters of the pass one by one, then builds it
     type Builder: Builder<Pass = Self>;
-    /// the IR it reads (`(kir::Program, kir::ModuleId)` for the typer, `Checked<tir::Module>`, …),
+    /// the IR it reads (`tir::Module` for the codegen),
     /// borrowed for `'i`
     type Input<'i>: ?Sized;
     /// the IR it makes; it can borrow the pass for `'o`

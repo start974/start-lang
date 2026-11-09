@@ -8,7 +8,7 @@
 //!
 //! Each pass implements `Pass`: its builder sets its parameters one by one,
 //! `build` makes it, then `run` runs it
-//! (`Typer::builder().debug(true).build().run(&kir)`); the lexer, the parser, the lowerer and the resolver are traits on their input (`text.lex(source)`, `tokens.parse()`, `pir.lower()`, `sir.resolve::<Ordered>(program)`), the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
+//! (`Codegen::builder().debug(true).build().run(&tir)`); the lexer, the parser, the lowerer, the resolver and the typer are traits on their input (`text.lex(source)`, `tokens.parse()`, `pir.lower()`, `sir.resolve::<Ordered>(program)`, `kir.typecheck(&mut typer)`), the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
 //! `check`, either the next representation, `Checked` (no error), or every
 //! error. The typer, the codegen and the vm keep their state between modules
 //! (a file, an input of the TUI), the resolver is given the program of the

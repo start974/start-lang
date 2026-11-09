@@ -1,12 +1,9 @@
 //! `kir` → `tir`: every expression gets its type, every variable its unique
 //! identifier (`a@0`).
 
-use crate::checked::{all, check_debug};
-use crate::{CheckedResult, Pass};
+use crate::checked::all;
 use errors::{Errors, Message, ResultErrors as _};
 
-mod builder;
-pub use builder::Builder;
 mod error;
 
 use ir::kir::{Documented as _, Named as _};
@@ -23,8 +20,6 @@ pub struct Typer {
     /// one whose typing failed
     /// by `tir::DefId` (deprecated) until `DefInfo` goes (step 4)
     defs: HashMap<tir::DefId, tir::DefInfo>,
-    /// print the `tir`
-    debug: bool,
 }
 
 type Result<T, E = Errors> = std::result::Result<T, E>;
@@ -37,30 +32,32 @@ impl Typer {
     }
 }
 
-#[allow(deprecated)] // `tir::DefId`, see `defs`
-impl Pass for Typer {
-    type Builder = Builder;
-    /// a program, and its module to type
-    type Input<'i> = (kir::Program, kir::ModuleId);
-    type Output<'o> = tir::Module;
+/// `kir` → `tir`: `kir.typecheck(&mut typer)`
+pub trait Typing {
+    /// type every command of the module, after the definitions `typer`
+    /// keeps of the previous modules: the module typed, or every error;
+    /// `typer` keeps the definitions that typed, even with errors: going back
+    /// to the state before is up to the caller (the TUI)
+    fn typecheck(&self, typer: &mut Typer) -> Result<tir::Module>;
+}
 
-    /// type every command of the module `id` of `program`: the commands that
-    /// typed, and every error; going back to the state before a module with
-    /// errors is up to the caller (the TUI)
-    fn run(&mut self, (program, id): &(kir::Program, kir::ModuleId)) -> CheckedResult<tir::Module> {
+/// a program, and its module to type
+#[allow(deprecated)] // `tir::DefId`, see `defs`
+impl Typing for (kir::Program, kir::ModuleId) {
+    fn typecheck(&self, typer: &mut Typer) -> Result<tir::Module> {
+        let (program, id) = self;
         let module = program.module(*id);
         let typed = module.commands().iter().map(|cmd| {
-            self.command(cmd, module).map_err(|errs| {
+            typer.command(cmd, module).map_err(|errs| {
                 errs.into_iter()
                     .map(|err| err.with_recovery(Message::text("the command is left out")))
                     .collect()
             })
         });
-        let typed = all::<_, Vec<_>>(typed).map(|commands| tir::Module {
+        all::<_, Vec<_>>(typed).map(|commands| tir::Module {
             id: module.id(),
             commands: commands.into_iter().flatten().collect(),
-        });
-        check_debug(typed, self.debug)
+        })
     }
 }
 
@@ -272,14 +269,16 @@ mod tests {
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
             let input = self.program.modules().len();
-            let kir = src
-                .lex(SourceId::Tui(input))
+            src.lex(SourceId::Tui(input))
                 .and_then(|tokens| tokens.parse())
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve::<Ordered>(std::mem::take(&mut self.program)))?;
-            let tir = self.typer.run(&kir)?.into_inner();
-            (self.program, _) = kir;
-            Ok(tir)
+                .and_then(|sir| sir.resolve::<Ordered>(std::mem::take(&mut self.program)))
+                .and_then(|kir| {
+                    let tir = kir.typecheck(&mut self.typer);
+                    // the program, for the next inputs
+                    (self.program, _) = kir;
+                    tir
+                })
         }
     }
 
@@ -375,14 +374,14 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let kir = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
+        let errors = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
             .lex(SourceId::File("test.snbx".into()))
             .and_then(|tokens| tokens.parse())
             .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve::<Ordered>(session.program))
-            .ok()
-            .unwrap();
-        let errors = session.typer.run(&kir).err().unwrap_or_default();
+            .and_then(|kir| kir.typecheck(&mut session.typer))
+            .err()
+            .unwrap_or_default();
         assert_eq!(errors.len(), 1);
         let recovery = (&errors).into_iter().next().and_then(|err| err.recovery());
         assert_eq!(

@@ -5,13 +5,12 @@
 use errors::{Errors, Message};
 use ir::location::{Span, Spanned};
 use ir::tir;
-use pass::Checked;
 use pass::codegen::Codegen;
 use pass::vm::{Value, Vm};
 
 /// a text that went through every pass
 pub struct Compiled {
-    pub tir: Checked<tir::Module>,
+    pub tir: tir::Module,
     /// value of each `Eval`, in order
     pub values: Vec<Value>,
 }

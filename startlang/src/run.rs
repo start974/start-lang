@@ -6,13 +6,13 @@ use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::token::TokenStream;
-use ir::{kir, pir, sir};
+use ir::{kir, pir, sir, tir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
-use pass::typing::Typer;
+use pass::typing::{Typer, Typing as _};
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
 use std::path::Path;
@@ -102,7 +102,7 @@ impl Compiler {
 
     /// every pass on the file; the next pass only runs if there is no error
     fn compile(&self) -> Result<Compiled, Errors> {
-        let kir = self
+        let tir = self
             .content()
             // content
             .lex(self.source.clone())
@@ -116,8 +116,10 @@ impl Compiler {
             .inspect(|sir| self.debug_lowering(sir))
             .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))
             // kir
-            .inspect(|kir| self.debug_resolution(kir))?;
-        let tir = Typer::builder().debug(self.debug_typer).build().run(&kir)?;
+            .inspect(|kir| self.debug_resolution(kir))
+            .and_then(|kir| kir.typecheck(&mut Typer::default()))
+            // tir
+            .inspect(|tir| self.debug_typer(tir))?;
         let mut codegen = Codegen::builder().debug(self.debug_codegen).build();
         let lir = codegen.run(&tir)?;
         let mut vm = Vm::new();
@@ -163,6 +165,12 @@ impl Compiler {
             program,
         };
         self.printer.debug(self.debug_resolution, &module);
+    }
+
+    /// print the `tir` if `--debug typer`
+    #[inline]
+    fn debug_typer(&self, tir: &tir::Module) {
+        self.printer.debug(self.debug_typer, tir);
     }
 }
 
