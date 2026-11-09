@@ -124,7 +124,7 @@ impl Widget for &Part {
 /// gave
 #[derive(Debug, PartialEq)]
 pub(super) struct Output {
-    /// the id of the input, a source of its own (`input 3`): its errors
+    /// the id of the input, a source of its own (`input-3`): its errors
     /// point inside it
     pub(super) source: SourceId,
     pub(super) parts: Vec<Part>,

@@ -40,7 +40,7 @@ impl Passes {
     /// every pass on `text`, after the previous inputs; the next pass only
     /// runs if there is no error
     fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
-        let tokens = text.lex()?;
+        let tokens = text.lex(source.clone())?;
         let pir = Parser::builder().source(source).build().run(&tokens)?;
         let sir = Lowerer::builder().build().run(&pir)?;
         let kir = Resolver::<Ordered>::builder()
@@ -83,7 +83,7 @@ impl Session {
     /// with its errors (then nothing of it is kept)
     pub(super) fn run(&mut self, input: &str) -> Output {
         self.inputs += 1;
-        let source = SourceId::Url(format!("input {}", self.inputs));
+        let source = SourceId::Tui(self.inputs);
         let before = self.passes.clone();
         let parts = match self.passes.compile(source.clone(), input) {
             Ok(compiled) => self.commands(compiled),
@@ -267,13 +267,10 @@ mod tests {
     #[test]
     fn each_input_its_own_source() {
         let mut session = session();
-        assert_eq!(
-            session.run("Def a := 1.").source,
-            SourceId::Url("input 1".to_string())
-        );
+        assert_eq!(session.run("Def a := 1.").source, SourceId::Tui(1));
         // a definition of an input is used by the next ones
         let second = session.run("Eval a.");
-        assert_eq!(second.source, SourceId::Url("input 2".to_string()));
+        assert_eq!(second.source, SourceId::Tui(2));
         assert!(matches!(second.parts.as_slice(), [_, Part::Summary(_)]));
     }
 
@@ -288,7 +285,7 @@ mod tests {
         assert_eq!(*kind, "Error");
         assert!(report.contains("[301] Error: Name not found."), "{report}");
         // in the second input, its first line
-        assert!(report.contains("input 2:1:20"), "{report}");
+        assert!(report.contains("input-2:1:20"), "{report}");
         assert_eq!(parts.len(), 2);
     }
 

@@ -13,7 +13,7 @@ at the bottom, run it, and see under each command what it gave. The inputs run
 one after the other: a definition of an input is known in the next ones.
 
 ```
-┌ input 1 ───────────────────────────────────────┐
+┌ input-1 ───────────────────────────────────────┐
 │   1 │ Type N := Nat.                           │
 │   2 │ Def a : N := 3.                          │
 │       ┌──────────────────────────────────────┐ │
@@ -24,11 +24,11 @@ one after the other: a definition of an input is known in the next ones.
 │       │3 : N                                 │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
-┌ input 2 ───────────────────────────────────────┐
+┌ input-2 ───────────────────────────────────────┐
 │   1 │ Eval   c.                                │
 │       ┌──────────────────────────────────────┐ │
 │       │[301] Error: Variable not found.      │ │
-│       │   ╭─[ input 2:1:8 ]                  │ │
+│       │   ╭─[ input-2:1:8 ]                  │ │
 │       │ …                                    │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
@@ -40,7 +40,7 @@ Enter run · Shift+Enter / Alt+Enter new line · ↑ ↓ history · …
 
 ## What an input gives
 
-Each input is shown in a frame named after it (`input 1`, `input 2`, …):
+Each input is shown in a frame named after it (`input-1`, `input-2`, …):
 
 - **Without errors**: each command, formatted, and under it its summary in a
   green frame:
@@ -54,7 +54,7 @@ Each input is shown in a frame named after it (`input 1`, `input 2`, …):
   | `Type N := Nat.`  | none                            |
 
 - **With errors**: the input as you typed it, then the errors in a red frame;
-  they point inside the input (`input 2:1:8`: input 2, line 1, column 8). An
+  they point inside the input (`input-2:1:8`: input 2, line 1, column 8). An
   input with errors is forgotten: none of its definitions is kept.
 
 The newest input is at the bottom; the older ones scroll up.

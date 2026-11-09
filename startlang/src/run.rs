@@ -103,7 +103,7 @@ impl Compiler {
     fn compile(&self) -> Result<Compiled, Errors> {
         let tokens = self
             .content()
-            .lex()
+            .lex(self.source.clone())
             .inspect(|tokens| self.debug_lexer(tokens))?;
         let pir = Parser::builder()
             .source(self.source.clone())

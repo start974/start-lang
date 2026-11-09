@@ -3,7 +3,7 @@
 //! its line. The lexer makes `Token<TokenKind>`s, pir keeps a
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
-use crate::location::{Span, Spanned};
+use crate::location::{SourceId, Span, Spanned};
 use num_bigint::BigUint;
 use pp::pretty::*;
 
@@ -298,12 +298,25 @@ impl Pretty for TokenKind {
     }
 }
 
+/// the tokens of a source, in order
 #[derive(Default)]
 pub struct TokenStream {
+    /// the source they were lexed from
+    source: SourceId,
     tokens: Vec<Token<TokenKind>>,
 }
 
 impl TokenStream {
+    /// the `tokens` of `source`, in order
+    pub fn new(source: SourceId, tokens: Vec<Token<TokenKind>>) -> Self {
+        Self { source, tokens }
+    }
+
+    /// the source they were lexed from
+    pub fn source(&self) -> &SourceId {
+        &self.source
+    }
+
     /// span of the last token, empty at 0 if there is none
     pub fn last_span(&self) -> Span {
         self.tokens.last().map_or_else(Span::default, Spanned::span)
@@ -326,12 +339,6 @@ impl IntoIterator for TokenStream {
 
     fn into_iter(self) -> Self::IntoIter {
         self.tokens.into_iter()
-    }
-}
-
-impl From<Vec<Token<TokenKind>>> for TokenStream {
-    fn from(tokens: Vec<Token<TokenKind>>) -> Self {
-        Self { tokens }
     }
 }
 

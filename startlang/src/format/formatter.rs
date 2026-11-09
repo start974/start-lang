@@ -52,7 +52,7 @@ impl Formatter {
     fn parse_content(&mut self) -> Option<pir::File> {
         let parsed = self
             .content
-            .lex()
+            .lex(self.source_id())
             .and_then(|tokens| Parser::builder().build().run(&tokens));
         match parsed {
             Ok(file) => Some(file.into_inner()),

@@ -41,7 +41,7 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let tokens = text.lex()?;
+    let tokens = text.lex(source.clone())?;
     let pir = Parser::builder().source(source).build().run(&tokens)?;
     let sir = Lowerer::builder().build().run(&pir)?;
     let kir = Resolver::<Ordered>::builder().build().run(&sir)?;

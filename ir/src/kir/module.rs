@@ -306,7 +306,7 @@ fn module_name(source: &SourceId) -> String {
     match source {
         SourceId::File(path) => stem(path),
         SourceId::Url(url) => stem(Path::new(url)).replace(' ', "_"),
-        SourceId::Repl => "repl".to_string(),
+        SourceId::Tui(n) => format!("input_{n}"),
         SourceId::Unknown => "unknown".to_string(),
     }
 }
@@ -533,7 +533,7 @@ mod tests {
                 SourceId::Url("file:///home/me/project/main.st".into()),
                 "main",
             ),
-            (SourceId::Repl, "repl"),
+            (SourceId::Tui(2), "input_2"),
             (SourceId::Unknown, "unknown"),
             // a path without a file name
             (SourceId::File(std::path::PathBuf::from("..")), "unknown"),

@@ -87,7 +87,7 @@ mod tests {
 
     fn parse(text: &str) -> Parsed {
         let tokens = text
-            .lex()
+            .lex(SourceId::File("test.snbx".into()))
             .unwrap_or_else(|_| panic!("lexing error in {text}"));
         let (value, errors) = Parser::builder().build().parse(&tokens);
         Parsed { value, errors }

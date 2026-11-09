@@ -139,7 +139,7 @@ mod tests {
         M: Declare + Resolve + 'static,
     {
         let tokens = src
-            .lex()
+            .lex(source.clone())
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
         let pir = Parser::builder()
             .source(source)
@@ -163,7 +163,11 @@ mod tests {
 
     /// `src` resolved alone, without error
     fn resolve(src: &str) -> kir::Module {
-        let resolved = resolve_in::<Ordered>(&mut kir::Program::default(), SourceId::Repl, src);
+        let resolved = resolve_in::<Ordered>(
+            &mut kir::Program::default(),
+            SourceId::File("test.snbx".into()),
+            src,
+        );
         assert!(
             resolved.is_ok(),
             "{} errors in {src}",
@@ -175,7 +179,7 @@ mod tests {
     /// `src` resolved alone in `Forward`: the module, and its error codes
     fn forward(src: &str) -> (kir::Module, Vec<i32>) {
         let mut program = kir::Program::default();
-        let resolved = resolve_in::<Forward>(&mut program, SourceId::Repl, src);
+        let resolved = resolve_in::<Forward>(&mut program, SourceId::File("test.snbx".into()), src);
         let codes = (&resolved.errors)
             .into_iter()
             .map(|err| err.code())
@@ -185,7 +189,12 @@ mod tests {
 
     /// the errors of `src` resolved alone
     fn errors(src: &str) -> Errors {
-        resolve_in::<Ordered>(&mut kir::Program::default(), SourceId::Repl, src).errors
+        resolve_in::<Ordered>(
+            &mut kir::Program::default(),
+            SourceId::File("test.snbx".into()),
+            src,
+        )
+        .errors
     }
 
     /// the expression definition `item` of `module`: the ids are made by
@@ -369,7 +378,7 @@ mod tests {
         // `a` is no type: the error is given, `b` is defined without its type
         let resolved = resolve_in::<Ordered>(
             &mut kir::Program::default(),
-            SourceId::Repl,
+            SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b : a := 2.",
         );
         let codes: Vec<_> = (&resolved.errors)
@@ -406,7 +415,7 @@ mod tests {
     fn command_with_an_error_left_out_without_cascade() {
         let resolved = resolve_in::<Ordered>(
             &mut kir::Program::default(),
-            SourceId::Repl,
+            SourceId::File("test.snbx".into()),
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
@@ -489,14 +498,18 @@ mod tests {
     /// the errors of `src` resolved alone in `Forward`
     fn forward_errors(src: &str) -> Errors {
         let mut program = kir::Program::default();
-        resolve_in::<Forward>(&mut program, SourceId::Repl, src).errors
+        resolve_in::<Forward>(&mut program, SourceId::File("test.snbx".into()), src).errors
     }
 
     #[test]
     fn forward_shadows_a_previous_module() {
         let mut program = kir::Program::default();
-        let first =
-            resolve_in::<Ordered>(&mut program, SourceId::Repl, "Def a := 1.\nDef b := 2.").value;
+        let first = resolve_in::<Ordered>(
+            &mut program,
+            SourceId::File("test.snbx".into()),
+            "Def a := 1.\nDef b := 2.",
+        )
+        .value;
         let second = resolve_in::<Forward>(
             &mut program,
             SourceId::Url("input 1".into()),
@@ -531,7 +544,7 @@ mod tests {
     fn a_module_is_defined_only_without_error() {
         let mut program = kir::Program::default();
         assert!(
-            resolve_in::<Ordered>(&mut program, SourceId::Repl, "Eval x.")
+            resolve_in::<Ordered>(&mut program, SourceId::File("test.snbx".into()), "Eval x.")
                 .errors
                 .len()
                 == 1
@@ -545,7 +558,10 @@ mod tests {
     #[should_panic(expected = "a module built until it is defined")]
     fn a_module_without_error_is_defined() {
         let mut program = kir::Program::default();
-        assert!(resolve_in::<Ordered>(&mut program, SourceId::Repl, "Eval 1.").is_ok());
+        assert!(
+            resolve_in::<Ordered>(&mut program, SourceId::File("test.snbx".into()), "Eval 1.")
+                .is_ok()
+        );
         let id = program.modules()[0].id();
         program.building(id);
     }
@@ -553,7 +569,7 @@ mod tests {
     #[test]
     fn a_program_given_puts_its_last_definitions_in_scope() {
         let mut program = kir::Program::default();
-        let input = |n: usize| SourceId::Url(format!("input {n}"));
+        let input = SourceId::Tui;
         let first = resolve_in::<Ordered>(&mut program, input(0), "Def T := 1.\nType T := nat.");
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope
@@ -575,7 +591,7 @@ mod tests {
         let file = SourceId::File(PathBuf::from("first.st"));
         let first = resolve_in::<Ordered>(&mut program, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
-        let input = |n: usize| SourceId::Url(format!("input {n}"));
+        let input = SourceId::Tui;
         let second = resolve_in::<Ordered>(&mut program, input(1), "Def b := a.");
         let third = resolve_in::<Ordered>(&mut program, input(2), "Def b := 2.\nEval b.");
 

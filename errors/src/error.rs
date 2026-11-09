@@ -437,8 +437,8 @@ mod tests {
         let err = Error::new(1001, Message::text("Header")).with_span(Span::new(0, 1));
         let errs = Errors::from(err);
         assert_eq!(errs.source_id, SourceId::Unknown);
-        let errs = errs.with_source_id(SourceId::Repl);
-        assert_eq!(errs.source_id, SourceId::Repl);
+        let errs = errs.with_source_id(SourceId::File("test.snbx".into()));
+        assert_eq!(errs.source_id, SourceId::File("test.snbx".into()));
     }
 
     #[test]

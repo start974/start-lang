@@ -55,10 +55,10 @@ mod tests {
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
         let tokens = src
-            .lex()
+            .lex(SourceId::File("test.snbx".into()))
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
         let pir = Parser::builder()
-            .source(SourceId::Repl)
+            .source(SourceId::File("test.snbx".into()))
             .build()
             .run(&tokens)
             .unwrap_or_else(|_| panic!("parsing error in {src}"));
