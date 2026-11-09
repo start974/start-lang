@@ -1,7 +1,7 @@
 //! The mode `Ordered`: the names of a file in source order (`.snbx`, the
 //! TUI).
 
-use super::resolving::{declare_expr, declare_module, declare_type};
+use super::resolving::{declare_expr, declare_type};
 use super::scope::Scope;
 use super::{Declare, Resolve, Result};
 use ir::{kir, sir};
@@ -16,15 +16,8 @@ use ir::{kir, sir};
 pub struct Ordered;
 
 impl Declare for Ordered {
-    /// the module only: nothing declared before the definitions
-    fn declare_module(
-        &mut self,
-        program: &mut kir::Program,
-        _: &mut Scope,
-        file: &sir::File,
-    ) -> kir::ModuleId {
-        declare_module(program, file)
-    }
+    /// nothing declared before the definitions
+    fn declare_module(&mut self, _: &mut kir::Module, _: &mut Scope, _: &sir::File) {}
 
     /// `def` declared now; a name can be defined again
     fn declare_expr(

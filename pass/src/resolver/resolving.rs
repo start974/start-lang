@@ -9,7 +9,7 @@ use super::scope::Scope;
 use super::{Declare, Ordered, Resolve, Result};
 use errors::all;
 use errors::{Message, ResultErrors as _};
-use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
+use ir::kir::{DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::Spanned as _;
 use ir::{kir, sir};
 
@@ -17,72 +17,70 @@ use ir::{kir, sir};
 // Resolver
 // ============================================================================
 
-/// resolves one file of a project by the mode `M` (`Ordered`, or
-/// `Forward`), its module importing those of the program it is given
-/// (`Resolving::resolve`); it gives back the program and its new module
+/// the resolution of one file by the mode `M` (`Ordered`, or `Forward`),
+/// its module importing the modules resolved before
+/// (`Resolving::resolve`)
 #[derive(Debug)]
-pub struct Resolver<M = Ordered> {
-    /// every module resolved, the one of the file last
-    pub(super) program: kir::Program,
+pub struct Resolution<'a, M = Ordered> {
+    /// the modules resolved before, imported
+    previous: &'a [kir::Module],
+    /// the module of the file, being built
+    pub(super) module: kir::Module,
     /// the names in scope at this point
-    pub(super) scope: Scope,
+    scope: Scope,
     /// the state of the mode on the file, made by `Declare::declare_module`
-    pub(super) mode: M,
+    mode: M,
 }
 
-impl<M> Resolver<M>
+impl<'a, M> Resolution<'a, M>
 where
     M: Declare + Resolve,
 {
-    /// a resolver of a file importing the modules of `program`: their names
-    /// in scope
-    pub(super) fn new(program: kir::Program) -> Self {
-        Self {
-            scope: Scope::of(&program),
-            program,
+    /// the module of `file` declared after the `previous` ones, their names
+    /// in scope, then what the mode declares before the commands
+    pub(super) fn new(previous: &'a [kir::Module], file: &sir::File) -> Self {
+        let mut resolution = Self {
+            previous,
+            module: declare_module(kir::ModuleId(previous.len()), file),
+            scope: Scope::of(previous),
             mode: M::default(),
-        }
+        };
+        let Self {
+            module,
+            scope,
+            mode,
+            ..
+        } = &mut resolution;
+        mode.declare_module(module, scope, file);
+        resolution
     }
 
-    /// the analysis of the module of `file`: declared, each command
-    /// resolved, then defined, and checked by the program, only without
-    /// error: its id; or the errors of every command
-    pub(super) fn module(&mut self, file: &sir::File) -> Result<kir::ModuleId> {
-        let id = self
-            .mode
-            .declare_module(&mut self.program, &mut self.scope, file);
+    /// each command of `file` resolved, then the module defined, only
+    /// without error; or the errors of every command
+    pub(super) fn resolve(&mut self, file: &sir::File) -> Result<()> {
         all::<_, ()>(file.commands.iter().map(|cmd| self.command(cmd)))?;
-        self.program.define_module(id);
-        Ok(id)
-    }
-
-    /// the module being built: the last of the program
-    fn current(&self) -> kir::ModuleId {
-        self.program
-            .modules()
-            .last()
-            .expect("a module declared")
-            .id()
+        self.module.define();
+        Ok(())
     }
 
     /// resolve `cmd`: its definition declared (`Declare`), then defined;
     /// each error with what is done with the command
     fn command(&mut self, cmd: &sir::Command) -> Result<()> {
         let recovery = Message::text(recovery(&cmd.kind));
-        let module = self.program.building(self.current());
+        let module = &mut self.module;
         // a definition declared with an error (a name defined twice) is not
         // resolved: it stays declared, its module is not defined
         match &cmd.kind {
             // a definition keeps its place even with errors
             sir::CommandKind::ExpressionDefinition(def) => {
                 self.mode.declare_expr(module, def).and_then(|id| {
-                    self.place(kir::Command::define_expr(&self.program, id));
+                    self.place(kir::Command::define_expr(&self.module, id));
                     self.define_expr(def, id)
                 })
             }
             sir::CommandKind::TypeDefinition(def) => {
                 self.mode.declare_type(module, def).and_then(|id| {
-                    self.place(kir::Command::define_type(&self.program, id));
+                    self.place(kir::Command::define_type(&self.module, id));
                     self.define_type(def, id)
                 })
             }
@@ -104,9 +102,8 @@ where
     fn define_expr(&mut self, def: &sir::ExpressionDefinition, id: kir::ExprId) -> Result<()> {
         let ty = def.ty.as_ref().map(|ty| self.ty(ty)).transpose();
         let body = self.expression(&def.body);
-        // the module is built once the resolution, which reads the program,
-        // is done
-        let module = self.program.building(self.current());
+        // the module is built once the resolution, which reads it, is done
+        let module = &mut self.module;
         let typed = ty.map(|ty| {
             if let Some(ty) = ty {
                 module.type_expr(id, ty);
@@ -124,7 +121,7 @@ where
     /// as `define_expr`, for a type
     fn define_type(&mut self, def: &sir::TypeDefinition, id: kir::TypeId) -> Result<()> {
         let ty = self.ty(&def.ty);
-        let module = self.program.building(self.current());
+        let module = &mut self.module;
         let defined = ty
             .map(|ty| module.define_type(id, ty))
             .inspect_err(|_| module.leave_out_type(id));
@@ -144,10 +141,9 @@ where
 
     /// `help var`: an expression, or else a type
     fn help(&self, var: &sir::Node<String>) -> Result<kir::Command> {
-        let program = &self.program;
         let command = match (self.scope.expr(var), self.scope.ty(var)) {
-            (Ok(expr), _) => kir::Command::help_expr(program, expr),
-            (_, Ok(ty)) => kir::Command::help_type(program, ty),
+            (Ok(expr), _) => kir::Command::help_expr(self, expr),
+            (_, Ok(ty)) => kir::Command::help_type(self, ty),
             (Err(_), Err(_)) => {
                 let name = &var.value;
                 return Err(error::variable_not_found(name, Expected::Any, var.span()).into());
@@ -158,7 +154,7 @@ where
 
     /// add `command` to the module
     fn place(&mut self, command: kir::Command) {
-        self.program.building(self.current()).command(command);
+        self.module.command(command);
     }
 
     /// the type `ty`, its names resolved
@@ -167,7 +163,7 @@ where
             sir::Type::Builtin(b) => Ok(kir::Type::builtin(b.clone())),
             sir::Type::Variable(var) => {
                 let var = self.scope.ty(var)?;
-                Ok(kir::Type::variable(&self.program, var))
+                Ok(kir::Type::variable(self, var))
             }
         }
     }
@@ -177,7 +173,7 @@ where
         match &expr.kind {
             sir::ExpressionKind::Variable(var) => {
                 let var = self.scope.expr(var)?;
-                Ok(kir::Expression::variable(&self.program, var))
+                Ok(kir::Expression::variable(self, var))
             }
             sir::ExpressionKind::Constant(c) => Ok(kir::Expression::constant(constant(c))),
             sir::ExpressionKind::Typed { expr, ty } => self.typed(expr, ty),
@@ -188,6 +184,20 @@ where
     fn typed(&self, expr: &sir::Expression, ty: &sir::Type) -> Result<kir::Expression> {
         let (expr, ty) = self.expression(expr).combine(self.ty(ty))?;
         Ok(kir::Expression::typed(expr, ty))
+    }
+}
+
+/// the expression definitions of the module and of the previous ones
+impl<M> kir::Scope<kir::ExprId> for Resolution<'_, M> {
+    fn has(&self, id: kir::ExprId) -> bool {
+        self.module.has(id) || self.previous.iter().any(|m| m.has(id))
+    }
+}
+
+/// as for the expressions, the type definitions
+impl<M> kir::Scope<kir::TypeId> for Resolution<'_, M> {
+    fn has(&self, id: kir::TypeId) -> bool {
+        self.module.has(id) || self.previous.iter().any(|m| m.has(id))
     }
 }
 
@@ -217,13 +227,13 @@ fn recovery(kind: &sir::CommandKind) -> &'static str {
 // Declaration
 // ============================================================================
 
-/// declare the module of `file` in `program`, with its documentation
-pub(super) fn declare_module(program: &mut kir::Program, file: &sir::File) -> kir::ModuleId {
-    let id = program.declare_module(file.source.clone());
-    if let Some(doc) = &file.module_doc {
-        program.set_doc_of(id, doc.clone());
+/// the module `id` of `file`, with its documentation
+fn declare_module(id: kir::ModuleId, file: &sir::File) -> kir::Module {
+    let module = kir::Module::new(id, file.source.clone());
+    match &file.module_doc {
+        Some(doc) => module.with_doc_of(id, doc.clone()),
+        None => module,
     }
-    id
 }
 
 /// declare the expression definition `def` in `module`, with its

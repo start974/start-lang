@@ -1,7 +1,7 @@
 use crate::kir::{
     Command, CommandKind, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
-    Expression, Named, NamedStore, Node, PrettyIn, Program, Scope, Type, TypeDef, TypeId,
-    TypeStore,
+    Expression, Named, NamedStore, Names, Node, PrettyIn, Scope, Type, TypeDef, TypeId, TypeStore,
+    reference,
 };
 use crate::location::{SourceId, Span};
 use pp::pretty::*;
@@ -13,26 +13,15 @@ use std::path::Path;
 // Module Identifiers
 // ============================================================================
 
-/// identifier of a module, given by the resolution: its index among the
-/// modules of the program
+/// identifier of a module, given by its maker (the resolution): its index
+/// among the modules resolved so far (the inputs of the TUI)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ModuleId(pub(super) usize);
+pub struct ModuleId(pub usize);
 
 impl fmt::Display for ModuleId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
     }
-}
-
-// ============================================================================
-// Parent
-// ============================================================================
-
-/// where a module is: for now the program, every module is at its root (the
-/// projects, v0.3, will put modules in modules)
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Parent {
-    Program,
 }
 
 // ============================================================================
@@ -50,7 +39,6 @@ pub struct Module {
     source: SourceId,
     /// made from `source`: `module_name`
     name: String,
-    parent: Parent,
     /// the first `(** … *)` of the module, followed by a blank line; empty
     /// when there is none
     doc: Documentation,
@@ -60,19 +48,18 @@ pub struct Module {
     types: Vec<TypeDef>,
     /// private: a `Define` is of a definition of the module
     commands: Vec<Command>,
-    /// built, no longer changed by its store (`ModuleStore::define_module`)
-    pub(super) defined: bool,
+    /// built: every declaration defined or left out (`define`)
+    defined: bool,
 }
 
 impl Module {
-    /// the module `id` of `source`, at the root, without documentation,
-    /// definitions nor commands
-    pub(super) fn new(id: ModuleId, source: SourceId) -> Self {
+    /// the module `id` of `source`, without documentation, definitions nor
+    /// commands
+    pub fn new(id: ModuleId, source: SourceId) -> Self {
         Module {
             id,
             name: module_name(&source),
             source,
-            parent: Parent::Program,
             doc: Documentation::default(),
             exprs: Vec::new(),
             types: Vec::new(),
@@ -89,11 +76,6 @@ impl Module {
     /// where it comes from
     pub fn source(&self) -> &SourceId {
         &self.source
-    }
-
-    /// where it is
-    pub fn parent(&self) -> Parent {
-        self.parent
     }
 
     /// its commands, in source order
@@ -118,9 +100,24 @@ impl Module {
         &mut self.types[id.item]
     }
 
-    /// built: every declaration defined or left out, no longer changed
+    /// built: every declaration defined or left out
     pub fn is_defined(&self) -> bool {
         self.defined
+    }
+
+    /// built: panics if a declaration is neither defined nor left out, or if
+    /// it is already defined
+    pub fn define(&mut self) {
+        assert!(!self.defined, "a module is defined once");
+        assert!(
+            self.types.iter().all(|def| !def.state.is_pending()),
+            "a declared type is defined or left out"
+        );
+        assert!(
+            self.exprs.iter().all(|def| !def.state.is_pending()),
+            "a declared expression is defined or left out"
+        );
+        self.defined = true;
     }
 
     /// its expression definitions, in the order of their ids
@@ -137,28 +134,28 @@ impl Module {
     fn pretty_command<'a>(
         &'a self,
         cmd: &'a Command,
-        program: &'a Program,
+        names: &'a dyn Names,
         theme: &Theme,
     ) -> Doc<'a> {
         let (doc, keyword, body) = match cmd.kind() {
             CommandKind::DefineExpr(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
-                (doc, "Definition", def.pretty_in(program, theme))
+                (doc, "Definition", def.pretty_in(names, theme))
             }
             CommandKind::DefineType(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
-                (doc, "Type", def.pretty_in(program, theme))
+                (doc, "Type", def.pretty_in(names, theme))
             }
-            CommandKind::Eval(expr) => (Doc::nil(), "Eval", expr.pretty_in(program, theme)),
-            CommandKind::TypeOf(expr) => (Doc::nil(), "TypeOf", expr.pretty_in(program, theme)),
+            CommandKind::Eval(expr) => (Doc::nil(), "Eval", expr.pretty_in(names, theme)),
+            CommandKind::TypeOf(expr) => (Doc::nil(), "TypeOf", expr.pretty_in(names, theme)),
             CommandKind::HelpType(var) => {
-                let name = theme.ty_var(&program.reference(var.value));
+                let name = theme.ty_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
             }
             CommandKind::HelpExpr(var) => {
-                let name = theme.expr_var(&program.reference(var.value));
+                let name = theme.expr_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
             }
         };
@@ -187,13 +184,13 @@ fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
         .append(Doc::hardline())
 }
 
-/// the commands; the uses are named from `program`
+/// the commands; the uses are named from `names`
 impl PrettyIn for Module {
-    fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         Doc::intersperse(
             self.commands
                 .iter()
-                .map(|cmd| self.pretty_command(cmd, program, theme)),
+                .map(|cmd| self.pretty_command(cmd, names, theme)),
             Doc::hardline(),
         )
     }
@@ -351,32 +348,10 @@ impl NamedStore<TypeId> for Module {
     }
 }
 
-// ============================================================================
-// Module Store
-// ============================================================================
-
-/// where the modules are made: a module is declared (its id, its name),
-/// built (its definitions and commands, `building`), then defined once each
-/// of its declarations is defined or left out. While it is built, its
-/// definitions are already in the scope of the program
-pub trait ModuleStore {
-    /// declare the module of `source`, after the others, at the root; its id
-    /// is valid at once; panics if a module of the same name is already
-    /// declared
-    fn declare_module(&mut self, source: SourceId) -> ModuleId;
-
-    /// the declared module `id`, to build; panics if it is already defined
-    fn building(&mut self, id: ModuleId) -> &mut Module;
-
-    /// the declared module `id` is built: panics if a declaration of it is
-    /// neither defined nor left out, or if it is already defined
-    fn define_module(&mut self, id: ModuleId);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, In, ModuleStore};
+    use crate::kir::{AnyScope, In};
     use pp::StreamColored;
 
     fn node<T>(value: T) -> Node<T> {
@@ -406,16 +381,14 @@ mod tests {
 
     #[test]
     fn help_on_a_type_shows_a_type() {
-        let mut program = Program::default();
-        let id = program.declare_module(SourceId::File("m".into()));
-        let m = program.building(id);
-        let t = left_out_type(m, "T");
+        let mut m = module(0);
+        let t = left_out_type(&mut m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
-        program.define_module(id);
+        m.define();
         let theme = Theme::colored();
         let shown = In {
-            value: program.module(ModuleId(0)),
-            program: &program,
+            value: &m,
+            names: &m,
         };
         assert!(
             shown
@@ -430,13 +403,8 @@ mod tests {
         let mut m = Module::new(ModuleId(1), SourceId::File("dir/b.scod".into()));
         assert_eq!(m.source(), &SourceId::File("dir/b.scod".into()));
         assert_eq!(
-            (
-                m.name(),
-                m.name_of(ModuleId(1)),
-                m.parent(),
-                m.doc().is_empty()
-            ),
-            ("b", "b", Parent::Program, true)
+            (m.name(), m.name_of(ModuleId(1)), m.doc().is_empty()),
+            ("b", "b", true)
         );
         m.set_doc_of(ModuleId(1), doc.clone());
         assert_eq!(m.doc(), &doc);
@@ -522,6 +490,39 @@ mod tests {
     #[should_panic(expected = "an id of this module")]
     fn documented_with_another_module_id() {
         module(0).set_doc_of(ModuleId(1), Documentation::default());
+    }
+
+    #[test]
+    fn defined_once_every_declaration_is() {
+        let mut m = module(0);
+        left_out_type(&mut m, "T");
+        assert!(!m.is_defined());
+        m.define();
+        assert!(m.is_defined());
+    }
+
+    #[test]
+    #[should_panic(expected = "a module is defined once")]
+    fn a_module_defined_twice() {
+        let mut m = module(0);
+        m.define();
+        m.define();
+    }
+
+    #[test]
+    #[should_panic(expected = "a declared type is defined or left out")]
+    fn a_type_declared_only() {
+        let mut m = module(0);
+        m.declare_type(node("T".to_string()), Span::default());
+        m.define();
+    }
+
+    #[test]
+    #[should_panic(expected = "a declared expression is defined or left out")]
+    fn an_expression_declared_only() {
+        let mut m = module(0);
+        m.declare_expr(node("x".to_string()), Span::default());
+        m.define();
     }
 
     #[test]

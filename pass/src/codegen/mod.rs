@@ -95,16 +95,14 @@ impl Codegen {
 mod tests {
     use super::*;
     use ir::kir;
-    use ir::kir::{ExprStore as _, ModuleStore as _, TypeStore as _};
+    use ir::kir::{ExprStore as _, TypeStore as _};
     use ir::location::SourceId;
     use ir::location::Span;
     use ir::tir::ty::BuiltinType;
 
     /// a module of definitions `x`, the ids being made by `kir` only
     fn module() -> kir::Module {
-        let mut program = kir::Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        program.building(m).clone()
+        kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()))
     }
 
     fn name() -> kir::Node<String> {

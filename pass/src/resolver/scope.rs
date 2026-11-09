@@ -19,17 +19,17 @@ pub struct Scope {
 }
 
 impl Scope {
-    /// the names in scope after the defined modules of `program`: each name
-    /// refers to its last definition, in the order of the modules and of
-    /// their commands
-    pub(super) fn of(program: &kir::Program) -> Self {
+    /// the names in scope after `modules`: each name refers to its last
+    /// definition, in the order of the modules and of their commands
+    pub(super) fn of(modules: &[kir::Module]) -> Self {
         let mut scope = Self::default();
-        let modules = program.modules().iter().filter(|m| m.is_defined());
-        for cmd in modules.flat_map(kir::Module::commands) {
-            match *cmd.kind() {
-                kir::CommandKind::DefineExpr(id) => scope.set_expr(program.name_of(id), id),
-                kir::CommandKind::DefineType(id) => scope.set_type(program.name_of(id), id),
-                _ => {}
+        for module in modules {
+            for cmd in module.commands() {
+                match *cmd.kind() {
+                    kir::CommandKind::DefineExpr(id) => scope.set_expr(module.name_of(id), id),
+                    kir::CommandKind::DefineType(id) => scope.set_type(module.name_of(id), id),
+                    _ => {}
+                }
             }
         }
         scope

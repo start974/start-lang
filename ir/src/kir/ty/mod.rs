@@ -1,4 +1,4 @@
-use crate::kir::{Node, PrettyIn, Program, Scope, TypeId};
+use crate::kir::{Names, Node, PrettyIn, Scope, TypeId, reference};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -50,10 +50,10 @@ impl Type {
 }
 
 impl PrettyIn for Type {
-    fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         match self.kind() {
             TypeKind::Builtin(builtin) => builtin.value.pretty(theme),
-            TypeKind::Variable(var) => theme.ty_var(&program.reference(var.value)),
+            TypeKind::Variable(var) => theme.ty_var(&reference(names, var.value)),
         }
     }
 }
@@ -70,7 +70,7 @@ impl Spanned for Type {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{In, ModuleStore, TypeStore};
+    use crate::kir::{In, Module, ModuleId, TypeStore};
     use crate::location::SourceId;
 
     /// a scope of one type definition
@@ -89,24 +89,22 @@ mod tests {
         }
     }
 
-    /// a program with one module, defining the type `N`
-    fn program() -> (Program, TypeId) {
-        let mut program = Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        let module = program.building(m);
+    /// a module defining the type `N`
+    fn module() -> (Module, TypeId) {
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let n = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
         module.define_type(n, Type::builtin(node(BuiltinType::Nat, 5, 8)));
-        program.define_module(m);
-        (program, n)
+        module.define();
+        (module, n)
     }
 
     #[test]
     fn a_builtin_as_written() {
-        let (program, _) = program();
+        let (module, _) = module();
         let nat = Type::builtin(node(BuiltinType::Nat, 3, 6));
         let shown = In {
             value: &nat,
-            program: &program,
+            names: &module,
         };
         assert_eq!(shown.make_string(&Theme::default()), "nat");
         assert_eq!(nat.span(), Span::new(3, 6));
@@ -114,13 +112,13 @@ mod tests {
 
     #[test]
     fn a_variable_with_the_name_of_its_definition() {
-        let (program, n) = program();
+        let (module, n) = module();
         assert_eq!(n.to_string(), "0.0");
         let var = Type::variable(&Only(n), node(n, 10, 11));
         assert_eq!(var.kind(), &TypeKind::Variable(node(n, 10, 11)));
         let shown = In {
             value: &var,
-            program: &program,
+            names: &module,
         };
         assert_eq!(shown.make_string(&Theme::default()), "N@0.0");
         assert_eq!(var.span(), Span::new(10, 11));
@@ -129,9 +127,8 @@ mod tests {
     #[test]
     #[should_panic(expected = "a type of the scope")]
     fn a_variable_outside_its_scope() {
-        let (mut program, n) = program();
-        let m2 = program.declare_module(SourceId::File("m2".into()));
-        let module = program.building(m2);
+        let (_, n) = module();
+        let mut module = Module::new(ModuleId(1), SourceId::File("m2".into()));
         let m = module.declare_type(node("M".to_string(), 0, 1), Span::new(0, 1));
         Type::variable(&Only(n), node(m, 0, 1));
     }

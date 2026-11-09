@@ -13,7 +13,7 @@ mod resolving;
 mod scope;
 pub use forward::Forward;
 pub use ordered::Ordered;
-use resolving::Resolver;
+use resolving::Resolution;
 
 use scope::Scope;
 
@@ -30,14 +30,9 @@ type Result<T> = std::result::Result<T, Errors>;
 /// the first step on a file, by its mode: what a mode must define to
 /// declare a module, an expression, a type
 pub trait Declare: Default {
-    /// declare the module of `file` in `program`, and what the mode declares
-    /// before the commands; the names it puts in scope now go in `scope`
-    fn declare_module(
-        &mut self,
-        program: &mut kir::Program,
-        scope: &mut Scope,
-        file: &sir::File,
-    ) -> kir::ModuleId;
+    /// what the mode declares in `module`, the module of `file`, before the
+    /// commands; the names it puts in scope now go in `scope`
+    fn declare_module(&mut self, module: &mut kir::Module, scope: &mut Scope, file: &sir::File);
 
     /// the id of the expression definition `def`, or an error if it cannot
     /// be defined (its name is defined twice): it is then not resolved
@@ -70,29 +65,39 @@ pub trait Resolve {
 // Resolving
 // ============================================================================
 
-/// `sir` → `kir`: `sir.resolve::<Ordered>(program)`
+/// the modules resolved so far, imported by the next file (the inputs of
+/// the TUI); a clone is a snapshot
+#[derive(Debug, Default, Clone)]
+pub struct Resolver {
+    /// each module at the index of its id
+    modules: Vec<kir::Module>,
+}
+
+/// `sir` → `kir`: `sir.resolve::<Ordered>(&mut resolver)`
 pub trait Resolving {
-    /// resolve every command of the file, in a new module of `program`
-    /// importing the previous ones, by the mode `M`, in two steps: each
-    /// definition declared (`Declare`), then each body and command resolved
+    /// resolve every command of the file, in a new module importing those
+    /// of `resolver`, by the mode `M`, in two steps: each definition
+    /// declared (`Declare`), then each body and command resolved
     /// (`Resolve`); in `Ordered`, both steps one command after the other, in
-    /// `Forward`, every declaration first; the program and its new module,
-    /// or every error
-    // both variants hold the whole program: boxing the error saves nothing
+    /// `Forward`, every declaration first; the module, kept by `resolver`
+    /// for the next files, or every error
+    // both variants hold a whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn resolve<M>(&self, program: kir::Program) -> Result<(kir::Program, kir::ModuleId)>
+    fn resolve<M>(&self, resolver: &mut Resolver) -> Result<kir::Module>
     where
         M: Declare + Resolve;
 }
 
 impl Resolving for sir::File {
-    fn resolve<M>(&self, program: kir::Program) -> Result<(kir::Program, kir::ModuleId)>
+    fn resolve<M>(&self, resolver: &mut Resolver) -> Result<kir::Module>
     where
         M: Declare + Resolve,
     {
-        let mut resolver = Resolver::<M>::new(program);
-        let id = resolver.module(self)?;
-        Ok((resolver.program, id))
+        let mut resolution = Resolution::<M>::new(&resolver.modules, self);
+        resolution.resolve(self)?;
+        let module = resolution.module;
+        resolver.modules.push(module.clone());
+        Ok(module)
     }
 }
 
@@ -102,7 +107,7 @@ mod tests {
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
-    use ir::kir::{Documented as _, ModuleStore as _, Named as _, NamedStore as _};
+    use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::{SourceId, Span, Spanned as _};
     use std::ops::Range;
     use std::path::PathBuf;
@@ -120,22 +125,21 @@ mod tests {
     }
 
     /// lex, parse, lower and resolve `src`, a file of `source`, in the mode
-    /// `M`, after the modules of `program`; `program` gets the new module,
-    /// even with errors
-    fn resolve_in<M>(program: &mut kir::Program, source: SourceId, src: &str) -> Resolved
+    /// `M`, after the modules of `resolver`; `resolver` gets the new module
+    /// only without error, as `resolve` does
+    fn resolve_in<M>(resolver: &mut Resolver, source: SourceId, src: &str) -> Resolved
     where
         M: Declare + Resolve,
     {
-        let mut resolver = Resolver::<M>::new(std::mem::take(program));
+        let file = lowered(source, src);
+        let mut resolution = Resolution::<M>::new(&resolver.modules, &file);
         // the module, even with errors: `resolve` gives back only the errors
         // then
-        let errors = resolver
-            .module(&lowered(source, src))
-            .err()
-            .unwrap_or_default();
-        *program = resolver.program;
-        // a copy: the tests keep it after resolving another file
-        let value = program.modules().last().expect("the new module").clone();
+        let errors = resolution.resolve(&file).err().unwrap_or_default();
+        let value = resolution.module;
+        if errors.is_empty() {
+            resolver.modules.push(value.clone());
+        }
         Resolved { value, errors }
     }
 
@@ -148,23 +152,24 @@ mod tests {
     }
 
     #[test]
-    fn the_file_resolved_in_a_new_module_of_the_program() {
-        let (program, id) = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
-            .resolve::<Ordered>(kir::Program::default())
+    fn the_file_resolved_in_a_new_module_kept_by_the_resolver() {
+        let mut resolver = Resolver::default();
+        let module = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
+            .resolve::<Ordered>(&mut resolver)
             .expect("no error");
-        assert_eq!(program.modules().last().map(kir::Module::id), Some(id));
-        // with errors: only the errors
+        assert_eq!(resolver.modules, [module]);
+        // with errors: only the errors, the resolver unchanged
         let errors = lowered(SourceId::File("b.snbx".into()), "Eval c.")
-            .resolve::<Ordered>(program)
+            .resolve::<Ordered>(&mut resolver)
             .err()
             .unwrap_or_default();
-        assert_eq!(errors.len(), 1);
+        assert_eq!((errors.len(), resolver.modules.len()), (1, 1));
     }
 
     /// `src` resolved alone, without error
     fn resolve(src: &str) -> kir::Module {
         let resolved = resolve_in::<Ordered>(
-            &mut kir::Program::default(),
+            &mut Resolver::default(),
             SourceId::File("test.snbx".into()),
             src,
         );
@@ -178,8 +183,9 @@ mod tests {
 
     /// `src` resolved alone in `Forward`: the module, and its error codes
     fn forward(src: &str) -> (kir::Module, Vec<i32>) {
-        let mut program = kir::Program::default();
-        let resolved = resolve_in::<Forward>(&mut program, SourceId::File("test.snbx".into()), src);
+        let mut resolver = Resolver::default();
+        let resolved =
+            resolve_in::<Forward>(&mut resolver, SourceId::File("test.snbx".into()), src);
         let codes = (&resolved.errors)
             .into_iter()
             .map(|err| err.code())
@@ -190,7 +196,7 @@ mod tests {
     /// the errors of `src` resolved alone
     fn errors(src: &str) -> Errors {
         resolve_in::<Ordered>(
-            &mut kir::Program::default(),
+            &mut Resolver::default(),
             SourceId::File("test.snbx".into()),
             src,
         )
@@ -377,7 +383,7 @@ mod tests {
     fn definition_with_a_wrong_type_keeps_its_body() {
         // `a` is no type: the error is given, `b` is defined without its type
         let resolved = resolve_in::<Ordered>(
-            &mut kir::Program::default(),
+            &mut Resolver::default(),
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b : a := 2.",
         );
@@ -414,7 +420,7 @@ mod tests {
     #[test]
     fn command_with_an_error_left_out_without_cascade() {
         let resolved = resolve_in::<Ordered>(
-            &mut kir::Program::default(),
+            &mut Resolver::default(),
             SourceId::File("test.snbx".into()),
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
@@ -497,21 +503,21 @@ mod tests {
 
     /// the errors of `src` resolved alone in `Forward`
     fn forward_errors(src: &str) -> Errors {
-        let mut program = kir::Program::default();
-        resolve_in::<Forward>(&mut program, SourceId::File("test.snbx".into()), src).errors
+        let mut resolver = Resolver::default();
+        resolve_in::<Forward>(&mut resolver, SourceId::File("test.snbx".into()), src).errors
     }
 
     #[test]
     fn forward_shadows_a_previous_module() {
-        let mut program = kir::Program::default();
+        let mut resolver = Resolver::default();
         let first = resolve_in::<Ordered>(
-            &mut program,
+            &mut resolver,
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b := 2.",
         )
         .value;
         let second = resolve_in::<Forward>(
-            &mut program,
+            &mut resolver,
             SourceId::Url("input 1".into()),
             "Eval a.\nEval b.\nDef a := 3.",
         );
@@ -530,52 +536,39 @@ mod tests {
 
     #[test]
     fn a_file_makes_a_module() {
-        let mut program = kir::Program::default();
         let source = SourceId::File(PathBuf::from("dir/answer.st"));
-        let kir = resolve_in::<Ordered>(&mut program, source, "(** m *)\n\nDef a := 42.").value;
-        let module = program.module(kir.id());
+        let module =
+            resolve_in::<Ordered>(&mut Resolver::default(), source, "(** m *)\n\nDef a := 42.")
+                .value;
         assert_eq!(module.name(), "answer");
-        assert_eq!(module.parent(), kir::module::Parent::Program);
         assert_eq!(module.doc(), &vec!["m".to_string()].into());
-        assert_eq!(program.path(kir.id()), "answer");
     }
 
     #[test]
     fn a_module_is_defined_only_without_error() {
-        let mut program = kir::Program::default();
-        assert!(
-            resolve_in::<Ordered>(&mut program, SourceId::File("test.snbx".into()), "Eval x.")
-                .errors
-                .len()
-                == 1
-        );
-        // still being built: `building` panics on a defined module
-        let id = program.modules()[0].id();
-        program.building(id);
+        let resolved = |src| {
+            resolve_in::<Ordered>(
+                &mut Resolver::default(),
+                SourceId::File("test.snbx".into()),
+                src,
+            )
+        };
+        let failed = resolved("Eval x.");
+        assert_eq!(failed.errors.len(), 1);
+        assert!(!failed.value.is_defined());
+        assert!(resolved("Eval 1.").value.is_defined());
     }
 
     #[test]
-    #[should_panic(expected = "a module built until it is defined")]
-    fn a_module_without_error_is_defined() {
-        let mut program = kir::Program::default();
-        assert!(
-            resolve_in::<Ordered>(&mut program, SourceId::File("test.snbx".into()), "Eval 1.")
-                .is_ok()
-        );
-        let id = program.modules()[0].id();
-        program.building(id);
-    }
-
-    #[test]
-    fn a_program_given_puts_its_last_definitions_in_scope() {
-        let mut program = kir::Program::default();
+    fn previous_modules_put_their_last_definitions_in_scope() {
+        let mut resolver = Resolver::default();
         let input = SourceId::Tui;
-        let first = resolve_in::<Ordered>(&mut program, input(0), "Def T := 1.\nType T := nat.");
+        let first = resolve_in::<Ordered>(&mut resolver, input(0), "Def T := 1.\nType T := nat.");
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope
-        assert!(!resolve_in::<Ordered>(&mut program, input(1), "Def c := x.").is_ok());
+        assert!(!resolve_in::<Ordered>(&mut resolver, input(1), "Def c := x.").is_ok());
         let codes = |n, src| {
-            let resolved = resolve_in::<Ordered>(&mut program.clone(), input(n), src);
+            let resolved = resolve_in::<Ordered>(&mut resolver.clone(), input(n), src);
             let codes: Vec<_> = (&resolved.errors).into_iter().map(|e| e.code()).collect();
             codes
         };
@@ -587,13 +580,13 @@ mod tests {
 
     #[test]
     fn the_project_grows_with_each_file() {
-        let mut program = kir::Program::default();
+        let mut resolver = Resolver::default();
         let file = SourceId::File(PathBuf::from("first.st"));
-        let first = resolve_in::<Ordered>(&mut program, file, "Def a := 1.");
+        let first = resolve_in::<Ordered>(&mut resolver, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;
-        let second = resolve_in::<Ordered>(&mut program, input(1), "Def b := a.");
-        let third = resolve_in::<Ordered>(&mut program, input(2), "Def b := 2.\nEval b.");
+        let second = resolve_in::<Ordered>(&mut resolver, input(1), "Def b := a.");
+        let third = resolve_in::<Ordered>(&mut resolver, input(2), "Def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         // a module per input
@@ -601,13 +594,12 @@ mod tests {
         // each file makes a module: `b` is the first definition of the second
         let (a, b) = (expr_id(&first.value, 0), expr_id(&second.value, 0));
         assert_eq!((a.to_string(), b.to_string()), ("0.0".into(), "1.0".into()));
-        assert_eq!(program.name_of(b), "b");
+        assert_eq!(second.value.name_of(b), "b");
         assert_eq!(second.value[b].body(), Some(&var(a, 9..10)));
         // a redefinition in a later input: the earlier id stays valid
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");
-        assert_eq!(program.name_of(b2), "b");
-        assert_eq!(program.name_of(b), "b");
+        assert_eq!(third.value.name_of(b2), "b");
         assert_eq!(
             third.value.commands()[1].kind(),
             &kir::CommandKind::Eval(var(b2, 17..18))

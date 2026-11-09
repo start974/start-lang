@@ -1,10 +1,9 @@
 //! The mode `Forward`: every name of a file visible in all of it (`.scod`).
 
 use super::error;
-use super::resolving::{declare_expr, declare_module, declare_type};
+use super::resolving::{declare_expr, declare_type};
 use super::scope::Scope;
 use super::{Declare, Resolve, Result};
-use ir::kir::ModuleStore as _;
 use ir::location::{Span, Spanned as _};
 use ir::{kir, sir};
 use std::collections::HashMap;
@@ -28,20 +27,12 @@ pub struct Forward {
 }
 
 impl Declare for Forward {
-    /// the module, then every definition of `file` declared in it, the
-    /// first of each name in `scope`
-    fn declare_module(
-        &mut self,
-        program: &mut kir::Program,
-        scope: &mut Scope,
-        file: &sir::File,
-    ) -> kir::ModuleId {
-        let id = declare_module(program, file);
-        let module = program.building(id);
+    /// every definition of `file` declared in `module`, the first of each
+    /// name in `scope`
+    fn declare_module(&mut self, module: &mut kir::Module, scope: &mut Scope, file: &sir::File) {
         for cmd in &file.commands {
             self.command(module, scope, cmd);
         }
-        id
     }
 
     /// the id declared by `declare_module` for `def`, or an error if its name is

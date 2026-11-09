@@ -1,4 +1,4 @@
-use crate::kir::{Constant, ExprId, Node, PrettyIn, Program, Scope, Type};
+use crate::kir::{Constant, ExprId, Names, Node, PrettyIn, Scope, Type, reference};
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
 
@@ -59,18 +59,18 @@ impl Expression {
 }
 
 impl PrettyIn for Expression {
-    fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         match self.kind() {
-            ExpressionKind::Variable(var) => theme.expr_var(&program.reference(var.value)),
+            ExpressionKind::Variable(var) => theme.expr_var(&reference(names, var.value)),
             ExpressionKind::Constant(c) => c.pretty(theme),
             // always in parentheses: no precedence to know when they can go
             ExpressionKind::Typed { expr, ty } => theme
                 .operator(&"(")
-                .append(expr.pretty_in(program, theme))
+                .append(expr.pretty_in(names, theme))
                 .append(Doc::space())
                 .append(theme.operator(&":"))
                 .append(Doc::space())
-                .append(ty.pretty_in(program, theme))
+                .append(ty.pretty_in(names, theme))
                 .append(theme.operator(&")")),
         }
     }
@@ -90,7 +90,7 @@ impl Spanned for Expression {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, ExprStore, In, ModuleStore};
+    use crate::kir::{AnyScope, ExprStore, In, Module, ModuleId};
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
@@ -101,37 +101,31 @@ mod tests {
         }
     }
 
-    /// a program with one module, defining `x` (left out)
-    fn program() -> (Program, ExprId) {
-        let mut program = Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        let module = program.building(m);
+    /// a module defining `x` (left out)
+    fn module() -> (Module, ExprId) {
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let x = module.declare_expr(node("x".to_string(), 0, 1), Span::new(0, 6));
         module.leave_out_expr(x);
-        program.define_module(m);
-        (program, x)
+        module.define();
+        (module, x)
     }
 
-    fn shown(expr: &Expression, program: &Program) -> String {
-        In {
-            value: expr,
-            program,
-        }
-        .make_string(&Theme::default())
+    fn shown(expr: &Expression, names: &Module) -> String {
+        In { value: expr, names }.make_string(&Theme::default())
     }
 
     #[test]
     fn each_kind_built_with_its_span() {
-        let (program, x) = program();
+        let (module, x) = module();
         let var = Expression::variable(&AnyScope, node(x, 1, 2));
         assert_eq!(var.kind(), &ExpressionKind::Variable(node(x, 1, 2)));
         assert_eq!(var.span(), Span::new(1, 2));
-        assert_eq!(shown(&var, &program), "x@0.0");
+        assert_eq!(shown(&var, &module), "x@0.0");
         let three = Constant::Number(node(BigUint::from(3u8), 4, 5));
         let c = Expression::constant(three.clone());
         assert_eq!(c.kind(), &ExpressionKind::Constant(three));
         assert_eq!(c.span(), Span::new(4, 5));
-        assert_eq!(shown(&c, &program), "3");
+        assert_eq!(shown(&c, &module), "3");
         let nat = Type::builtin(node(BuiltinType::Nat, 8, 11));
         let typed = Expression::typed(c.clone(), nat.clone());
         assert_eq!(
@@ -143,7 +137,7 @@ mod tests {
         );
         // from the expression to the type
         assert_eq!(typed.span(), Span::new(4, 11));
-        assert_eq!(shown(&typed, &program), "(3 : nat)");
+        assert_eq!(shown(&typed, &module), "(3 : nat)");
     }
 
     #[test]
@@ -158,7 +152,7 @@ mod tests {
             }
         }
 
-        let (_, x) = program();
+        let (_, x) = module();
         Expression::variable(&Empty, node(x, 0, 1));
     }
 }

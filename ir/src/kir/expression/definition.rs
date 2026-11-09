@@ -1,5 +1,6 @@
 use crate::kir::{
-    Documentation, Documented, Expression, ModuleId, Named, Node, PrettyIn, Program, State, Type,
+    Documentation, Documented, Expression, ModuleId, Named, Names, Node, PrettyIn, State, Type,
+    reference,
 };
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
@@ -86,22 +87,22 @@ impl ExprDef {
 
 /// `name@id [: ty] := body`
 impl PrettyIn for ExprDef {
-    fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         let ty = match &self.ty {
             Some(ty) => Doc::line()
                 .append(theme.operator(&":"))
                 .append(Doc::space())
-                .append(ty.pretty_in(program, theme))
+                .append(ty.pretty_in(names, theme))
                 .nest(4)
                 .group(),
             None => Doc::nil(),
         };
         let body = match self.body() {
-            Some(body) => body.pretty_in(program, theme).group(),
+            Some(body) => body.pretty_in(names, theme).group(),
             None => Doc::nil(),
         };
         theme
-            .def_var(&program.reference(self.id))
+            .def_var(&reference(names, self.id))
             .append(ty)
             .append(Doc::space())
             .append(theme.operator(&":="))
@@ -161,9 +162,7 @@ pub trait ExprStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{
-        AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module, ModuleStore,
-    };
+    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module};
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
@@ -180,9 +179,7 @@ mod tests {
 
     #[test]
     fn an_expression_declared_then_defined() {
-        let mut program = Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        let module = program.building(m);
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 12));
         // declared: its id is valid, it has no body yet
@@ -190,17 +187,17 @@ mod tests {
         module.set_doc_of(id, doc.clone());
         module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
         module.define_expr(id, three(11, 12));
-        module.command(Command::define_expr(&*module, id));
-        program.define_module(m);
+        module.command(Command::define_expr(&module, id));
+        module.define();
 
-        let a = &program[id];
+        let a = &module[id];
         assert_eq!((a.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(a.name(), "a");
         assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 12)));
         assert_eq!(a.body(), Some(&three(11, 12)));
         let shown = In {
-            value: program.module(id.parent),
-            program: &program,
+            value: &module,
+            names: &module,
         };
         assert_eq!(
             shown.make_string(&Theme::default()),
@@ -254,17 +251,15 @@ mod tests {
 
     #[test]
     fn its_id_used_in_a_later_definition() {
-        let mut program = Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        let module = program.building(m);
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let a = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 6));
         module.define_expr(a, three(5, 6));
         let b = module.declare_expr(node("b".to_string(), 7, 8), Span::new(7, 13));
         module.define_expr(b, Expression::variable(&AnyScope, node(a, 12, 13)));
-        program.define_module(m);
+        module.define();
         let shown = In {
-            value: &program[b],
-            program: &program,
+            value: &module[b],
+            names: &module,
         };
         assert_eq!(shown.make_string(&Theme::default()), "b@0.1 :=\n  a@0.0");
     }

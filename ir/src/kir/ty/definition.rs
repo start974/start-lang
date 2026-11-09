@@ -1,5 +1,5 @@
 use crate::kir::{
-    Documentation, Documented, ModuleId, Named, Node, PrettyIn, Program, State, Type,
+    Documentation, Documented, ModuleId, Named, Names, Node, PrettyIn, State, Type, reference,
 };
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
@@ -73,13 +73,13 @@ impl TypeDef {
 
 /// `name@id := ty`
 impl PrettyIn for TypeDef {
-    fn pretty_in<'a>(&'a self, program: &'a Program, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         let ty = match self.ty() {
-            Some(ty) => ty.pretty_in(program, theme).group(),
+            Some(ty) => ty.pretty_in(names, theme).group(),
             None => Doc::nil(),
         };
         theme
-            .ty_var(&program.reference(self.id))
+            .ty_var(&reference(names, self.id))
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::softline().append(ty).nest(2))
@@ -135,7 +135,7 @@ pub trait TypeStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, DocumentedStore, In, Module, ModuleStore, TypeStore};
+    use crate::kir::{Command, DocumentedStore, In, Module, TypeStore};
     use crate::location::SourceId;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -151,26 +151,24 @@ mod tests {
 
     #[test]
     fn a_type_declared_then_defined() {
-        let mut program = Program::default();
-        let m = program.declare_module(SourceId::File("m".into()));
-        let module = program.building(m);
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
         // declared: its id is valid, it has no type yet
         assert_eq!(module[id].ty(), None);
         module.set_doc_of(id, doc.clone());
         module.define_type(id, nat(5, 8));
-        module.command(Command::define_type(&*module, id));
-        program.define_module(m);
+        module.command(Command::define_type(&module, id));
+        module.define();
 
-        let n = &program[id];
+        let n = &module[id];
         assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(n.name(), "N");
         assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 8)));
         assert_eq!(n.ty(), Some(&nat(5, 8)));
         let shown = In {
-            value: program.module(id.parent),
-            program: &program,
+            value: &module,
+            names: &module,
         };
         assert_eq!(
             shown.make_string(&Theme::default()),

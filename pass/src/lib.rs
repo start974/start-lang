@@ -8,11 +8,10 @@
 //!
 //! Each pass is a trait on its input, giving the next representation or
 //! every error, so a tool chains them: `text.lex(source)`, `tokens.parse()`,
-//! `pir.lower()` (no error), `sir.resolve::<Ordered>(program)`,
+//! `pir.lower()` (no error), `sir.resolve::<Ordered>(&mut resolver)`,
 //! `kir.typecheck(&mut typer)`, `tir.generate(&mut codegen)`,
-//! `lir.execute(&mut vm)`. The typer, the codegen and the vm keep their state
-//! between modules (a file, an input of the TUI), the resolver is given the
-//! program of the previous ones and gives it back with the new module; each
+//! `lir.execute(&mut vm)`. The resolver, the typer, the codegen and the vm
+//! keep their state between modules (a file, an input of the TUI); each
 //! tool (`startlang/src/run.rs`, the TUI, the LSP) chains the passes on a
 //! text, and prints the representations `--debug` asks for.
 

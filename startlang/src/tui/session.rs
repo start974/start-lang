@@ -6,14 +6,13 @@ use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
-use ir::kir;
 use ir::location::SourceId;
 use ir::{pir, tir};
 use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolving as _};
+use pass::resolver::{Ordered, Resolver, Resolving as _};
 use pass::typing::{Typer, Typing as _};
 use pass::vm::{Executing as _, Value, Vm};
 use pp::StreamColored;
@@ -28,8 +27,8 @@ use ratatui::text::Text;
 /// snapshot, to go back to after an input with errors
 #[derive(Clone, Default)]
 struct Passes {
-    /// the modules of the previous inputs, for the resolver
-    program: kir::Program,
+    /// the modules of the previous inputs
+    resolver: Resolver,
     typer: Typer,
     codegen: Codegen,
     vm: Vm,
@@ -48,14 +47,9 @@ impl Passes {
         let tir = pir
             .lower()
             // sir
-            .resolve::<Ordered>(std::mem::take(&mut self.program))
+            .resolve::<Ordered>(&mut self.resolver)
             // kir
-            .and_then(|kir| {
-                let tir = kir.typecheck(&mut self.typer);
-                // the program, for the next inputs
-                (self.program, _) = kir;
-                tir
-            })?;
+            .and_then(|kir| kir.typecheck(&mut self.typer))?;
         tir.generate(&mut self.codegen)
             // lir
             .and_then(|lir| lir.execute(&mut self.vm))?;

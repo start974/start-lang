@@ -41,12 +41,11 @@ pub trait Typing {
     fn typecheck(&self, typer: &mut Typer) -> Result<tir::Module>;
 }
 
-/// a program, and its module to type
+/// a module to type
 #[allow(deprecated)] // `tir::DefId`, see `defs`
-impl Typing for (kir::Program, kir::ModuleId) {
+impl Typing for kir::Module {
     fn typecheck(&self, typer: &mut Typer) -> Result<tir::Module> {
-        let (program, id) = self;
-        let module = program.module(*id);
+        let module = self;
         let typed = module.commands().iter().map(|cmd| {
             typer.command(cmd, module).map_err(|errs| {
                 errs.into_iter()
@@ -227,7 +226,7 @@ mod tests {
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
-    use crate::resolver::{Ordered, Resolving as _};
+    use crate::resolver::{Ordered, Resolver, Resolving as _};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -235,17 +234,19 @@ mod tests {
     /// errors is forgotten, as `compile` does
     #[derive(Default)]
     struct Session {
-        program: kir::Program,
+        resolver: Resolver,
         typer: Typer,
+        /// inputs typed so far, with errors or not
+        inputs: usize,
     }
 
     impl Session {
         /// type `src`: the type of each command, or the error codes
         fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
-            let (program, typer) = (self.program.clone(), self.typer.clone());
+            let (resolver, typer) = (self.resolver.clone(), self.typer.clone());
             let typed = self.typed(src);
             if typed.is_err() {
-                (self.program, self.typer) = (program, typer);
+                (self.resolver, self.typer) = (resolver, typer);
             }
             typed
                 .map(|module| {
@@ -268,17 +269,12 @@ mod tests {
 
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
-            let input = self.program.modules().len();
-            src.lex(SourceId::Tui(input))
+            self.inputs += 1;
+            src.lex(SourceId::Tui(self.inputs))
                 .and_then(|tokens| tokens.parse())
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve::<Ordered>(std::mem::take(&mut self.program)))
-                .and_then(|kir| {
-                    let tir = kir.typecheck(&mut self.typer);
-                    // the program, for the next inputs
-                    (self.program, _) = kir;
-                    tir
-                })
+                .and_then(|sir| sir.resolve::<Ordered>(&mut self.resolver))
+                .and_then(|kir| kir.typecheck(&mut self.typer))
         }
     }
 
@@ -378,7 +374,7 @@ mod tests {
             .lex(SourceId::File("test.snbx".into()))
             .and_then(|tokens| tokens.parse())
             .map(|pir| pir.lower())
-            .and_then(|sir| sir.resolve::<Ordered>(session.program))
+            .and_then(|sir| sir.resolve::<Ordered>(&mut session.resolver))
             .and_then(|kir| kir.typecheck(&mut session.typer))
             .err()
             .unwrap_or_default();
