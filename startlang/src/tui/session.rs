@@ -9,14 +9,14 @@ use errors::Errors;
 use ir::kir;
 use ir::location::SourceId;
 use ir::{pir, tir};
+use pass::Pass as _;
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolver};
+use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::Typer;
 use pass::vm::{Value, Vm};
-use pass::{Builder as _, Pass as _};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -40,18 +40,18 @@ impl Passes {
     /// every pass on `text`, after the previous inputs, and its commands as
     /// written (to format them); the next pass only runs if there is no error
     fn compile(&mut self, source: SourceId, text: &str) -> Result<(pir::File, Compiled), Errors> {
-        let sir = text
+        let pir = text
             // content
             .lex(source)
             // tokens
-            .and_then(|tokens| tokens.parse())
-            .map(|pir| pir.lower())?;
-        let kir = Resolver::<Ordered>::builder()
-            .program(std::mem::take(&mut self.program))
-            .build()
-            .run(&sir)?;
+            .and_then(|tokens| tokens.parse())?;
+        // kept to format the commands
+        let kir = pir
+            .lower()
+            // sir
+            .resolve::<Ordered>(std::mem::take(&mut self.program))?;
         let tir = self.typer.run(&kir)?;
-        (self.program, _) = kir.into_inner();
+        (self.program, _) = kir;
         let lir = self.codegen.run(&tir)?;
         self.vm.run(&lir)?;
         let values = evaluate(&self.codegen, &self.vm, &tir)?;

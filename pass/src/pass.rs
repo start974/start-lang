@@ -7,11 +7,10 @@ use crate::CheckedResult;
 pub trait Pass: Sized {
     /// sets the parameters of the pass one by one, then builds it
     type Builder: Builder<Pass = Self>;
-    /// the IR it reads (`sir::File` for the resolver, `Checked<tir::Module>`, …),
+    /// the IR it reads (`(kir::Program, kir::ModuleId)` for the typer, `Checked<tir::Module>`, …),
     /// borrowed for `'i`
     type Input<'i>: ?Sized;
-    /// the IR it makes; it can borrow the pass for `'o` (the resolver gives
-    /// its module, kept in its program)
+    /// the IR it makes; it can borrow the pass for `'o`
     type Output<'o>
     where
         Self: 'o;

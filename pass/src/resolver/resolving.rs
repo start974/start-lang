@@ -19,8 +19,8 @@ use ir::{kir, sir};
 
 /// resolves one file of a project by the mode `M` (`Ordered`, or
 /// `Forward`), its module importing those of the program it is given
-/// (`Builder::program`); it gives back the program and its new module
-#[derive(Debug, Default, Clone)]
+/// (`Resolving::resolve`); it gives back the program and its new module
+#[derive(Debug)]
 pub struct Resolver<M = Ordered> {
     /// every module resolved, the one of the file last
     pub(super) program: kir::Program,
@@ -28,14 +28,22 @@ pub struct Resolver<M = Ordered> {
     pub(super) scope: Scope,
     /// the state of the mode on the file, made by `Declare::declare_module`
     pub(super) mode: M,
-    /// print the `kir`
-    pub(super) debug: bool,
 }
 
 impl<M> Resolver<M>
 where
     M: Declare + Resolve,
 {
+    /// a resolver of a file importing the modules of `program`: their names
+    /// in scope
+    pub(super) fn new(program: kir::Program) -> Self {
+        Self {
+            scope: Scope::of(&program),
+            program,
+            mode: M::default(),
+        }
+    }
+
     /// the analysis of the module of `file`: declared, each command
     /// resolved, then defined, and checked by the program, only without
     /// error: its id; or the errors of every command

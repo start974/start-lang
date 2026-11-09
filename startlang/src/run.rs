@@ -6,12 +6,12 @@ use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::token::TokenStream;
-use ir::{pir, sir};
+use ir::{kir, pir, sir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolver};
+use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::Typer;
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
@@ -102,7 +102,7 @@ impl Compiler {
 
     /// every pass on the file; the next pass only runs if there is no error
     fn compile(&self) -> Result<Compiled, Errors> {
-        let sir = self
+        let kir = self
             .content()
             // content
             .lex(self.source.clone())
@@ -113,11 +113,10 @@ impl Compiler {
             .inspect(|pir| self.debug_parser(pir))
             .map(|pir| pir.lower())
             // sir
-            .inspect(|sir| self.debug_lowering(sir))?;
-        let kir = Resolver::<Ordered>::builder()
-            .debug(self.debug_resolution)
-            .build()
-            .run(&sir)?;
+            .inspect(|sir| self.debug_lowering(sir))
+            .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))
+            // kir
+            .inspect(|kir| self.debug_resolution(kir))?;
         let tir = Typer::builder().debug(self.debug_typer).build().run(&kir)?;
         let mut codegen = Codegen::builder().debug(self.debug_codegen).build();
         let lir = codegen.run(&tir)?;
@@ -154,6 +153,16 @@ impl Compiler {
     #[inline]
     fn debug_lowering(&self, sir: &sir::File) {
         self.printer.debug(self.debug_lowering, sir);
+    }
+
+    /// print the new module of the program if `--debug resolution`
+    #[inline]
+    fn debug_resolution(&self, (program, id): &(kir::Program, kir::ModuleId)) {
+        let module = kir::In {
+            value: program.module(*id),
+            program,
+        };
+        self.printer.debug(self.debug_resolution, &module);
     }
 }
 

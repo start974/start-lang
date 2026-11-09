@@ -2,7 +2,7 @@
 //! identifier (`a@0`).
 
 use crate::checked::{all, check_debug};
-use crate::{Checked, CheckedResult, Pass};
+use crate::{CheckedResult, Pass};
 use errors::{Errors, Message, ResultErrors as _};
 
 mod builder;
@@ -41,17 +41,13 @@ impl Typer {
 impl Pass for Typer {
     type Builder = Builder;
     /// a program, and its module to type
-    type Input<'i> = Checked<(kir::Program, kir::ModuleId)>;
+    type Input<'i> = (kir::Program, kir::ModuleId);
     type Output<'o> = tir::Module;
 
     /// type every command of the module `id` of `program`: the commands that
     /// typed, and every error; going back to the state before a module with
     /// errors is up to the caller (the TUI)
-    fn run(
-        &mut self,
-        input: &Checked<(kir::Program, kir::ModuleId)>,
-    ) -> CheckedResult<tir::Module> {
-        let (program, id) = &**input;
+    fn run(&mut self, (program, id): &(kir::Program, kir::ModuleId)) -> CheckedResult<tir::Module> {
         let module = program.module(*id);
         let typed = module.commands().iter().map(|cmd| {
             self.command(cmd, module).map_err(|errs| {
@@ -231,11 +227,10 @@ impl Typer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
-    use crate::resolver::{Ordered, Resolver};
+    use crate::resolver::{Ordered, Resolving as _};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -277,16 +272,13 @@ mod tests {
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
             let input = self.program.modules().len();
-            let sir = src
+            let kir = src
                 .lex(SourceId::Tui(input))
                 .and_then(|tokens| tokens.parse())
-                .map(|pir| pir.lower())?;
-            let kir = Resolver::<Ordered>::builder()
-                .program(std::mem::take(&mut self.program))
-                .build()
-                .run(&sir)?;
+                .map(|pir| pir.lower())
+                .and_then(|sir| sir.resolve::<Ordered>(std::mem::take(&mut self.program)))?;
             let tir = self.typer.run(&kir)?.into_inner();
-            (self.program, _) = kir.into_inner();
+            (self.program, _) = kir;
             Ok(tir)
         }
     }
@@ -383,16 +375,11 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let sir = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
+        let kir = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
             .lex(SourceId::File("test.snbx".into()))
             .and_then(|tokens| tokens.parse())
             .map(|pir| pir.lower())
-            .ok()
-            .unwrap();
-        let kir = Resolver::<Ordered>::builder()
-            .program(session.program)
-            .build()
-            .run(&sir)
+            .and_then(|sir| sir.resolve::<Ordered>(session.program))
             .ok()
             .unwrap();
         let errors = session.typer.run(&kir).err().unwrap_or_default();

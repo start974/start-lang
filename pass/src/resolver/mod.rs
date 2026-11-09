@@ -6,25 +6,20 @@
 //! it, in this module or a previous one; in `Forward`, the one of the file,
 //! wherever it is, or else the last one of a previous module.
 
-mod builder;
 mod error;
 mod forward;
 mod ordered;
 mod resolving;
 mod scope;
-pub use builder::Builder;
 pub use forward::Forward;
 pub use ordered::Ordered;
-pub use resolving::Resolver;
+use resolving::Resolver;
 
 use scope::Scope;
 
-use crate::checked::check;
-use crate::{CheckedResult, Pass};
 use errors::Errors;
 
 use ir::{kir, sir};
-use pp::{Pretty as _, Theme};
 
 type Result<T> = std::result::Result<T, Errors>;
 
@@ -75,42 +70,35 @@ pub trait Resolve {
 // Pass
 // ============================================================================
 
-// a mode is a type without data: `'static`, as `Pass::Output` asks
-impl<M> Pass for Resolver<M>
-where
-    M: Declare + Resolve + 'static,
-{
-    type Builder = Builder<M>;
-    type Input<'i> = sir::File;
-    /// the program, and its new module
-    type Output<'o> = (kir::Program, kir::ModuleId);
-
-    /// resolve every command of `file`, in a new module importing the
-    /// previous ones, in two steps: each definition declared (`Declare`),
-    /// then each body and command resolved (`Resolve`); in `Ordered`, both
-    /// steps one command after the other, in `Forward`, every declaration
-    /// first; a command with an unknown name is left out, with its errors,
-    /// and the module is then not defined
-    // both variants hold the whole module: boxing the error saves nothing
+/// `sir` → `kir`: `sir.resolve::<Ordered>(program)`
+pub trait Resolving {
+    /// resolve every command of the file, in a new module of `program`
+    /// importing the previous ones, by the mode `M`, in two steps: each
+    /// definition declared (`Declare`), then each body and command resolved
+    /// (`Resolve`); in `Ordered`, both steps one command after the other, in
+    /// `Forward`, every declaration first; the program and its new module,
+    /// or every error
+    // both variants hold the whole program: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn run(&mut self, file: &sir::File) -> CheckedResult<(kir::Program, kir::ModuleId)> {
-        let id = self.module(file)?;
-        if self.debug {
-            let shown = kir::In {
-                value: self.program.module(id),
-                program: &self.program,
-            };
-            println!("{}", shown.make_string(&Theme::colored()));
-        }
-        // the resolver is done: it keeps nothing
-        check(Ok((std::mem::take(self).program, id)))
+    fn resolve<M>(&self, program: kir::Program) -> Result<(kir::Program, kir::ModuleId)>
+    where
+        M: Declare + Resolve;
+}
+
+impl Resolving for sir::File {
+    fn resolve<M>(&self, program: kir::Program) -> Result<(kir::Program, kir::ModuleId)>
+    where
+        M: Declare + Resolve,
+    {
+        let mut resolver = Resolver::<M>::new(program);
+        let id = resolver.module(self)?;
+        Ok((resolver.program, id))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
@@ -136,22 +124,41 @@ mod tests {
     /// even with errors
     fn resolve_in<M>(program: &mut kir::Program, source: SourceId, src: &str) -> Resolved
     where
-        M: Declare + Resolve + 'static,
+        M: Declare + Resolve,
     {
-        let sir = src
-            .lex(source)
-            .and_then(|tokens| tokens.parse())
-            .map(|pir| pir.lower())
-            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"));
-        let mut resolver = Resolver::<M>::builder()
-            .program(std::mem::take(program))
-            .build();
-        // the module, even with errors: `run` gives back only the errors then
-        let errors = resolver.module(&sir).err().unwrap_or_default();
+        let mut resolver = Resolver::<M>::new(std::mem::take(program));
+        // the module, even with errors: `resolve` gives back only the errors
+        // then
+        let errors = resolver
+            .module(&lowered(source, src))
+            .err()
+            .unwrap_or_default();
         *program = resolver.program;
         // a copy: the tests keep it after resolving another file
         let value = program.modules().last().expect("the new module").clone();
         Resolved { value, errors }
+    }
+
+    /// `src`, a file of `source`, lexed, parsed and lowered
+    fn lowered(source: SourceId, src: &str) -> sir::File {
+        src.lex(source)
+            .and_then(|tokens| tokens.parse())
+            .map(|pir| pir.lower())
+            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
+    }
+
+    #[test]
+    fn the_file_resolved_in_a_new_module_of_the_program() {
+        let (program, id) = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
+            .resolve::<Ordered>(kir::Program::default())
+            .expect("no error");
+        assert_eq!(program.modules().last().map(kir::Module::id), Some(id));
+        // with errors: only the errors
+        let errors = lowered(SourceId::File("b.snbx".into()), "Eval c.")
+            .resolve::<Ordered>(program)
+            .err()
+            .unwrap_or_default();
+        assert_eq!(errors.len(), 1);
     }
 
     /// `src` resolved alone, without error

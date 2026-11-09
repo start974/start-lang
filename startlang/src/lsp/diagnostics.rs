@@ -5,12 +5,13 @@
 use super::{backend::Backend, position_memo::PositionMemo};
 use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
+use ir::kir;
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolver};
+use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::Typer;
 use pass::vm::Vm;
 use pass::{Builder as _, Pass as _};
@@ -41,14 +42,15 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let sir = text
+    let kir = text
         // content
         .lex(source)
         // tokens
         .and_then(|tokens| tokens.parse())
         // pir
-        .map(|pir| pir.lower())?;
-    let kir = Resolver::<Ordered>::builder().build().run(&sir)?;
+        .map(|pir| pir.lower())
+        // sir
+        .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))?;
     let tir = Typer::builder().build().run(&kir)?;
     let mut codegen = Codegen::builder().build();
     let lir = codegen.run(&tir)?;
