@@ -4,7 +4,7 @@ use ariadne::Source;
 use errors::Error;
 use ir::location::SourceId;
 use ir::pir;
-use pass::lexer::Lexer;
+use pass::lexer::Lexing as _;
 use pass::parser::Parser;
 use pass::{Builder as _, Pass as _};
 use pp::pretty::Pretty as _;
@@ -50,9 +50,9 @@ impl Formatter {
 
     /// lex and parse the whole content
     fn parse_content(&mut self) -> Option<pir::File> {
-        let parsed = Lexer::builder()
-            .build()
-            .run(&self.content)
+        let parsed = self
+            .content
+            .lex()
             .and_then(|tokens| Parser::builder().build().run(&tokens));
         match parsed {
             Ok(file) => Some(file.into_inner()),

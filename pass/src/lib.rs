@@ -8,7 +8,7 @@
 //!
 //! Each pass implements `Pass`: its builder sets its parameters one by one,
 //! `build` makes it, then `run` runs it
-//! (`Lexer::builder().debug(true).build().run(text)`); the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
+//! (`Parser::builder().debug(true).build().run(&tokens)`); the lexer is a trait on the text (`text.lex()`), the vm is apart (`Vm::new()`). Its `run` takes the `Checked` IR of the pass before and returns, through
 //! `check`, either the next representation, `Checked` (no error), or every
 //! error. The typer, the codegen and the vm keep their state between modules
 //! (a file, an input of the TUI), the resolver is given the program of the

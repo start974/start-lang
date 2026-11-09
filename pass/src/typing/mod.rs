@@ -232,7 +232,7 @@ impl Typer {
 mod tests {
     use super::*;
     use crate::Builder as _;
-    use crate::lexer::Lexer;
+    use crate::lexer::Lexing as _;
     use crate::lowerer::Lowerer;
     use crate::parser::Parser;
     use crate::resolver::{Ordered, Resolver};
@@ -277,7 +277,7 @@ mod tests {
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
             let input = self.program.modules().len();
-            let tokens = Lexer::builder().build().run(src)?;
+            let tokens = src.lex()?;
             let pir = Parser::builder()
                 .source(SourceId::Url(format!("input {input}")))
                 .build()
@@ -385,9 +385,7 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let tokens = Lexer::builder()
-            .build()
-            .run("Eval 1.\nEval 1 : char.\nTypeOf 'c'.");
+        let tokens = "Eval 1.\nEval 1 : char.\nTypeOf 'c'.".lex();
         let pir = Parser::builder()
             .build()
             .run(&tokens.ok().unwrap())

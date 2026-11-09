@@ -45,7 +45,7 @@ impl Pass for Lowerer {
 mod tests {
     use super::*;
     use crate::Builder as _;
-    use crate::lexer::Lexer;
+    use crate::lexer::Lexing as _;
     use crate::parser::Parser;
     use ir::location::{SourceId, Span, Spanned as _};
     use pp::pretty::{Pretty as _, Theme};
@@ -54,9 +54,8 @@ mod tests {
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        let tokens = Lexer::builder()
-            .build()
-            .run(src)
+        let tokens = src
+            .lex()
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
         let pir = Parser::builder()
             .source(SourceId::Repl)

@@ -111,7 +111,7 @@ where
 mod tests {
     use super::*;
     use crate::Builder as _;
-    use crate::lexer::Lexer;
+    use crate::lexer::Lexing as _;
     use crate::lowerer::Lowerer;
     use crate::parser::Parser;
     use ir::kir::{Documented as _, ModuleStore as _, Named as _, NamedStore as _};
@@ -138,9 +138,8 @@ mod tests {
     where
         M: Declare + Resolve + 'static,
     {
-        let tokens = Lexer::builder()
-            .build()
-            .run(src)
+        let tokens = src
+            .lex()
             .unwrap_or_else(|_| panic!("lexing error in {src}"));
         let pir = Parser::builder()
             .source(source)

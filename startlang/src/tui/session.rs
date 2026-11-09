@@ -10,7 +10,7 @@ use ir::kir;
 use ir::location::SourceId;
 use ir::{pir, tir};
 use pass::codegen::Codegen;
-use pass::lexer::Lexer;
+use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
 use pass::resolver::{Ordered, Resolver};
@@ -40,7 +40,7 @@ impl Passes {
     /// every pass on `text`, after the previous inputs; the next pass only
     /// runs if there is no error
     fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
-        let tokens = Lexer::builder().build().run(text)?;
+        let tokens = text.lex()?;
         let pir = Parser::builder().source(source).build().run(&tokens)?;
         let sir = Lowerer::builder().build().run(&pir)?;
         let kir = Resolver::<Ordered>::builder()

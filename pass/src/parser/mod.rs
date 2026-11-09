@@ -6,7 +6,7 @@ mod error;
 mod parsing;
 
 use crate::checked::{check_debug, unless};
-use crate::{Checked, CheckedResult, Pass};
+use crate::{CheckedResult, Pass};
 use errors::Errors;
 use ir::location::{SourceId, Spanned};
 use ir::pir;
@@ -27,14 +27,14 @@ pub struct Parser {
 
 impl Pass for Parser {
     type Builder = Builder;
-    type Input<'i> = Checked<TokenStream>;
+    type Input<'i> = TokenStream;
     type Output<'o> = pir::File;
 
     /// parse the whole token stream: the commands it could read, and every
     /// parsing error
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn run(&mut self, tokens: &Checked<TokenStream>) -> CheckedResult<pir::File> {
+    fn run(&mut self, tokens: &TokenStream) -> CheckedResult<pir::File> {
         let (file, errors) = self.parse(tokens);
         check_debug(unless(file, errors), self.debug)
     }
@@ -70,7 +70,7 @@ impl Parser {
 mod tests {
     use super::*;
     use crate::Builder as _;
-    use crate::lexer::Lexer;
+    use crate::lexer::Lexing as _;
     use pp::MessageTheme;
 
     /// the commands of `text` parsed, and every parsing error
@@ -86,9 +86,8 @@ mod tests {
     }
 
     fn parse(text: &str) -> Parsed {
-        let tokens = Lexer::builder()
-            .build()
-            .run(text)
+        let tokens = text
+            .lex()
             .unwrap_or_else(|_| panic!("lexing error in {text}"));
         let (value, errors) = Parser::builder().build().parse(&tokens);
         Parsed { value, errors }

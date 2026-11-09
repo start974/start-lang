@@ -7,7 +7,7 @@ use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::Codegen;
-use pass::lexer::Lexer;
+use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
 use pass::resolver::{Ordered, Resolver};
@@ -41,7 +41,7 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let tokens = Lexer::builder().build().run(text)?;
+    let tokens = text.lex()?;
     let pir = Parser::builder().source(source).build().run(&tokens)?;
     let sir = Lowerer::builder().build().run(&pir)?;
     let kir = Resolver::<Ordered>::builder().build().run(&sir)?;

@@ -56,6 +56,13 @@ impl Printer {
         println!("{}", doc.make_string(&self.theme));
     }
 
+    /// print the IR `doc` on stdout if `debug` (`--debug`)
+    pub fn debug(&self, debug: bool, doc: &impl Pretty) {
+        if debug {
+            self.print(doc);
+        }
+    }
+
     /// text of an error, with its place in the source
     pub fn render_error(&self, err: &Error) -> String {
         let cache = (self.source.clone(), Source::from(&self.content));

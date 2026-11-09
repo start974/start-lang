@@ -1,12 +1,9 @@
 //! Source → tokens: the whole source at once, up to `EndOfInput`.
 
-mod builder;
-pub use builder::Builder;
 mod error;
 mod lexing;
 
-use crate::checked::{check_debug, unless};
-use crate::{CheckedResult, Pass};
+use crate::checked::unless;
 use errors::Errors;
 use ir::token::TokenStream;
 
@@ -14,57 +11,37 @@ use lexing::lexer;
 
 type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 
-/// lexer of one source
-#[derive(Debug, Default, Clone, Copy)]
-pub struct Lexer {
-    /// print the tokens
-    debug: bool,
-}
-
-impl Pass for Lexer {
-    type Builder = Builder;
-    type Input<'i> = str;
-    type Output<'o> = TokenStream;
-
+/// source → tokens: `text.lex()`
+pub trait Lexing {
     /// lex the whole text: its tokens, or every lexing error
-    fn run(&mut self, text: &str) -> CheckedResult<TokenStream> {
-        let (tokens, errors) = lexed(text);
-        check_debug(unless(tokens, errors), self.debug)
-    }
+    fn lex(&self) -> Result<TokenStream, Errors>;
 }
 
-/// the tokens of `text` it could read, the characters in error skipped, and
-/// every lexing error
-fn lexed(text: &str) -> (TokenStream, Errors) {
-    use chumsky::Parser as _;
-    let (tokens, errs) = lexer().parse(text).into_output_errors();
-    let errors = errs.iter().map(|err| error::error_lexing(err)).collect();
-    (TokenStream::from(tokens.unwrap_or_default()), errors)
+impl Lexing for str {
+    fn lex(&self) -> Result<TokenStream, Errors> {
+        use chumsky::Parser as _;
+        let (tokens, errs) = lexer().parse(self).into_output_errors();
+        if errs.is_empty() {
+            Err(errs.iter().map(|err| error::error_lexing(err)).collect())
+        } else {
+            Ok(TokenStream::from(tokens.unwrap_or_default()))
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use ir::location::Spanned as _;
     use ir::token::{Comment, DocComment, Operator, Token, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
-        Lexer::builder()
-            .build()
-            .run(text)
+        text.lex()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
-            .into_inner()
             .into_iter()
             .map(|token| token.value)
             .collect()
-    }
-
-    #[test]
-    fn built_with_its_parameters() {
-        let lexer = Lexer::builder().debug(true).build();
-        assert!(lexer.debug);
     }
 
     #[test]
@@ -78,11 +55,8 @@ mod tests {
 
     /// the trivia before the first token of `text`
     fn leading(text: &str) -> Vec<Trivia> {
-        Lexer::builder()
-            .build()
-            .run(text)
+        text.lex()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
-            .into_inner()
             .into_iter()
             .next()
             .unwrap()
@@ -120,11 +94,8 @@ mod tests {
 
     /// the tokens of `text`, up to `EndOfInput`
     fn lex(text: &str) -> Vec<Token<TokenKind>> {
-        Lexer::builder()
-            .build()
-            .run(text)
+        text.lex()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
-            .into_inner()
             .into_iter()
             .collect()
     }
@@ -151,7 +122,7 @@ mod tests {
 
     #[test]
     fn spans_are_positions_in_the_source() {
-        let tokens = Lexer::builder().build().run("  Eval 1.").ok().unwrap();
+        let tokens = "  Eval 1.".lex().ok().unwrap();
         assert_eq!(tokens.iter().next().unwrap().span().start(), 2);
     }
 
@@ -367,7 +338,7 @@ mod tests {
     fn every_lexing_error_is_reported() {
         let (tokens, errors) = lexed("Eval 1 # 2.\nEval 3 ~ 4.");
         assert_eq!(errors.len(), 2);
-        assert!(Lexer::builder().build().run("Eval 1 # 2.").is_err());
+        assert!("Eval 1 # 2.".lex().is_err());
         // each error says how it was corrected
         for err in &errors {
             let recovery = err

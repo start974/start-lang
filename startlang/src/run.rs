@@ -5,8 +5,9 @@ use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
+use ir::token::TokenStream;
 use pass::codegen::Codegen;
-use pass::lexer::Lexer;
+use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
 use pass::parser::Parser;
 use pass::resolver::{Ordered, Resolver};
@@ -30,44 +31,153 @@ pub enum Debug {
 /// returns the exit code: the code of the only error, `1` for several, `0`
 /// for none
 pub fn run(path: &Path, debug: &[Debug]) -> i32 {
-    let source = SourceId::File(path.to_path_buf());
-    let mut printer = Printer::new(source.clone());
-    let Ok(content) = std::fs::read_to_string(path) else {
-        printer.fail(&error::read_file(path));
-        return printer.code();
-    };
-    printer.set_content(content.clone());
-
-    match compile(source, &content, debug) {
-        Ok(compiled) => outputs(&compiled).for_each(|output| printer.output(&output)),
-        Err(errs) => printer.errors(errs),
-    }
-    printer.code()
+    Compiler::new(path, debug).run().code()
 }
 
-/// every pass on `text`, the passes in `debug` printing their IR; the next
-/// pass only runs if there is no error
-fn compile(source: SourceId, text: &str, debug: &[Debug]) -> Result<Compiled, Errors> {
-    let on = |phase| debug.contains(&phase);
-    let tokens = Lexer::builder().debug(on(Debug::Lexer)).build().run(text)?;
-    let pir = Parser::builder()
-        .source(source)
-        .debug(on(Debug::Parser))
-        .build()
-        .run(&tokens)?;
-    let sir = Lowerer::builder()
-        .debug(on(Debug::Lowering))
-        .build()
-        .run(&pir)?;
-    let kir = Resolver::<Ordered>::builder()
-        .debug(on(Debug::Resolution))
-        .build()
-        .run(&sir)?;
-    let tir = Typer::builder().debug(on(Debug::Typer)).build().run(&kir)?;
-    let mut codegen = Codegen::builder().debug(on(Debug::Codegen)).build();
-    let lir = codegen.run(&tir)?;
-    let mut vm = Vm::new();
-    vm.run(&lir)?;
-    let values = evaluate(&codegen, &vm, &tir)?;
-    Ok(Compiled { pir, tir, values })
+/// every pass on the file `source`, whose text is `content`; `printer`
+/// prints its outputs, its errors and the IRs of the phases asked by
+/// `--debug`
+struct Compiler {
+    source: SourceId,
+    content: String,
+    printer: Printer,
+    debug_lexer: bool,
+    debug_parser: bool,
+    debug_lowering: bool,
+    debug_resolution: bool,
+    debug_typer: bool,
+    debug_codegen: bool,
+}
+
+impl Compiler {
+    /// a compiler of the file at `path`, printing the IRs of the phases in
+    /// `debug`; if the file cannot be read, its error is printed and the
+    /// compiler has no text
+    fn new(path: &Path, debug: &[Debug]) -> Self {
+        let source = SourceId::File(path.to_path_buf());
+        let mut printer = Printer::new(source.clone());
+        let content = std::fs::read_to_string(path).unwrap_or_else(|_| {
+            printer.fail(&error::read_file(path));
+            String::new()
+        });
+        let mut compiler = Self {
+            source,
+            content,
+            printer,
+            debug_lexer: false,
+            debug_parser: false,
+            debug_lowering: false,
+            debug_resolution: false,
+            debug_typer: false,
+            debug_codegen: false,
+        };
+        debug.iter().for_each(|phase| match phase {
+            Debug::Lexer => compiler.debug_lexer = true,
+            Debug::Parser => compiler.debug_parser = true,
+            Debug::Lowering => compiler.debug_lowering = true,
+            Debug::Resolution => compiler.debug_resolution = true,
+            Debug::Typer => compiler.debug_typer = true,
+            Debug::Codegen => compiler.debug_codegen = true,
+        });
+        compiler
+    }
+
+    /// compile the file, then print its outputs or its errors, unless there
+    /// is already an error
+    fn run(mut self) -> Self {
+        if self.code() != 0 {
+            return self;
+        }
+        match self.compile() {
+            Ok(compiled) => outputs(&compiled).for_each(|output| self.printer.output(&output)),
+            Err(errs) => {
+                // the passes are done: the printer takes the text to show the errors in it
+                self.printer.set_content(std::mem::take(&mut self.content));
+                self.printer.errors(errs);
+            }
+        }
+        self
+    }
+
+    /// every pass on the file; the next pass only runs if there is no error
+    fn compile(&self) -> Result<Compiled, Errors> {
+        let tokens = self
+            .content()
+            .lex()
+            .inspect(|tokens| self.debug_lexer(tokens))?;
+        let pir = Parser::builder()
+            .source(self.source.clone())
+            .debug(self.debug_parser)
+            .build()
+            .run(&tokens)?;
+        let sir = Lowerer::builder()
+            .debug(self.debug_lowering)
+            .build()
+            .run(&pir)?;
+        let kir = Resolver::<Ordered>::builder()
+            .debug(self.debug_resolution)
+            .build()
+            .run(&sir)?;
+        let tir = Typer::builder().debug(self.debug_typer).build().run(&kir)?;
+        let mut codegen = Codegen::builder().debug(self.debug_codegen).build();
+        let lir = codegen.run(&tir)?;
+        let mut vm = Vm::new();
+        vm.run(&lir)?;
+        let values = evaluate(&codegen, &vm, &tir)?;
+        Ok(Compiled { pir, tir, values })
+    }
+
+    /// exit code so far: the code of the only error, `1` for several, `0`
+    /// for none
+    fn code(&self) -> i32 {
+        self.printer.code()
+    }
+
+    /// whole text of the file
+    fn content(&self) -> &str {
+        &self.content
+    }
+
+    /// print the tokens if `--debug lexer`
+    #[inline]
+    fn debug_lexer(&self, tokens: &TokenStream) {
+        self.printer.debug(self.debug_lexer, tokens);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// the phases `--debug` asked for, as set in the compiler of a file
+    fn phases(debug: &[Debug]) -> [bool; 6] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let compiler = Compiler::new(&path, debug);
+        assert_eq!(compiler.code(), 0, "{} not read", path.display());
+        [
+            compiler.debug_lexer,
+            compiler.debug_parser,
+            compiler.debug_lowering,
+            compiler.debug_resolution,
+            compiler.debug_typer,
+            compiler.debug_codegen,
+        ]
+    }
+
+    #[test]
+    fn compiler_debugs_the_phases_asked() {
+        assert_eq!(phases(&[]), [false; 6]);
+        assert_eq!(
+            phases(&[Debug::Lexer, Debug::Typer]),
+            [true, false, false, false, true, false]
+        );
+    }
+
+    #[test]
+    fn no_run_without_the_file() {
+        let code = Compiler::new(Path::new("missing.snbx"), &[Debug::Lexer])
+            .run()
+            .code();
+        assert_ne!(code, 0);
+    }
 }
