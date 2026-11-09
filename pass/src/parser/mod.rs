@@ -1,76 +1,58 @@
 //! Tokens → `pir::File`: the whole token stream at once.
 
-mod builder;
-pub use builder::Builder;
 mod error;
 mod parsing;
 
-use crate::checked::{check_debug, unless};
-use crate::{CheckedResult, Pass};
 use errors::Errors;
-use ir::location::{SourceId, Spanned};
+use ir::location::Spanned;
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
 use parsing::file;
 
-type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, Token<TokenKind>>;
+type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, &'tokens Token<TokenKind>>;
 
-/// parser of the token stream of one source
-#[derive(Debug, Default, Clone)]
-pub struct Parser {
-    /// source of the tokens, kept in the `pir::File`
-    source: SourceId,
-    /// print the `pir`
-    debug: bool,
-}
-
-impl Pass for Parser {
-    type Builder = Builder;
-    type Input<'i> = TokenStream;
-    type Output<'o> = pir::File;
-
-    /// parse the whole token stream: the commands it could read, and every
-    /// parsing error
+/// tokens → `pir::File`: `tokens.parse()`
+pub trait Parsing {
+    /// parse the whole token stream: its commands, in a file of its source,
+    /// or every parsing error
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn run(&mut self, tokens: &TokenStream) -> CheckedResult<pir::File> {
-        let (file, errors) = self.parse(tokens);
-        check_debug(unless(file, errors), self.debug)
-    }
+    fn parse(&self) -> Result<pir::File, Errors>;
 }
 
-impl Parser {
-    /// the commands of `tokens` it could read, the broken ones skipped, and
-    /// every parsing error
-    fn parse(&self, tokens: &TokenStream) -> (pir::File, Errors) {
+impl Parsing for TokenStream {
+    fn parse(&self) -> Result<pir::File, Errors> {
         use chumsky::prelude::*;
 
-        let last = tokens.last_span();
+        let last = self.last_span();
         let eoi = SimpleSpan::from(last.start()..last.end());
-        let tokens = tokens
+        let tokens = self
             .iter()
             .map(|token| {
                 let span = token.span();
-                (token.clone(), SimpleSpan::from(span.start()..span.end()))
+                (token, SimpleSpan::from(span.start()..span.end()))
             })
             .collect::<Vec<_>>();
         let input = tokens.map(eoi, |(token, span)| (token, span));
 
-        let (file, errs) = file().parse(input).into_output_errors();
-        let file = pir::File {
-            source: self.source.clone(),
-            ..file.unwrap_or_default()
-        };
-        (file, errs.iter().map(error::error_parsing).collect())
+        let (file, errs) = file(self.source().clone())
+            .parse(input)
+            .into_output_errors();
+        if errs.is_empty() {
+            // chumsky gives no file only with an error
+            Ok(file.expect("a file without error"))
+        } else {
+            Err(errs.iter().map(error::error_parsing).collect())
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use crate::lexer::Lexing as _;
+    use ir::location::SourceId;
     use pp::MessageTheme;
 
     /// the commands of `text` parsed, and every parsing error
@@ -86,11 +68,20 @@ mod tests {
     }
 
     fn parse(text: &str) -> Parsed {
-        let tokens = text
+        let parsed = text
             .lex(SourceId::File("test.snbx".into()))
-            .unwrap_or_else(|_| panic!("lexing error in {text}"));
-        let (value, errors) = Parser::builder().build().parse(&tokens);
-        Parsed { value, errors }
+            .unwrap_or_else(|_| panic!("lexing error in {text}"))
+            .parse();
+        match parsed {
+            Ok(value) => Parsed {
+                value,
+                errors: Errors::default(),
+            },
+            Err(errors) => Parsed {
+                value: pir::File::default(),
+                errors,
+            },
+        }
     }
 
     #[test]
@@ -98,6 +89,15 @@ mod tests {
         let parsed = parse("Def a := 1.\nEval a.\n$ (a : nat).");
         assert!(parsed.is_ok());
         assert_eq!(parsed.value.commands.len(), 3);
+    }
+
+    #[test]
+    fn the_file_keeps_the_source_of_its_tokens() {
+        let source = SourceId::File("test.snbx".into());
+        let file = "Eval 1."
+            .lex(source.clone())
+            .and_then(|tokens| tokens.parse());
+        assert_eq!(file.ok().map(|file| file.source), Some(source));
     }
 
     #[test]
@@ -109,11 +109,9 @@ mod tests {
 
     #[test]
     fn every_broken_command_is_reported() {
-        // `d.` and `Def := 2.` are broken; parsing goes on after each one and
-        // keeps the three valid commands
+        // `d.` and `Def := 2.` are broken; parsing goes on after each one
         let parsed = parse("Eval 1.\nd.\nEval 2.\nDef := 2.\nEval 3.");
         assert_eq!(parsed.errors.len(), 2);
-        assert_eq!(parsed.value.commands.len(), 3);
         for err in &parsed.errors {
             let recovery = err
                 .recovery()
@@ -129,7 +127,6 @@ mod tests {
     fn broken_command_up_to_the_end() {
         let parsed = parse("Eval 1.\nEval (2");
         assert_eq!(parsed.errors.len(), 1);
-        assert_eq!(parsed.value.commands.len(), 1);
     }
 
     /// the text, expected and found of the only error of `text`

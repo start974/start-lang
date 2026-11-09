@@ -113,7 +113,7 @@ mod tests {
     use crate::Builder as _;
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowerer;
-    use crate::parser::Parser;
+    use crate::parser::Parsing as _;
     use ir::kir::{Documented as _, ModuleStore as _, Named as _, NamedStore as _};
     use ir::location::{SourceId, Span, Spanned as _};
     use std::ops::Range;
@@ -138,14 +138,10 @@ mod tests {
     where
         M: Declare + Resolve + 'static,
     {
-        let tokens = src
-            .lex(source.clone())
-            .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::builder()
-            .source(source)
-            .build()
-            .run(&tokens)
-            .unwrap_or_else(|_| panic!("parsing error in {src}"));
+        let pir = src
+            .lex(source)
+            .and_then(|tokens| tokens.parse())
+            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"));
         let sir = Lowerer::builder()
             .build()
             .run(&pir)

@@ -3,11 +3,11 @@
 use crate::CheckedResult;
 
 /// a compilation pass: `Input` → `Output`; made by its builder, then run:
-/// `Parser::builder().debug(true).build().run(&tokens)`
+/// `Lowerer::builder().debug(true).build().run(&pir)`
 pub trait Pass: Sized {
     /// sets the parameters of the pass one by one, then builds it
     type Builder: Builder<Pass = Self>;
-    /// the IR it reads (`TokenStream` for the parser, `Checked<pir::File>`, …),
+    /// the IR it reads (`pir::File` for the lowerer, `Checked<sir::File>`, …),
     /// borrowed for `'i`
     type Input<'i>: ?Sized;
     /// the IR it makes; it can borrow the pass for `'o` (the resolver gives

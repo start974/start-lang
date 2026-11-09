@@ -234,7 +234,7 @@ mod tests {
     use crate::Builder as _;
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowerer;
-    use crate::parser::Parser;
+    use crate::parser::Parsing as _;
     use crate::resolver::{Ordered, Resolver};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
@@ -277,9 +277,9 @@ mod tests {
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
             let input = self.program.modules().len();
-            let source = SourceId::Tui(input);
-            let tokens = src.lex(source.clone())?;
-            let pir = Parser::builder().source(source).build().run(&tokens)?;
+            let pir = src
+                .lex(SourceId::Tui(input))
+                .and_then(|tokens| tokens.parse())?;
             let sir = Lowerer::builder().build().run(&pir)?;
             let kir = Resolver::<Ordered>::builder()
                 .program(std::mem::take(&mut self.program))
@@ -383,10 +383,9 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let mut session = Session::default();
-        let tokens = "Eval 1.\nEval 1 : char.\nTypeOf 'c'.".lex(SourceId::File("test.snbx".into()));
-        let pir = Parser::builder()
-            .build()
-            .run(&tokens.ok().unwrap())
+        let pir = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
+            .lex(SourceId::File("test.snbx".into()))
+            .and_then(|tokens| tokens.parse())
             .ok()
             .unwrap();
         let sir = Lowerer::builder().build().run(&pir).ok().unwrap();

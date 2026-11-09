@@ -12,7 +12,7 @@ use ir::{pir, tir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
-use pass::parser::Parser;
+use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::{Value, Vm};
@@ -40,8 +40,11 @@ impl Passes {
     /// every pass on `text`, after the previous inputs; the next pass only
     /// runs if there is no error
     fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
-        let tokens = text.lex(source.clone())?;
-        let pir = Parser::builder().source(source).build().run(&tokens)?;
+        let pir = text
+            // content
+            .lex(source)
+            // tokens
+            .and_then(|tokens| tokens.parse())?;
         let sir = Lowerer::builder().build().run(&pir)?;
         let kir = Resolver::<Ordered>::builder()
             .program(std::mem::take(&mut self.program))
@@ -103,8 +106,7 @@ impl Session {
         let Compiled { pir, tir, values } = compiled;
         let mut values = values.iter().cloned();
         let mut typed = tir.commands.iter();
-        pir.into_inner()
-            .commands
+        pir.commands
             .into_iter()
             .scan(0, |first, command| {
                 let code = Part::Code {

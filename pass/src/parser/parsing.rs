@@ -6,7 +6,7 @@ use ir::token::{Operator, Token, TokenKind};
 use ir::pir;
 
 /// parser state of chumsky: errors are `Rich` errors on tokens
-pub type Extra<'a> = chumsky::extra::Err<chumsky::error::Rich<'a, Token<TokenKind>>>;
+pub type Extra<'a> = chumsky::extra::Err<chumsky::error::Rich<'a, &'a Token<TokenKind>>>;
 
 // ===========================================================================
 // Operator
@@ -16,10 +16,10 @@ pub fn operator<'tokens, I, Op>(
     res: Op,
 ) -> impl Parser<'tokens, I, Token<Op>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
     Op: Clone,
 {
-    select! {ref token @ Token{ value: TokenKind::Operator(ref token_op), ..} if token_op == &op =>
+    select! {token @ &Token { value: TokenKind::Operator(ref token_op), ..} if token_op == &op =>
             token.with_value(res.clone())
     }
 }
@@ -35,7 +35,7 @@ where
 /// ```
 pub fn pattern<'tokens, I>() -> impl Parser<'tokens, I, pir::Pattern, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let variable = variable().map(pir::Pattern::from);
 
@@ -55,23 +55,23 @@ where
 /// ```
 pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::expression::constant::Constant;
-    let number = select! {ref token @ Token{ value: TokenKind::Number(ref n), ..} =>
+    let number = select! {token @ &Token { value: TokenKind::Number(ref n), ..} =>
             token.with_value(n.clone())
     }
     .map(Constant::from);
 
     let builtin = select! {
-        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "true" =>
+        token @ &Token { value: TokenKind::Identifier(ref b), ..} if b == "true" =>
             token.with_value(true),
-        ref token @ Token{ value: TokenKind::Identifier(ref b), ..} if b == "false" =>
+        token @ &Token { value: TokenKind::Identifier(ref b), ..} if b == "false" =>
             token.with_value(false)
     }
     .map(Constant::from);
 
-    let character = select! {ref token @ Token{ value: TokenKind::Character(ref c), ..} =>
+    let character = select! {token @ &Token { value: TokenKind::Character(ref c), ..} =>
         token.with_value(*c)
     }
     .map(Constant::from);
@@ -85,9 +85,9 @@ where
 /// ```
 pub fn variable<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    select! {ref token @ Token{ value: TokenKind::Identifier(ref s), ..} =>
+    select! {token @ &Token { value: TokenKind::Identifier(ref s), ..} =>
             token.with_value(s.clone())
     }
 }
@@ -103,7 +103,7 @@ fn expression0<'tokens, I>(
     expr: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>,
 ) -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::Expression;
     use pir::expression::parenthesis::Paren;
@@ -137,7 +137,7 @@ fn expression1<'tokens, I>(
     expr0: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>> + Clone,
 ) -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let colon = operator(Operator::Colon, pir::operator::Colon).labelled("\":\"");
     let type_restriction = (expr0.clone())
@@ -157,7 +157,7 @@ where
 /// ```
 pub fn expression<'tokens, I>() -> impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     recursive(move |expr| {
         let expr0 = expression0(expr.clone()).boxed();
@@ -172,7 +172,7 @@ where
 /// ```
 pub fn expr_def<'tokens, I>() -> impl Parser<'tokens, I, pir::ExpressionDefinition, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::expression::definition::{ExpressionDefinition, TypedBy};
 
@@ -204,7 +204,7 @@ where
 /// ```
 pub fn ty_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     variable().labelled("type_var")
 }
@@ -216,16 +216,16 @@ where
 pub fn ty_builtin<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::ty::BuiltinType>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "nat" =>
+        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "nat" =>
             token.with_value(pir::ty::BuiltinType::Nat),
 
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "bool" =>
+        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "bool" =>
             token.with_value(pir::ty::BuiltinType::Bool),
 
-        ref token @ Token{ value: TokenKind::Identifier(ref s), ..} if s == "char" =>
+        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "char" =>
             token.with_value(pir::ty::BuiltinType::Char),
     }
     .labelled("type_builtin")
@@ -239,7 +239,7 @@ where
 /// ```
 pub fn ty<'tokens, I>() -> impl Parser<'tokens, I, pir::Type, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let builtin = ty_builtin().map(pir::Type::Builtin);
     let var = ty_var().map(pir::Type::Variable);
@@ -253,7 +253,7 @@ where
 /// ```
 pub fn type_def<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let eq_def = operator(Operator::EqDef, pir::operator::EqDef).labelled("\":=\"");
     ty_var()
@@ -271,7 +271,7 @@ where
 /// ```
 pub fn help_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     variable().labelled("help_var")
 }
@@ -282,13 +282,13 @@ where
 fn kw_def<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::command::keyword::DefinitionKeyword>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::keyword::DefinitionKeyword;
     select! {
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Def" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Def" =>
             token.with_value(DefinitionKeyword::Def),
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Definition" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Definition" =>
             token.with_value(DefinitionKeyword::Definition),
     }
 }
@@ -296,13 +296,13 @@ where
 fn kw_eval<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::command::keyword::EvalKeyword>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::keyword::EvalKeyword;
     select! {
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Eval" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Eval" =>
             token.with_value(EvalKeyword::Eval),
-        ref token @ Token{value: TokenKind::Operator(Operator::Eval), ..} =>
+        token @ &Token {value: TokenKind::Operator(Operator::Eval), ..} =>
             token.with_value(EvalKeyword::EvalOp)
     }
 }
@@ -310,13 +310,13 @@ where
 fn kw_typeof<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::command::keyword::TypeOfKeyword>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::keyword::TypeOfKeyword;
     select! {
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "TypeOf" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "TypeOf" =>
             token.with_value(TypeOfKeyword::TypeOf),
-        ref token @ Token{value: TokenKind::Operator(Operator::TypeOf), ..} =>
+        token @ &Token {value: TokenKind::Operator(Operator::TypeOf), ..} =>
             token.with_value(TypeOfKeyword::TypeOfOp),
     }
 }
@@ -324,13 +324,13 @@ where
 fn kw_help<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::command::keyword::HelpKeyword>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::keyword::HelpKeyword;
     select! {
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Help" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Help" =>
             token.with_value(HelpKeyword::Help),
-        ref token @ Token{value: TokenKind::Operator(Operator::Help), ..} =>
+        token @ &Token {value: TokenKind::Operator(Operator::Help), ..} =>
             token.with_value(HelpKeyword::HelpOp),
     }
 }
@@ -338,13 +338,13 @@ where
 fn kw_type<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::command::keyword::TypeKeyword>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::keyword::TypeKeyword;
     select! {
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Type" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Type" =>
             token.with_value(TypeKeyword::Type),
-        ref token @ Token{value: TokenKind::Identifier(ref id), ..} if id == "Ty" =>
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Ty" =>
             token.with_value(TypeKeyword::Ty),
     }
 }
@@ -360,7 +360,7 @@ where
 /// ```
 pub fn cmd_kind<'tokens, I>() -> impl Parser<'tokens, I, pir::CommandKind, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::command::CommandKind;
 
@@ -389,7 +389,7 @@ where
 /// ```
 pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let dot = operator(Operator::Dot, pir::operator::Dot).labelled("\".\"");
     cmd_kind()
@@ -406,10 +406,10 @@ where
 pub fn end_of_input<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::file::EndOfInput>, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::file::EndOfInput;
-    select! {token @ Token{ value: TokenKind::EndOfInput, ..} =>
+    select! {token @ &Token { value: TokenKind::EndOfInput, ..} =>
         token.with_value(EndOfInput)
     }
     .labelled("EOI")
@@ -424,9 +424,9 @@ where
 /// ```ebnf
 /// file := command* EOI
 /// ```
-pub fn file<'tokens, I>() -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
+pub fn file<'tokens, I>(source: SourceId) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
 where
-    I: ValueInput<'tokens, Token = Token<TokenKind>, Span = SimpleSpan>,
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     let dot = operator(Operator::Dot, pir::operator::Dot).ignored();
     // a command is only tried before the end of input, so the recovery always
@@ -442,8 +442,8 @@ where
         .repeated()
         .collect::<Vec<_>>()
         .then(end_of_input())
-        .map(|(commands, end)| pir::File {
-            source: SourceId::default(),
+        .map(move |(commands, end)| pir::File {
+            source: source.clone(),
             commands: commands.into_iter().flatten().collect(),
             end: Some(end),
         })

@@ -5,11 +5,12 @@ use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
+use ir::pir;
 use ir::token::TokenStream;
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
-use pass::parser::Parser;
+use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::Vm;
@@ -101,15 +102,15 @@ impl Compiler {
 
     /// every pass on the file; the next pass only runs if there is no error
     fn compile(&self) -> Result<Compiled, Errors> {
-        let tokens = self
+        let pir = self
             .content()
+            // content
             .lex(self.source.clone())
-            .inspect(|tokens| self.debug_lexer(tokens))?;
-        let pir = Parser::builder()
-            .source(self.source.clone())
-            .debug(self.debug_parser)
-            .build()
-            .run(&tokens)?;
+            // tokens
+            .inspect(|tokens| self.debug_lexer(tokens))
+            .and_then(|tokens| tokens.parse())
+            // pir
+            .inspect(|pir| self.debug_parser(pir))?;
         let sir = Lowerer::builder()
             .debug(self.debug_lowering)
             .build()
@@ -142,6 +143,12 @@ impl Compiler {
     #[inline]
     fn debug_lexer(&self, tokens: &TokenStream) {
         self.printer.debug(self.debug_lexer, tokens);
+    }
+
+    /// print the `pir` if `--debug parser`
+    #[inline]
+    fn debug_parser(&self, pir: &pir::File) {
+        self.printer.debug(self.debug_parser, pir);
     }
 }
 

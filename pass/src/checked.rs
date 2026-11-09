@@ -62,6 +62,7 @@ where
 }
 
 /// `value`, or `errors` if there is any
+#[deprecated(note = "write the `if errors.is_empty()` in the pass")]
 pub(crate) fn unless<T>(value: T, errors: impl IntoIterator<Item = Error>) -> Result<T, Errors> {
     let errors: Errors = errors.into_iter().collect();
     if errors.is_empty() {
@@ -85,6 +86,8 @@ where
             Err(errs) => errors.extend(errs),
         }
     }
+    // shortcut: `all` still goes through `unless`, until it is removed
+    #[allow(deprecated)]
     unless(values.into_iter().collect(), errors)
 }
 
@@ -116,6 +119,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn unless_an_error() {
         assert_eq!(unless(1, []).ok(), Some(1));
         assert_eq!(codes(unless(1, [error(1), error(2)])), [1, 2]);

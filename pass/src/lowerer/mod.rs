@@ -14,7 +14,7 @@ pub use builder::Builder;
 mod lowering;
 
 use crate::checked::check_debug;
-use crate::{Checked, CheckedResult, Pass};
+use crate::{CheckedResult, Pass};
 use ir::{pir, sir};
 
 // ============================================================================
@@ -30,13 +30,13 @@ pub struct Lowerer {
 
 impl Pass for Lowerer {
     type Builder = Builder;
-    type Input<'i> = Checked<pir::File>;
+    type Input<'i> = pir::File;
     type Output<'o> = sir::File;
 
     /// lower every command of `file`
     // both variants hold the whole file: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn run(&mut self, file: &Checked<pir::File>) -> CheckedResult<sir::File> {
+    fn run(&mut self, file: &pir::File) -> CheckedResult<sir::File> {
         check_debug(Ok(lowering::file(file)), self.debug)
     }
 }
@@ -46,7 +46,7 @@ mod tests {
     use super::*;
     use crate::Builder as _;
     use crate::lexer::Lexing as _;
-    use crate::parser::Parser;
+    use crate::parser::Parsing as _;
     use ir::location::{SourceId, Span, Spanned as _};
     use pp::pretty::{Pretty as _, Theme};
     use sir::ty::BuiltinType;
@@ -54,14 +54,10 @@ mod tests {
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        let tokens = src
+        let pir = src
             .lex(SourceId::File("test.snbx".into()))
-            .unwrap_or_else(|_| panic!("lexing error in {src}"));
-        let pir = Parser::builder()
-            .source(SourceId::File("test.snbx".into()))
-            .build()
-            .run(&tokens)
-            .unwrap_or_else(|_| panic!("parsing error in {src}"));
+            .and_then(|tokens| tokens.parse())
+            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"));
         Lowerer::builder()
             .build()
             .run(&pir)

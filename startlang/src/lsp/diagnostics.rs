@@ -9,7 +9,7 @@ use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowerer;
-use pass::parser::Parser;
+use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
 use pass::vm::Vm;
@@ -41,8 +41,11 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let tokens = text.lex(source.clone())?;
-    let pir = Parser::builder().source(source).build().run(&tokens)?;
+    let pir = text
+        // content
+        .lex(source)
+        // tokens
+        .and_then(|tokens| tokens.parse())?;
     let sir = Lowerer::builder().build().run(&pir)?;
     let kir = Resolver::<Ordered>::builder().build().run(&sir)?;
     let tir = Typer::builder().build().run(&kir)?;

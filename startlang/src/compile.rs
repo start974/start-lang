@@ -12,7 +12,7 @@ use pass::vm::{Value, Vm};
 /// a text that went through every pass
 pub struct Compiled {
     /// the commands as written (to format them), in source order
-    pub pir: Checked<pir::File>,
+    pub pir: pir::File,
     pub tir: Checked<tir::Module>,
     /// value of each `Eval`, in order
     pub values: Vec<Value>,

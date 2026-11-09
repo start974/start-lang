@@ -3,7 +3,6 @@
 mod error;
 mod lexing;
 
-use crate::checked::unless;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::token::TokenStream;
@@ -21,7 +20,11 @@ pub trait Lexing {
 impl Lexing for str {
     fn lex(&self, source: SourceId) -> Result<TokenStream, Errors> {
         let (tokens, errors) = lexed(self, source);
-        unless(tokens, errors)
+        if errors.is_empty() {
+            Ok(tokens)
+        } else {
+            Err(errors)
+        }
     }
 }
 

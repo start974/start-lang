@@ -5,8 +5,8 @@ use errors::Error;
 use ir::location::SourceId;
 use ir::pir;
 use pass::lexer::Lexing as _;
-use pass::parser::Parser;
-use pass::{Builder as _, Pass as _};
+use pass::parser::Parsing as _;
+
 use pp::pretty::Pretty as _;
 use pp::theme::Theme;
 use std::path::{Path, PathBuf};
@@ -52,10 +52,12 @@ impl Formatter {
     fn parse_content(&mut self) -> Option<pir::File> {
         let parsed = self
             .content
+            // content
             .lex(self.source_id())
-            .and_then(|tokens| Parser::builder().build().run(&tokens));
+            // tokens
+            .and_then(|tokens| tokens.parse());
         match parsed {
-            Ok(file) => Some(file.into_inner()),
+            Ok(file) => Some(file),
             Err(errs) => {
                 for err in errs {
                     self.fail(err);
