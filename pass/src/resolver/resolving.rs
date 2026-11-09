@@ -7,7 +7,7 @@
 use super::error::{self, Expected};
 use super::scope::Scope;
 use super::{Declare, Ordered, Resolve, Result};
-use crate::checked::all;
+use errors::all;
 use errors::{Message, ResultErrors as _};
 use ir::kir::{DocumentedStore as _, ExprStore as _, ModuleStore as _, TypeStore as _};
 use ir::location::Spanned as _;

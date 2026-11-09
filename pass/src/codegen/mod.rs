@@ -4,14 +4,11 @@
 //! The state is kept between calls, so the REPL can generate one command at a
 //! time.
 
-use crate::checked::{all, check_debug};
-use crate::{CheckedResult, Pass};
+use errors::all;
 use errors::{Errors, Message};
 use ir::{lir, tir};
 use std::collections::HashMap;
 
-mod builder;
-pub use builder::Builder;
 mod error;
 
 // ============================================================================
@@ -24,24 +21,24 @@ mod error;
 pub struct Codegen {
     /// global of every generated definition
     globals: HashMap<tir::ExprId, lir::GlobalId>,
-    /// print the `lir`
-    debug: bool,
 }
 
-impl Pass for Codegen {
-    type Builder = Builder;
-    type Input<'i> = tir::Module;
-    type Output<'o> = lir::Module;
+/// `tir` → `lir`: `tir.generate(&mut codegen)`
+pub trait Generating {
+    /// code of the typed module: a global per definition, in order, after
+    /// the globals `codegen` keeps of the previous modules; or every
+    /// (internal) error; the commands are generated apart
+    /// (`Codegen::expression`)
+    fn generate(&self, codegen: &mut Codegen) -> Result<lir::Module, Errors>;
+}
 
-    /// code of a typed module: a global per definition, in order; the
-    /// globals it could generate, and every (internal) error; the commands
-    /// are generated apart (`expression`)
-    fn run(&mut self, module: &tir::Module) -> CheckedResult<lir::Module> {
-        let globals = module
+impl Generating for tir::Module {
+    fn generate(&self, codegen: &mut Codegen) -> Result<lir::Module, Errors> {
+        let globals = self
             .commands
             .iter()
             .filter_map(|cmd| match &cmd.kind {
-                tir::CommandKind::ExpressionDefinition(def) => Some(self.definition(def)),
+                tir::CommandKind::ExpressionDefinition(def) => Some(codegen.definition(def)),
                 tir::CommandKind::Eval(_)
                 | tir::CommandKind::TypeOf(_)
                 | tir::CommandKind::Help(_) => None,
@@ -53,10 +50,7 @@ impl Pass for Codegen {
                         .collect()
                 })
             });
-        check_debug(
-            all(globals).map(|globals| lir::Module { globals }),
-            self.debug,
-        )
+        all(globals).map(|globals| lir::Module { globals })
     }
 }
 
@@ -100,7 +94,6 @@ impl Codegen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use ir::kir;
     use ir::kir::{ExprStore as _, ModuleStore as _, TypeStore as _};
     use ir::location::SourceId;
@@ -151,7 +144,7 @@ mod tests {
     /// `a := 3` then `b := a`
     #[test]
     fn definitions_become_dense_globals() {
-        let mut codegen = Codegen::builder().build();
+        let mut codegen = Codegen::default();
         let def_a = tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(var("a", 0)),
             body: expr(tir::ExpressionKind::Constant(tir::Constant::Nat(
@@ -177,11 +170,32 @@ mod tests {
     }
 
     #[test]
+    fn a_global_per_definition_of_the_module() {
+        let def = |name: &str, id: usize| tir::Command {
+            kind: tir::CommandKind::ExpressionDefinition(Box::new(tir::ExpressionDefinition {
+                pattern: tir::Pattern::Variable(var(name, id)),
+                body: expr(tir::ExpressionKind::Constant(tir::Constant::Nat(
+                    1u8.into(),
+                ))),
+            })),
+        };
+        let eval = tir::Command {
+            kind: tir::CommandKind::Eval(expr(tir::ExpressionKind::Variable(var("a", 0)))),
+        };
+        let tir = tir::Module {
+            id: module().id(),
+            commands: vec![def("a", 0), eval, def("b", 1)],
+        };
+        let lir = tir.generate(&mut Codegen::default()).expect("no error");
+        let ids: Vec<_> = lir.globals.iter().map(|global| global.id).collect();
+        assert_eq!(ids, [lir::GlobalId(0), lir::GlobalId(1)]);
+    }
+
+    #[test]
     fn unknown_identifier_is_an_error() {
         let use_a = expr(tir::ExpressionKind::Variable(var("a", 0)));
         assert_eq!(
-            Codegen::builder()
-                .build()
+            Codegen::default()
                 .expression(&use_a)
                 .map_err(|err| err.code()),
             Err(901)
@@ -190,7 +204,7 @@ mod tests {
 
     #[test]
     fn alias_is_resolved() {
-        let mut codegen = Codegen::builder().build();
+        let mut codegen = Codegen::default();
         let def = tir::ExpressionDefinition {
             pattern: tir::Pattern::Variable(var("c", 1)),
             body: tir::Expression {

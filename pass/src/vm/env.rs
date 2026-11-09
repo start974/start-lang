@@ -1,8 +1,6 @@
-use crate::checked::{all, check};
 use crate::vm::{Value, error};
-use crate::{Checked, CheckedResult};
 use errors::{Errors, Message};
-use ir::lir::{Expression, Global, GlobalId, Module};
+use ir::lir::{Expression, Global, GlobalId};
 
 /// runs the modules one after the other: the values of the globals of the
 /// previous modules (the inputs of the TUI) are kept, indexed by `GlobalId`
@@ -12,22 +10,6 @@ pub struct Vm {
 }
 
 impl Vm {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// define every global of `module`, in order; every (internal) error
-    pub fn run(&mut self, module: &Checked<Module>) -> CheckedResult<()> {
-        let defined = module
-            .globals
-            .iter()
-            .map(|global| match self.define(global) {
-                Some(_) => Ok(()),
-                None => Err(not_computed(error::undefined(&global.symbol))),
-            });
-        check(all(defined))
-    }
-
     /// the value of a command (`Eval`), from the globals defined so far
     pub fn evaluate(&self, expr: &Expression) -> Result<Value, Errors> {
         self.eval(expr)
@@ -61,7 +43,7 @@ impl Vm {
 }
 
 /// an internal error of the vm, with its recovery
-fn not_computed(err: errors::Error) -> Errors {
+pub(super) fn not_computed(err: errors::Error) -> Errors {
     err.with_recovery(Message::text("the value is not computed"))
         .into()
 }
@@ -69,7 +51,8 @@ fn not_computed(err: errors::Error) -> Errors {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ir::lir::{Constant, Type};
+    use crate::vm::Executing as _;
+    use ir::lir::{Constant, Module, Type};
 
     fn global(index: usize, ty: Type, init: Expression) -> Global {
         Global {
@@ -118,8 +101,8 @@ mod tests {
             Type::Nat,
             Expression::Constant(Constant::Nat(3u8.into())),
         );
-        let module = check(Ok(Module { globals: vec![a] })).ok().unwrap();
-        assert!(vm.run(&module).is_ok());
+        let module = Module { globals: vec![a] };
+        assert!(module.execute(&mut vm).is_ok());
         assert_eq!(
             vm.evaluate(&Expression::Global(GlobalId(0))).ok(),
             Some(Value::Nat(3u8.into()))

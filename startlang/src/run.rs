@@ -6,15 +6,14 @@ use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::token::TokenStream;
-use ir::{kir, pir, sir, tir};
-use pass::codegen::Codegen;
+use ir::{kir, lir, pir, sir, tir};
+use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::{Typer, Typing as _};
-use pass::vm::Vm;
-use pass::{Builder as _, Pass as _};
+use pass::vm::{Executing as _, Vm};
 use std::path::Path;
 
 /// a phase whose IR `--debug` prints
@@ -120,10 +119,12 @@ impl Compiler {
             .and_then(|kir| kir.typecheck(&mut Typer::default()))
             // tir
             .inspect(|tir| self.debug_typer(tir))?;
-        let mut codegen = Codegen::builder().debug(self.debug_codegen).build();
-        let lir = codegen.run(&tir)?;
-        let mut vm = Vm::new();
-        vm.run(&lir)?;
+        let mut codegen = Codegen::default();
+        let mut vm = Vm::default();
+        tir.generate(&mut codegen)
+            // lir
+            .inspect(|lir| self.debug_codegen(lir))
+            .and_then(|lir| lir.execute(&mut vm))?;
         let values = evaluate(&codegen, &vm, &tir)?;
         Ok(Compiled { tir, values })
     }
@@ -171,6 +172,12 @@ impl Compiler {
     #[inline]
     fn debug_typer(&self, tir: &tir::Module) {
         self.printer.debug(self.debug_typer, tir);
+    }
+
+    /// print the `lir` if `--debug codegen`
+    #[inline]
+    fn debug_codegen(&self, lir: &lir::Module) {
+        self.printer.debug(self.debug_codegen, lir);
     }
 }
 

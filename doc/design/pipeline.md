@@ -70,14 +70,15 @@ Naming rule: a representation is a module `ir::<letter>ir`; a pass going
 from one to the next is a module of the crate **`pass`**, named after the
 action (`pass::lexer`, `pass::parser`, `pass::lowerer`, `pass::expand`,
 `pass::resolver`, `pass::typing`, `pass::codegen`, and `pass::vm` until
-Cranelift). Each pass is a type built by its builder, with one entry point
-`run` that takes a whole file and returns a `CheckedResult`: the next
-representation, `Checked` (no error), or all its errors
-(`Lexer::builder().build().run(text)`); `run` takes the `Checked` result of
-the pass before, so a pass only runs if the one before had no error. The
-typer, the codegen and the vm keep their state between files (the inputs of
-the TUI), the resolver is given the program of the previous ones; every builder has a `debug` flag that
-prints the representation the pass built (`--debug`).
+Cranelift). Each pass is a trait on the representation it reads, taking a
+whole file and returning the next representation or all its errors
+(`text.lex(source)`, `tokens.parse()`, `pir.lower()`,
+`sir.resolve::<Ordered>(program)`, `kir.typecheck(&mut typer)`,
+`tir.generate(&mut codegen)`, `lir.execute(&mut vm)`); a tool chains them (`and_then`), so a pass
+only runs if the one before had no error. The typer, the codegen and the vm
+keep their state between files (the inputs of the TUI), the resolver is
+given the program of the previous ones; the tool prints the representation
+of each phase `--debug` asks for.
 
 `sir` keeps the sugar and the notations as the user wrote them, for the LSP
 (hover, go to the notation) and for messages; `kir` is the kernel, so
@@ -116,7 +117,7 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
   find, each with its recovery (how the phase went on) and a help (how to
   fix it).
 - **Phases are independent**: a phase runs only if the phase before has no
-  error (its result is `Checked`); a file with a lexing error reports only
+  error (the tool chains them with `and_then`); a file with a lexing error reports only
   the lexing errors.
 - **Nothing runs if any error was found** before phase 8: no `eval` output
   from a file that does not type-check (already the case today for the VM).

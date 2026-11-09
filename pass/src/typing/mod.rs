@@ -1,7 +1,7 @@
 //! `kir` → `tir`: every expression gets its type, every variable its unique
 //! identifier (`a@0`).
 
-use crate::checked::all;
+use errors::all;
 use errors::{Errors, Message, ResultErrors as _};
 
 mod error;

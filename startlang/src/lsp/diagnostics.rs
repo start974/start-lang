@@ -7,14 +7,13 @@ use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::kir;
 use ir::location::{SourceId, Span, Spanned};
-use pass::codegen::Codegen;
+use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::{Typer, Typing as _};
-use pass::vm::Vm;
-use pass::{Builder as _, Pass as _};
+use pass::vm::{Executing as _, Vm};
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
@@ -53,10 +52,11 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         .and_then(|sir| sir.resolve::<Ordered>(kir::Program::default()))
         // kir
         .and_then(|kir| kir.typecheck(&mut Typer::default()))?;
-    let mut codegen = Codegen::builder().build();
-    let lir = codegen.run(&tir)?;
-    let mut vm = Vm::new();
-    vm.run(&lir)?;
+    let mut codegen = Codegen::default();
+    let mut vm = Vm::default();
+    tir.generate(&mut codegen)
+        // lir
+        .and_then(|lir| lir.execute(&mut vm))?;
     let values = evaluate(&codegen, &vm, &tir)?;
     Ok(Compiled { tir, values })
 }

@@ -9,14 +9,13 @@ use errors::Errors;
 use ir::kir;
 use ir::location::SourceId;
 use ir::{pir, tir};
-use pass::Pass as _;
-use pass::codegen::Codegen;
+use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolving as _};
 use pass::typing::{Typer, Typing as _};
-use pass::vm::{Value, Vm};
+use pass::vm::{Executing as _, Value, Vm};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -57,8 +56,9 @@ impl Passes {
                 (self.program, _) = kir;
                 tir
             })?;
-        let lir = self.codegen.run(&tir)?;
-        self.vm.run(&lir)?;
+        tir.generate(&mut self.codegen)
+            // lir
+            .and_then(|lir| lir.execute(&mut self.vm))?;
         let values = evaluate(&self.codegen, &self.vm, &tir)?;
         Ok((pir, Compiled { tir, values }))
     }
