@@ -3,11 +3,11 @@
 use crate::CheckedResult;
 
 /// a compilation pass: `Input` → `Output`; made by its builder, then run:
-/// `Lowerer::builder().debug(true).build().run(&pir)`
+/// `Typer::builder().debug(true).build().run(&kir)`
 pub trait Pass: Sized {
     /// sets the parameters of the pass one by one, then builds it
     type Builder: Builder<Pass = Self>;
-    /// the IR it reads (`pir::File` for the lowerer, `Checked<sir::File>`, …),
+    /// the IR it reads (`sir::File` for the resolver, `Checked<tir::Module>`, …),
     /// borrowed for `'i`
     type Input<'i>: ?Sized;
     /// the IR it makes; it can borrow the pass for `'o` (the resolver gives

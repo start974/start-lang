@@ -20,7 +20,7 @@ pub use resolving::Resolver;
 use scope::Scope;
 
 use crate::checked::check;
-use crate::{Checked, CheckedResult, Pass};
+use crate::{CheckedResult, Pass};
 use errors::Errors;
 
 use ir::{kir, sir};
@@ -81,7 +81,7 @@ where
     M: Declare + Resolve + 'static,
 {
     type Builder = Builder<M>;
-    type Input<'i> = Checked<sir::File>;
+    type Input<'i> = sir::File;
     /// the program, and its new module
     type Output<'o> = (kir::Program, kir::ModuleId);
 
@@ -93,7 +93,7 @@ where
     /// and the module is then not defined
     // both variants hold the whole module: boxing the error saves nothing
     #[allow(clippy::result_large_err)]
-    fn run(&mut self, file: &Checked<sir::File>) -> CheckedResult<(kir::Program, kir::ModuleId)> {
+    fn run(&mut self, file: &sir::File) -> CheckedResult<(kir::Program, kir::ModuleId)> {
         let id = self.module(file)?;
         if self.debug {
             let shown = kir::In {
@@ -112,7 +112,7 @@ mod tests {
     use super::*;
     use crate::Builder as _;
     use crate::lexer::Lexing as _;
-    use crate::lowerer::Lowerer;
+    use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
     use ir::kir::{Documented as _, ModuleStore as _, Named as _, NamedStore as _};
     use ir::location::{SourceId, Span, Spanned as _};
@@ -138,14 +138,11 @@ mod tests {
     where
         M: Declare + Resolve + 'static,
     {
-        let pir = src
+        let sir = src
             .lex(source)
             .and_then(|tokens| tokens.parse())
+            .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"));
-        let sir = Lowerer::builder()
-            .build()
-            .run(&pir)
-            .unwrap_or_else(|_| panic!("lowering error in {src}"));
         let mut resolver = Resolver::<M>::builder()
             .program(std::mem::take(program))
             .build();

@@ -4,15 +4,13 @@
 
 use errors::{Errors, Message};
 use ir::location::{Span, Spanned};
-use ir::{pir, tir};
+use ir::tir;
 use pass::Checked;
 use pass::codegen::Codegen;
 use pass::vm::{Value, Vm};
 
 /// a text that went through every pass
 pub struct Compiled {
-    /// the commands as written (to format them), in source order
-    pub pir: pir::File,
     pub tir: Checked<tir::Module>,
     /// value of each `Eval`, in order
     pub values: Vec<Value>,

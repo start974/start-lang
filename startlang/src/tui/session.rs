@@ -11,7 +11,7 @@ use ir::location::SourceId;
 use ir::{pir, tir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
-use pass::lowerer::Lowerer;
+use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
@@ -37,15 +37,15 @@ struct Passes {
 }
 
 impl Passes {
-    /// every pass on `text`, after the previous inputs; the next pass only
-    /// runs if there is no error
-    fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Errors> {
-        let pir = text
+    /// every pass on `text`, after the previous inputs, and its commands as
+    /// written (to format them); the next pass only runs if there is no error
+    fn compile(&mut self, source: SourceId, text: &str) -> Result<(pir::File, Compiled), Errors> {
+        let sir = text
             // content
             .lex(source)
             // tokens
-            .and_then(|tokens| tokens.parse())?;
-        let sir = Lowerer::builder().build().run(&pir)?;
+            .and_then(|tokens| tokens.parse())
+            .map(|pir| pir.lower())?;
         let kir = Resolver::<Ordered>::builder()
             .program(std::mem::take(&mut self.program))
             .build()
@@ -55,7 +55,7 @@ impl Passes {
         let lir = self.codegen.run(&tir)?;
         self.vm.run(&lir)?;
         let values = evaluate(&self.codegen, &self.vm, &tir)?;
-        Ok(Compiled { pir, tir, values })
+        Ok((pir, Compiled { tir, values }))
     }
 }
 
@@ -89,7 +89,7 @@ impl Session {
         let source = SourceId::Tui(self.inputs);
         let before = self.passes.clone();
         let parts = match self.passes.compile(source.clone(), input) {
-            Ok(compiled) => self.commands(compiled),
+            Ok((pir, compiled)) => self.commands(pir, compiled),
             Err(errors) => {
                 self.passes = before;
                 self.failure(&source, input, errors)
@@ -98,12 +98,12 @@ impl Session {
         Output { source, parts }
     }
 
-    /// each command formatted (the line numbers going on from one to the
+    /// each command of `pir` formatted (the line numbers going on from one to the
     /// next), then the summary of its typed command, if it has one: the
     /// input has no error, so the typed commands come in order, one per
     /// command but the type definitions
-    fn commands(&self, compiled: Compiled) -> Vec<Part> {
-        let Compiled { pir, tir, values } = compiled;
+    fn commands(&self, pir: pir::File, compiled: Compiled) -> Vec<Part> {
+        let Compiled { tir, values } = compiled;
         let mut values = values.iter().cloned();
         let mut typed = tir.commands.iter();
         pir.commands

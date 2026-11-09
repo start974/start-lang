@@ -9,42 +9,25 @@
 //!
 //! Structural only: no error.
 
-mod builder;
-pub use builder::Builder;
 mod lowering;
 
-use crate::checked::check_debug;
-use crate::{CheckedResult, Pass};
 use ir::{pir, sir};
 
-// ============================================================================
-// Lowerer
-// ============================================================================
-
-/// lowers a file; no state between files
-#[derive(Debug, Default, Clone, Copy)]
-pub struct Lowerer {
-    /// print the `sir`
-    debug: bool,
+/// `pir` → `sir`: `pir.lower()`
+pub trait Lowering {
+    /// lower every command of the file; structural: no error
+    fn lower(&self) -> sir::File;
 }
 
-impl Pass for Lowerer {
-    type Builder = Builder;
-    type Input<'i> = pir::File;
-    type Output<'o> = sir::File;
-
-    /// lower every command of `file`
-    // both variants hold the whole file: boxing the error saves nothing
-    #[allow(clippy::result_large_err)]
-    fn run(&mut self, file: &pir::File) -> CheckedResult<sir::File> {
-        check_debug(Ok(lowering::file(file)), self.debug)
+impl Lowering for pir::File {
+    fn lower(&self) -> sir::File {
+        lowering::file(self)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builder as _;
     use crate::lexer::Lexing as _;
     use crate::parser::Parsing as _;
     use ir::location::{SourceId, Span, Spanned as _};
@@ -54,15 +37,10 @@ mod tests {
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        let pir = src
-            .lex(SourceId::File("test.snbx".into()))
+        src.lex(SourceId::File("test.snbx".into()))
             .and_then(|tokens| tokens.parse())
-            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"));
-        Lowerer::builder()
-            .build()
-            .run(&pir)
-            .unwrap_or_else(|_| panic!("lowering error in {src}"))
-            .into_inner()
+            .map(|pir| pir.lower())
+            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
 
     /// `src` lowered, then printed
@@ -303,7 +281,7 @@ mod tests {
     fn empty_file() {
         // parsed up to its end, or not (no `end`)
         let parsed = lower("");
-        let unparsed = lowering::file(&pir::File::default());
+        let unparsed = pir::File::default().lower();
         for file in [parsed, unparsed] {
             assert_eq!(file.module_doc, None);
             assert!(file.commands.is_empty());

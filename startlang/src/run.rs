@@ -5,11 +5,11 @@ use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
-use ir::pir;
 use ir::token::TokenStream;
+use ir::{pir, sir};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
-use pass::lowerer::Lowerer;
+use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
@@ -102,7 +102,7 @@ impl Compiler {
 
     /// every pass on the file; the next pass only runs if there is no error
     fn compile(&self) -> Result<Compiled, Errors> {
-        let pir = self
+        let sir = self
             .content()
             // content
             .lex(self.source.clone())
@@ -110,11 +110,10 @@ impl Compiler {
             .inspect(|tokens| self.debug_lexer(tokens))
             .and_then(|tokens| tokens.parse())
             // pir
-            .inspect(|pir| self.debug_parser(pir))?;
-        let sir = Lowerer::builder()
-            .debug(self.debug_lowering)
-            .build()
-            .run(&pir)?;
+            .inspect(|pir| self.debug_parser(pir))
+            .map(|pir| pir.lower())
+            // sir
+            .inspect(|sir| self.debug_lowering(sir))?;
         let kir = Resolver::<Ordered>::builder()
             .debug(self.debug_resolution)
             .build()
@@ -125,7 +124,7 @@ impl Compiler {
         let mut vm = Vm::new();
         vm.run(&lir)?;
         let values = evaluate(&codegen, &vm, &tir)?;
-        Ok(Compiled { pir, tir, values })
+        Ok(Compiled { tir, values })
     }
 
     /// exit code so far: the code of the only error, `1` for several, `0`
@@ -149,6 +148,12 @@ impl Compiler {
     #[inline]
     fn debug_parser(&self, pir: &pir::File) {
         self.printer.debug(self.debug_parser, pir);
+    }
+
+    /// print the `sir` if `--debug lowering`
+    #[inline]
+    fn debug_lowering(&self, sir: &sir::File) {
+        self.printer.debug(self.debug_lowering, sir);
     }
 }
 

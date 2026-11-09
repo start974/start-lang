@@ -8,7 +8,7 @@ use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::Codegen;
 use pass::lexer::Lexing as _;
-use pass::lowerer::Lowerer;
+use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
 use pass::resolver::{Ordered, Resolver};
 use pass::typing::Typer;
@@ -41,12 +41,13 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
 
 /// every pass on `text`; the next pass only runs if there is no error
 fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let pir = text
+    let sir = text
         // content
         .lex(source)
         // tokens
-        .and_then(|tokens| tokens.parse())?;
-    let sir = Lowerer::builder().build().run(&pir)?;
+        .and_then(|tokens| tokens.parse())
+        // pir
+        .map(|pir| pir.lower())?;
     let kir = Resolver::<Ordered>::builder().build().run(&sir)?;
     let tir = Typer::builder().build().run(&kir)?;
     let mut codegen = Codegen::builder().build();
@@ -54,7 +55,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
     let mut vm = Vm::new();
     vm.run(&lir)?;
     let values = evaluate(&codegen, &vm, &tir)?;
-    Ok(Compiled { pir, tir, values })
+    Ok(Compiled { tir, values })
 }
 
 /// information diagnostic: `doc` at `span`
