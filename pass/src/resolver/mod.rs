@@ -1,103 +1,81 @@
 //! `sir` → `kir`, for every file of a project (files, TUI inputs), the first
 //! pass between them: each file makes a module; every expression and type
 //! definition gets an id (`ExprId`, `TypeId`: its module and its index in
-//! it), and every use is resolved to the definition it refers to, by the
-//! mode of the resolver, its type: in `Ordered`, the last one with that name before
-//! it, in this module or a previous one; in `Forward`, the one of the file,
-//! wherever it is, or else the last one of a previous module.
+//! it), and every use is resolved to the definition it refers to, in a
+//! `Scope`, by the mode each node picks for its parts: `ResolveShadowed`, the
+//! last one with that name before it, in this module or a previous one;
+//! `ResolveForward`, the one of the node, wherever it is, or else the last
+//! one before it. A node may resolve a part in the other mode (a `let`).
 
+mod env;
 mod error;
-mod forward;
-mod ordered;
 mod resolving;
-mod scope;
-pub use forward::Forward;
-pub use ordered::Ordered;
-use resolving::Resolution;
-
-use scope::Scope;
+pub use env::Scope;
+pub use resolving::Declared;
 
 use errors::Errors;
 
-use ir::{kir, sir};
-
 type Result<T> = std::result::Result<T, Errors>;
 
-// ============================================================================
-// Modes
-// ============================================================================
+/// what a node does around its content, in both modes: `open` before it
+/// (a module to build), `close` after it, with what it gives
+pub trait Resolve<T> {
+    /// what the content of the node gives to `close`
+    type Defined;
 
-/// the first step on a file, by its mode: what a mode must define to
-/// declare a module, an expression, a type
-pub trait Declare: Default {
-    /// what the mode declares in `module`, the module of `file`, before the
-    /// commands; the names it puts in scope now go in `scope`
-    fn declare_module(&mut self, module: &mut kir::Module, scope: &mut Scope, file: &sir::File);
+    /// what the node opens in `scope` before its content
+    fn open(&self, scope: &mut Scope);
 
-    /// the id of the expression definition `def`, or an error if it cannot
-    /// be defined (its name is defined twice): it is then not resolved
-    fn declare_expr(
-        &mut self,
-        module: &mut kir::Module,
-        def: &sir::ExpressionDefinition,
-    ) -> Result<kir::ExprId>;
-
-    /// as `declare_expr`, for a type
-    fn declare_type(
-        &mut self,
-        module: &mut kir::Module,
-        def: &sir::TypeDefinition,
-    ) -> Result<kir::TypeId>;
-}
-
-/// the second step on a file, by its mode: what a mode must define once a
-/// definition is resolved
-pub trait Resolve {
-    /// the expression definition `id`, named `name`, is defined: what the
-    /// names in `scope` become
-    fn defined_expr(scope: &mut Scope, name: &str, id: kir::ExprId);
-
-    /// as `defined_expr`, for a type
-    fn defined_type(scope: &mut Scope, name: &str, id: kir::TypeId);
-}
-
-// ============================================================================
-// Resolving
-// ============================================================================
-
-/// the modules resolved so far, imported by the next file (the inputs of
-/// the TUI); a clone is a snapshot
-#[derive(Debug, Default, Clone)]
-pub struct Resolver {
-    /// each module at the index of its id
-    modules: Vec<kir::Module>,
-}
-
-/// `sir` → `kir`: `sir.resolve::<Ordered>(&mut resolver)`
-pub trait Resolving {
-    /// resolve every command of the file, in a new module importing those
-    /// of `resolver`, by the mode `M`, in two steps: each definition
-    /// declared (`Declare`), then each body and command resolved
-    /// (`Resolve`); in `Ordered`, both steps one command after the other, in
-    /// `Forward`, every declaration first; the module, kept by `resolver`
-    /// for the next files, or every error
-    // both variants hold a whole module: boxing the error saves nothing
+    /// the node, its content `defined` in `scope`, or every error
     #[allow(clippy::result_large_err)]
-    fn resolve<M>(&self, resolver: &mut Resolver) -> Result<kir::Module>
-    where
-        M: Declare + Resolve;
+    fn close(&self, scope: &mut Scope, defined: Result<Self::Defined>) -> Result<T>;
 }
 
-impl Resolving for sir::File {
-    fn resolve<M>(&self, resolver: &mut Resolver) -> Result<kir::Module>
-    where
-        M: Declare + Resolve,
-    {
-        let mut resolution = Resolution::<M>::new(&resolver.modules, self);
-        resolution.resolve(self)?;
-        let module = resolution.module;
-        resolver.modules.push(module.clone());
-        Ok(module)
+/// `sir` → `kir`, every definition of the node in scope before its content:
+/// a name is defined once in it (`.scod`)
+pub trait ResolveForward<T>: Resolve<T> {
+    /// what `declare` gives to `define`
+    type Declared;
+
+    /// every definition of the content declared by the node itself, not by
+    /// its parts: an id, its name in scope
+    #[allow(clippy::result_large_err)]
+    fn declare(&self, scope: &mut Scope) -> Result<Self::Declared>;
+
+    /// the content, declared, defined: each part resolved, in the mode the
+    /// node picks for it
+    #[allow(clippy::result_large_err)]
+    fn define(&self, scope: &mut Scope, declared: Self::Declared) -> Result<Self::Defined>;
+
+    /// the node opened, declared, defined then closed in a new level of
+    /// `scope`, or every error; the caller keeps a module (`Scope::keep`)
+    #[allow(clippy::result_large_err)]
+    fn resolve_forward(&self, scope: &Scope) -> Result<T> {
+        scope.sub(|scope| {
+            self.open(scope);
+            let defined = (self.declare(scope)).and_then(|declared| self.define(scope, declared));
+            self.close(scope, defined)
+        })
+    }
+}
+
+/// `sir` → `kir` in source order: each definition in scope after it, its
+/// body sees the previous one of its name (`.snbx`, the TUI)
+pub trait ResolveShadowed<T>: Resolve<T> {
+    /// the content declared and defined one part after the other, each
+    /// part resolved
+    #[allow(clippy::result_large_err)]
+    fn define_shadowed(&self, scope: &mut Scope) -> Result<Self::Defined>;
+
+    /// the node opened, defined then closed in a new level of `scope`, or
+    /// every error; the caller keeps a module (`Scope::keep`)
+    #[allow(clippy::result_large_err)]
+    fn resolve_shadowed(&self, scope: &Scope) -> Result<T> {
+        scope.sub(|scope| {
+            self.open(scope);
+            let defined = self.define_shadowed(scope);
+            self.close(scope, defined)
+        })
     }
 }
 
@@ -109,6 +87,7 @@ mod tests {
     use crate::parser::Parsing as _;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::{SourceId, Span, Spanned as _};
+    use ir::{kir, sir};
     use std::ops::Range;
     use std::path::PathBuf;
 
@@ -124,21 +103,32 @@ mod tests {
         }
     }
 
-    /// lex, parse, lower and resolve `src`, a file of `source`, in the mode
-    /// `M`, after the modules of `resolver`; `resolver` gets the new module
-    /// only without error, as `resolve` does
-    fn resolve_in<M>(resolver: &mut Resolver, source: SourceId, src: &str) -> Resolved
-    where
-        M: Declare + Resolve,
-    {
+    /// how a file is resolved, in a level of the scope
+    type Mode = fn(&sir::File, &mut Scope) -> Result<kir::Module>;
+
+    const SHADOWED: Mode = |file, scope| {
+        file.open(scope);
+        let defined = file.define_shadowed(scope);
+        file.close(scope, defined)
+    };
+    const FORWARD: Mode = |file, scope| {
+        file.open(scope);
+        let defined = (file.declare(scope)).and_then(|declared| file.define(scope, declared));
+        file.close(scope, defined)
+    };
+
+    /// lex, parse, lower and resolve `src`, a file of `source`, in `mode`,
+    /// after the modules of `scope`; `scope` keeps the new module only
+    /// without error
+    fn resolve_in(scope: &mut Scope, mode: Mode, source: SourceId, src: &str) -> Resolved {
         let file = lowered(source, src);
-        let mut resolution = Resolution::<M>::new(&resolver.modules, &file);
-        // the module, even with errors: `resolve` gives back only the errors
-        // then
-        let errors = resolution.resolve(&file).err().unwrap_or_default();
-        let value = resolution.module;
+        // on error, the module stays in the level, built as far as it goes
+        let (value, errors) = scope.sub(|level| match mode(&file, level) {
+            Ok(value) => (value, Errors::default()),
+            Err(errors) => (level.modules().pop().expect("the module"), errors),
+        });
         if errors.is_empty() {
-            resolver.modules.push(value.clone());
+            scope.keep(value.clone());
         }
         Resolved { value, errors }
     }
@@ -152,24 +142,27 @@ mod tests {
     }
 
     #[test]
-    fn the_file_resolved_in_a_new_module_kept_by_the_resolver() {
-        let mut resolver = Resolver::default();
+    fn the_file_resolved_in_a_new_module_kept_by_the_caller() {
+        let mut env = Scope::default();
         let module = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
-            .resolve::<Ordered>(&mut resolver)
+            .resolve_shadowed(&env)
             .expect("no error");
-        assert_eq!(resolver.modules, [module]);
-        // with errors: only the errors, the resolver unchanged
-        let errors = lowered(SourceId::File("b.snbx".into()), "Eval c.")
-            .resolve::<Ordered>(&mut resolver)
-            .err()
-            .unwrap_or_default();
-        assert_eq!((errors.len(), resolver.modules.len()), (1, 1));
+        // `resolve` reads `env` only
+        assert_eq!(env.count(), 0);
+        env.keep(module);
+        assert_eq!(env.count(), 1);
+        // the next file sees `a`, in a new module
+        let next = lowered(SourceId::File("b.snbx".into()), "Eval a.")
+            .resolve_shadowed(&env)
+            .expect("no error");
+        assert_eq!(next.id(), kir::ModuleId(1));
     }
 
     /// `src` resolved alone, without error
     fn resolve(src: &str) -> kir::Module {
-        let resolved = resolve_in::<Ordered>(
-            &mut Resolver::default(),
+        let resolved = resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
             SourceId::File("test.snbx".into()),
             src,
         );
@@ -181,11 +174,14 @@ mod tests {
         resolved.value
     }
 
-    /// `src` resolved alone in `Forward`: the module, and its error codes
+    /// `src` resolved alone in forward: the module, and its error codes
     fn forward(src: &str) -> (kir::Module, Vec<i32>) {
-        let mut resolver = Resolver::default();
-        let resolved =
-            resolve_in::<Forward>(&mut resolver, SourceId::File("test.snbx".into()), src);
+        let resolved = resolve_in(
+            &mut Scope::default(),
+            FORWARD,
+            SourceId::File("test.snbx".into()),
+            src,
+        );
         let codes = (&resolved.errors)
             .into_iter()
             .map(|err| err.code())
@@ -195,8 +191,9 @@ mod tests {
 
     /// the errors of `src` resolved alone
     fn errors(src: &str) -> Errors {
-        resolve_in::<Ordered>(
-            &mut Resolver::default(),
+        resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
             SourceId::File("test.snbx".into()),
             src,
         )
@@ -382,8 +379,9 @@ mod tests {
     #[test]
     fn definition_with_a_wrong_type_keeps_its_body() {
         // `a` is no type: the error is given, `b` is defined without its type
-        let resolved = resolve_in::<Ordered>(
-            &mut Resolver::default(),
+        let resolved = resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b : a := 2.",
         );
@@ -419,8 +417,9 @@ mod tests {
 
     #[test]
     fn command_with_an_error_left_out_without_cascade() {
-        let resolved = resolve_in::<Ordered>(
-            &mut Resolver::default(),
+        let resolved = resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
             SourceId::File("test.snbx".into()),
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
@@ -441,7 +440,7 @@ mod tests {
     }
 
     #[test]
-    fn ordered_help_shows_the_definition_in_force() {
+    fn shadowed_help_shows_the_definition_in_force() {
         let module = resolve("Def a := 1.\nHelp a.\nType a := nat.\nHelp a.");
         let kinds: Vec<_> = module.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
@@ -501,23 +500,30 @@ mod tests {
         assert!(text.contains("is already defined in this file"), "{text}");
     }
 
-    /// the errors of `src` resolved alone in `Forward`
+    /// the errors of `src` resolved alone in forward
     fn forward_errors(src: &str) -> Errors {
-        let mut resolver = Resolver::default();
-        resolve_in::<Forward>(&mut resolver, SourceId::File("test.snbx".into()), src).errors
+        resolve_in(
+            &mut Scope::default(),
+            FORWARD,
+            SourceId::File("test.snbx".into()),
+            src,
+        )
+        .errors
     }
 
     #[test]
     fn forward_shadows_a_previous_module() {
-        let mut resolver = Resolver::default();
-        let first = resolve_in::<Ordered>(
+        let mut resolver = Scope::default();
+        let first = resolve_in(
             &mut resolver,
+            SHADOWED,
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b := 2.",
         )
         .value;
-        let second = resolve_in::<Forward>(
+        let second = resolve_in(
             &mut resolver,
+            FORWARD,
             SourceId::Url("input 1".into()),
             "Eval a.\nEval b.\nDef a := 3.",
         );
@@ -535,11 +541,37 @@ mod tests {
     }
 
     #[test]
+    fn resolve_forward_or_shadowed_over_the_same_scope() {
+        let mut scope = Scope::default();
+        let file = |src| lowered(SourceId::File("test.snbx".into()), src);
+        scope.keep(
+            file("Def a := 1.")
+                .resolve_shadowed(&scope)
+                .expect("no error"),
+        );
+        // `a` of the previous module, then a use before its definition
+        assert!(file("Eval a.").resolve_shadowed(&scope).is_ok());
+        assert!(
+            file("Eval b.\nDef b := a.")
+                .resolve_shadowed(&scope)
+                .is_err()
+        );
+        let second = file("Eval b.\nDef b := a.")
+            .resolve_forward(&scope)
+            .expect("no error");
+        assert_eq!(second.id(), kir::ModuleId(1));
+    }
+
+    #[test]
     fn a_file_makes_a_module() {
         let source = SourceId::File(PathBuf::from("dir/answer.st"));
-        let module =
-            resolve_in::<Ordered>(&mut Resolver::default(), source, "(** m *)\n\nDef a := 42.")
-                .value;
+        let module = resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
+            source,
+            "(** m *)\n\nDef a := 42.",
+        )
+        .value;
         assert_eq!(module.name(), "answer");
         assert_eq!(module.doc(), &vec!["m".to_string()].into());
     }
@@ -547,8 +579,9 @@ mod tests {
     #[test]
     fn a_module_is_defined_only_without_error() {
         let resolved = |src| {
-            resolve_in::<Ordered>(
-                &mut Resolver::default(),
+            resolve_in(
+                &mut Scope::default(),
+                SHADOWED,
                 SourceId::File("test.snbx".into()),
                 src,
             )
@@ -561,14 +594,19 @@ mod tests {
 
     #[test]
     fn previous_modules_put_their_last_definitions_in_scope() {
-        let mut resolver = Resolver::default();
+        let mut resolver = Scope::default();
         let input = SourceId::Tui;
-        let first = resolve_in::<Ordered>(&mut resolver, input(0), "Def T := 1.\nType T := nat.");
+        let first = resolve_in(
+            &mut resolver,
+            SHADOWED,
+            input(0),
+            "Def T := 1.\nType T := nat.",
+        );
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope
-        assert!(!resolve_in::<Ordered>(&mut resolver, input(1), "Def c := x.").is_ok());
+        assert!(!resolve_in(&mut resolver, SHADOWED, input(1), "Def c := x.").is_ok());
         let codes = |n, src| {
-            let resolved = resolve_in::<Ordered>(&mut resolver.clone(), input(n), src);
+            let resolved = resolve_in(&mut resolver.clone(), SHADOWED, input(n), src);
             let codes: Vec<_> = (&resolved.errors).into_iter().map(|e| e.code()).collect();
             codes
         };
@@ -580,13 +618,13 @@ mod tests {
 
     #[test]
     fn the_project_grows_with_each_file() {
-        let mut resolver = Resolver::default();
+        let mut resolver = Scope::default();
         let file = SourceId::File(PathBuf::from("first.st"));
-        let first = resolve_in::<Ordered>(&mut resolver, file, "Def a := 1.");
+        let first = resolve_in(&mut resolver, SHADOWED, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;
-        let second = resolve_in::<Ordered>(&mut resolver, input(1), "Def b := a.");
-        let third = resolve_in::<Ordered>(&mut resolver, input(2), "Def b := 2.\nEval b.");
+        let second = resolve_in(&mut resolver, SHADOWED, input(1), "Def b := a.");
+        let third = resolve_in(&mut resolver, SHADOWED, input(2), "Def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         // a module per input

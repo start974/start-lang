@@ -226,7 +226,7 @@ mod tests {
     use crate::lexer::Lexing as _;
     use crate::lowerer::Lowering as _;
     use crate::parser::Parsing as _;
-    use crate::resolver::{Ordered, Resolver, Resolving as _};
+    use crate::resolver::{ResolveShadowed as _, Scope};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -234,7 +234,7 @@ mod tests {
     /// errors is forgotten, as `compile` does
     #[derive(Default)]
     struct Session {
-        resolver: Resolver,
+        resolver: Scope,
         typer: Typer,
         /// inputs typed so far, with errors or not
         inputs: usize,
@@ -273,7 +273,8 @@ mod tests {
             src.lex(SourceId::Tui(self.inputs))
                 .and_then(|tokens| tokens.parse())
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve::<Ordered>(&mut self.resolver))
+                .and_then(|sir| sir.resolve_shadowed(&self.resolver))
+                .inspect(|kir| self.resolver.keep(kir.clone()))
                 .and_then(|kir| kir.typecheck(&mut self.typer))
         }
     }
@@ -374,7 +375,8 @@ mod tests {
             .lex(SourceId::File("test.snbx".into()))
             .and_then(|tokens| tokens.parse())
             .map(|pir| pir.lower())
-            .and_then(|sir| sir.resolve::<Ordered>(&mut session.resolver))
+            .and_then(|sir| sir.resolve_shadowed(&session.resolver))
+            .inspect(|kir| session.resolver.keep(kir.clone()))
             .and_then(|kir| kir.typecheck(&mut session.typer))
             .err()
             .unwrap_or_default();

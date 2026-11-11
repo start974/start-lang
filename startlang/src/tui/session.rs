@@ -12,7 +12,7 @@ use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolver, Resolving as _};
+use pass::resolver::{ResolveShadowed as _, Scope};
 use pass::typing::{Typer, Typing as _};
 use pass::vm::{Executing as _, Value, Vm};
 use pp::StreamColored;
@@ -28,7 +28,7 @@ use ratatui::text::Text;
 #[derive(Clone, Default)]
 struct Passes {
     /// the modules of the previous inputs
-    resolver: Resolver,
+    resolver: Scope,
     typer: Typer,
     codegen: Codegen,
     vm: Vm,
@@ -47,7 +47,8 @@ impl Passes {
         let tir = pir
             .lower()
             // sir
-            .resolve::<Ordered>(&mut self.resolver)
+            .resolve_shadowed(&self.resolver)
+            .inspect(|kir| self.resolver.keep(kir.clone()))
             // kir
             .and_then(|kir| kir.typecheck(&mut self.typer))?;
         tir.generate(&mut self.codegen)

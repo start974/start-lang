@@ -10,7 +10,7 @@ use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
-use pass::resolver::{Ordered, Resolver, Resolving as _};
+use pass::resolver::{ResolveShadowed as _, Scope};
 use pass::typing::{Typer, Typing as _};
 use pass::vm::{Executing as _, Vm};
 use pp::{MessageTheme, Pretty, Theme};
@@ -48,7 +48,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // pir
         .map(|pir| pir.lower())
         // sir
-        .and_then(|sir| sir.resolve::<Ordered>(&mut Resolver::default()))
+        .and_then(|sir| sir.resolve_shadowed(&Scope::default()))
         // kir
         .and_then(|kir| kir.typecheck(&mut Typer::default()))?;
     let mut codegen = Codegen::default();

@@ -61,7 +61,7 @@ fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
 }
 
 /// `name`, at `span`, is defined a second time in a file where a name is
-/// defined once (`Forward`)
+/// defined once (`ResolveForward`)
 pub fn defined_twice(name: &str, span: Span) -> Error {
     Error::new(304, Message::text("Name defined twice."))
         .with_span(span)
