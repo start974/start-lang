@@ -151,8 +151,14 @@ fn recovery(kind: &sir::CommandKind) -> &'static str {
 /// module
 fn command(cmd: &sir::Command, scope: &mut Scope) -> Result<()> {
     let command = match &cmd.kind {
-        sir::CommandKind::Eval(expr) => kir::Command::eval(expr.resolve_shadowed(scope)?),
-        sir::CommandKind::TypeOf(expr) => kir::Command::type_of(expr.resolve_shadowed(scope)?),
+        sir::CommandKind::Eval(expr) => {
+            let id = fresh(expr, scope)?;
+            kir::Command::eval(&*scope, id)
+        }
+        sir::CommandKind::TypeOf(expr) => {
+            let id = fresh(expr, scope)?;
+            kir::Command::type_of(&*scope, id)
+        }
         sir::CommandKind::Help(var) => help(var, scope)?,
         sir::CommandKind::ExpressionDefinition(_) | sir::CommandKind::TypeDefinition(_) => {
             unreachable!("a definition declared as its kind")
@@ -160,6 +166,16 @@ fn command(cmd: &sir::Command, scope: &mut Scope) -> Result<()> {
     };
     scope.module().command(command);
     Ok(())
+}
+
+/// `expr` resolved, the body of a new definition of the module, of a fresh
+/// name; none if it has an error
+fn fresh(expr: &sir::Expression, scope: &mut Scope) -> Result<kir::ExprId> {
+    let body = expr.resolve_shadowed(scope)?;
+    let module = scope.module();
+    let id = module.declare_expr(kir::Name::Fresh, expr.span());
+    module.define_expr(id, body);
+    Ok(id)
 }
 
 /// `help var`: an expression, or else a type

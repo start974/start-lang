@@ -1,5 +1,6 @@
 use crate::kir::{
-    Documentation, Documented, ModuleId, Named, Names, Node, PrettyIn, State, Type, reference,
+    Documentation, Documented, ModuleId, Named, NamedStore, Names, Node, PrettyIn, State, Type,
+    TypeKind, reference,
 };
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
@@ -14,8 +15,15 @@ use std::fmt;
 /// `parent.item`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeId {
-    pub(in crate::kir) parent: ModuleId,
-    pub(in crate::kir) item: usize,
+    pub(crate) parent: ModuleId,
+    pub(crate) item: usize,
+}
+
+impl TypeId {
+    /// the module of the definition
+    pub fn parent(&self) -> ModuleId {
+        self.parent
+    }
 }
 
 impl fmt::Display for TypeId {
@@ -83,6 +91,36 @@ impl PrettyIn for TypeDef {
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::softline().append(ty).nest(2))
+    }
+}
+
+/// the answer of a `Help` on a type definition: `name := ty`, as written,
+/// its uses named from `names`; then its documentation
+pub struct TypeHelp<'a> {
+    pub def: &'a TypeDef,
+    pub names: &'a dyn Names,
+}
+
+impl Pretty for TypeHelp<'_> {
+    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+        let ty = match self.def.ty().map(Type::kind) {
+            Some(TypeKind::Builtin(builtin)) => builtin.value.pretty(theme),
+            Some(TypeKind::Variable(var)) => {
+                theme.ty_var(&NamedStore::<TypeId>::name_of(self.names, var.value))
+            }
+            None => Doc::nil(),
+        };
+        let doc = match self.def.doc().is_empty() {
+            true => Doc::nil(),
+            false => Doc::hardline().append(self.def.doc().pretty(theme)).nest(2),
+        };
+        theme
+            .ty_var(&self.def.name())
+            .append(Doc::space())
+            .append(theme.operator(&":="))
+            .append(Doc::softline())
+            .append(ty.group())
+            .append(doc)
     }
 }
 

@@ -28,7 +28,8 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
                 Output::Defined => None,
                 Output::Value(value, span) => Some(info(&mut position_memo, span, &value)),
                 Output::Type(ty, span) => Some(info(&mut position_memo, span, ty)),
-                Output::Help(help) => Some(info(&mut position_memo, help.span(), help)),
+                Output::HelpExpr(def, span) => Some(info(&mut position_memo, span, def)),
+                Output::HelpType(help, span) => Some(info(&mut position_memo, span, &help)),
             })
             .collect(),
         Err(errs) => errs
@@ -50,7 +51,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // sir
         .and_then(|sir| sir.resolve_shadowed(&Scope::default()))
         // kir
-        .and_then(|kir| kir.typecheck(&mut Typer::default()))?;
+        .and_then(|kir| kir.typecheck(&Typer::default()))?;
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();
     tir.generate(&mut codegen)

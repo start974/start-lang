@@ -249,6 +249,15 @@ mod tests {
         }
     }
 
+    /// the expression of the command `index` of `module`, an `Eval` or a
+    /// `TypeOf`: the body of its definition of a fresh name
+    fn evaluated(module: &kir::Module, index: usize) -> Option<&kir::Expression> {
+        match module.commands()[index].kind() {
+            kir::CommandKind::Eval(id) | kir::CommandKind::TypeOf(id) => module[*id].body(),
+            _ => None,
+        }
+    }
+
     /// a use of the type definition `item` of `module`, at `range`
     fn var_t(module: &kir::Module, item: usize, range: Range<usize>) -> kir::Type {
         kir::Type::variable(&Any, reference(type_id(module, item), range))
@@ -256,17 +265,20 @@ mod tests {
 
     #[test]
     fn uses_resolved_to_their_definition() {
-        type Expected = fn(&kir::Module) -> kir::CommandKind;
-        let cases: [(&str, Expected); 4] = [
-            ("Def x := 1.\nEval x.", |m| {
-                kir::CommandKind::Eval(var_e(m, 0, 17..18))
-            }),
+        type Evaluated = fn(&kir::Module) -> kir::Expression;
+        let cases: [(&str, Evaluated); 2] = [
+            ("Def x := 1.\nEval x.", |m| var_e(m, 0, 17..18)),
             ("Type T := nat.\nDef x := 1.\nEval x : T.", |m| {
-                kir::CommandKind::Eval(kir::Expression::typed(
-                    var_e(m, 0, 32..33),
-                    var_t(m, 0, 36..37),
-                ))
+                kir::Expression::typed(var_e(m, 0, 32..33), var_t(m, 0, 36..37))
             }),
+        ];
+        for (src, expected) in cases {
+            let module = resolve(src);
+            let last = module.commands().len() - 1;
+            assert_eq!(evaluated(&module, last), Some(&expected(&module)), "{src}");
+        }
+        type Expected = fn(&kir::Module) -> kir::CommandKind;
+        let cases: [(&str, Expected); 2] = [
             // `help` takes both kinds
             ("Def x := 1.\nHelp x.", |m| {
                 kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
@@ -340,10 +352,7 @@ mod tests {
         let second = &module[expr_id(m, 1)];
         assert_eq!(second.name_span(), span(16..17));
         assert_eq!(second.body(), Some(&var_e(m, 0, 21..22)));
-        assert_eq!(
-            module.commands()[2].kind(),
-            &kir::CommandKind::Eval(var_e(m, 1, 29..30))
-        );
+        assert_eq!(evaluated(&module, 2), Some(&var_e(m, 1, 29..30)));
     }
 
     #[test]
@@ -458,10 +467,7 @@ mod tests {
         // a use before its definition, of an expression and of a type
         let (m, codes) = forward("Eval a.\nDef a := b.\nDef b : T := 1.\nType T := nat.");
         assert_eq!(codes, []);
-        assert_eq!(
-            m.commands()[0].kind(),
-            &kir::CommandKind::Eval(var_e(&m, 0, 5..6))
-        );
+        assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 0, 5..6)));
         assert_eq!(m[expr_id(&m, 0)].body(), Some(&var_e(&m, 1, 17..18)));
         assert_eq!(m[expr_id(&m, 1)].ty(), Some(&var_t(&m, 0, 28..29)));
         // the definitions placed in source order
@@ -483,14 +489,8 @@ mod tests {
         let (m, codes) = forward("Eval a.\nDef a := 1.\nDef a := 2.\nEval a.");
         assert_eq!(codes, [304]);
         assert_eq!(m.commands().len(), 3);
-        assert_eq!(
-            m.commands()[0].kind(),
-            &kir::CommandKind::Eval(var_e(&m, 0, 5..6))
-        );
-        assert_eq!(
-            m.commands()[2].kind(),
-            &kir::CommandKind::Eval(var_e(&m, 0, 37..38))
-        );
+        assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 0, 5..6)));
+        assert_eq!(evaluated(&m, 2), Some(&var_e(&m, 0, 37..38)));
         assert_eq!(m[expr_id(&m, 1)].body(), None);
         // whatever its kind
         let (m, codes) = forward("Def a := 1.\nType a := nat.\nType T := a.");
@@ -530,14 +530,8 @@ mod tests {
         assert!(second.is_ok());
         let m = &second.value;
         // `a` of this file, even before it; `b` of the previous module
-        assert_eq!(
-            m.commands()[0].kind(),
-            &kir::CommandKind::Eval(var_e(m, 0, 5..6))
-        );
-        assert_eq!(
-            m.commands()[1].kind(),
-            &kir::CommandKind::Eval(var(expr_id(&first, 1), 13..14))
-        );
+        assert_eq!(evaluated(m, 0), Some(&var_e(m, 0, 5..6)));
+        assert_eq!(evaluated(m, 1), Some(&var(expr_id(&first, 1), 13..14)));
     }
 
     #[test]
@@ -638,9 +632,6 @@ mod tests {
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");
         assert_eq!(third.value.name_of(b2), "b");
-        assert_eq!(
-            third.value.commands()[1].kind(),
-            &kir::CommandKind::Eval(var(b2, 17..18))
-        );
+        assert_eq!(evaluated(&third.value, 1), Some(&var(b2, 17..18)));
     }
 }

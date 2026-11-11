@@ -18,12 +18,12 @@ pub use command::{Command, CommandKind};
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
-pub use expression::definition::{ExprDef, ExprId, ExprStore};
+pub use expression::definition::{ExprDef, ExprId, ExprStore, Name};
 pub use module::{Module, ModuleId};
 use pp::pretty::*;
 use state::State;
 pub use ty::definition::TypeStore;
-pub use ty::definition::{TypeDef, TypeId};
+pub use ty::definition::{TypeDef, TypeHelp, TypeId};
 pub use ty::{Type, TypeKind};
 
 /// the definitions visible where a use is built, of any kind of id

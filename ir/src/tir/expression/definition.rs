@@ -1,39 +1,124 @@
+use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::tir::{Expression, Pattern};
+use crate::tir::{
+    Documentation, Documented, ExprId, Expression, Name, Named, Names, PrettyIn, Type, Typed,
+};
 use pp::pretty::*;
 
 // ============================================================================
 // Expression Definition
 // ============================================================================
 
-/// `pattern := body`; the type of the definition is the type of `body`
-/// (restricted to the declared type, if any)
+/// `name : ty := body`, as `kir::ExprDef`, its body always there; its type
+/// is the one of `body`, restricted to the declared one by `typing`
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExpressionDefinition {
-    pub pattern: Pattern,
-    pub body: Expression,
+pub struct ExprDef {
+    id: ExprId,
+    /// defined name, written or fresh
+    name: Name,
+    /// span of the whole definition (`a : nat := 3`)
+    span: Span,
+    /// empty when there is none
+    doc: Documentation,
+    body: Expression,
 }
 
-impl Spanned for ExpressionDefinition {
-    fn span(&self) -> Span {
-        self.pattern.span() + self.body.span()
+impl ExprDef {
+    /// the definition `id`, typed
+    pub fn new(id: ExprId, name: Name, span: Span, doc: Documentation, body: Expression) -> Self {
+        ExprDef {
+            id,
+            name,
+            span,
+            doc,
+            body,
+        }
+    }
+
+    /// its id
+    pub fn id(&self) -> ExprId {
+        self.id
+    }
+
+    /// its name, written or fresh
+    pub fn name_node(&self) -> &Name {
+        &self.name
+    }
+
+    /// its body
+    pub fn body(&self) -> &Expression {
+        &self.body
     }
 }
 
-impl Pretty for ExpressionDefinition {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        self.pattern
-            .pretty(theme)
+impl Typed for ExprDef {
+    fn ty(&self) -> &Type {
+        self.body.ty()
+    }
+}
+
+/// `name@id : ty := body`
+impl PrettyIn for ExprDef {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+        theme
+            .def_var(&reference(names, self.id))
             .append(
                 Doc::line()
                     .append(theme.operator(&":"))
                     .append(Doc::space())
-                    .append(self.body.ty.pretty(theme))
+                    .append(self.ty().pretty(theme))
                     .nest(4)
                     .group(),
             )
             .append(Doc::space())
             .append(theme.operator(&":="))
-            .append(Doc::line().append(self.body.pretty(theme).group()).nest(2))
+            .append(
+                Doc::line()
+                    .append(self.body.pretty_in(names, theme).group())
+                    .nest(2),
+            )
+    }
+}
+
+/// the answer of a `Help`: `name : ty`, then its documentation
+impl Pretty for ExprDef {
+    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+        theme
+            .expr_var(&self.name())
+            .append(Doc::space())
+            .append(theme.operator(&":"))
+            .append(Doc::softline())
+            .append(self.ty().pretty(theme).group())
+            .append(help_doc(&self.doc, theme))
+    }
+}
+
+/// the documentation of a definition under the answer of a `Help`
+pub(crate) fn help_doc<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
+    if doc.is_empty() {
+        return Doc::nil();
+    }
+    Doc::hardline().append(doc.pretty(theme)).nest(2)
+}
+
+impl Documented for ExprDef {
+    fn doc(&self) -> &Documentation {
+        &self.doc
+    }
+
+    fn set_doc(&mut self, doc: Documentation) {
+        self.doc = doc;
+    }
+}
+
+impl Named for ExprDef {
+    fn name(&self) -> &str {
+        self.name.value()
+    }
+}
+
+impl Spanned for ExprDef {
+    fn span(&self) -> Span {
+        self.span
     }
 }

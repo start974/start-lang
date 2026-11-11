@@ -15,13 +15,50 @@ use std::fmt;
 /// module (shown `parent.item`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ExprId {
-    pub(in crate::kir) parent: ModuleId,
-    pub(in crate::kir) item: usize,
+    pub(crate) parent: ModuleId,
+    pub(crate) item: usize,
+}
+
+impl ExprId {
+    /// the module of the definition
+    pub fn parent(&self) -> ModuleId {
+        self.parent
+    }
 }
 
 impl fmt::Display for ExprId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}.{}", self.parent, self.item)
+    }
+}
+
+// ============================================================================
+// Name
+// ============================================================================
+
+/// name of an expression definition: written in the source, or fresh, made
+/// by the resolution for an expression without name (the one of an `Eval`,
+/// a `TypeOf`); a fresh name is never in scope
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Name {
+    Source(Node<String>),
+    /// shown `_`
+    Fresh,
+}
+
+impl Name {
+    /// the name, `_` when fresh
+    pub fn value(&self) -> &str {
+        match self {
+            Name::Source(name) => &name.value,
+            Name::Fresh => "_",
+        }
+    }
+}
+
+impl From<Node<String>> for Name {
+    fn from(name: Node<String>) -> Self {
+        Name::Source(name)
     }
 }
 
@@ -33,8 +70,8 @@ impl fmt::Display for ExprId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprDef {
     id: ExprId,
-    /// defined name and its span
-    name: Node<String>,
+    /// defined name
+    name: Name,
     /// span of the whole definition (`a : nat := 3`)
     span: Span,
     /// empty when there is none
@@ -48,7 +85,7 @@ pub struct ExprDef {
 impl ExprDef {
     /// declared by its store (`ExprStore::declare_expr`), which gives its
     /// id: without documentation, type nor body
-    pub(in crate::kir) fn new(id: ExprId, name: Node<String>, span: Span) -> Self {
+    pub(in crate::kir) fn new(id: ExprId, name: Name, span: Span) -> Self {
         ExprDef {
             id,
             name,
@@ -69,9 +106,17 @@ impl ExprDef {
         self.id
     }
 
-    /// the span of its name
+    /// its name, written or fresh
+    pub fn name_node(&self) -> &Name {
+        &self.name
+    }
+
+    /// the span of its name; of the whole definition for a fresh name
     pub fn name_span(&self) -> Span {
-        self.name.span
+        match &self.name {
+            Name::Source(name) => name.span,
+            Name::Fresh => self.span,
+        }
     }
 
     /// the type written by the user
@@ -122,7 +167,7 @@ impl Documented for ExprDef {
 
 impl Named for ExprDef {
     fn name(&self) -> &str {
-        &self.name.value
+        self.name.value()
     }
 }
 
@@ -142,7 +187,7 @@ impl Spanned for ExprDef {
 pub trait ExprStore {
     /// declare the expression definition `name`, after the others; `span` is the whole
     /// definition. Its id is valid at once, its body comes after
-    fn declare_expr(&mut self, name: Node<String>, span: Span) -> ExprId;
+    fn declare_expr(&mut self, name: impl Into<Name>, span: Span) -> ExprId;
 
     /// the declared expression definition `id` of the type `ty`, written by
     /// the user

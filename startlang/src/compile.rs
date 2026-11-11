@@ -4,7 +4,7 @@
 
 use errors::{Errors, Message};
 use ir::location::{Span, Spanned};
-use ir::tir;
+use ir::tir::{self, Typed as _};
 use pass::codegen::Codegen;
 use pass::vm::{Value, Vm};
 
@@ -25,10 +25,10 @@ pub fn evaluate(codegen: &Codegen, vm: &Vm, tir: &tir::Module) -> Result<Vec<Val
     };
     // every `eval`, so that every error is reported
     let (values, errors): (Vec<_>, Vec<_>) = tir
-        .commands
+        .commands()
         .iter()
-        .filter_map(|cmd| match &cmd.kind {
-            tir::CommandKind::Eval(expr) => Some(expr),
+        .filter_map(|cmd| match cmd.kind() {
+            tir::CommandKind::Eval(id) => Some(tir[*id].body()),
             _ => None,
         })
         .map(|expr| {
@@ -47,27 +47,34 @@ pub fn evaluate(codegen: &Codegen, vm: &Vm, tir: &tir::Module) -> Result<Vec<Val
 
 /// what the user asked for, in command order
 pub enum Output<'a> {
-    /// an expression definition: nothing to show
+    /// a definition: nothing to show
     Defined,
     Value(Value, Span),
     Type(&'a tir::Type, Span),
-    Help(&'a tir::Help),
+    /// the definition asked for, at the span of its name in the `Help`
+    HelpExpr(&'a tir::ExprDef, Span),
+    HelpType(tir::TypeHelp<'a>, Span),
 }
 
-/// outputs of the commands of `compiled`, in order
+/// outputs of the commands of `compiled`, in order; a `Help` is of a
+/// definition of the module (`compiled` is a file alone)
 pub fn outputs(compiled: &Compiled) -> impl Iterator<Item = Output<'_>> {
     let mut values = compiled.values.iter().cloned();
-    compiled
-        .tir
-        .commands
-        .iter()
-        .map(move |cmd| match &cmd.kind {
-            tir::CommandKind::ExpressionDefinition(_) => Output::Defined,
-            tir::CommandKind::Eval(expr) => Output::Value(
-                values.next().expect("the vm computes a value per Eval"),
-                expr.span(),
-            ),
-            tir::CommandKind::TypeOf(expr) => Output::Type(&expr.ty, expr.span()),
-            tir::CommandKind::Help(help) => Output::Help(help),
-        })
+    let tir = &compiled.tir;
+    tir.commands().iter().map(move |cmd| match cmd.kind() {
+        tir::CommandKind::DefineExpr(_) | tir::CommandKind::DefineType(_) => Output::Defined,
+        tir::CommandKind::Eval(id) => Output::Value(
+            values.next().expect("the vm computes a value per Eval"),
+            tir[*id].body().span(),
+        ),
+        tir::CommandKind::TypeOf(id) => Output::Type(tir[*id].ty(), tir[*id].body().span()),
+        tir::CommandKind::HelpExpr(var) => Output::HelpExpr(&tir[var.value], var.span),
+        tir::CommandKind::HelpType(var) => Output::HelpType(
+            tir::TypeHelp {
+                def: &tir[var.value],
+                names: tir,
+            },
+            var.span,
+        ),
+    })
 }

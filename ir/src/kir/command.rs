@@ -1,4 +1,4 @@
-use crate::kir::{ExprId, Expression, Node, Scope, TypeId};
+use crate::kir::{ExprId, Node, Scope, TypeId};
 
 // ============================================================================
 // Command Kind
@@ -12,8 +12,11 @@ pub enum CommandKind {
     DefineType(TypeId),
     /// the place of the expression definition, as `DefineType`
     DefineExpr(ExprId),
-    Eval(Expression),
-    TypeOf(Expression),
+    /// the expression to evaluate: a definition of the module, of a fresh
+    /// name
+    Eval(ExprId),
+    /// the expression to type, as `Eval`
+    TypeOf(ExprId),
     /// the type definition asked for
     HelpType(Node<TypeId>),
     /// the expression definition asked for
@@ -52,14 +55,22 @@ impl Command {
         Command(CommandKind::DefineExpr(id))
     }
 
-    /// `eval expr`
-    pub fn eval(expr: Expression) -> Self {
-        Command(CommandKind::Eval(expr))
+    /// `eval` of the expression definition `id`; panics as `define_type`
+    pub fn eval<S>(scope: &S, id: ExprId) -> Self
+    where
+        S: Scope<ExprId>,
+    {
+        assert!(scope.has(id), "an expression of the scope");
+        Command(CommandKind::Eval(id))
     }
 
-    /// `typeof expr`
-    pub fn type_of(expr: Expression) -> Self {
-        Command(CommandKind::TypeOf(expr))
+    /// `typeof` of the expression definition `id`; panics as `define_type`
+    pub fn type_of<S>(scope: &S, id: ExprId) -> Self
+    where
+        S: Scope<ExprId>,
+    {
+        assert!(scope.has(id), "an expression of the scope");
+        Command(CommandKind::TypeOf(id))
     }
 
     /// `help var`, of a type definition; panics if `scope` does not have it
@@ -90,19 +101,14 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, Constant, ModuleId};
+    use crate::kir::{AnyScope, ModuleId};
     use crate::location::Span;
-    use num_bigint::BigUint;
 
     fn node<T>(value: T) -> Node<T> {
         Node {
             value,
             span: Span::new(5, 6),
         }
-    }
-
-    fn three() -> Expression {
-        Expression::constant(Constant::Number(node(BigUint::from(3u8))))
     }
 
     const T: TypeId = TypeId {
@@ -133,8 +139,8 @@ mod tests {
     #[test]
     fn each_command_built() {
         let cases = [
-            (Command::eval(three()), CommandKind::Eval(three())),
-            (Command::type_of(three()), CommandKind::TypeOf(three())),
+            (Command::eval(&AnyScope, X), CommandKind::Eval(X)),
+            (Command::type_of(&AnyScope, X), CommandKind::TypeOf(X)),
             (
                 Command::help_type(&AnyScope, node(T)),
                 CommandKind::HelpType(node(T)),
@@ -167,6 +173,18 @@ mod tests {
     #[should_panic(expected = "an expression of the scope")]
     fn a_define_of_an_expression_outside_its_scope() {
         Command::define_expr(&Empty, X);
+    }
+
+    #[test]
+    #[should_panic(expected = "an expression of the scope")]
+    fn an_eval_outside_its_scope() {
+        Command::eval(&Empty, X);
+    }
+
+    #[test]
+    #[should_panic(expected = "an expression of the scope")]
+    fn a_type_of_outside_its_scope() {
+        Command::type_of(&Empty, X);
     }
 
     #[test]

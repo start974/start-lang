@@ -1,7 +1,7 @@
 use crate::kir::{
     Command, CommandKind, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
-    Expression, Named, NamedStore, Names, Node, PrettyIn, Scope, Type, TypeDef, TypeId, TypeStore,
-    reference,
+    Expression, Name, Named, NamedStore, Names, Node, PrettyIn, Scope, Type, TypeDef, TypeId,
+    TypeStore, reference,
 };
 use crate::location::{SourceId, Span};
 use pp::pretty::*;
@@ -130,6 +130,14 @@ impl Module {
         &self.types
     }
 
+    /// the body of the expression definition `id`, nothing if it has none
+    fn body_in<'a>(&'a self, id: ExprId, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+        match self[id].body() {
+            Some(body) => body.pretty_in(names, theme),
+            None => Doc::nil(),
+        }
+    }
+
     /// a command: a definition after its documentation
     fn pretty_command<'a>(
         &'a self,
@@ -148,8 +156,8 @@ impl Module {
                 let doc = documentation(def.doc(), theme);
                 (doc, "Type", def.pretty_in(names, theme))
             }
-            CommandKind::Eval(expr) => (Doc::nil(), "Eval", expr.pretty_in(names, theme)),
-            CommandKind::TypeOf(expr) => (Doc::nil(), "TypeOf", expr.pretty_in(names, theme)),
+            CommandKind::Eval(id) => (Doc::nil(), "Eval", self.body_in(*id, names, theme)),
+            CommandKind::TypeOf(id) => (Doc::nil(), "TypeOf", self.body_in(*id, names, theme)),
             CommandKind::HelpType(var) => {
                 let name = theme.ty_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
@@ -171,7 +179,7 @@ impl Module {
 }
 
 /// `(** doc *)` and a new line, if `doc` is not empty
-fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
+pub(crate) fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
     if doc.is_empty() {
         return Doc::nil();
     }
@@ -198,12 +206,12 @@ impl PrettyIn for Module {
 
 /// its expression definitions, in the order of their declarations
 impl ExprStore for Module {
-    fn declare_expr(&mut self, name: Node<String>, span: Span) -> ExprId {
+    fn declare_expr(&mut self, name: impl Into<Name>, span: Span) -> ExprId {
         let id = ExprId {
             parent: self.id,
             item: self.exprs.len(),
         };
-        self.exprs.push(ExprDef::new(id, name, span));
+        self.exprs.push(ExprDef::new(id, name.into(), span));
         id
     }
 
@@ -293,7 +301,7 @@ impl Named for Module {
 /// the name of the module a source makes: a file or a URL (LSP) named after
 /// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
 /// name (`input 3` is `input_3`); `unknown` without a name (`..`)
-fn module_name(source: &SourceId) -> String {
+pub(crate) fn module_name(source: &SourceId) -> String {
     let stem = |path: &Path| {
         path.file_stem().map_or_else(
             || "unknown".to_string(),

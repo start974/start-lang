@@ -14,7 +14,7 @@ TypeOf b.
 Help a.
 42
 bool
-a : N
+a : nat
   the answer
 
 ```
@@ -33,7 +33,7 @@ TypeOf b@0.1.
 Help a@0.0.
 42
 bool
-a : N
+a : nat
   the answer
 
 ```

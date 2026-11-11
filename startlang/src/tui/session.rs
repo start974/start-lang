@@ -7,6 +7,7 @@ use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
+use ir::tir::{Named as _, Typed as _};
 use ir::{pir, tir};
 use pass::codegen::{Codegen, Generating as _};
 use pass::lexer::Lexing as _;
@@ -50,7 +51,8 @@ impl Passes {
             .resolve_shadowed(&self.resolver)
             .inspect(|kir| self.resolver.keep(kir.clone()))
             // kir
-            .and_then(|kir| kir.typecheck(&mut self.typer))?;
+            .and_then(|kir| kir.typecheck(&self.typer))
+            .inspect(|tir| self.typer.keep(tir.clone()))?;
         tir.generate(&mut self.codegen)
             // lir
             .and_then(|lir| lir.execute(&mut self.vm))?;
@@ -101,11 +103,11 @@ impl Session {
     /// each command of `pir` formatted (the line numbers going on from one to the
     /// next), then the summary of its typed command, if it has one: the
     /// input has no error, so the typed commands come in order, one per
-    /// command but the type definitions
+    /// command
     fn commands(&self, pir: pir::File, compiled: Compiled) -> Vec<Part> {
         let Compiled { tir, values } = compiled;
         let mut values = values.iter().cloned();
-        let mut typed = tir.commands.iter();
+        let mut typed = tir.commands().iter();
         pir.commands
             .into_iter()
             .scan(0, |first, command| {
@@ -114,36 +116,49 @@ impl Session {
                     text: styled(&command.make_string(&self.theme)),
                 };
                 *first += code.height() as usize;
-                let summary = match command.kind {
-                    pir::CommandKind::TypeDefinition { .. } => None,
-                    _ => typed.next().map(|typed| self.summary(typed, &mut values)),
-                };
+                let summary = typed
+                    .next()
+                    .and_then(|typed| self.summary(&tir, typed, &mut values));
                 Some(std::iter::once(code).chain(summary))
             })
             .flatten()
             .collect()
     }
 
-    /// the summary of a typed command: `a : N`, `3 : N` (an `Eval` takes the
-    /// next value of `values`), `N`, or the help
-    fn summary(&self, command: &tir::Command, values: &mut impl Iterator<Item = Value>) -> Part {
+    /// the summary of a command of `tir`: `a : nat`, `3 : nat` (an `Eval`
+    /// takes the next value of `values`), `nat`, or the help (of a
+    /// definition of any input); none for a type definition
+    fn summary(
+        &self,
+        tir: &tir::Module,
+        command: &tir::Command,
+        values: &mut impl Iterator<Item = Value>,
+    ) -> Option<Part> {
         let theme = &self.theme;
-        let text = match &command.kind {
-            tir::CommandKind::ExpressionDefinition(def) => {
-                let tir::Pattern::Variable(var) = &def.pattern;
-                render(
-                    typed(theme.def_var(&var.value.name), &def.body.ty, theme),
-                    theme,
-                )
+        let typer = &self.passes.typer;
+        let text = match command.kind() {
+            tir::CommandKind::DefineType(_) => return None,
+            tir::CommandKind::DefineExpr(id) => {
+                let def = &tir[*id];
+                render(typed(theme.def_var(&def.name()), def.ty(), theme), theme)
             }
-            tir::CommandKind::Eval(expr) => {
+            tir::CommandKind::Eval(id) => {
                 let value = values.next().expect("the vm computes a value per Eval");
-                render(typed(value.pretty(theme), &expr.ty, theme), theme)
+                render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
             }
-            tir::CommandKind::TypeOf(expr) => expr.ty.make_string(theme),
-            tir::CommandKind::Help(help) => help.make_string(theme),
+            tir::CommandKind::TypeOf(id) => tir[*id].ty().make_string(theme),
+            tir::CommandKind::HelpExpr(var) => (typer.expr(var.value))
+                .expect("a definition of a kept input")
+                .make_string(theme),
+            tir::CommandKind::HelpType(var) => tir::TypeHelp {
+                def: typer
+                    .type_def(var.value)
+                    .expect("a definition of a kept input"),
+                names: typer,
+            }
+            .make_string(theme),
         };
-        Part::Summary(styled(&text))
+        Some(Part::Summary(styled(&text)))
     }
 
     /// the input as typed (it may not parse), then its errors in source
@@ -232,12 +247,13 @@ mod tests {
                 // a type definition has no summary
                 part("Code", "Type N := nat."),
                 part("Code", "Def a : N := 3."),
-                part("Summary", "a : N"),
+                // the type of `a` is the one `N` stands for
+                part("Summary", "a : nat"),
                 // the command as written (`$`, not `Eval`)
                 part("Code", "$ a."),
-                part("Summary", "3 : N"),
+                part("Summary", "3 : nat"),
                 part("Code", "TypeOf a."),
-                part("Summary", "N"),
+                part("Summary", "nat"),
             ]
         );
         assert_eq!(

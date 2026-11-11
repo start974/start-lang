@@ -116,7 +116,7 @@ impl Compiler {
             .and_then(|sir| sir.resolve_shadowed(&Scope::default()))
             // kir
             .inspect(|kir| self.debug_resolution(kir))
-            .and_then(|kir| kir.typecheck(&mut Typer::default()))
+            .and_then(|kir| kir.typecheck(&Typer::default()))
             // tir
             .inspect(|tir| self.debug_typer(tir))?;
         let mut codegen = Codegen::default();
@@ -170,8 +170,12 @@ impl Compiler {
 
     /// print the `tir` if `--debug typer`
     #[inline]
-    fn debug_typer(&self, tir: &tir::Module) {
-        self.printer.debug(self.debug_typer, tir);
+    fn debug_typer(&self, module: &tir::Module) {
+        let module = tir::In {
+            value: module,
+            names: module,
+        };
+        self.printer.debug(self.debug_typer, &module);
     }
 
     /// print the `lir` if `--debug codegen`

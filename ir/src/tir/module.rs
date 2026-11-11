@@ -1,23 +1,319 @@
-use crate::tir::{Command, ModuleId};
+use crate::kir::module::{documentation, module_name};
+use crate::kir::reference;
+use crate::location::SourceId;
+use crate::tir::{
+    Command, CommandKind, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore,
+    Names, PrettyIn, Scope, TypeDef, TypeId,
+};
 use pp::pretty::*;
+use std::ops::Index;
 
 // ============================================================================
 // Module
 // ============================================================================
 
-/// a typed module (a file, or an input of the TUI): its commands in source
-/// order
+/// a typed module (a file, or an input of the TUI), as `kir::Module`: its
+/// definitions, each one at the index of its id, and its commands in source
+/// order, those of `kir`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Module {
-    pub id: ModuleId,
-    pub commands: Vec<Command>,
+    id: ModuleId,
+    /// where it comes from
+    source: SourceId,
+    /// made from `source`
+    name: String,
+    /// empty when there is none
+    doc: Documentation,
+    /// indexed by the `item` of an `ExprId`
+    exprs: Vec<ExprDef>,
+    /// indexed by the `item` of a `TypeId`
+    types: Vec<TypeDef>,
+    commands: Vec<Command>,
 }
 
-impl Pretty for Module {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+impl Module {
+    /// the module `id` of `source`, without documentation, definitions nor
+    /// commands
+    pub fn new(id: ModuleId, source: SourceId) -> Self {
+        Module {
+            id,
+            name: module_name(&source),
+            source,
+            doc: Documentation::default(),
+            exprs: Vec::new(),
+            types: Vec::new(),
+            commands: Vec::new(),
+        }
+    }
+
+    /// its id
+    pub fn id(&self) -> ModuleId {
+        self.id
+    }
+
+    /// where it comes from
+    pub fn source(&self) -> &SourceId {
+        &self.source
+    }
+
+    /// its expression definitions, in the order of their ids
+    pub fn exprs(&self) -> &[ExprDef] {
+        &self.exprs
+    }
+
+    /// its type definitions, in the order of their ids
+    pub fn types(&self) -> &[TypeDef] {
+        &self.types
+    }
+
+    /// its commands, in source order
+    pub fn commands(&self) -> &[Command] {
+        &self.commands
+    }
+
+    /// add `def` after the others; panics if it is not the next id of the
+    /// module (a bug of the caller: the definitions come in the order of
+    /// their ids)
+    pub fn expr(&mut self, def: ExprDef) {
+        let id = def.id();
+        assert_eq!(
+            (id.parent, id.item),
+            (self.id, self.exprs.len()),
+            "the next id"
+        );
+        self.exprs.push(def);
+    }
+
+    /// as `expr`, for a type
+    pub fn ty(&mut self, def: TypeDef) {
+        let id = def.id();
+        assert_eq!(
+            (id.parent, id.item),
+            (self.id, self.types.len()),
+            "the next id"
+        );
+        self.types.push(def);
+    }
+
+    /// add `cmd` after the other commands
+    pub fn command(&mut self, cmd: Command) {
+        self.commands.push(cmd);
+    }
+
+    /// a command: a definition after its documentation
+    fn pretty_command<'a>(
+        &'a self,
+        cmd: &'a Command,
+        names: &'a dyn Names,
+        theme: &Theme,
+    ) -> Doc<'a> {
+        let (doc, keyword, body) = match cmd.kind() {
+            CommandKind::DefineExpr(id) => {
+                let def = &self[*id];
+                let doc = documentation(def.doc(), theme);
+                (doc, "Definition", def.pretty_in(names, theme))
+            }
+            CommandKind::DefineType(id) => {
+                let def = &self[*id];
+                let doc = documentation(def.doc(), theme);
+                (doc, "Type", def.pretty_in(names, theme))
+            }
+            CommandKind::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
+            CommandKind::TypeOf(id) => (
+                Doc::nil(),
+                "TypeOf",
+                self[*id].body().pretty_in(names, theme),
+            ),
+            CommandKind::HelpType(var) => {
+                let name = theme.ty_var(&reference(names, var.value));
+                (Doc::nil(), "Help", name)
+            }
+            CommandKind::HelpExpr(var) => {
+                let name = theme.expr_var(&reference(names, var.value));
+                (Doc::nil(), "Help", name)
+            }
+        };
+        doc.append(
+            theme
+                .keyword(&keyword)
+                .append(Doc::space())
+                .append(body)
+                .append(theme.operator(&"."))
+                .group(),
+        )
+    }
+}
+
+/// the commands; the uses are named from `names`
+impl PrettyIn for Module {
+    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
         Doc::intersperse(
-            self.commands.iter().map(|cmd| cmd.pretty(theme)),
+            self.commands
+                .iter()
+                .map(|cmd| self.pretty_command(cmd, names, theme)),
             Doc::hardline(),
         )
+    }
+}
+
+/// the expression definition `id`, of this module
+impl Index<ExprId> for Module {
+    type Output = ExprDef;
+
+    fn index(&self, id: ExprId) -> &ExprDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &self.exprs[id.item]
+    }
+}
+
+/// the type definition `id`, of this module
+impl Index<TypeId> for Module {
+    type Output = TypeDef;
+
+    fn index(&self, id: TypeId) -> &TypeDef {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        &self.types[id.item]
+    }
+}
+
+/// its own definitions: a command is only made of ids of its scope
+impl Scope<ExprId> for Module {
+    fn has(&self, id: ExprId) -> bool {
+        id.parent == self.id && id.item < self.exprs.len()
+    }
+}
+
+impl Scope<TypeId> for Module {
+    fn has(&self, id: TypeId) -> bool {
+        id.parent == self.id && id.item < self.types.len()
+    }
+}
+
+impl Documented for Module {
+    fn doc(&self) -> &Documentation {
+        &self.doc
+    }
+
+    fn set_doc(&mut self, doc: Documentation) {
+        self.doc = doc;
+    }
+}
+
+impl Named for Module {
+    fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl NamedStore<ExprId> for Module {
+    fn name_of(&self, id: ExprId) -> &str {
+        self[id].name()
+    }
+}
+
+impl NamedStore<TypeId> for Module {
+    fn name_of(&self, id: TypeId) -> &str {
+        self[id].name()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::BuiltinType;
+    use crate::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
+    use crate::location::Span;
+    use crate::tir::{Constant, Expression, ExpressionKind, In, Name, Node, Type, TypeHelp};
+
+    fn node<T>(value: T) -> Node<T> {
+        Node {
+            value,
+            span: Span::default(),
+        }
+    }
+
+    fn source() -> SourceId {
+        SourceId::File("m".into())
+    }
+
+    fn three() -> Expression {
+        Expression {
+            kind: ExpressionKind::Constant(Constant::Number(node(3u8.into()))),
+            ty: Type::Builtin(BuiltinType::Nat),
+            span: Span::default(),
+        }
+    }
+
+    #[test]
+    fn definitions_by_id_printed_as_in_the_kir() {
+        let doc: Documentation = vec!["d".to_string()].into();
+        let mut ids = kir::Module::new(ModuleId(0), source());
+        let t = ids.declare_type(node("T".to_string()), Span::default());
+        ids.define_type(t, kir::Type::builtin(node(BuiltinType::Nat)));
+        ids.set_doc_of(t, doc.clone());
+        // `U := T`, as written
+        let u = ids.declare_type(node("U".to_string()), Span::default());
+        ids.define_type(u, kir::Type::variable(&ids, node(t)));
+        let a = ids.declare_expr(node("a".to_string()), Span::default());
+        let eval = ids.declare_expr(Name::Fresh, Span::default());
+        let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
+        m.ty(ids[t].clone());
+        m.ty(ids[u].clone());
+        let name = Name::Source(node("a".to_string()));
+        m.expr(ExprDef::new(a, name, Span::default(), doc, three()));
+        m.expr(ExprDef::new(
+            eval,
+            Name::Fresh,
+            Span::default(),
+            Documentation::default(),
+            three(),
+        ));
+        for cmd in [
+            Command::define_type(&m, t),
+            Command::define_type(&m, u),
+            Command::define_expr(&m, a),
+            Command::eval(&m, eval),
+            Command::help_type(&m, node(t)),
+        ] {
+            m.command(cmd);
+        }
+        assert_eq!(
+            (m.id(), m.source(), m.name()),
+            (ModuleId(0), &source(), "m")
+        );
+        assert_eq!(
+            (m.exprs().len(), m.types().len(), m.doc().lines().len()),
+            (2, 2, 1)
+        );
+        assert_eq!((m.name_of(eval), m.name_of(t)), ("_", "T"));
+        let theme = Theme::default();
+        let shown = In {
+            value: &m,
+            names: &m,
+        };
+        assert_eq!(
+            shown.make_string(&theme),
+            "(** d *)\nType T@0.0 := nat.\nType U@0.1 := T@0.0.\n(** d *)\nDefinition a@0.0 : nat := 3.\nEval 3.\nHelp T@0.0."
+        );
+        // the answers of a `Help`
+        assert_eq!(m[a].make_string(&theme), "a : nat\n  d");
+        let help = |id| TypeHelp {
+            def: &m[id],
+            names: &m,
+        };
+        assert_eq!(help(t).make_string(&theme), "T := nat\n  d");
+        // as written
+        assert_eq!(help(u).make_string(&theme), "U := T");
+    }
+
+    #[test]
+    #[should_panic(expected = "the next id")]
+    fn a_definition_out_of_order() {
+        let mut ids = kir::Module::new(ModuleId(0), source());
+        ids.declare_expr(node("a".to_string()), Span::default());
+        let b = ids.declare_expr(node("b".to_string()), Span::default());
+        let name = Name::Source(node("b".to_string()));
+        let def = ExprDef::new(b, name, Span::default(), Documentation::default(), three());
+        Module::new(ModuleId(0), source()).expr(def);
     }
 }
