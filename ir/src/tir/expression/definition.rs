@@ -24,15 +24,38 @@ pub struct ExprDef {
 }
 
 impl ExprDef {
-    /// the definition `id`, typed
-    pub fn new(id: ExprId, name: Name, span: Span, doc: Documentation, body: Expression) -> Self {
+    /// the definition `id` of `body`, typed: a fresh name, the span of
+    /// `body`, no documentation
+    pub fn new(id: ExprId, body: Expression) -> Self {
         ExprDef {
             id,
-            name,
-            span,
-            doc,
+            name: Name::Fresh,
+            span: body.span(),
+            doc: Documentation::default(),
             body,
         }
+    }
+
+    /// named `name`, replacing its name
+    pub fn set_name(&mut self, name: Name) {
+        self.name = name;
+    }
+
+    /// named `name`, replacing its name
+    pub fn with_name(mut self, name: Name) -> Self {
+        self.set_name(name);
+        self
+    }
+
+    /// of the span `span`, replacing its span
+    pub fn set_span(&mut self, span: Span) {
+        self.span = span;
+    }
+
+    /// of the span `span`, replacing its span
+    pub fn with_span(mut self, span: Span) -> Self {
+        self.set_span(span);
+        self
     }
 
     /// its id

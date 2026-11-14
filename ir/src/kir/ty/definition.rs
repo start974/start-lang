@@ -103,25 +103,34 @@ pub struct TypeHelp<'a> {
 
 impl Pretty for TypeHelp<'_> {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let ty = match self.def.ty().map(Type::kind) {
-            Some(TypeKind::Builtin(builtin)) => builtin.value.pretty(theme),
-            Some(TypeKind::Variable(var)) => {
-                theme.ty_var(&NamedStore::<TypeId>::name_of(self.names, var.value))
-            }
-            Some(TypeKind::Error(_)) => Doc::text("<error>"),
-            None => Doc::nil(),
-        };
-        let doc = match self.def.doc().is_empty() {
-            true => Doc::nil(),
-            false => Doc::hardline().append(self.def.doc().pretty(theme)).nest(2),
-        };
         theme
             .ty_var(&self.def.name())
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::softline())
-            .append(ty.group())
-            .append(doc)
+            .append(help_ty(self.def.ty(), self.names, theme).group())
+            .append(help_doc(self.def.doc(), theme))
+    }
+}
+
+/// the type of a definition in the answer of a `Help`, as written: its uses
+/// named from `names`, without their id
+pub(crate) fn help_ty<'a>(ty: Option<&'a Type>, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    match ty.map(Type::kind) {
+        Some(TypeKind::Builtin(builtin)) => builtin.value.pretty(theme),
+        Some(TypeKind::Variable(var)) => {
+            theme.ty_var(&NamedStore::<TypeId>::name_of(names, var.value))
+        }
+        Some(TypeKind::Error(_)) => Doc::text("<error>"),
+        None => Doc::nil(),
+    }
+}
+
+/// the documentation of a definition under the answer of a `Help`
+pub(crate) fn help_doc<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
+    match doc.is_empty() {
+        true => Doc::nil(),
+        false => Doc::hardline().append(doc.pretty(theme)).nest(2),
     }
 }
 

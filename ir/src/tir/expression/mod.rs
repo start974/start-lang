@@ -9,42 +9,40 @@ pub mod definition;
 // Expression
 // ============================================================================
 
-/// what an `Expression` is, to match on
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ExpressionKind {
-    /// use of a definition
-    Variable(Node<ExprId>),
-
-    /// constant
-    Constant(Constant),
-}
-
-/// typed expression, with the span of the source it comes from; `e : ty`
+/// typed expression, its span the one of the source it comes from; `e : ty`
 /// leaves `e` with the type `ty`
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Expression {
-    pub kind: ExpressionKind,
-    pub ty: Type,
-    pub span: Span,
+pub enum Expression {
+    /// use of a definition, of its type
+    Variable(Node<ExprId>, Type),
+
+    /// constant, of its builtin type
+    Constant(Constant),
 }
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
-        self.span
+        match self {
+            Expression::Variable(var, _) => var.span(),
+            Expression::Constant(c) => c.span(),
+        }
     }
 }
 
 impl Typed for Expression {
     fn ty(&self) -> &Type {
-        &self.ty
+        match self {
+            Expression::Variable(_, ty) => ty,
+            Expression::Constant(c) => c.ty().into(),
+        }
     }
 }
 
 impl PrettyIn for Expression {
     fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        match &self.kind {
-            ExpressionKind::Constant(c) => c.pretty(theme),
-            ExpressionKind::Variable(var) => theme.expr_var(&reference(names, var.value)),
+        match self {
+            Expression::Constant(c) => c.pretty(theme),
+            Expression::Variable(var, _) => theme.expr_var(&reference(names, var.value)),
         }
     }
 }

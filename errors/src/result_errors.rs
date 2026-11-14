@@ -1,11 +1,12 @@
 use crate::Errors;
 
 pub trait ResultErrors<T> {
-    fn combine<U>(self, other: Result<U, Errors>) -> Result<(T, U), Errors>;
+    /// both values, or the errors of both, as `Option::zip`
+    fn zip<U>(self, other: Result<U, Errors>) -> Result<(T, U), Errors>;
 }
 
 impl<T> ResultErrors<T> for Result<T, Errors> {
-    fn combine<U>(self, other: Result<U, Errors>) -> Result<(T, U), Errors> {
+    fn zip<U>(self, other: Result<U, Errors>) -> Result<(T, U), Errors> {
         match (self, other) {
             (Ok(t), Ok(u)) => Ok((t, u)),
             (Err(e1), Err(e2)) => Err(e1.combine(e2)),
@@ -51,6 +52,17 @@ mod tests {
             .into_iter()
             .map(|err| err.code())
             .collect()
+    }
+
+    #[test]
+    fn zip_both_values_or_both_errors() {
+        let ok: Result<i32, Errors> = Ok(1);
+        assert_eq!(ok.zip(Ok::<_, Errors>(2)).ok(), Some((1, 2)));
+        assert_eq!(codes(Err::<i32, _>(error(1)).zip(Ok::<_, Errors>(2))), [1]);
+        assert_eq!(
+            codes(Err::<i32, _>(error(1)).zip(Err::<i32, _>(error(2)))),
+            [1, 2]
+        );
     }
 
     #[test]

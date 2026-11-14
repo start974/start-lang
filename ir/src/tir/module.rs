@@ -32,9 +32,10 @@ pub struct Module {
 }
 
 impl Module {
-    /// the module `id` of `source`, without documentation, definitions nor
-    /// commands
-    pub fn new(id: ModuleId, source: SourceId) -> Self {
+    /// the module `id`, of an unknown source, without documentation,
+    /// definitions nor commands
+    pub fn new(id: ModuleId) -> Self {
+        let source = SourceId::default();
         Module {
             id,
             name: module_name(&source),
@@ -44,6 +45,18 @@ impl Module {
             types: Vec::new(),
             commands: Vec::new(),
         }
+    }
+
+    /// coming from `source`, replacing its source and the name made from it
+    pub fn set_source(&mut self, source: SourceId) {
+        self.name = module_name(&source);
+        self.source = source;
+    }
+
+    /// coming from `source`, replacing its source and the name made from it
+    pub fn with_source(mut self, source: SourceId) -> Self {
+        self.set_source(source);
+        self
     }
 
     /// its id
@@ -226,7 +239,7 @@ mod tests {
     use crate::common::BuiltinType;
     use crate::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
     use crate::location::Span;
-    use crate::tir::{Constant, Expression, ExpressionKind, In, Name, Node, Type, TypeHelp};
+    use crate::tir::{Constant, Expression, In, Name, Node, TypeHelp};
 
     fn node<T>(value: T) -> Node<T> {
         Node {
@@ -240,11 +253,7 @@ mod tests {
     }
 
     fn three() -> Expression {
-        Expression {
-            kind: ExpressionKind::Constant(Constant::Number(node(3u8.into()))),
-            ty: Type::Builtin(BuiltinType::Nat),
-            span: Span::default(),
-        }
+        Expression::Constant(Constant::Number(node(3u8.into())))
     }
 
     #[test]
@@ -259,18 +268,14 @@ mod tests {
         ids.define_type(u, kir::Type::variable(&ids, node(t)));
         let a = ids.declare_expr(node("a".to_string()), Span::default());
         let eval = ids.declare_expr(Name::Fresh, Span::default());
-        let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
+        let mut m = Module::new(ModuleId(0))
+            .with_source(source())
+            .with_doc(vec!["m".to_string()].into());
         m.ty(ids[t].clone());
         m.ty(ids[u].clone());
         let name = Name::Source(node("a".to_string()));
-        m.expr(ExprDef::new(a, name, Span::default(), doc, three()));
-        m.expr(ExprDef::new(
-            eval,
-            Name::Fresh,
-            Span::default(),
-            Documentation::default(),
-            three(),
-        ));
+        m.expr(ExprDef::new(a, three()).with_name(name).with_doc(doc));
+        m.expr(ExprDef::new(eval, three()));
         for cmd in [
             Command::define_type(&m, t),
             Command::define_type(&m, u),
@@ -316,7 +321,18 @@ mod tests {
         ids.declare_expr(node("a".to_string()), Span::default());
         let b = ids.declare_expr(node("b".to_string()), Span::default());
         let name = Name::Source(node("b".to_string()));
-        let def = ExprDef::new(b, name, Span::default(), Documentation::default(), three());
-        Module::new(ModuleId(0), source()).expr(def);
+        let def = ExprDef::new(b, three()).with_name(name);
+        Module::new(ModuleId(0)).with_source(source()).expr(def);
+    }
+
+    #[test]
+    fn the_name_made_from_the_source() {
+        let module = Module::new(ModuleId(0));
+        assert_eq!(
+            (module.source(), module.name()),
+            (&SourceId::Unknown, "unknown")
+        );
+        let module = module.with_source(source());
+        assert_eq!((module.source(), module.name()), (&source(), "m"));
     }
 }

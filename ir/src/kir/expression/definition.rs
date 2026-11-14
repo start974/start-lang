@@ -1,3 +1,4 @@
+use crate::kir::ty::definition::{help_doc, help_ty};
 use crate::kir::{
     Documentation, Documented, Expression, ModuleId, Named, Names, Node, PrettyIn, State, Type,
     reference,
@@ -162,6 +163,26 @@ impl Documented for ExprDef {
 
     fn set_doc(&mut self, doc: Documentation) {
         self.doc = doc;
+    }
+}
+
+/// the answer of a `Help` on an expression definition: `name : ty`, its
+/// type as written or inferred, its uses named from `names`; then its
+/// documentation
+pub struct ExprHelp<'a> {
+    pub def: &'a ExprDef,
+    pub names: &'a dyn Names,
+}
+
+impl Pretty for ExprHelp<'_> {
+    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+        theme
+            .expr_var(&self.def.name())
+            .append(Doc::space())
+            .append(theme.operator(&":"))
+            .append(Doc::softline())
+            .append(help_ty(self.def.ty(), self.names, theme).group())
+            .append(help_doc(self.def.doc(), theme))
     }
 }
 

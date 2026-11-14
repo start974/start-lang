@@ -20,7 +20,7 @@ pub use dependencies::Dependencies;
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
-pub use expression::definition::{ExprDef, ExprId, ExprStore, Name};
+pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore, Name};
 pub use module::{Cycle, Module, ModuleId, Order};
 use pp::pretty::*;
 use state::State;

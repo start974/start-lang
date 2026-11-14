@@ -65,9 +65,9 @@ impl Codegen {
 
     /// expression
     pub fn expression(&self, expr: &tir::Expression) -> Result<lir::Expression, Errors> {
-        match &expr.kind {
-            tir::ExpressionKind::Constant(c) => Ok(lir::Expression::Constant(Self::constant(c))),
-            tir::ExpressionKind::Variable(var) => self
+        match expr {
+            tir::Expression::Constant(c) => Ok(lir::Expression::Constant(Self::constant(c))),
+            tir::Expression::Variable(var, _) => self
                 .globals
                 .get(&var.value)
                 .map(|id| lir::Expression::Global(*id))
@@ -128,30 +128,19 @@ mod tests {
         node(expr_id(item))
     }
 
-    fn expr(kind: tir::ExpressionKind) -> tir::Expression {
-        tir::Expression {
-            kind,
-            ty: tir::Type::Builtin(BuiltinType::Nat),
-            span: Span::default(),
-        }
+    /// a use of the expression definition `item`, of type `nat`
+    fn use_of(item: usize) -> tir::Expression {
+        tir::Expression::Variable(var(item), tir::Type::Builtin(BuiltinType::Nat))
     }
 
     /// the definition `name`, the expression `item` of a module, standing for
     /// `body`
     fn def(name: &str, item: usize, body: tir::Expression) -> tir::ExprDef {
-        tir::ExprDef::new(
-            expr_id(item),
-            tir::Name::Source(node(name.to_string())),
-            Span::default(),
-            tir::Documentation::default(),
-            body,
-        )
+        tir::ExprDef::new(expr_id(item), body).with_name(tir::Name::Source(node(name.to_string())))
     }
 
     fn one() -> tir::Expression {
-        expr(tir::ExpressionKind::Constant(tir::Constant::Number(node(
-            1u8.into(),
-        ))))
+        tir::Expression::Constant(tir::Constant::Number(node(1u8.into())))
     }
 
     /// `a := 3` then `b := a`
@@ -161,12 +150,10 @@ mod tests {
         let def_a = def(
             "a",
             0,
-            expr(tir::ExpressionKind::Constant(tir::Constant::Number(node(
-                3u8.into(),
-            )))),
+            tir::Expression::Constant(tir::Constant::Number(node(3u8.into()))),
         );
         let global_a = codegen.definition(&def_a).unwrap();
-        let def_b = def("b", 1, expr(tir::ExpressionKind::Variable(var(0))));
+        let def_b = def("b", 1, use_of(0));
         let global_b = codegen.definition(&def_b).unwrap();
 
         assert_eq!(global_a.id, lir::GlobalId(0));
@@ -183,15 +170,9 @@ mod tests {
     #[test]
     fn a_global_per_definition_of_the_module() {
         // `a := 1`, `Eval a`, `b := 1`
-        let mut tir = tir::Module::new(tir::ModuleId(0), SourceId::File("m".into()));
+        let mut tir = tir::Module::new(tir::ModuleId(0)).with_source(SourceId::File("m".into()));
         tir.expr(def("a", 0, one()));
-        let evaluated = tir::ExprDef::new(
-            expr_id(1),
-            tir::Name::Fresh,
-            Span::default(),
-            tir::Documentation::default(),
-            expr(tir::ExpressionKind::Variable(var(0))),
-        );
+        let evaluated = tir::ExprDef::new(expr_id(1), use_of(0));
         tir.expr(evaluated);
         tir.expr(def("b", 2, one()));
         for cmd in [
@@ -208,7 +189,7 @@ mod tests {
 
     #[test]
     fn unknown_identifier_is_an_error() {
-        let use_a = expr(tir::ExpressionKind::Variable(var(0)));
+        let use_a = use_of(0);
         assert_eq!(
             Codegen::default()
                 .expression(&use_a)
@@ -223,11 +204,7 @@ mod tests {
         let def = def(
             "c",
             1,
-            tir::Expression {
-                kind: tir::ExpressionKind::Constant(tir::Constant::Character(node('x'))),
-                ty: tir::Type::Builtin(BuiltinType::Char),
-                span: Span::default(),
-            },
+            tir::Expression::Constant(tir::Constant::Character(node('x'))),
         );
         assert_eq!(codegen.definition(&def).unwrap().ty, lir::Type::Char);
     }

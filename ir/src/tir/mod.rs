@@ -16,7 +16,7 @@ pub use crate::kir::{
     Command, CommandKind, Constant, Documented, ExprId, In, ModuleId, Name, Named, NamedStore,
     Names, Node, PrettyIn, Scope, TypeDef, TypeHelp, TypeId,
 };
+pub use expression::Expression;
 pub use expression::definition::ExprDef;
-pub use expression::{Expression, ExpressionKind};
 pub use module::Module;
 pub use ty::{Type, Typed};

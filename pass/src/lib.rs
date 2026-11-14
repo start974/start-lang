@@ -9,8 +9,8 @@
 //! Each pass is a trait on its input, giving the next representation or
 //! every error, so a tool chains them: `text.lex(source)`, `tokens.parse()`,
 //! `pir.lower()` (no error), `sir.resolve_shadowed(&env)`, `kir.infer(&env)`,
-//! `kir.type_check(&type_checker)`, `tir.generate(&mut codegen)`,
-//! `lir.execute(&mut vm)`. The resolution and inference envs, the type checker, the codegen and the vm
+//! `kir.type_check(&env)`, `tir.generate(&mut codegen)`,
+//! `lir.execute(&mut vm)`. The resolution, inference and type checking envs, the codegen and the vm
 //! keep their state between modules (a file, an input of the TUI); each
 //! tool (`startlang/src/run.rs`, the TUI, the LSP) chains the passes on a
 //! text, and prints the representations `--debug` asks for.

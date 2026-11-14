@@ -8,7 +8,7 @@ use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::tir::{Named as _, Typed as _};
-use ir::{pir, tir};
+use ir::{kir, pir, tir};
 use pass::codegen::{Codegen, Generating as _};
 use pass::execution::{Executing as _, Value, Vm};
 use pass::inference::{Env, Inferring as _};
@@ -16,7 +16,7 @@ use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, ResolveShadowed as _};
-use pass::type_checking::{TypeChecker, TypeChecking as _};
+use pass::type_checking::{self, TypeChecking as _};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -33,7 +33,8 @@ struct Passes {
     resolver: resolution::Env<'static>,
     /// the types of the previous inputs, kept after the inference
     inference: Env<'static>,
-    type_checker: TypeChecker,
+    /// the types of the previous inputs, kept after the type checking
+    type_checking: type_checking::Env<'static>,
     codegen: Codegen,
     vm: Vm,
 }
@@ -58,8 +59,8 @@ impl Passes {
             .map(|kir| kir.infer(&self.inference))
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()))
-            .and_then(|kir| kir.type_check(&self.type_checker))
-            .inspect(|tir| self.type_checker.keep(tir.clone()))?;
+            .and_then(|kir| kir.type_check(&self.type_checking))
+            .inspect(|tir| self.type_checking.keep(tir))?;
         tir.generate(&mut self.codegen)
             // lir
             .and_then(|lir| lir.execute(&mut self.vm))?;
@@ -142,7 +143,7 @@ impl Session {
         values: &mut impl Iterator<Item = Value>,
     ) -> Option<Part> {
         let theme = &self.theme;
-        let type_checker = &self.passes.type_checker;
+        let resolver = &self.passes.resolver;
         let text = match command.kind() {
             tir::CommandKind::DefineType(_) | tir::CommandKind::LeftOut(_) => return None,
             tir::CommandKind::DefineExpr(id) => {
@@ -154,14 +155,14 @@ impl Session {
                 render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
             }
             tir::CommandKind::TypeOf(id) => tir[*id].ty().make_string(theme),
-            tir::CommandKind::HelpExpr(var) => (type_checker.expr(var.value))
-                .expect("a definition of a kept input")
-                .make_string(theme),
-            tir::CommandKind::HelpType(var) => tir::TypeHelp {
-                def: type_checker
-                    .type_def(var.value)
-                    .expect("a definition of a kept input"),
-                names: type_checker,
+            tir::CommandKind::HelpExpr(var) => kir::ExprHelp {
+                def: (resolver.def_expr(var.value)).expect("a definition of a kept input"),
+                names: resolver,
+            }
+            .make_string(theme),
+            tir::CommandKind::HelpType(var) => kir::TypeHelp {
+                def: (resolver.def_type(var.value)).expect("a definition of a kept input"),
+                names: resolver,
             }
             .make_string(theme),
         };
@@ -271,6 +272,11 @@ mod tests {
                 part("Code", "Help b."),
                 part("Summary", "b : nat\n  the answer"),
             ]
+        );
+        // the type of a previous input, as written
+        assert_eq!(
+            parts(&mut session, "Help a."),
+            [part("Code", "Help a."), part("Summary", "a : N")]
         );
     }
 

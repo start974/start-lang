@@ -13,7 +13,7 @@ use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, ResolveShadowed as _};
-use pass::type_checking::{TypeChecker, TypeChecking as _};
+use pass::type_checking::{self, TypeChecking as _};
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
@@ -57,7 +57,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         })
         // kir
         .map(|kir| kir.infer(&Env::default()))
-        .and_then(|kir| kir.type_check(&TypeChecker::default()))?;
+        .and_then(|kir| kir.type_check(&type_checking::Env::default()))?;
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();
     tir.generate(&mut codegen)

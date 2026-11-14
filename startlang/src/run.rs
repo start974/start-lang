@@ -14,7 +14,7 @@ use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, ResolveShadowed as _};
-use pass::type_checking::{TypeChecker, TypeChecking as _};
+use pass::type_checking::{self, TypeChecking as _};
 use std::path::Path;
 
 /// a phase whose IR `--debug` prints
@@ -134,7 +134,7 @@ impl Compiler {
             .map(|kir| kir.infer(&Env::default()))
             // kir, typed where the bodies give the type
             .inspect(|kir| self.debug_inference(kir))
-            .and_then(|kir| kir.type_check(&TypeChecker::default()))
+            .and_then(|kir| kir.type_check(&type_checking::Env::default()))
             // tir
             .inspect(|tir| self.debug_type_checking(tir))?;
         let mut codegen = Codegen::default();

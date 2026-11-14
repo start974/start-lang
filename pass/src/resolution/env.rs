@@ -4,7 +4,7 @@
 
 use super::Result;
 use super::error::{self, Expected};
-use ir::kir::{self, NamedStore as _};
+use ir::kir::{self, Named as _, NamedStore as _};
 use ir::location::Spanned as _;
 use ir::sir;
 use std::collections::HashMap;
@@ -75,6 +75,23 @@ impl Env<'_> {
         self.modules.len() + self.parent.map_or(0, |p| p.count())
     }
 
+    /// the module `id`, here or in a parent
+    fn module_of(&self, id: kir::ModuleId) -> Option<&kir::Module> {
+        (self.modules.iter().find(|module| module.id() == id))
+            .or_else(|| self.parent?.module_of(id))
+    }
+
+    /// the expression definition `id`, of a module of this env or of a
+    /// parent, for a `Help` on it
+    pub fn def_expr(&self, id: kir::ExprId) -> Option<&kir::ExprDef> {
+        self.module_of(id.parent()).map(|module| &module[id])
+    }
+
+    /// as `def_expr`, for a type
+    pub fn def_type(&self, id: kir::TypeId) -> Option<&kir::TypeDef> {
+        self.module_of(id.parent()).map(|module| &module[id])
+    }
+
     /// the module being built: the last one of this env
     pub(super) fn module(&mut self) -> &mut kir::Module {
         self.modules.last_mut().expect("a module being built")
@@ -142,6 +159,19 @@ impl Env<'_> {
             table if table.has(name) => Some(table),
             _ => self.parent?.lookup(name),
         }
+    }
+}
+
+/// the names of the definitions of its modules, for a `Help` on one
+impl kir::NamedStore<kir::ExprId> for Env<'_> {
+    fn name_of(&self, id: kir::ExprId) -> &str {
+        self.def_expr(id).expect("a definition of a module").name()
+    }
+}
+
+impl kir::NamedStore<kir::TypeId> for Env<'_> {
+    fn name_of(&self, id: kir::TypeId) -> &str {
+        self.def_type(id).expect("a definition of a module").name()
     }
 }
 

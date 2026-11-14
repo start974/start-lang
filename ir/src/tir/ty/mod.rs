@@ -27,6 +27,17 @@ impl Type {
     }
 }
 
+/// the builtin type `builtin`, static: the type of a constant
+impl From<BuiltinType> for &Type {
+    fn from(builtin: BuiltinType) -> Self {
+        match builtin {
+            BuiltinType::Nat => &Type::Builtin(BuiltinType::Nat),
+            BuiltinType::Bool => &Type::Builtin(BuiltinType::Bool),
+            BuiltinType::Char => &Type::Builtin(BuiltinType::Char),
+        }
+    }
+}
+
 /// a node of `tir` that has a type
 pub trait Typed {
     /// its type
