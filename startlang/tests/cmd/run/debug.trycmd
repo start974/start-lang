@@ -38,6 +38,55 @@ a : nat
 
 ```
 
+## `dependencies`: the dependency graph of the `kir`, in dot
+
+```
+$ startlang run --debug dependencies sir.st
+digraph "sir" {
+  "t0.0" [label="N@0.0", color=green];
+  "e0.0" [label="a@0.0", color=blue];
+  "e0.1" [label="b@0.1", color=blue];
+  "e0.2" [label="c@0.2", color=blue];
+  "e0.3" [label="_@0.3", color=blue];
+  "e0.4" [label="_@0.4", color=blue];
+  "e0.0" -> "t0.0";
+  "e0.3" -> "e0.0";
+  "e0.4" -> "e0.1";
+}
+42
+bool
+a : nat
+  the answer
+
+```
+
+## `dependencies` even with errors
+
+The resolution fails on `b`: the graph is printed; `b` is replaced by an
+error, so `Eval b` (`_@0.1`) has no edge.
+
+```
+$ startlang run --debug dependencies error.st
+? 45
+digraph "error" {
+  "e0.0" [label="a@0.0", color=blue];
+  "e0.1" [label="_@0.1", color=blue];
+}
+[301] Error: Name not found.
+   ╭─[ error.st:2:6 ]
+   │
+ 2 │ Eval b.
+   │      ┬  
+   │      ╰── Variable b not found.
+   │ 
+   │ Help: define b before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
 ## `codegen`: `lir`
 
 ```
@@ -100,7 +149,7 @@ Eval b.
 $ startlang run --debug tokens ok.st
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
-  [possible values: lexer, parser, lowering, resolution, typer, codegen]
+  [possible values: lexer, parser, lowering, resolution, dependencies, typer, codegen]
 
 For more information, try '--help'.
 

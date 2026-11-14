@@ -23,6 +23,7 @@ pub enum Debug {
     Parser,
     Lowering,
     Resolution,
+    Dependencies,
     Typer,
     Codegen,
 }
@@ -45,6 +46,7 @@ struct Compiler {
     debug_parser: bool,
     debug_lowering: bool,
     debug_resolution: bool,
+    debug_dependencies: bool,
     debug_typer: bool,
     debug_codegen: bool,
 }
@@ -68,6 +70,7 @@ impl Compiler {
             debug_parser: false,
             debug_lowering: false,
             debug_resolution: false,
+            debug_dependencies: false,
             debug_typer: false,
             debug_codegen: false,
         };
@@ -76,6 +79,7 @@ impl Compiler {
             Debug::Parser => compiler.debug_parser = true,
             Debug::Lowering => compiler.debug_lowering = true,
             Debug::Resolution => compiler.debug_resolution = true,
+            Debug::Dependencies => compiler.debug_dependencies = true,
             Debug::Typer => compiler.debug_typer = true,
             Debug::Codegen => compiler.debug_codegen = true,
         });
@@ -114,7 +118,12 @@ impl Compiler {
             .map(|pir| pir.lower())
             // sir
             .inspect(|sir| self.debug_lowering(sir))
-            .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
+            .and_then(|sir| {
+                sir.resolve_shadowed(&Scope::default())
+                    // even with errors: the uses that could be resolved
+                    .inspect(|kir| self.debug_dependencies(kir))
+                    .into_result()
+            })
             // kir
             .inspect(|kir| self.debug_resolution(kir))
             .and_then(|kir| kir.typecheck(&Typer::default()))
@@ -169,6 +178,14 @@ impl Compiler {
         self.printer.debug(self.debug_resolution, &module);
     }
 
+    /// print the dependency graph of the module, in dot, if `--debug
+    /// dependencies`, even with errors
+    #[inline]
+    fn debug_dependencies(&self, module: &kir::Module) {
+        self.printer
+            .debug(self.debug_dependencies, &kir::Dependencies(module));
+    }
+
     /// print the `tir` if `--debug typer`
     #[inline]
     fn debug_typer(&self, module: &tir::Module) {
@@ -191,7 +208,7 @@ mod tests {
     use super::*;
 
     /// the phases `--debug` asked for, as set in the compiler of a file
-    fn phases(debug: &[Debug]) -> [bool; 6] {
+    fn phases(debug: &[Debug]) -> [bool; 7] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
         let compiler = Compiler::new(&path, debug);
         assert_eq!(compiler.code(), 0, "{} not read", path.display());
@@ -200,6 +217,7 @@ mod tests {
             compiler.debug_parser,
             compiler.debug_lowering,
             compiler.debug_resolution,
+            compiler.debug_dependencies,
             compiler.debug_typer,
             compiler.debug_codegen,
         ]
@@ -207,10 +225,10 @@ mod tests {
 
     #[test]
     fn compiler_debugs_the_phases_asked() {
-        assert_eq!(phases(&[]), [false; 6]);
+        assert_eq!(phases(&[]), [false; 7]);
         assert_eq!(
-            phases(&[Debug::Lexer, Debug::Typer]),
-            [true, false, false, false, true, false]
+            phases(&[Debug::Lexer, Debug::Dependencies, Debug::Typer]),
+            [true, false, false, false, true, true, false]
         );
     }
 

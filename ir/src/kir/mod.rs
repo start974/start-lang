@@ -7,6 +7,7 @@
 //! defines it, so a module is printed with the names (`In`, shown `a@0.3`).
 
 pub mod command;
+pub mod dependencies;
 pub mod expression;
 pub mod module;
 mod state;
@@ -15,6 +16,7 @@ pub mod ty;
 pub use crate::common::Documentation;
 pub use crate::common::Node;
 pub use command::{Command, CommandKind};
+pub use dependencies::Dependencies;
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
