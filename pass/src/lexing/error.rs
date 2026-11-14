@@ -1,5 +1,5 @@
 use crate::grammar;
-use crate::lexer::ErrorChumsky;
+use crate::lexing::ErrorChumsky;
 use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
 use ir::location::Span;

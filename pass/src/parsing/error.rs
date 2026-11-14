@@ -1,5 +1,5 @@
 use crate::grammar;
-use crate::parser::ErrorChumsky;
+use crate::parsing::ErrorChumsky;
 use errors::{Error, Message};
 use ir::location::Span;
 use ir::token::TokenKind;

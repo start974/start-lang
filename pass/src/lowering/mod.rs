@@ -9,7 +9,7 @@
 //!
 //! Structural only: no error.
 
-mod lowering;
+mod lowerer;
 
 use ir::{pir, sir};
 
@@ -21,15 +21,15 @@ pub trait Lowering {
 
 impl Lowering for pir::File {
     fn lower(&self) -> sir::File {
-        lowering::file(self)
+        lowerer::file(self)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexing as _;
-    use crate::parser::Parsing as _;
+    use crate::lexing::Lexing as _;
+    use crate::parsing::Parsing as _;
     use ir::location::{SourceId, Span, Spanned as _};
     use pp::pretty::{Pretty as _, Theme};
     use sir::ty::BuiltinType;

@@ -1,4 +1,4 @@
-//! Diagnostics of the codegen errors (codes 9xx): internal errors, `typing`
+//! Diagnostics of the codegen errors (codes 9xx): internal errors, `type_checking`
 //! accepted a program that cannot be generated, so this is a bug of the
 //! compiler.
 

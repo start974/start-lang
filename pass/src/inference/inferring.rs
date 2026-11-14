@@ -1,14 +1,14 @@
-//! `Inference` on the nodes of the kir: a module infers its definitions in
+//! `Inferring` on the nodes of the kir: a module infers its definitions in
 //! the order of the dependency graph; a definition has its written type, or
 //! else the type of its body; an expression the type it gives.
 
-use super::Inference;
+use super::Inferring;
 use super::env::Env;
 use ir::kir::{self, ExprStore as _};
 use ir::location::Spanned as _;
 
 /// the module, every definition of it typed where its body gives the type
-impl Inference for kir::Module {
+impl Inferring for kir::Module {
     type Output = kir::Module;
 
     fn infer(mut self, env: &mut Env) -> kir::Module {
@@ -32,7 +32,7 @@ impl Inference for kir::Module {
 
 /// its written type, or else the type of its body, none if it cannot be
 /// found; `env` learns it
-impl Inference for &kir::ExprDef {
+impl Inferring for &kir::ExprDef {
     type Output = Option<kir::Type>;
 
     fn infer(self, env: &mut Env) -> Option<kir::Type> {
@@ -44,7 +44,7 @@ impl Inference for &kir::ExprDef {
 
 /// the type of the expression, none if it cannot be found; a variable has
 /// the type of its definition, as written there (its span too)
-impl Inference for &kir::Expression {
+impl Inferring for &kir::Expression {
     type Output = Option<kir::Type>;
 
     fn infer(self, env: &mut Env) -> Option<kir::Type> {

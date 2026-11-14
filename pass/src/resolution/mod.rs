@@ -76,9 +76,9 @@ pub trait ResolveShadowed<T>: Resolve<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexing as _;
-    use crate::lowerer::Lowering as _;
-    use crate::parser::Parsing as _;
+    use crate::lexing::Lexing as _;
+    use crate::lowering::Lowering as _;
+    use crate::parsing::Parsing as _;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::{SourceId, Span, Spanned as _};
     use ir::{kir, sir};

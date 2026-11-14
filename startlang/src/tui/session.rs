@@ -10,13 +10,13 @@ use ir::location::SourceId;
 use ir::tir::{Named as _, Typed as _};
 use ir::{pir, tir};
 use pass::codegen::{Codegen, Generating as _};
-use pass::inference::{Env, Inference as _};
-use pass::lexer::Lexing as _;
-use pass::lowerer::Lowering as _;
-use pass::parser::Parsing as _;
-use pass::resolver::{ResolveShadowed as _, Scope};
-use pass::typing::{Typer, Typing as _};
-use pass::vm::{Executing as _, Value, Vm};
+use pass::execution::{Executing as _, Value, Vm};
+use pass::inference::{Env, Inferring as _};
+use pass::lexing::Lexing as _;
+use pass::lowering::Lowering as _;
+use pass::parsing::Parsing as _;
+use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::type_checking::{TypeChecker, TypeChecking as _};
 use pp::StreamColored;
 use pp::pretty::*;
 use ratatui::text::Text;
@@ -33,7 +33,7 @@ struct Passes {
     resolver: Scope,
     /// the types of the previous inputs, learnt by the inference
     inference: Env,
-    typer: Typer,
+    type_checker: TypeChecker,
     codegen: Codegen,
     vm: Vm,
 }
@@ -57,8 +57,8 @@ impl Passes {
             // kir
             .map(|kir| kir.infer(&mut self.inference))
             .inspect(|kir| self.resolver.keep(kir.clone()))
-            .and_then(|kir| kir.typecheck(&self.typer))
-            .inspect(|tir| self.typer.keep(tir.clone()))?;
+            .and_then(|kir| kir.type_check(&self.type_checker))
+            .inspect(|tir| self.type_checker.keep(tir.clone()))?;
         tir.generate(&mut self.codegen)
             // lir
             .and_then(|lir| lir.execute(&mut self.vm))?;
@@ -141,7 +141,7 @@ impl Session {
         values: &mut impl Iterator<Item = Value>,
     ) -> Option<Part> {
         let theme = &self.theme;
-        let typer = &self.passes.typer;
+        let type_checker = &self.passes.type_checker;
         let text = match command.kind() {
             tir::CommandKind::DefineType(_) | tir::CommandKind::LeftOut(_) => return None,
             tir::CommandKind::DefineExpr(id) => {
@@ -153,14 +153,14 @@ impl Session {
                 render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
             }
             tir::CommandKind::TypeOf(id) => tir[*id].ty().make_string(theme),
-            tir::CommandKind::HelpExpr(var) => (typer.expr(var.value))
+            tir::CommandKind::HelpExpr(var) => (type_checker.expr(var.value))
                 .expect("a definition of a kept input")
                 .make_string(theme),
             tir::CommandKind::HelpType(var) => tir::TypeHelp {
-                def: typer
+                def: type_checker
                     .type_def(var.value)
                     .expect("a definition of a kept input"),
-                names: typer,
+                names: type_checker,
             }
             .make_string(theme),
         };

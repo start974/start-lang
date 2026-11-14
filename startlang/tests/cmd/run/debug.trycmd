@@ -118,7 +118,7 @@ global #0 a@0.0 : nat := 1
 ## Several phases, in pass order whatever the order given
 
 ```
-$ startlang run --debug codegen,lexer,typer ok.st
+$ startlang run --debug codegen,lexing,type-checking ok.st
 IDENTIFIER(Def)
 IDENTIFIER(a)
 OPERATOR(:=)
@@ -138,10 +138,10 @@ global #0 a@0.0 : nat := 1
 ## Only the phases without error
 
 The resolution fails: the parser and the lowering print their IR, the
-resolution and the typer print nothing.
+resolution and the type checking print nothing.
 
 ```
-$ startlang run --debug parser,lowering,resolution,typer error.st
+$ startlang run --debug parsing,lowering,resolution,type-checking error.st
 ? 45
 Def a := 1.
 Eval b.
@@ -168,7 +168,7 @@ Eval b.
 $ startlang run --debug tokens ok.st
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
-  [possible values: lexer, parser, lowering, resolution, dependencies, inference, typer, codegen]
+  [possible values: lexing, parsing, lowering, resolution, dependencies, inference, type-checking, codegen]
 
 For more information, try '--help'.
 

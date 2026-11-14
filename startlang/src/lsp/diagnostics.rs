@@ -7,13 +7,13 @@ use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::{Codegen, Generating as _};
-use pass::inference::{Env, Inference as _};
-use pass::lexer::Lexing as _;
-use pass::lowerer::Lowering as _;
-use pass::parser::Parsing as _;
-use pass::resolver::{ResolveShadowed as _, Scope};
-use pass::typing::{Typer, Typing as _};
-use pass::vm::{Executing as _, Vm};
+use pass::execution::{Executing as _, Vm};
+use pass::inference::{Env, Inferring as _};
+use pass::lexing::Lexing as _;
+use pass::lowering::Lowering as _;
+use pass::parsing::Parsing as _;
+use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::type_checking::{TypeChecker, TypeChecking as _};
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
@@ -54,7 +54,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
         // kir
         .map(|kir| kir.infer(&mut Env::default()))
-        .and_then(|kir| kir.typecheck(&Typer::default()))?;
+        .and_then(|kir| kir.type_check(&TypeChecker::default()))?;
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();
     tir.generate(&mut codegen)

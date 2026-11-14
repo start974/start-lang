@@ -10,7 +10,7 @@ use pp::pretty::*;
 // ============================================================================
 
 /// `name : ty := body`, as `kir::ExprDef`, its body always there; its type
-/// is the one of `body`, restricted to the declared one by `typing`
+/// is the one of `body`, restricted to the declared one by `type_checking`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprDef {
     id: ExprId,

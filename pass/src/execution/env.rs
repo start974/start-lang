@@ -1,4 +1,4 @@
-use crate::vm::{Value, error};
+use crate::execution::{Value, error};
 use errors::{Errors, Message};
 use ir::lir::{Expression, Global, GlobalId};
 
@@ -51,7 +51,7 @@ pub(super) fn not_computed(err: errors::Error) -> Errors {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vm::Executing as _;
+    use crate::execution::Executing as _;
     use ir::lir::{Constant, Module, Type};
 
     fn global(index: usize, ty: Type, init: Expression) -> Global {

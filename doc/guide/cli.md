@@ -44,18 +44,18 @@ representation it built, before the outputs of the file:
 
 | Phase | Prints |
 |-------|--------|
-| `lexer` | the tokens, one per line |
-| `parser` | `pir`: the file as written |
+| `lexing` | the tokens, one per line |
+| `parsing` | `pir`: the file as written |
 | `lowering` | `sir`: one node per construct, no name resolved |
 | `resolution` | `kir`: every name resolved, shown `name@id` |
-| `typer` | `tir`: every definition with its type |
+| `type-checking` | `tir`: every definition with its type |
 | `codegen` | `lir`: a global per definition (`global #2 a@7 : ℕ := 1`), an `eval` per `Eval` |
 
 The phases print in pipeline order, whatever the order given. A phase with
 errors prints nothing, and the phases after it do not run:
 
 ```
-$ startlang run --debug resolution,typer file.st
+$ startlang run --debug resolution,type-checking file.st
 Definition a@7 := 1.
 Eval a@7.
 Definition a@7 : ℕ := 1.

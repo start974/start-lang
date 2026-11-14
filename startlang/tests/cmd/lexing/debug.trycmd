@@ -1,5 +1,5 @@
 ```
-$ startlang run --debug lexer debug.st
+$ startlang run --debug lexing debug.st
 IDENTIFIER(Def)
 IDENTIFIER(a)
 OPERATOR(:=)

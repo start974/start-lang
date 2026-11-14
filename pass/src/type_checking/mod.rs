@@ -15,14 +15,14 @@ use std::collections::HashMap;
 /// the modules typed so far (the previous inputs of the TUI), kept by the
 /// caller (`keep`): the next modules use their definitions, by id
 #[derive(Debug, Default, Clone)]
-pub struct Typer {
+pub struct TypeChecker {
     /// each one at the index of its id
     modules: Vec<tir::Module>,
 }
 
 type Result<T, E = Errors> = std::result::Result<T, E>;
 
-impl Typer {
+impl TypeChecker {
     /// `module`, typed, kept: the next modules use its definitions
     pub fn keep(&mut self, module: tir::Module) {
         self.modules.push(module);
@@ -55,13 +55,13 @@ impl Typer {
 }
 
 /// the names of the definitions of the kept modules, for a `Help` on one
-impl tir::NamedStore<tir::ExprId> for Typer {
+impl tir::NamedStore<tir::ExprId> for TypeChecker {
     fn name_of(&self, id: tir::ExprId) -> &str {
         self.expr(id).expect("a definition of a kept module").name()
     }
 }
 
-impl tir::NamedStore<tir::TypeId> for Typer {
+impl tir::NamedStore<tir::TypeId> for TypeChecker {
     fn name_of(&self, id: tir::TypeId) -> &str {
         self.type_def(id)
             .expect("a definition of a kept module")
@@ -69,20 +69,20 @@ impl tir::NamedStore<tir::TypeId> for Typer {
     }
 }
 
-/// `kir` → `tir`: `kir.typecheck(&typer)`
-pub trait Typing {
-    /// type every command of the module, after the modules `typer` keeps:
+/// `kir` → `tir`: `kir.type_check(&type_checker)`
+pub trait TypeChecking {
+    /// type every command of the module, after the modules `type_checker` keeps:
     /// the module typed, or every error; keeping it is up to the caller
-    /// (`Typer::keep`)
-    fn typecheck(&self, typer: &Typer) -> Result<tir::Module>;
+    /// (`TypeChecker::keep`)
+    fn type_check(&self, type_checker: &TypeChecker) -> Result<tir::Module>;
 }
 
 /// a module to type: its definitions in the order of its commands, then
 /// put in the order of their ids
-impl Typing for kir::Module {
-    fn typecheck(&self, typer: &Typer) -> Result<tir::Module> {
+impl TypeChecking for kir::Module {
+    fn type_check(&self, type_checker: &TypeChecker) -> Result<tir::Module> {
         let mut checker = Checker {
-            typer,
+            type_checker,
             module: self.id(),
             exprs: HashMap::new(),
             types: HashMap::new(),
@@ -114,7 +114,7 @@ impl Typing for kir::Module {
 /// the typing of one module: its definitions typed so far
 struct Checker<'a> {
     /// the previous modules
-    typer: &'a Typer,
+    type_checker: &'a TypeChecker,
     /// the module being typed
     module: tir::ModuleId,
     exprs: HashMap<tir::ExprId, tir::ExprDef>,
@@ -145,7 +145,7 @@ impl Checker<'_> {
         let def = if id.parent() == self.module {
             self.exprs.get(&id)
         } else {
-            self.typer.expr(id)
+            self.type_checker.expr(id)
         };
         def.map(|def| def.ty())
             .ok_or_else(|| std::iter::empty().collect())
@@ -156,9 +156,9 @@ impl Checker<'_> {
         let ty = if id.parent() == self.module {
             self.types.get(&id).cloned()
         } else {
-            (self.typer.type_def(id))
+            (self.type_checker.type_def(id))
                 .and_then(|def| def.ty())
-                .and_then(|ty| self.typer.unfold(ty))
+                .and_then(|ty| self.type_checker.unfold(ty))
         };
         ty.ok_or_else(|| std::iter::empty().collect())
     }
@@ -244,10 +244,10 @@ impl Checker<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexing as _;
-    use crate::lowerer::Lowering as _;
-    use crate::parser::Parsing as _;
-    use crate::resolver::{ResolveShadowed as _, Scope};
+    use crate::lexing::Lexing as _;
+    use crate::lowering::Lowering as _;
+    use crate::parsing::Parsing as _;
+    use crate::resolution::{ResolveShadowed as _, Scope};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -256,7 +256,7 @@ mod tests {
     #[derive(Default)]
     struct Session {
         resolver: Scope,
-        typer: Typer,
+        type_checker: TypeChecker,
         /// inputs typed so far, with errors or not
         inputs: usize,
     }
@@ -264,10 +264,10 @@ mod tests {
     impl Session {
         /// type `src`: the type of each command, or the error codes
         fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
-            let (resolver, typer) = (self.resolver.clone(), self.typer.clone());
+            let (resolver, type_checker) = (self.resolver.clone(), self.type_checker.clone());
             let typed = self.typed(src);
             if typed.is_err() {
-                (self.resolver, self.typer) = (resolver, typer);
+                (self.resolver, self.type_checker) = (resolver, type_checker);
             }
             typed
                 .map(|module| {
@@ -277,7 +277,7 @@ mod tests {
                         | tir::CommandKind::TypeOf(id) => format!("{:?}", module[*id].ty()),
                         tir::CommandKind::DefineType(id) => {
                             let ty = module[*id].ty().expect("defined");
-                            format!("{:?}", self.typer.unfold(ty).expect("kept"))
+                            format!("{:?}", self.type_checker.unfold(ty).expect("kept"))
                         }
                         tir::CommandKind::HelpExpr(_) | tir::CommandKind::HelpType(_) => {
                             "help".to_string()
@@ -298,8 +298,8 @@ mod tests {
                 .map(|pir| pir.lower())
                 .and_then(|sir| sir.resolve_shadowed(&self.resolver).into_result())
                 .inspect(|kir| self.resolver.keep(kir.clone()))
-                .and_then(|kir| kir.typecheck(&self.typer))
-                .inspect(|tir| self.typer.keep(tir.clone()))
+                .and_then(|kir| kir.type_check(&self.type_checker))
+                .inspect(|tir| self.type_checker.keep(tir.clone()))
         }
     }
 
@@ -384,14 +384,14 @@ mod tests {
                 .run("(** the answer *) Def a := 42.\nHelp a.")
                 .is_ok()
         );
-        let module = &session.typer.modules[0];
+        let module = &session.type_checker.modules[0];
         let a = &module.exprs()[0];
         assert_eq!(a.name(), "a");
         assert_eq!(a.doc().lines(), ["the answer".to_string()]);
         let tir::CommandKind::HelpExpr(var) = module.commands()[1].kind() else {
             panic!("a Help");
         };
-        assert_eq!(session.typer.expr(var.value), Some(a));
+        assert_eq!(session.type_checker.expr(var.value), Some(a));
     }
 
     #[test]
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(def.ty(), &tir::Type::Builtin(BuiltinType::Nat));
         assert_eq!(def.id().to_string(), "0.0");
         let t = &module.types()[0];
-        let unfolded = session.typer.unfold(t.ty().expect("defined"));
+        let unfolded = session.type_checker.unfold(t.ty().expect("defined"));
         assert_eq!(
             (t.name(), unfolded),
             ("T", Some(tir::Type::Builtin(BuiltinType::Nat)))
@@ -428,7 +428,7 @@ mod tests {
             .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve_shadowed(&session.resolver).into_result())
             .inspect(|kir| session.resolver.keep(kir.clone()))
-            .and_then(|kir| kir.typecheck(&session.typer))
+            .and_then(|kir| kir.type_check(&session.type_checker))
             .err()
             .unwrap_or_default();
         assert_eq!(errors.len(), 1);

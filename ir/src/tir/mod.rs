@@ -1,6 +1,6 @@
 //! Typed IR: the modules of `kir`, typed.
 //!
-//! Built from `kir` by `typing`: the same `Module` (its definitions, each one
+//! Built from `kir` by `type_checking`: the same `Module` (its definitions, each one
 //! at the index of its id, and the commands of `kir` as they are), each
 //! expression with its type. A use is the id of its definition alone; a
 //! module is printed with the names (`In`, shown `a@0.3`). Its type

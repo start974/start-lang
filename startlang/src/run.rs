@@ -8,25 +8,25 @@ use ir::location::SourceId;
 use ir::token::TokenStream;
 use ir::{kir, lir, pir, sir, tir};
 use pass::codegen::{Codegen, Generating as _};
-use pass::inference::{Env, Inference as _};
-use pass::lexer::Lexing as _;
-use pass::lowerer::Lowering as _;
-use pass::parser::Parsing as _;
-use pass::resolver::{ResolveShadowed as _, Scope};
-use pass::typing::{Typer, Typing as _};
-use pass::vm::{Executing as _, Vm};
+use pass::execution::{Executing as _, Vm};
+use pass::inference::{Env, Inferring as _};
+use pass::lexing::Lexing as _;
+use pass::lowering::Lowering as _;
+use pass::parsing::Parsing as _;
+use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::type_checking::{TypeChecker, TypeChecking as _};
 use std::path::Path;
 
 /// a phase whose IR `--debug` prints
 #[derive(clap::ValueEnum, Clone, Copy, PartialEq, Eq)]
 pub enum Debug {
-    Lexer,
-    Parser,
+    Lexing,
+    Parsing,
     Lowering,
     Resolution,
     Dependencies,
     Inference,
-    Typer,
+    TypeChecking,
     Codegen,
 }
 
@@ -44,13 +44,13 @@ struct Compiler {
     source: SourceId,
     content: String,
     printer: Printer,
-    debug_lexer: bool,
-    debug_parser: bool,
+    debug_lexing: bool,
+    debug_parsing: bool,
     debug_lowering: bool,
     debug_resolution: bool,
     debug_dependencies: bool,
     debug_inference: bool,
-    debug_typer: bool,
+    debug_type_checking: bool,
     debug_codegen: bool,
 }
 
@@ -69,23 +69,23 @@ impl Compiler {
             source,
             content,
             printer,
-            debug_lexer: false,
-            debug_parser: false,
+            debug_lexing: false,
+            debug_parsing: false,
             debug_lowering: false,
             debug_resolution: false,
             debug_dependencies: false,
             debug_inference: false,
-            debug_typer: false,
+            debug_type_checking: false,
             debug_codegen: false,
         };
         debug.iter().for_each(|phase| match phase {
-            Debug::Lexer => compiler.debug_lexer = true,
-            Debug::Parser => compiler.debug_parser = true,
+            Debug::Lexing => compiler.debug_lexing = true,
+            Debug::Parsing => compiler.debug_parsing = true,
             Debug::Lowering => compiler.debug_lowering = true,
             Debug::Resolution => compiler.debug_resolution = true,
             Debug::Dependencies => compiler.debug_dependencies = true,
             Debug::Inference => compiler.debug_inference = true,
-            Debug::Typer => compiler.debug_typer = true,
+            Debug::TypeChecking => compiler.debug_type_checking = true,
             Debug::Codegen => compiler.debug_codegen = true,
         });
         compiler
@@ -115,11 +115,11 @@ impl Compiler {
             // content
             .lex(self.source.clone())
             // tokens
-            .inspect(|tokens| self.debug_lexer(tokens))
+            .inspect(|tokens| self.debug_lexing(tokens))
             .and_then(|tokens| tokens.parse())
             .into_result()
             // pir
-            .inspect(|pir| self.debug_parser(pir))
+            .inspect(|pir| self.debug_parsing(pir))
             .map(|pir| pir.lower())
             // sir
             .inspect(|sir| self.debug_lowering(sir))
@@ -134,9 +134,9 @@ impl Compiler {
             .map(|kir| kir.infer(&mut Env::default()))
             // kir, typed where the bodies give the type
             .inspect(|kir| self.debug_inference(kir))
-            .and_then(|kir| kir.typecheck(&Typer::default()))
+            .and_then(|kir| kir.type_check(&TypeChecker::default()))
             // tir
-            .inspect(|tir| self.debug_typer(tir))?;
+            .inspect(|tir| self.debug_type_checking(tir))?;
         let mut codegen = Codegen::default();
         let mut vm = Vm::default();
         tir.generate(&mut codegen)
@@ -158,16 +158,16 @@ impl Compiler {
         &self.content
     }
 
-    /// print the tokens if `--debug lexer`
+    /// print the tokens if `--debug lexing`
     #[inline]
-    fn debug_lexer(&self, tokens: &TokenStream) {
-        self.printer.debug(self.debug_lexer, tokens);
+    fn debug_lexing(&self, tokens: &TokenStream) {
+        self.printer.debug(self.debug_lexing, tokens);
     }
 
-    /// print the `pir` if `--debug parser`
+    /// print the `pir` if `--debug parsing`
     #[inline]
-    fn debug_parser(&self, pir: &pir::File) {
-        self.printer.debug(self.debug_parser, pir);
+    fn debug_parsing(&self, pir: &pir::File) {
+        self.printer.debug(self.debug_parsing, pir);
     }
 
     /// print the `sir` if `--debug lowering`
@@ -204,14 +204,14 @@ impl Compiler {
         self.printer.debug(self.debug_inference, &module);
     }
 
-    /// print the `tir` if `--debug typer`
+    /// print the `tir` if `--debug type-checking`
     #[inline]
-    fn debug_typer(&self, module: &tir::Module) {
+    fn debug_type_checking(&self, module: &tir::Module) {
         let module = tir::In {
             value: module,
             names: module,
         };
-        self.printer.debug(self.debug_typer, &module);
+        self.printer.debug(self.debug_type_checking, &module);
     }
 
     /// print the `lir` if `--debug codegen`
@@ -231,13 +231,13 @@ mod tests {
         let compiler = Compiler::new(&path, debug);
         assert_eq!(compiler.code(), 0, "{} not read", path.display());
         [
-            compiler.debug_lexer,
-            compiler.debug_parser,
+            compiler.debug_lexing,
+            compiler.debug_parsing,
             compiler.debug_lowering,
             compiler.debug_resolution,
             compiler.debug_dependencies,
             compiler.debug_inference,
-            compiler.debug_typer,
+            compiler.debug_type_checking,
             compiler.debug_codegen,
         ]
     }
@@ -247,10 +247,10 @@ mod tests {
         assert_eq!(phases(&[]), [false; 8]);
         assert_eq!(
             phases(&[
-                Debug::Lexer,
+                Debug::Lexing,
                 Debug::Dependencies,
                 Debug::Inference,
-                Debug::Typer
+                Debug::TypeChecking
             ]),
             [true, false, false, false, true, true, true, false]
         );
@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn no_run_without_the_file() {
-        let code = Compiler::new(Path::new("missing.snbx"), &[Debug::Lexer])
+        let code = Compiler::new(Path::new("missing.snbx"), &[Debug::Lexing])
             .run()
             .code();
         assert_ne!(code, 0);

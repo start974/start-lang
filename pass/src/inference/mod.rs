@@ -1,7 +1,7 @@
 //! `kir` → `kir`: every expression definition without a written type gets
 //! the type of its body, in the order of the dependency graph (a definition
 //! after the ones it uses); a type it cannot find (a body with an error)
-//! stays empty, the typing gives the error. Each node infers its content,
+//! stays empty, the type checking gives the error. Each node infers its content,
 //! in an `Env` that learns the type of each definition.
 
 mod env;
@@ -10,7 +10,7 @@ pub use env::Env;
 
 /// `kir` → `kir`, on each node: `kir.infer(&mut env)`; `env` learns the
 /// type of every definition inferred, the next modules use it
-pub trait Inference {
+pub trait Inferring {
     /// what the node gives: the module typed, the type of a definition or of
     /// an expression
     type Output;
@@ -22,10 +22,10 @@ pub trait Inference {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexing as _;
-    use crate::lowerer::Lowering as _;
-    use crate::parser::Parsing as _;
-    use crate::resolver::{ResolveForward as _, ResolveShadowed as _, Scope};
+    use crate::lexing::Lexing as _;
+    use crate::lowering::Lowering as _;
+    use crate::parsing::Parsing as _;
+    use crate::resolution::{ResolveForward as _, ResolveShadowed as _, Scope};
     use ir::kir;
     use ir::location::SourceId;
     use pp::pretty::{Pretty as _, Theme};

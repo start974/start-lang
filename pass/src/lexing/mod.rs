@@ -1,13 +1,13 @@
 //! Source → tokens: the whole source at once, up to `EndOfInput`.
 
 mod error;
-mod lexing;
+mod lexer;
 
 use errors::Partial;
 use ir::location::SourceId;
 use ir::token::TokenStream;
 
-use lexing::lexer;
+use lexer::lexer;
 
 type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 

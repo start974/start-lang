@@ -1,14 +1,14 @@
 //! Tokens → `pir::File`: the whole token stream at once.
 
 mod error;
-mod parsing;
+mod parser;
 
 use errors::Partial;
 use ir::location::Spanned;
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
-use parsing::file;
+use parser::file;
 
 type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, &'tokens Token<TokenKind>>;
 
@@ -51,7 +51,7 @@ impl Parsing for TokenStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::Lexing as _;
+    use crate::lexing::Lexing as _;
     use ir::location::SourceId;
     use pp::MessageTheme;
 

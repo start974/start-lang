@@ -4,8 +4,8 @@ use ariadne::Source;
 use errors::Error;
 use ir::location::SourceId;
 use ir::pir;
-use pass::lexer::Lexing as _;
-use pass::parser::Parsing as _;
+use pass::lexing::Lexing as _;
+use pass::parsing::Parsing as _;
 
 use pp::pretty::Pretty as _;
 use pp::theme::Theme;

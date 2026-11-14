@@ -6,7 +6,7 @@ use errors::{Errors, Message};
 use ir::location::{Span, Spanned};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Codegen;
-use pass::vm::{Value, Vm};
+use pass::execution::{Value, Vm};
 
 /// a text that went through every pass
 pub struct Compiled {

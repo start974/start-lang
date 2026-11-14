@@ -39,7 +39,7 @@ From v0.2.0-beta.3, a kernel IR `kir` sits between `sir` and `tir`, and
 the types are inferred, then checked, in two passes:
 
 ```
-pir ─lowering─► sir ─resolution─► kir ─inference─► kir ─typing─► tir ─codegen─► lir ─vm─► lir (eval values filled)
+pir ─lowering─► sir ─resolution─► kir ─inference─► kir ─type_checking─► tir ─codegen─► lir ─vm─► lir (eval values filled)
 ```
 
 ### Representations
@@ -50,7 +50,7 @@ is a module of the single crate **`ir`**: `ir::token`, `ir::pir`, `ir::sir`,
 private module `ir::common`, re-exported by each. `ir` also holds
 `ir::location` (sources, spans). Pretty printing (`pp`) and diagnostics
 (`errors`) are separate crates: the passes build their diagnostics themselves
-(`pass::typing::error`, …), so `ir` does not depend on `errors`. A client imports the modules it needs
+(`pass::type_checking::error`, …), so `ir` does not depend on `errors`. A client imports the modules it needs
 (`use ir::{pir, tir};`) and writes `pir::Expression`, `tir::Type`. The trees
 `pir`, `sir` and `tir` have the **same module layout** (`command`,
 `definition`, `expression`, `ty`, `pattern`, `constant`, …) and the **same type
@@ -59,23 +59,23 @@ node at three stages, found at the same path in each module.
 
 | Name | Stands for | Is | Built by | Contains | Used by |
 |------|------------|----|----------|----------|---------|
-| `token` | tokens | tokens | `lexer` | tokens, comments attached to them | parser |
-| `pir` | *parse IR* | CST, concrete syntax tree (renamed from `cst`) | `parser` | everything written: keywords as spelled (`Def` / `Definition`), parentheses, comments, documentation, operators | formatter, LSP (positions, comments) |
-| `sir` | *surface IR* | AST, untyped | `lowerer` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
-| `kir` | *kernel IR* (v0.2.0-beta.3) | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.5, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, typing, proofs (v0.6), obligations (v0.7) |
-| `tir` | *typed IR* | typed AST | `typing` | the information of `kir`, checked; every expression has its type on its node; its own environments | codegen, LSP hover |
+| `token` | tokens | tokens | `lexing` | tokens, comments attached to them | parsing |
+| `pir` | *parse IR* | CST, concrete syntax tree (renamed from `cst`) | `parsing` | everything written: keywords as spelled (`Def` / `Definition`), parentheses, comments, documentation, operators | formatter, LSP (positions, comments) |
+| `sir` | *surface IR* | AST, untyped | `lowering` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
+| `kir` | *kernel IR* (v0.2.0-beta.3) | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.5, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, checking, proofs (v0.6), obligations (v0.7) |
+| `tir` | *typed IR* | typed AST | `type_checking` | the information of `kir`, checked; every expression has its type on its node; its own environments | codegen, LSP hover |
 | `lir` | *low IR* | backend IR | `codegen` | an executable part ([backend](./backend.md)): a global per definition (`#0`) with its type, loaded as is by the vm / the JIT; the ordered commands, each with its span and answer (`eval`: expression, type and value, filled at compile time by the vm; `typeof`: type; `help`: the definition); the previous information kept on the side | VM, Cranelift (v0.2.0-beta.5), TUI, `run`, LSP |
 
 Naming rule: a representation is a module `ir::<letter>ir`; a pass going
 from one to the next is a module of the crate **`pass`**, named after the
-action (`pass::lexer`, `pass::parser`, `pass::lowerer`, `pass::expand`,
-`pass::resolver`, `pass::typing`, `pass::codegen`, and `pass::vm` until
+action (`pass::lexing`, `pass::parsing`, `pass::lowering`, `pass::expand`,
+`pass::resolution`, `pass::type_checking`, `pass::codegen`, and `pass::execution` until
 Cranelift). Each pass is a trait on the representation it reads, taking a
 whole file and returning the next representation or all its errors
 (`text.lex(source)`, `tokens.parse()`, `pir.lower()`,
-`sir.resolve::<Ordered>(program)`, `kir.typecheck(&mut typer)`,
+`sir.resolve::<Ordered>(program)`, `kir.type_check(&type_checker)`,
 `tir.generate(&mut codegen)`, `lir.execute(&mut vm)`); a tool chains them (`and_then`), so a pass
-only runs if the one before had no error. The typer, the codegen and the vm
+only runs if the one before had no error. The type checker, the codegen and the vm
 keep their state between files (the inputs of the TUI), the resolver is
 given the program of the previous ones; the tool prints the representation
 of each phase `--debug` asks for.
@@ -93,19 +93,19 @@ resolution.
 | # | Phase | Input → output | Errors | Module of `pass` |
 |---|-------|----------------|--------|-------|
 | 0 | Load | path / REPL input → `Source` (id, content; `FileKind` in v0.2.0-beta.3) | unreadable file, unknown extension | `ir::location` |
-| 1 | Lex | `Source` → all tokens, up to `EndOfInput` | bad characters, unclosed comments / literals; lexing continues after an error | `lexer` |
-| 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parser` |
-| 3 | Lower | `pir::File` → `sir::File` | none: structural only | `lowerer` |
+| 1 | Lex | `Source` → all tokens, up to `EndOfInput` | bad characters, unclosed comments / literals; lexing continues after an error | `lexing` |
+| 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parsing` |
+| 3 | Lower | `pir::File` → `sir::File` | none: structural only | `lowering` |
 | 4 | Check | `sir::File` → `sir::File` | rules of the file kind (v0.2.0-beta.3): commands only in `.snbx`, one `main` in `.scod` | not written yet ([TODO](../../TODO.md) step 7) |
 | 5 | Resolve | `sir::File` → `kir::Module` | an unknown name, or a name of the wrong kind (expression / type); the command is left out | `resolution` |
-| 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `typing` |
+| 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `type_checking` |
 | 7 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
-| 8 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `vm` (Cranelift in v0.2.0-beta.5) |
+| 8 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `execution` (Cranelift in v0.2.0-beta.5) |
 
 From v0.2.0-beta.3, *lower* only drops the artefacts of `pir`, and *type*
 is split: `resolution` (`sir` → `kir`, names resolved, ids),
 `inference` (`kir` → `kir`, fills the optional types, shown by the LSP even
-if the checking fails), `typing` (`kir` → `tir`, checks, in the order of the
+if the checking fails), `type_checking` (`kir` → `tir`, checks, in the order of the
 dependency graph; a cycle is an error); *run* fills the values of the
 `eval` in `lir`. Modules (v0.3) extend the resolution (`use`, paths); the
 notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
@@ -130,8 +130,8 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 | Client | Phases | Last step |
 |--------|--------|-----------|
 | `startlang run` | 0–7 | prints, exits with the error code (`main` in v0.2.0-beta.3) |
-| REPL | 1–7 per input | env (typer + VM) kept between inputs |
-| LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `TypeOf` / `Help` from typing, `Eval` by running, only in a sandbox (every `.st` in beta.1, `.snbx` from beta.3) and only if there is no error |
+| REPL | 1–7 per input | env (type checker + VM) kept between inputs |
+| LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `TypeOf` / `Help` from type checking, `Eval` by running, only in a sandbox (every `.st` in beta.1, `.snbx` from beta.3) and only if there is no error |
 | `startlang format` | 0–2 | prints the `pir::File` (the formatter never sees `sir`) |
 
 - No stdlib since v0.2.0-beta.3: the built-in types and constants are
@@ -143,7 +143,7 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 Phases are no longer interleaved, so a command inside a file cannot change
 how that same file is lexed. Debug output becomes an option of the tools:
 
-- CLI: `startlang run --debug lexer,parser,lowering,typer,codegen file`: each
+- CLI: `startlang run --debug lexing,parsing,lowering,type-checking,codegen file`: each
   phase named prints the representation it built, once it has no error
   (tokens, `pir`, `sir`, `tir`, `lir`), before the outputs of the file.
 - `Set` / `Unset` are removed from the language; the REPL has no debug
@@ -165,7 +165,7 @@ how that same file is lexed. Debug output becomes an option of the tools:
       (`kir<NotationUse>` →* `kir<Infallible>`, looped until no notation is
       left). The body of a notation is resolved where it is defined
       (hygiene for free), one resolution finds the names and the notations,
-      and inference and typing only accept `kir<Infallible>`: no notation
+      and inference and type checking only accept `kir<Infallible>`: no notation
       left, guaranteed by the Rust types. After the dynamic grammar, no sugar
       is defined in the compiler: every sugar is a notation.
 - [x] Typing errors found on `kir`: mapped back to the sugar the user wrote
