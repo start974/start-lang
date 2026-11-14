@@ -89,7 +89,7 @@ Eval b.
    │ Help: define b before this use, or check its spelling
    │ 
    │ Note: 
-   │       Recovery: the command is left out
+   │       Recovery: the name is replaced by an error, not checked further
 ───╯
 
 ```

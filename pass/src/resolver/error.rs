@@ -6,6 +6,14 @@ use errors::{Error, Message};
 use ir::kir::{self, NamedStore as _};
 use ir::location::Span;
 
+// what is done with an error (`recovered`)
+/// a name that resolves to nothing
+pub(super) const REPLACED: &str = "the name is replaced by an error, not checked further";
+/// a definition whose name is already defined (`Forward`)
+pub(super) const LEFT_OUT_DEF: &str = "the definition is left out, its uses are not checked";
+/// a `help` of no definition
+pub(super) const LEFT_OUT_COMMAND: &str = "the command is left out";
+
 /// what a name is expected to be, where it is used
 #[derive(Debug, Clone, Copy)]
 pub enum Expected {

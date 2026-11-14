@@ -114,7 +114,7 @@ impl Compiler {
             .map(|pir| pir.lower())
             // sir
             .inspect(|sir| self.debug_lowering(sir))
-            .and_then(|sir| sir.resolve_shadowed(&Scope::default()))
+            .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
             // kir
             .inspect(|kir| self.debug_resolution(kir))
             .and_then(|kir| kir.typecheck(&Typer::default()))

@@ -133,6 +133,8 @@ impl Checker<'_> {
             kir::CommandKind::DefineType(id) => self.type_definition(&module[*id]),
             kir::CommandKind::HelpExpr(var) => self.expr_ty(var.value).map(|_| ()),
             kir::CommandKind::HelpType(var) => self.type_of(var.value).map(|_| ()),
+            // already reported by the resolution
+            kir::CommandKind::LeftOut(_) => Ok(()),
         }
     }
 
@@ -280,6 +282,7 @@ mod tests {
                         tir::CommandKind::HelpExpr(_) | tir::CommandKind::HelpType(_) => {
                             "help".to_string()
                         }
+                        tir::CommandKind::LeftOut(_) => "left out".to_string(),
                     });
                     types.collect()
                 })
@@ -293,7 +296,7 @@ mod tests {
                 .and_then(|tokens| tokens.parse())
                 .into_result()
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve_shadowed(&self.resolver))
+                .and_then(|sir| sir.resolve_shadowed(&self.resolver).into_result())
                 .inspect(|kir| self.resolver.keep(kir.clone()))
                 .and_then(|kir| kir.typecheck(&self.typer))
                 .inspect(|tir| self.typer.keep(tir.clone()))
@@ -423,7 +426,7 @@ mod tests {
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
-            .and_then(|sir| sir.resolve_shadowed(&session.resolver))
+            .and_then(|sir| sir.resolve_shadowed(&session.resolver).into_result())
             .inspect(|kir| session.resolver.keep(kir.clone()))
             .and_then(|kir| kir.typecheck(&session.typer))
             .err()

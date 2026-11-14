@@ -50,6 +50,7 @@ impl Passes {
             .lower()
             // sir
             .resolve_shadowed(&self.resolver)
+            .into_result()
             .inspect(|kir| self.resolver.keep(kir.clone()))
             // kir
             .and_then(|kir| kir.typecheck(&self.typer))
@@ -138,7 +139,7 @@ impl Session {
         let theme = &self.theme;
         let typer = &self.passes.typer;
         let text = match command.kind() {
-            tir::CommandKind::DefineType(_) => return None,
+            tir::CommandKind::DefineType(_) | tir::CommandKind::LeftOut(_) => return None,
             tir::CommandKind::DefineExpr(id) => {
                 let def = &tir[*id];
                 render(typed(theme.def_var(&def.name()), def.ty(), theme), theme)

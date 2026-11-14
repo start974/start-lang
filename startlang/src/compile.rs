@@ -61,20 +61,23 @@ pub enum Output<'a> {
 pub fn outputs(compiled: &Compiled) -> impl Iterator<Item = Output<'_>> {
     let mut values = compiled.values.iter().cloned();
     let tir = &compiled.tir;
-    tir.commands().iter().map(move |cmd| match cmd.kind() {
-        tir::CommandKind::DefineExpr(_) | tir::CommandKind::DefineType(_) => Output::Defined,
-        tir::CommandKind::Eval(id) => Output::Value(
-            values.next().expect("the vm computes a value per Eval"),
-            tir[*id].body().span(),
-        ),
-        tir::CommandKind::TypeOf(id) => Output::Type(tir[*id].ty(), tir[*id].body().span()),
-        tir::CommandKind::HelpExpr(var) => Output::HelpExpr(&tir[var.value], var.span),
-        tir::CommandKind::HelpType(var) => Output::HelpType(
-            tir::TypeHelp {
-                def: &tir[var.value],
-                names: tir,
-            },
-            var.span,
-        ),
+    tir.commands().iter().filter_map(move |cmd| {
+        Some(match cmd.kind() {
+            tir::CommandKind::LeftOut(_) => return None,
+            tir::CommandKind::DefineExpr(_) | tir::CommandKind::DefineType(_) => Output::Defined,
+            tir::CommandKind::Eval(id) => Output::Value(
+                values.next().expect("the vm computes a value per Eval"),
+                tir[*id].body().span(),
+            ),
+            tir::CommandKind::TypeOf(id) => Output::Type(tir[*id].ty(), tir[*id].body().span()),
+            tir::CommandKind::HelpExpr(var) => Output::HelpExpr(&tir[var.value], var.span),
+            tir::CommandKind::HelpType(var) => Output::HelpType(
+                tir::TypeHelp {
+                    def: &tir[var.value],
+                    names: tir,
+                },
+                var.span,
+            ),
+        })
     })
 }

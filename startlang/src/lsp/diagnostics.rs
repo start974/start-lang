@@ -50,7 +50,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // pir
         .map(|pir| pir.lower())
         // sir
-        .and_then(|sir| sir.resolve_shadowed(&Scope::default()))
+        .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
         // kir
         .and_then(|kir| kir.typecheck(&Typer::default()))?;
     let mut codegen = Codegen::default();

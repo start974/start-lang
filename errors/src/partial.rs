@@ -88,6 +88,22 @@ impl<T> Partial<T> {
     }
 }
 
+/// `Option<Partial<T>>` → `Partial<Option<T>>`, as `Option::transpose` for
+/// a `Result`
+pub trait Transpose<T> {
+    /// none without error, or the value in `Some` with its errors
+    fn transpose(self) -> Partial<Option<T>>;
+}
+
+impl<T> Transpose<T> for Option<Partial<T>> {
+    fn transpose(self) -> Partial<Option<T>> {
+        match self {
+            Some(partial) => partial.map(Some),
+            None => Partial::ok(None),
+        }
+    }
+}
+
 /// collect the values, and the errors of all
 impl<T, C> FromIterator<Partial<T>> for Partial<C>
 where
@@ -158,6 +174,14 @@ mod tests {
         let mut seen = 0;
         let partial = Partial::ok(4).with_error(error(1)).inspect(|n| seen = *n);
         assert_eq!((seen, codes(&partial)), (4, vec![1]));
+    }
+
+    #[test]
+    fn transpose_an_option() {
+        let some = Some(Partial::ok(1).with_error(error(1))).transpose();
+        assert_eq!((some.value, codes(&some)), (Some(1), vec![1]));
+        let none = None::<Partial<i32>>.transpose();
+        assert_eq!((none.value, none.is_ok()), (None, true));
     }
 
     #[test]

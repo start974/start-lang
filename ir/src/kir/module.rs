@@ -226,7 +226,7 @@ impl Module {
                 Some(DefId::Expr(id))
             }
             CommandKind::DefineType(id) => Some(DefId::Type(id)),
-            CommandKind::HelpExpr(_) | CommandKind::HelpType(_) => None,
+            CommandKind::HelpExpr(_) | CommandKind::HelpType(_) | CommandKind::LeftOut(_) => None,
         });
         let types = self.types.iter().map(|def| DefId::Type(def.id()));
         let exprs = self.exprs.iter().map(|def| DefId::Expr(def.id()));
@@ -277,6 +277,9 @@ impl Module {
         theme: &Theme,
     ) -> Doc<'a> {
         let (doc, keyword, body) = match cmd.kind() {
+            CommandKind::LeftOut(cmd) => {
+                return Doc::text("(* left out *) ").append(cmd.pretty(theme));
+            }
             CommandKind::DefineExpr(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);

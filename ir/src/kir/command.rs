@@ -1,4 +1,5 @@
 use crate::kir::{ExprId, Node, Scope, TypeId};
+use crate::sir;
 
 // ============================================================================
 // Command Kind
@@ -21,6 +22,9 @@ pub enum CommandKind {
     HelpType(Node<TypeId>),
     /// the expression definition asked for
     HelpExpr(Node<ExprId>),
+    /// a command the resolution could not build, as lowered: its error is
+    /// reported, the passes after it skip it
+    LeftOut(sir::Command),
 }
 
 // ============================================================================
@@ -92,6 +96,11 @@ impl Command {
         Command(CommandKind::HelpExpr(var))
     }
 
+    /// `cmd`, left out: its error reported
+    pub fn left_out(cmd: sir::Command) -> Self {
+        Command(CommandKind::LeftOut(cmd))
+    }
+
     /// what it is
     pub fn kind(&self) -> &CommandKind {
         &self.0
@@ -136,6 +145,14 @@ mod tests {
         }
     }
 
+    /// `Help x.`, lowered
+    fn help() -> sir::Command {
+        sir::Command {
+            kind: sir::CommandKind::Help(node("x".to_string())),
+            span: Span::new(0, 7),
+        }
+    }
+
     #[test]
     fn each_command_built() {
         let cases = [
@@ -157,6 +174,7 @@ mod tests {
                 Command::define_expr(&AnyScope, X),
                 CommandKind::DefineExpr(X),
             ),
+            (Command::left_out(help()), CommandKind::LeftOut(help())),
         ];
         for (cmd, kind) in cases {
             assert_eq!(cmd.kind(), &kind);

@@ -13,7 +13,7 @@ mod resolving;
 pub use env::Scope;
 pub use resolving::Declared;
 
-use errors::Errors;
+use errors::{Errors, Partial};
 
 type Result<T> = std::result::Result<T, Errors>;
 
@@ -26,9 +26,8 @@ pub trait Resolve<T> {
     /// what the node opens in `scope` before its content
     fn open(&self, scope: &mut Scope);
 
-    /// the node, its content `defined` in `scope`, or every error
-    #[allow(clippy::result_large_err)]
-    fn close(&self, scope: &mut Scope, defined: Result<Self::Defined>) -> Result<T>;
+    /// the node, its content `defined` in `scope`, with every error
+    fn close(&self, scope: &mut Scope, defined: Partial<Self::Defined>) -> Partial<T>;
 }
 
 /// `sir` → `kir`, every definition of the node in scope before its content:
@@ -39,18 +38,15 @@ pub trait ResolveForward<T>: Resolve<T> {
 
     /// every definition of the content declared by the node itself, not by
     /// its parts: an id, its name in scope
-    #[allow(clippy::result_large_err)]
-    fn declare(&self, scope: &mut Scope) -> Result<Self::Declared>;
+    fn declare(&self, scope: &mut Scope) -> Partial<Self::Declared>;
 
     /// the content, declared, defined: each part resolved, in the mode the
     /// node picks for it
-    #[allow(clippy::result_large_err)]
-    fn define(&self, scope: &mut Scope, declared: Self::Declared) -> Result<Self::Defined>;
+    fn define(&self, scope: &mut Scope, declared: Self::Declared) -> Partial<Self::Defined>;
 
     /// the node opened, declared, defined then closed in a new level of
-    /// `scope`, or every error; the caller keeps a module (`Scope::keep`)
-    #[allow(clippy::result_large_err)]
-    fn resolve_forward(&self, scope: &Scope) -> Result<T> {
+    /// `scope`, with every error; the caller keeps a module (`Scope::keep`)
+    fn resolve_forward(&self, scope: &Scope) -> Partial<T> {
         scope.sub(|scope| {
             self.open(scope);
             let defined = (self.declare(scope)).and_then(|declared| self.define(scope, declared));
@@ -64,13 +60,11 @@ pub trait ResolveForward<T>: Resolve<T> {
 pub trait ResolveShadowed<T>: Resolve<T> {
     /// the content declared and defined one part after the other, each
     /// part resolved
-    #[allow(clippy::result_large_err)]
-    fn define_shadowed(&self, scope: &mut Scope) -> Result<Self::Defined>;
+    fn define_shadowed(&self, scope: &mut Scope) -> Partial<Self::Defined>;
 
-    /// the node opened, defined then closed in a new level of `scope`, or
+    /// the node opened, defined then closed in a new level of `scope`, with
     /// every error; the caller keeps a module (`Scope::keep`)
-    #[allow(clippy::result_large_err)]
-    fn resolve_shadowed(&self, scope: &Scope) -> Result<T> {
+    fn resolve_shadowed(&self, scope: &Scope) -> Partial<T> {
         scope.sub(|scope| {
             self.open(scope);
             let defined = self.define_shadowed(scope);
@@ -104,7 +98,7 @@ mod tests {
     }
 
     /// how a file is resolved, in a level of the scope
-    type Mode = fn(&sir::File, &mut Scope) -> Result<kir::Module>;
+    type Mode = fn(&sir::File, &mut Scope) -> Partial<kir::Module>;
 
     const SHADOWED: Mode = |file, scope| {
         file.open(scope);
@@ -122,11 +116,7 @@ mod tests {
     /// without error
     fn resolve_in(scope: &mut Scope, mode: Mode, source: SourceId, src: &str) -> Resolved {
         let file = lowered(source, src);
-        // on error, the module stays in the level, built as far as it goes
-        let (value, errors) = scope.sub(|level| match mode(&file, level) {
-            Ok(value) => (value, Errors::default()),
-            Err(errors) => (level.modules().pop().expect("the module"), errors),
-        });
+        let Partial { value, errors } = scope.sub(|level| mode(&file, level));
         if errors.is_empty() {
             scope.keep(value.clone());
         }
@@ -147,6 +137,7 @@ mod tests {
         let mut env = Scope::default();
         let module = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
             .resolve_shadowed(&env)
+            .into_result()
             .expect("no error");
         // `resolve` reads `env` only
         assert_eq!(env.count(), 0);
@@ -155,6 +146,7 @@ mod tests {
         // the next file sees `a`, in a new module
         let next = lowered(SourceId::File("b.snbx".into()), "Eval a.")
             .resolve_shadowed(&env)
+            .into_result()
             .expect("no error");
         assert_eq!(next.id(), kir::ModuleId(1));
     }
@@ -388,7 +380,7 @@ mod tests {
 
     #[test]
     fn definition_with_a_wrong_type_keeps_its_body() {
-        // `a` is no type: the error is given, `b` is defined without its type
+        // `a` is no type: the error is given, the type of `b` is an error node
         let resolved = resolve_in(
             &mut Scope::default(),
             SHADOWED,
@@ -403,21 +395,17 @@ mod tests {
         let m = &resolved.value;
         let b = &m[expr_id(m, 1)];
         assert!(b.body().is_some());
-        assert_eq!(b.ty(), None);
+        assert_eq!(b.ty(), Some(&kir::Type::error(Span::new(20, 21))));
     }
 
     #[test]
     fn recovery_of_a_definition_or_a_command() {
+        let replaced = "the name is replaced by an error, not checked further";
         let cases = [
-            (
-                "Def a := x.",
-                "the definition is left out, its uses are not checked",
-            ),
-            (
-                "Type T := U.",
-                "the definition is left out, its uses are not checked",
-            ),
-            ("Eval x.", "the command is left out"),
+            ("Def a := x.", replaced),
+            ("Type T := U.", replaced),
+            ("Eval x.", replaced),
+            ("Help x.", "the command is left out"),
         ];
         for (src, recovery) in cases {
             let text = format!("{:?}", errors(src));
@@ -426,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn command_with_an_error_left_out_without_cascade() {
+    fn a_name_in_error_replaced_without_cascade() {
         let resolved = resolve_in(
             &mut Scope::default(),
             SHADOWED,
@@ -434,7 +422,8 @@ mod tests {
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
-        // the broken definitions keep their id and their place, without body
+        // the broken definitions keep their id, their place, and their body
+        // with an error node for the name
         let m = &resolved.value;
         let kinds: Vec<_> = m.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
@@ -445,8 +434,14 @@ mod tests {
             ]
         );
         assert_eq!(kinds.len(), 4);
-        assert_eq!(m[expr_id(m, 0)].body(), None);
-        assert_eq!(m[type_id(m, 0)].ty(), None);
+        assert_eq!(
+            m[expr_id(m, 0)].body(),
+            Some(&kir::Expression::error(Span::new(9, 10)))
+        );
+        assert_eq!(
+            m[type_id(m, 0)].ty(),
+            Some(&kir::Type::error(Span::new(22, 23)))
+        );
     }
 
     #[test]
@@ -485,13 +480,17 @@ mod tests {
 
     #[test]
     fn forward_name_defined_once() {
-        // every use refers to the first; the second is not resolved nor
-        // placed: it stays declared, without body
+        // every use refers to the first; the second is not resolved: it
+        // stays declared, without body, its command left out
         let (m, codes) = forward("Eval a.\nDef a := 1.\nDef a := 2.\nEval a.");
         assert_eq!(codes, [304]);
-        assert_eq!(m.commands().len(), 3);
+        assert_eq!(m.commands().len(), 4);
         assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 0, 5..6)));
-        assert_eq!(evaluated(&m, 2), Some(&var_e(&m, 0, 37..38)));
+        let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
+            panic!("the second definition left out");
+        };
+        assert_eq!(left_out.span, Span::new(20, 31));
+        assert_eq!(evaluated(&m, 3), Some(&var_e(&m, 0, 37..38)));
         assert_eq!(m[expr_id(&m, 1)].body(), None);
         // whatever its kind
         let (m, codes) = forward("Def a := 1.\nType a := nat.\nType T := a.");
@@ -499,6 +498,24 @@ mod tests {
         assert_eq!(m[type_id(&m, 0)].ty(), None);
         let text = format!("{:?}", forward_errors("Def a := 1.\nDef a := 2."));
         assert!(text.contains("is already defined in this file"), "{text}");
+    }
+
+    #[test]
+    fn a_help_of_no_definition_left_out() {
+        let resolved = resolve_in(
+            &mut Scope::default(),
+            SHADOWED,
+            SourceId::File("test.snbx".into()),
+            "Help x.\nEval 1.",
+        );
+        assert_eq!(resolved.errors.len(), 1);
+        let m = &resolved.value;
+        assert_eq!(m.commands().len(), 2);
+        let shown = kir::In { value: m, names: m };
+        assert_eq!(
+            pp::Pretty::make_string(&shown, &pp::Theme::default()),
+            "(* left out *) Help x.\nEval 1."
+        );
     }
 
     #[test]
@@ -560,17 +577,19 @@ mod tests {
         scope.keep(
             file("Def a := 1.")
                 .resolve_shadowed(&scope)
+                .into_result()
                 .expect("no error"),
         );
         // `a` of the previous module, then a use before its definition
         assert!(file("Eval a.").resolve_shadowed(&scope).is_ok());
         assert!(
-            file("Eval b.\nDef b := a.")
+            !file("Eval b.\nDef b := a.")
                 .resolve_shadowed(&scope)
-                .is_err()
+                .is_ok()
         );
         let second = file("Eval b.\nDef b := a.")
             .resolve_forward(&scope)
+            .into_result()
             .expect("no error");
         assert_eq!(second.id(), kir::ModuleId(1));
     }
@@ -590,7 +609,7 @@ mod tests {
     }
 
     #[test]
-    fn a_module_is_defined_only_without_error() {
+    fn a_module_is_defined_even_with_errors() {
         let resolved = |src| {
             resolve_in(
                 &mut Scope::default(),
@@ -601,7 +620,8 @@ mod tests {
         };
         let failed = resolved("Eval x.");
         assert_eq!(failed.errors.len(), 1);
-        assert!(!failed.value.is_defined());
+        assert!(failed.value.is_defined());
+        assert_eq!(failed.value.commands().len(), 1);
         assert!(resolved("Eval 1.").value.is_defined());
     }
 

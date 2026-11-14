@@ -108,6 +108,9 @@ impl Module {
         theme: &Theme,
     ) -> Doc<'a> {
         let (doc, keyword, body) = match cmd.kind() {
+            CommandKind::LeftOut(cmd) => {
+                return Doc::text("(* left out *) ").append(cmd.pretty(theme));
+            }
             CommandKind::DefineExpr(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
