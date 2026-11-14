@@ -5,7 +5,7 @@ $ startlang run number.st
 bool
 bool
 bool
-B1
+bool
 
 ```
 
@@ -13,7 +13,7 @@ B1
 $ startlang run bool.st
 nat
 nat
-N1
+nat
 
 ```
 

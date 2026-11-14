@@ -1,7 +1,7 @@
 use crate::kir::{
-    Command, CommandKind, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
-    Expression, Name, Named, NamedStore, Names, Node, PrettyIn, Scope, Type, TypeDef, TypeId,
-    TypeStore, reference,
+    Command, CommandKind, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId,
+    ExprStore, Expression, ExpressionKind, Name, Named, NamedStore, Names, Node, PrettyIn, Scope,
+    Type, TypeDef, TypeId, TypeKind, TypeStore, reference,
 };
 use crate::location::{SourceId, Span};
 use pp::pretty::*;
@@ -21,6 +21,43 @@ pub struct ModuleId(pub usize);
 impl fmt::Display for ModuleId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
+    }
+}
+
+// ============================================================================
+// Order of the definitions
+// ============================================================================
+
+/// the definitions of a module, each one after the ones it uses
+/// (`Module::order`): iterated in that order
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Order(Vec<DefId>);
+
+impl Order {
+    /// the definitions, in order
+    pub fn iter(&self) -> impl Iterator<Item = DefId> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+impl IntoIterator for Order {
+    type Item = DefId;
+    type IntoIter = std::vec::IntoIter<DefId>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+/// definitions that use each other (`Module::order`): each one uses the
+/// next, the last one the first
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cycle(Vec<DefId>);
+
+impl Cycle {
+    /// its definitions, in the order of the uses
+    pub fn defs(&self) -> &[DefId] {
+        &self.0
     }
 }
 
@@ -128,6 +165,100 @@ impl Module {
     /// its type definitions, in the order of their ids
     pub fn types(&self) -> &[TypeDef] {
         &self.types
+    }
+
+    /// the definitions of this module `def` uses (its written type, its
+    /// body), each one once, in the order of the uses; a use of a previous
+    /// module is not an edge: that module is complete
+    pub fn deps(&self, def: DefId) -> Vec<DefId> {
+        let mut deps = Vec::new();
+        match def {
+            DefId::Expr(id) => {
+                let e = &self[id];
+                e.ty().inspect(|ty| self.type_deps(ty, &mut deps));
+                e.body().inspect(|body| self.expr_deps(body, &mut deps));
+            }
+            DefId::Type(id) => {
+                self[id].ty().inspect(|ty| self.type_deps(ty, &mut deps));
+            }
+        }
+        deps
+    }
+
+    /// `dep` added to `deps`, if of this module and not there yet
+    fn dep(&self, dep: DefId, deps: &mut Vec<DefId>) {
+        let here = match dep {
+            DefId::Expr(id) => id.parent == self.id,
+            DefId::Type(id) => id.parent == self.id,
+        };
+        if here && !deps.contains(&dep) {
+            deps.push(dep);
+        }
+    }
+
+    /// the uses of `expr`, added to `deps`
+    fn expr_deps(&self, expr: &Expression, deps: &mut Vec<DefId>) {
+        match expr.kind() {
+            ExpressionKind::Constant(_) => {}
+            ExpressionKind::Variable(var) => self.dep(DefId::Expr(var.value), deps),
+            ExpressionKind::Typed { expr, ty } => {
+                self.expr_deps(expr, deps);
+                self.type_deps(ty, deps);
+            }
+        }
+    }
+
+    /// the uses of `ty`, added to `deps`
+    fn type_deps(&self, ty: &Type, deps: &mut Vec<DefId>) {
+        match ty.kind() {
+            TypeKind::Builtin(_) => {}
+            TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
+        }
+    }
+
+    /// its definitions in the order of the dependencies, each one after the
+    /// ones it uses, in the order of the commands where it does not matter
+    /// (then the definitions not placed, by id); or the definitions of a
+    /// cycle, in the order of the uses
+    pub fn order(&self) -> Result<Order, Cycle> {
+        let placed = self.commands.iter().filter_map(|cmd| match *cmd.kind() {
+            CommandKind::DefineExpr(id) | CommandKind::Eval(id) | CommandKind::TypeOf(id) => {
+                Some(DefId::Expr(id))
+            }
+            CommandKind::DefineType(id) => Some(DefId::Type(id)),
+            CommandKind::HelpExpr(_) | CommandKind::HelpType(_) => None,
+        });
+        let types = self.types.iter().map(|def| DefId::Type(def.id()));
+        let exprs = self.exprs.iter().map(|def| DefId::Expr(def.id()));
+        let (mut path, mut order) = (Vec::new(), Vec::new());
+        for def in placed.chain(types).chain(exprs) {
+            self.visit(def, &mut path, &mut order)?;
+        }
+        Ok(Order(order))
+    }
+
+    /// `def` added to `order` after its dependencies; `path`, the definitions
+    /// being visited, gives the cycle
+    // shortcut: `contains` on vectors is quadratic, a set if modules grow large
+    fn visit(
+        &self,
+        def: DefId,
+        path: &mut Vec<DefId>,
+        order: &mut Vec<DefId>,
+    ) -> Result<(), Cycle> {
+        if order.contains(&def) {
+            return Ok(());
+        }
+        if let Some(start) = path.iter().position(|d| *d == def) {
+            return Err(Cycle(path[start..].to_vec()));
+        }
+        path.push(def);
+        for dep in self.deps(def) {
+            self.visit(dep, path, order)?;
+        }
+        path.pop();
+        order.push(def);
+        Ok(())
     }
 
     /// the body of the expression definition `id`, nothing if it has none
@@ -385,6 +516,95 @@ mod tests {
         doc.render_raw(80, &mut StreamColored::new(&mut text))
             .expect("writing to a String cannot fail");
         text
+    }
+
+    /// the expression `name`, declared
+    fn expr(module: &mut Module, name: &str) -> ExprId {
+        module.declare_expr(node(name.to_string()), Span::default())
+    }
+
+    fn var(id: ExprId) -> Expression {
+        Expression::variable(&AnyScope, node(id))
+    }
+
+    fn ty_var(id: TypeId) -> Type {
+        Type::variable(&AnyScope, node(id))
+    }
+
+    fn yes() -> Expression {
+        Expression::constant(crate::kir::Constant::Bool(node(true)))
+    }
+
+    #[test]
+    fn deps_of_a_type_and_of_an_expression() {
+        let mut previous = module(0);
+        let p = expr(&mut previous, "p");
+        let mut m = module(1);
+        let t = m.declare_type(node("T".to_string()), Span::default());
+        m.define_type(t, Type::builtin(node(crate::common::BuiltinType::Bool)));
+        let u = m.declare_type(node("U".to_string()), Span::default());
+        m.define_type(u, ty_var(t));
+        let (a, b) = (expr(&mut m, "a"), expr(&mut m, "b"));
+        m.define_expr(a, yes());
+        // `b : U := ((a : T) : T)` and a use of the previous module
+        m.type_expr(b, ty_var(u));
+        let body = Expression::typed(Expression::typed(var(a), ty_var(t)), ty_var(t));
+        m.define_expr(
+            b,
+            Expression::typed(body, Type::builtin(node(crate::common::BuiltinType::Bool))),
+        );
+        let c = expr(&mut m, "c");
+        m.define_expr(c, Expression::typed(var(p), ty_var(t)));
+        assert_eq!(m.deps(DefId::Type(t)), []);
+        assert_eq!(m.deps(DefId::Type(u)), [DefId::Type(t)]);
+        assert_eq!(m.deps(DefId::Expr(a)), []);
+        assert_eq!(
+            m.deps(DefId::Expr(b)),
+            [DefId::Type(u), DefId::Expr(a), DefId::Type(t)]
+        );
+        assert_eq!(m.deps(DefId::Expr(c)), [DefId::Type(t)]);
+    }
+
+    #[test]
+    fn order_after_the_uses_else_as_the_commands() {
+        let mut m = module(0);
+        let (a, b, e) = (expr(&mut m, "a"), expr(&mut m, "b"), expr(&mut m, "_"));
+        let t = left_out_type(&mut m, "T");
+        // not placed: last
+        let tmp = expr(&mut m, "tmp");
+        m.define_expr(tmp, yes());
+        // `Def a := b. Eval a. Type T. Def b := true.`, `a` placed first
+        m.define_expr(a, var(b));
+        m.define_expr(e, var(a));
+        m.define_expr(b, yes());
+        m.command(Command::define_expr(&m, a));
+        m.command(Command::eval(&m, e));
+        m.command(Command::help_type(&AnyScope, node(t)));
+        m.command(Command::define_type(&m, t));
+        m.command(Command::define_expr(&m, b));
+        let order = m.order().expect("no cycle");
+        let expected = [
+            DefId::Expr(b),
+            DefId::Expr(a),
+            DefId::Expr(e),
+            DefId::Type(t),
+            DefId::Expr(tmp),
+        ];
+        assert!(order.iter().eq(expected));
+        assert!(order.into_iter().eq(expected));
+    }
+
+    #[test]
+    fn a_cycle_in_the_order_of_the_uses() {
+        let mut m = module(0);
+        let (a, b, c) = (expr(&mut m, "a"), expr(&mut m, "b"), expr(&mut m, "c"));
+        // `c := a`, `a := b`, `b := a`: the cycle is `a`, `b`
+        m.define_expr(c, var(a));
+        m.define_expr(a, var(b));
+        m.define_expr(b, var(a));
+        m.command(Command::define_expr(&m, c));
+        let cycle = m.order().expect_err("a cycle");
+        assert_eq!(cycle.defs(), [DefId::Expr(a), DefId::Expr(b)]);
     }
 
     #[test]

@@ -19,12 +19,20 @@ pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
 pub use expression::definition::{ExprDef, ExprId, ExprStore, Name};
-pub use module::{Module, ModuleId};
+pub use module::{Cycle, Module, ModuleId, Order};
 use pp::pretty::*;
 use state::State;
 pub use ty::definition::TypeStore;
 pub use ty::definition::{TypeDef, TypeHelp, TypeId};
 pub use ty::{Type, TypeKind};
+
+/// a definition of either kind: a vertex of the dependency graph of its
+/// module (`Module::deps`, `Module::order`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DefId {
+    Expr(ExprId),
+    Type(TypeId),
+}
 
 /// the definitions visible where a use is built, of any kind of id
 /// (`ExprId`, `TypeId`): a use is only made of an id of its scope. An
