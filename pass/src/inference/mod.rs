@@ -2,21 +2,23 @@
 //! the type of its body, in the order of the dependency graph (a definition
 //! after the ones it uses); a type it cannot find (a body with an error)
 //! stays empty, the type checking gives the error. Each node infers its content,
-//! in an `Env` that learns the type of each definition.
+//! in an `Env` it leaves unchanged: a module declares its definitions in a
+//! sub env; the caller keeps their types for the next modules (`Env::keep`).
 
 mod env;
 mod inferring;
 pub use env::Env;
 
-/// `kir` → `kir`, on each node: `kir.infer(&mut env)`; `env` learns the
-/// type of every definition inferred, the next modules use it
+/// `kir` → `kir`, on each node: `kir.infer(&env)`; `env` is unchanged,
+/// keeping the types of the module for the next ones is up to the caller
+/// (`Env::keep`)
 pub trait Inferring {
     /// what the node gives: the module typed, the type of a definition or of
     /// an expression
     type Output;
 
     /// infer `self` in `env`
-    fn infer(self, env: &mut Env) -> Self::Output;
+    fn infer(self, env: &Env) -> Self::Output;
 }
 
 #[cfg(test)]
@@ -49,13 +51,14 @@ mod tests {
     }
 
     /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
-    /// kept in `scope`
+    /// kept in both
     fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> kir::Module {
         let module = lowered(SourceId::Tui(n), src)
             .resolve_shadowed(scope)
             .into_result()
             .expect("no resolution error")
             .infer(env);
+        env.keep(&module);
         scope.keep(module.clone());
         module
     }
@@ -79,7 +82,7 @@ mod tests {
 
     /// `src`, a `Forward` file, resolved (with its errors) and inferred
     fn forward(src: &str) -> kir::Module {
-        resolved(src).infer(&mut Env::default())
+        resolved(src).infer(&Env::default())
     }
 
     /// `ty`, a type of `module`, printed
@@ -135,17 +138,53 @@ mod tests {
     #[test]
     fn an_expression_definition_inferred() {
         let module = resolved("Def a : bool := true.\nDef b := a.");
-        let mut env = Env::default();
         let [a, b] = module.exprs() else {
             panic!("two definitions")
         };
-        // `a` not inferred yet
-        assert_eq!(b.infer(&mut env), None);
-        // its written type, learnt by `env`
-        let ty = a.infer(&mut env).map(|ty| shown(&module, &ty));
+        let env = Env::default();
+        // its written type
+        let ty = a.infer(&env).map(|ty| shown(&module, &ty));
         assert_eq!(ty.as_deref(), Some("bool"));
-        let ty = b.infer(&mut env).map(|ty| shown(&module, &ty));
+        // `a` not declared in `env`: unchanged by the inference of `a`
+        assert_eq!(b.infer(&env), None);
+        let mut sub = env.sub();
+        sub.declare(a.id(), a.ty().expect("written").clone());
+        let ty = b.infer(&sub).map(|ty| shown(&module, &ty));
         assert_eq!(ty.as_deref(), Some("bool"));
+    }
+
+    #[test]
+    fn a_module_leaves_its_env_unchanged() {
+        let env = Env::default();
+        let module = resolved("Def a := true.\nDef b := a.").infer(&env);
+        assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
+        // its definitions declared in a sub env only
+        assert!(
+            module
+                .exprs()
+                .iter()
+                .all(|def| env.expr(def.id()).is_none())
+        );
+    }
+
+    #[test]
+    fn a_sub_env_sees_its_parent() {
+        let module = resolved("Def a : bool := true.\nDef b : char := 'x'.");
+        let [a, b] = module.exprs() else {
+            panic!("two definitions")
+        };
+        let (bool_, char_) = (a.ty().expect("written"), b.ty().expect("written"));
+        let mut env = Env::default();
+        env.declare(a.id(), bool_.clone());
+        let mut sub = env.sub();
+        sub.declare(b.id(), char_.clone());
+        // the parent seen, a declaration of the sub env shadows it
+        assert_eq!(sub.expr(a.id()), Some(bool_));
+        sub.declare(a.id(), char_.clone());
+        assert_eq!(sub.expr(a.id()), Some(char_));
+        // the parent unchanged
+        assert_eq!(env.expr(a.id()), Some(bool_));
+        assert_eq!(env.expr(b.id()), None);
     }
 
     #[test]

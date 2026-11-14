@@ -56,7 +56,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
                 .into_result()
         })
         // kir
-        .map(|kir| kir.infer(&mut Env::default()))
+        .map(|kir| kir.infer(&Env::default()))
         .and_then(|kir| kir.type_check(&TypeChecker::default()))?;
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();

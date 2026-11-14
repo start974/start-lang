@@ -31,8 +31,8 @@ use ratatui::text::Text;
 struct Passes {
     /// the modules of the previous inputs
     resolver: resolution::Env<'static>,
-    /// the types of the previous inputs, learnt by the inference
-    inference: Env,
+    /// the types of the previous inputs, kept after the inference
+    inference: Env<'static>,
     type_checker: TypeChecker,
     codegen: Codegen,
     vm: Vm,
@@ -55,7 +55,8 @@ impl Passes {
             .resolve_shadowed(&self.resolver)
             .into_result()
             // kir
-            .map(|kir| kir.infer(&mut self.inference))
+            .map(|kir| kir.infer(&self.inference))
+            .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()))
             .and_then(|kir| kir.type_check(&self.type_checker))
             .inspect(|tir| self.type_checker.keep(tir.clone()))?;

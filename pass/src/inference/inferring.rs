@@ -7,23 +7,27 @@ use super::env::Env;
 use ir::kir::{self, ExprStore as _};
 use ir::location::Spanned as _;
 
-/// the module, every definition of it typed where its body gives the type
+/// the module, every definition of it typed where its body gives the type;
+/// its definitions are declared in a sub env of `env`, left unchanged
 impl Inferring for kir::Module {
     type Output = kir::Module;
 
-    fn infer(mut self, env: &mut Env) -> kir::Module {
+    fn infer(mut self, env: &Env) -> kir::Module {
         // shortcut: a cycle (an error of the resolution) leaves every type
         // empty, infer the definitions out of it once a module with errors
         // reaches the inference
         let Ok(order) = self.order() else {
             return self;
         };
+        let mut env = env.sub();
         for def in order {
             if let kir::DefId::Expr(id) = def
-                && self[id].ty().is_none()
-                && let Some(ty) = self[id].infer(env)
+                && let Some(ty) = self[id].infer(&env)
             {
-                self.type_expr(id, ty);
+                env.declare(id, ty.clone());
+                if self[id].ty().is_none() {
+                    self.type_expr(id, ty);
+                }
             }
         }
         self
@@ -31,14 +35,12 @@ impl Inferring for kir::Module {
 }
 
 /// its written type, or else the type of its body, none if it cannot be
-/// found; `env` learns it
+/// found
 impl Inferring for &kir::ExprDef {
     type Output = Option<kir::Type>;
 
-    fn infer(self, env: &mut Env) -> Option<kir::Type> {
-        let ty = (self.ty().cloned()).or_else(|| self.body()?.infer(env))?;
-        env.set_expr(self.id(), ty.clone());
-        Some(ty)
+    fn infer(self, env: &Env) -> Option<kir::Type> {
+        (self.ty().cloned()).or_else(|| self.body()?.infer(env))
     }
 }
 
@@ -47,7 +49,7 @@ impl Inferring for &kir::ExprDef {
 impl Inferring for &kir::Expression {
     type Output = Option<kir::Type>;
 
-    fn infer(self, env: &mut Env) -> Option<kir::Type> {
+    fn infer(self, env: &Env) -> Option<kir::Type> {
         match self.kind() {
             kir::ExpressionKind::Constant(c) => Some(kir::Type::builtin(kir::Node {
                 value: c.ty(),

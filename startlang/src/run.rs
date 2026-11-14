@@ -131,7 +131,7 @@ impl Compiler {
             })
             // kir
             .inspect(|kir| self.debug_resolution(kir))
-            .map(|kir| kir.infer(&mut Env::default()))
+            .map(|kir| kir.infer(&Env::default()))
             // kir, typed where the bodies give the type
             .inspect(|kir| self.debug_inference(kir))
             .and_then(|kir| kir.type_check(&TypeChecker::default()))
