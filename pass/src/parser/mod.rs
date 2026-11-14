@@ -3,7 +3,7 @@
 mod error;
 mod parsing;
 
-use errors::Errors;
+use errors::Partial;
 use ir::location::Spanned;
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
@@ -15,14 +15,13 @@ type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, &'tokens Token<TokenK
 /// tokens → `pir::File`: `tokens.parse()`
 pub trait Parsing {
     /// parse the whole token stream: its commands, in a file of its source,
-    /// or every parsing error
-    // both variants hold the whole file: boxing the error saves nothing
-    #[allow(clippy::result_large_err)]
-    fn parse(&self) -> Result<pir::File, Errors>;
+    /// the ones in error skipped (an empty file if nothing could be parsed),
+    /// and every parsing error
+    fn parse(&self) -> Partial<pir::File>;
 }
 
 impl Parsing for TokenStream {
-    fn parse(&self) -> Result<pir::File, Errors> {
+    fn parse(&self) -> Partial<pir::File> {
         use chumsky::prelude::*;
 
         let last = self.last_span();
@@ -39,12 +38,13 @@ impl Parsing for TokenStream {
         let (file, errs) = file(self.source().clone())
             .parse(input)
             .into_output_errors();
-        if errs.is_empty() {
-            // chumsky gives no file only with an error
-            Ok(file.expect("a file without error"))
-        } else {
-            Err(errs.iter().map(error::error_parsing).collect())
-        }
+        // chumsky gives no file only with an error
+        let file = file.unwrap_or_else(|| pir::File {
+            source: self.source().clone(),
+            commands: Vec::new(),
+            end: None,
+        });
+        Partial::ok(file).with_errors(errs.iter().map(error::error_parsing))
     }
 }
 
@@ -56,33 +56,11 @@ mod tests {
     use pp::MessageTheme;
 
     /// the commands of `text` parsed, and every parsing error
-    struct Parsed {
-        value: pir::File,
-        errors: Errors,
-    }
-
-    impl Parsed {
-        fn is_ok(&self) -> bool {
-            self.errors.is_empty()
-        }
-    }
-
-    fn parse(text: &str) -> Parsed {
-        let parsed = text
-            .lex(SourceId::File("test.snbx".into()))
+    fn parse(text: &str) -> Partial<pir::File> {
+        text.lex(SourceId::File("test.snbx".into()))
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
-            .parse();
-        match parsed {
-            Ok(value) => Parsed {
-                value,
-                errors: Errors::default(),
-            },
-            Err(errors) => Parsed {
-                value: pir::File::default(),
-                errors,
-            },
-        }
+            .parse()
     }
 
     #[test]
@@ -93,13 +71,19 @@ mod tests {
     }
 
     #[test]
+    fn the_file_with_errors_keeps_the_other_commands() {
+        let parsed = parse("Def := 1.\nEval 2.");
+        assert_eq!(parsed.errors.len(), 1);
+        assert_eq!(parsed.value.commands.len(), 1);
+    }
+
+    #[test]
     fn the_file_keeps_the_source_of_its_tokens() {
         let source = SourceId::File("test.snbx".into());
         let file = "Eval 1."
             .lex(source.clone())
-            .into_result()
             .and_then(|tokens| tokens.parse());
-        assert_eq!(file.ok().map(|file| file.source), Some(source));
+        assert_eq!(file.value.source, source);
     }
 
     #[test]

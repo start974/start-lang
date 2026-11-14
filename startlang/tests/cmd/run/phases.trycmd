@@ -1,12 +1,14 @@
-# The first phase with errors stops the chain
+# The lexer and the parser go on after an error; the first other phase with
+# errors stops the chain
 
 ## A lexing, a parsing and a typing error
 
-Only the lexing error is reported, and nothing runs.
+The lexing error and the parsing errors are reported (the character skipped
+leaves `1 2`, a parsing error too), not the typing one; nothing runs.
 
 ```
 $ startlang run three.st
-? 201
+? 1
 [201] Error: Lexing error
    ╭─[ three.st:1:12 ]
    │
@@ -20,6 +22,34 @@ $ startlang run three.st
    │       Expected: TOKEN
    │       Found:    "#"
    │       Recovery: the character is skipped
+───╯
+[202] Error: Parsing error
+   ╭─[ three.st:1:14 ]
+   │
+ 1 │ Def a := 1 # 2.
+   │              ┬  
+   │              ╰── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ 
+   │ Note: 
+   │       Expected: ":", "."
+   │       Found:    NUMBER "2"
+   │       Recovery: the command is skipped up to the next "."
+───╯
+[202] Error: Parsing error
+   ╭─[ three.st:2:5 ]
+   │
+ 2 │ Def := 3.
+   │     ─┬  
+   │      ╰── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ 
+   │ Note: 
+   │       Expected: pattern
+   │       Found:    ":="
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

@@ -54,9 +54,9 @@ impl Formatter {
             .content
             // content
             .lex(self.source_id())
-            .into_result()
             // tokens
-            .and_then(|tokens| tokens.parse());
+            .and_then(|tokens| tokens.parse())
+            .into_result();
         match parsed {
             Ok(file) => Some(file),
             Err(errs) => {

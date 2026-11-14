@@ -105,10 +105,10 @@ impl Compiler {
             .content()
             // content
             .lex(self.source.clone())
-            .into_result()
             // tokens
             .inspect(|tokens| self.debug_lexer(tokens))
             .and_then(|tokens| tokens.parse())
+            .into_result()
             // pir
             .inspect(|pir| self.debug_parser(pir))
             .map(|pir| pir.lower())

@@ -2,8 +2,9 @@ use tower_lsp::lsp_types::*;
 
 use super::TestContext;
 
-/// the passes run one after the other: the lexing error of `main.st` stops
-/// them, its parsing and typing errors are not reported
+/// the lexer and the parser go on after an error: the lexing error of
+/// `main.st` first, then its parsing errors; they stop the passes, its
+/// resolution errors are not reported
 fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
     assert_eq!(&diag.uri, uri);
 
@@ -31,7 +32,14 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
         ]
     );
 
-    assert!(ds.next().is_none(), "There should be no more diagnostics.");
+    let codes: Vec<_> = ds.map(|d| d.code).collect();
+    assert!(!codes.is_empty(), "parsing errors after the lexing one");
+    assert!(
+        codes
+            .iter()
+            .all(|code| code == &Some(NumberOrString::Number(202))),
+        "only parsing errors after the lexing one: {codes:?}"
+    );
 }
 
 #[tokio::test]

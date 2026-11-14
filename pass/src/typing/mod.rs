@@ -285,8 +285,8 @@ mod tests {
             // a module per input, named as in the TUI
             self.inputs += 1;
             src.lex(SourceId::Tui(self.inputs))
-                .into_result()
                 .and_then(|tokens| tokens.parse())
+                .into_result()
                 .map(|pir| pir.lower())
                 .and_then(|sir| sir.resolve_shadowed(&self.resolver))
                 .inspect(|kir| self.resolver.keep(kir.clone()))
@@ -415,8 +415,8 @@ mod tests {
         let mut session = Session::default();
         let errors = "Eval 1.\nEval 1 : char.\nTypeOf 'c'."
             .lex(SourceId::File("test.snbx".into()))
-            .into_result()
             .and_then(|tokens| tokens.parse())
+            .into_result()
             .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve_shadowed(&session.resolver))
             .inspect(|kir| session.resolver.keep(kir.clone()))

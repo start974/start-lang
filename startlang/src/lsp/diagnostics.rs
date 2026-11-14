@@ -44,9 +44,9 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
     let tir = text
         // content
         .lex(source)
-        .into_result()
         // tokens
         .and_then(|tokens| tokens.parse())
+        .into_result()
         // pir
         .map(|pir| pir.lower())
         // sir

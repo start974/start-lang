@@ -42,9 +42,9 @@ impl Passes {
         let pir = text
             // content
             .lex(source)
-            .into_result()
             // tokens
-            .and_then(|tokens| tokens.parse())?;
+            .and_then(|tokens| tokens.parse())
+            .into_result()?;
         // kept to format the commands
         let tir = pir
             .lower()

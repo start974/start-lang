@@ -136,8 +136,8 @@ mod tests {
     /// `src`, a file of `source`, lexed, parsed and lowered
     fn lowered(source: SourceId, src: &str) -> sir::File {
         src.lex(source)
-            .into_result()
             .and_then(|tokens| tokens.parse())
+            .into_result()
             .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }

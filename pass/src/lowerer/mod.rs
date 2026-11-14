@@ -38,8 +38,8 @@ mod tests {
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
         src.lex(SourceId::File("test.snbx".into()))
-            .into_result()
             .and_then(|tokens| tokens.parse())
+            .into_result()
             .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
