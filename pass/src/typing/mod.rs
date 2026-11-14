@@ -186,6 +186,8 @@ impl Checker<'_> {
                 let expr = Self::restrict(expr, ty)?;
                 (expr.kind, expr.ty)
             }
+            // already reported by the resolution
+            kir::ExpressionKind::Error(_) => return Err(std::iter::empty().collect()),
         };
         Ok(tir::Expression {
             kind,

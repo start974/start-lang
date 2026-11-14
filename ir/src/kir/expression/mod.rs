@@ -20,9 +20,13 @@ pub enum ExpressionKind {
 
     /// expression restricted to a type: `e : ty`
     Typed { expr: Box<Expression>, ty: Type },
+
+    /// what the resolution could not build, at its span: its error is
+    /// reported, the passes after it do not report it again
+    Error(Span),
 }
 
-/// expression: built by `variable`, `constant` or `typed` only, so a use is
+/// expression: built by `variable`, `constant`, `typed` or `error` only, so a use is
 /// always of a definition of its scope. Its span is the one of its nodes:
 /// the parentheses, gone with the lowering, are not in it
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +56,11 @@ impl Expression {
         })
     }
 
+    /// what could not be built at `span`, its error reported
+    pub fn error(span: Span) -> Self {
+        Expression(ExpressionKind::Error(span))
+    }
+
     /// what it is
     pub fn kind(&self) -> &ExpressionKind {
         &self.0
@@ -72,6 +81,7 @@ impl PrettyIn for Expression {
                 .append(Doc::space())
                 .append(ty.pretty_in(names, theme))
                 .append(theme.operator(&")")),
+            ExpressionKind::Error(_) => Doc::text("<error>"),
         }
     }
 }
@@ -82,6 +92,7 @@ impl Spanned for Expression {
             ExpressionKind::Variable(var) => var.span(),
             ExpressionKind::Constant(c) => c.span(),
             ExpressionKind::Typed { expr, ty } => expr.span() + ty.span(),
+            ExpressionKind::Error(span) => *span,
         }
     }
 }
@@ -138,6 +149,10 @@ mod tests {
         // from the expression to the type
         assert_eq!(typed.span(), Span::new(4, 11));
         assert_eq!(shown(&typed, &module), "(3 : nat)");
+        let error = Expression::error(Span::new(12, 13));
+        assert_eq!(error.kind(), &ExpressionKind::Error(Span::new(12, 13)));
+        assert_eq!(error.span(), Span::new(12, 13));
+        assert_eq!(shown(&error, &module), "<error>");
     }
 
     #[test]
