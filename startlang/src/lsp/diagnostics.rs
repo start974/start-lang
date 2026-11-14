@@ -12,7 +12,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::resolution::{self, ResolveShadowed as _};
 use pass::type_checking::{TypeChecker, TypeChecking as _};
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
@@ -51,7 +51,10 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // pir
         .map(|pir| pir.lower())
         // sir
-        .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
+        .and_then(|sir| {
+            sir.resolve_shadowed(&resolution::Env::default())
+                .into_result()
+        })
         // kir
         .map(|kir| kir.infer(&mut Env::default()))
         .and_then(|kir| kir.type_check(&TypeChecker::default()))?;

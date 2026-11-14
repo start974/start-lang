@@ -25,7 +25,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{ResolveForward as _, ResolveShadowed as _, Scope};
+    use crate::resolution::{self, ResolveForward as _, ResolveShadowed as _};
     use ir::kir;
     use ir::location::SourceId;
     use pp::pretty::{Pretty as _, Theme};
@@ -50,7 +50,7 @@ mod tests {
 
     /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
     /// kept in `scope`
-    fn inferred(scope: &mut Scope, env: &mut Env, n: usize, src: &str) -> kir::Module {
+    fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> kir::Module {
         let module = lowered(SourceId::Tui(n), src)
             .resolve_shadowed(scope)
             .into_result()
@@ -63,7 +63,7 @@ mod tests {
     /// `src` alone, inferred and printed
     fn infer(src: &str) -> String {
         show(&inferred(
-            &mut Scope::default(),
+            &mut resolution::Env::default(),
             &mut Env::default(),
             1,
             src,
@@ -73,7 +73,7 @@ mod tests {
     /// `src`, a `Forward` file, resolved (with its errors), not inferred
     fn resolved(src: &str) -> kir::Module {
         lowered(SourceId::File("m.scod".into()), src)
-            .resolve_forward(&Scope::default())
+            .resolve_forward(&resolution::Env::default())
             .value
     }
 
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn the_type_of_a_previous_module() {
-        let (mut scope, mut env) = (Scope::default(), Env::default());
+        let (mut scope, mut env) = (resolution::Env::default(), Env::default());
         let previous = inferred(
             &mut scope,
             &mut env,

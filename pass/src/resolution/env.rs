@@ -1,5 +1,5 @@
 //! The environment of the resolution: the modules, the one being built, and
-//! the names in scope, in a linked list of levels (`Scope::sub`); the mode
+//! the names in scope, in a linked list of envs (`Env::sub`); the mode
 //! (`ResolveForward`, `ResolveShadowed`) is picked by each node, not by it.
 
 use super::Result;
@@ -8,13 +8,12 @@ use ir::kir::{self, NamedStore as _};
 use ir::location::Spanned as _;
 use ir::sir;
 use std::collections::HashMap;
-use std::rc::Rc;
 
 // ============================================================================
 // Table
 // ============================================================================
 
-/// the names defined at one level: one namespace, a name is in `exprs` or
+/// the names defined in one env: one namespace, a name is in `exprs` or
 /// in `types`, never in both
 #[derive(Debug, Default, Clone)]
 struct Table {
@@ -31,60 +30,54 @@ impl Table {
 }
 
 // ============================================================================
-// Scope
+// Env
 // ============================================================================
 
 /// the modules resolved so far, imported by the next file (the inputs of
-/// the TUI), and the names in scope: a linked list of levels, the innermost
-/// first, each one over its parent (`Scope::sub`); a clone is a snapshot,
-/// cheap: a level is copied only when written while shared
+/// the TUI), and the names in scope, kept by the caller (`keep`); a sub env
+/// sees its parent and defines in itself (`Env::sub`), its parent is
+/// unchanged; a clone is a snapshot
 #[derive(Debug, Default, Clone)]
-pub struct Scope {
-    /// this level
-    level: Rc<Level>,
-    /// the enclosing levels, read only
-    parent: Option<Rc<Scope>>,
-}
-
-/// what one level of a `Scope` defines
-#[derive(Debug, Default, Clone)]
-struct Level {
-    /// the modules of this level, each one at the index of its id
+pub struct Env<'p> {
+    /// the enclosing env, read only
+    parent: Option<&'p Env<'p>>,
+    /// the modules of this env, each one at the index of its id
     modules: Vec<kir::Module>,
-    /// the names defined at this level
+    /// the names defined in this env
     table: Table,
 }
 
-impl Scope {
-    /// `f` in a new level over `self`, which it reads only: what it defines
-    /// is gone after it
-    pub fn sub<T>(&self, f: impl FnOnce(&mut Self) -> T) -> T {
-        f(&mut Self {
-            level: Rc::default(),
-            parent: Some(Rc::new(self.clone())),
-        })
+impl Env<'_> {
+    /// a sub env of `self`: it sees `self`, defines in itself
+    pub(super) fn sub(&self) -> Env<'_> {
+        Env {
+            parent: Some(self),
+            modules: Vec::new(),
+            table: Table::default(),
+        }
     }
 
-    /// the modules of this level
+    /// the modules of this env
     pub(super) fn modules(&mut self) -> &mut Vec<kir::Module> {
-        &mut Rc::make_mut(&mut self.level).modules
+        &mut self.modules
     }
 
-    /// `module`, resolved, kept at this level, its last definitions in
-    /// scope: the next files import it
+    /// `module`, resolved, kept in this env, its last definitions in scope:
+    /// the next files import it
     pub fn keep(&mut self, module: kir::Module) {
         self.import(&module);
-        self.modules().push(module);
+        self.modules.push(module);
     }
 
-    /// the number of modules, of every level: the id of the next one
+    /// the number of modules, of this env and its parents: the id of the
+    /// next one
     pub(super) fn count(&self) -> usize {
-        self.level.modules.len() + self.parent.as_ref().map_or(0, |p| p.count())
+        self.modules.len() + self.parent.map_or(0, |p| p.count())
     }
 
-    /// the module being built: the last one of this level
+    /// the module being built: the last one of this env
     pub(super) fn module(&mut self) -> &mut kir::Module {
-        self.modules().last_mut().expect("a module being built")
+        self.modules.last_mut().expect("a module being built")
     }
 
     /// the last definitions of `module` in scope, in the order of its
@@ -99,24 +92,22 @@ impl Scope {
         }
     }
 
-    /// `name` refers to the expression definition `id` in the innermost
-    /// table, of whatever kind it was before
+    /// `name` refers to the expression definition `id` in this env, of
+    /// whatever kind it was before
     pub(super) fn set_expr(&mut self, name: &str, id: kir::ExprId) {
-        let table = self.innermost();
-        table.types.remove(name);
-        table.exprs.insert(name.to_string(), id);
+        self.table.types.remove(name);
+        self.table.exprs.insert(name.to_string(), id);
     }
 
     /// as `set_expr`, for a type
     pub(super) fn set_type(&mut self, name: &str, id: kir::TypeId) {
-        let table = self.innermost();
-        table.exprs.remove(name);
-        table.types.insert(name.to_string(), id);
+        self.table.exprs.remove(name);
+        self.table.types.insert(name.to_string(), id);
     }
 
-    /// an error if `name` is already defined at this level
+    /// an error if `name` is already defined in this env
     pub(super) fn once(&self, name: &sir::Node<String>) -> Result<()> {
-        match &self.level.table {
+        match &self.table {
             table if table.has(&name.value) => {
                 Err(error::defined_twice(&name.value, name.span()).into())
             }
@@ -124,8 +115,8 @@ impl Scope {
         }
     }
 
-    /// the expression definition `var` refers to, in the innermost table
-    /// that has its name
+    /// the expression definition `var` refers to, in the innermost env that
+    /// has its name
     pub(super) fn expr(&self, var: &sir::Node<String>) -> Result<kir::Node<kir::ExprId>> {
         let (name, span) = (&var.value, var.span());
         match self.lookup(name).map(|table| table.exprs.get(name)) {
@@ -145,33 +136,26 @@ impl Scope {
         }
     }
 
-    /// the table of the innermost level that has `name`
+    /// the table of the innermost env that has `name`
     fn lookup(&self, name: &str) -> Option<&Table> {
-        match &self.level.table {
+        match &self.table {
             table if table.has(name) => Some(table),
-            _ => self.parent.as_ref()?.lookup(name),
+            _ => self.parent?.lookup(name),
         }
-    }
-
-    /// the table of this level
-    fn innermost(&mut self) -> &mut Table {
-        &mut Rc::make_mut(&mut self.level).table
     }
 }
 
 /// the expression definitions of every module
-impl kir::Scope<kir::ExprId> for Scope {
+impl kir::Scope<kir::ExprId> for Env<'_> {
     fn has(&self, id: kir::ExprId) -> bool {
-        self.level.modules.iter().any(|m| m.has(id))
-            || self.parent.as_ref().is_some_and(|p| p.has(id))
+        self.modules.iter().any(|m| m.has(id)) || self.parent.is_some_and(|p| p.has(id))
     }
 }
 
 /// as for the expressions, the type definitions
-impl kir::Scope<kir::TypeId> for Scope {
+impl kir::Scope<kir::TypeId> for Env<'_> {
     fn has(&self, id: kir::TypeId) -> bool {
-        self.level.modules.iter().any(|m| m.has(id))
-            || self.parent.as_ref().is_some_and(|p| p.has(id))
+        self.modules.iter().any(|m| m.has(id)) || self.parent.is_some_and(|p| p.has(id))
     }
 }
 
@@ -190,26 +174,28 @@ mod tests {
 
     #[test]
     fn a_sub_environment_shadows_then_is_gone() {
-        let mut env = Scope::default();
+        let mut env = Env::default();
         let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
         let a = module.declare_expr(name("a"), Span::new(0, 1));
         let t = module.declare_type(name("a"), Span::new(0, 1));
         env.modules().push(module);
         env.set_expr("a", a);
-        env.sub(|env| {
-            env.set_type("a", t);
-            assert_eq!(env.ty(&name("a")).map(|n| n.value).ok(), Some(t));
+        {
+            let mut sub = env.sub();
+            sub.set_type("a", t);
+            assert_eq!(sub.ty(&name("a")).map(|n| n.value).ok(), Some(t));
             // the outer `a` is hidden
-            assert!(env.expr(&name("a")).is_err());
-            // defined at this level only
-            assert!(env.once(&name("a")).is_err());
-            assert!(env.once(&name("b")).is_ok());
+            assert!(sub.expr(&name("a")).is_err());
+            // defined in this env only
+            assert!(sub.once(&name("a")).is_err());
+            assert!(sub.once(&name("b")).is_ok());
             // the modules of the parent
-            assert_eq!(env.count(), 1);
-            assert!(kir::Scope::has(&*env, a));
-            // a sub-environment of a sub-environment: a linked list
-            env.sub(|env| assert_eq!(env.ty(&name("a")).map(|n| n.value).ok(), Some(t)));
-        });
+            assert_eq!(sub.count(), 1);
+            assert!(kir::Scope::has(&sub, a));
+            // a sub env of a sub env: a linked list
+            let sub2 = sub.sub();
+            assert_eq!(sub2.ty(&name("a")).map(|n| n.value).ok(), Some(t));
+        }
         assert_eq!(env.expr(&name("a")).map(|n| n.value).ok(), Some(a));
         assert!(env.ty(&name("b")).is_err());
     }

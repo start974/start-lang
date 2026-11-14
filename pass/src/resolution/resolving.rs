@@ -4,7 +4,7 @@
 //! with the errors of every part: a name that resolves to nothing is an
 //! error node in its place, the rest is kept.
 
-use super::env::Scope;
+use super::env::Env;
 use super::error::{self, Expected, LEFT_OUT_COMMAND, LEFT_OUT_DEF, REPLACED};
 use super::{Resolve, ResolveForward, ResolveShadowed, Result};
 use errors::{Errors, Message, Partial, Transpose as _};
@@ -24,27 +24,27 @@ pub enum Declared {
     Nothing,
 }
 
-/// a new module, built in `scope`: its last one, taken out and defined, with
+/// a new module, built in `env`: its last one, taken out and defined, with
 /// the errors of its commands
 impl Resolve<kir::Module> for sir::File {
     type Defined = ();
 
-    fn open(&self, scope: &mut Scope) {
-        let id = kir::ModuleId(scope.count());
+    fn open(&self, env: &mut Env) {
+        let id = kir::ModuleId(env.count());
         let module = kir::Module::new(id, self.source.clone());
-        scope.modules().push(match &self.module_doc {
+        env.modules().push(match &self.module_doc {
             Some(doc) => module.with_doc_of(id, doc.clone()),
             None => module,
         });
     }
 
-    fn close(&self, scope: &mut Scope, defined: Partial<()>) -> Partial<kir::Module> {
+    fn close(&self, env: &mut Env, defined: Partial<()>) -> Partial<kir::Module> {
         defined.and_then(|()| {
             // only `Forward` makes one: in source order, a use is of a previous definition
             // shortcut: the cycle is not cut, until a pass follows `order`
             let cycle =
-                (scope.module().order().err()).map(|cycle| error::cycle(scope.module(), &cycle));
-            let mut module = scope.modules().pop().expect("the module of the file");
+                (env.module().order().err()).map(|cycle| error::cycle(env.module(), &cycle));
+            let mut module = env.modules().pop().expect("the module of the file");
             module.define();
             Partial::ok(module).with_errors(cycle)
         })
@@ -58,22 +58,22 @@ impl Resolve<kir::Module> for sir::File {
 impl ResolveForward<kir::Module> for sir::File {
     type Declared = Vec<Partial<Declared>>;
 
-    fn declare(&self, scope: &mut Scope) -> Partial<Self::Declared> {
+    fn declare(&self, env: &mut Env) -> Partial<Self::Declared> {
         let declared = self.commands.iter().map(|cmd| match &cmd.kind {
             sir::CommandKind::ExpressionDefinition(def) => {
                 let sir::Pattern::Variable(name) = &def.pattern;
-                let id = declare_expr(def, scope);
-                let once = scope.once(name);
+                let id = declare_expr(def, env);
+                let once = env.once(name);
                 if once.is_ok() {
-                    scope.set_expr(&name.value, id);
+                    env.set_expr(&name.value, id);
                 }
                 declared(Declared::Expr(id), once)
             }
             sir::CommandKind::TypeDefinition(def) => {
-                let id = declare_type(def, scope);
-                let once = scope.once(&def.name);
+                let id = declare_type(def, env);
+                let once = env.once(&def.name);
                 if once.is_ok() {
-                    scope.set_type(&def.name.value, id);
+                    env.set_type(&def.name.value, id);
                 }
                 declared(Declared::Type(id), once)
             }
@@ -84,11 +84,11 @@ impl ResolveForward<kir::Module> for sir::File {
         Partial::ok(declared.collect())
     }
 
-    fn define(&self, scope: &mut Scope, declared: Self::Declared) -> Partial<()> {
+    fn define(&self, env: &mut Env, declared: Self::Declared) -> Partial<()> {
         (self.commands.iter().zip(declared))
             .map(|(cmd, declared)| {
                 if !declared.is_ok() {
-                    let module = scope.module();
+                    let module = env.module();
                     match declared.value {
                         Declared::Expr(id) => module.leave_out_expr(id),
                         Declared::Type(id) => module.leave_out_type(id),
@@ -99,12 +99,12 @@ impl ResolveForward<kir::Module> for sir::File {
                 }
                 match (&cmd.kind, declared.value) {
                     (sir::CommandKind::ExpressionDefinition(def), Declared::Expr(id)) => {
-                        define_expr(def, scope, id)
+                        define_expr(def, env, id)
                     }
                     (sir::CommandKind::TypeDefinition(def), Declared::Type(id)) => {
-                        define_type(def, scope, id)
+                        define_type(def, env, id)
                     }
-                    _ => command(cmd, scope),
+                    _ => command(cmd, env),
                 }
             })
             .collect()
@@ -117,25 +117,25 @@ fn declared(what: Declared, once: Result<()>) -> Partial<Declared> {
 }
 
 /// each command in order: a definition declared, defined, then its name in
-/// scope, even with errors
+/// env, even with errors
 impl ResolveShadowed<kir::Module> for sir::File {
-    fn define_shadowed(&self, scope: &mut Scope) -> Partial<()> {
+    fn define_shadowed(&self, env: &mut Env) -> Partial<()> {
         (self.commands.iter())
             .map(|cmd| match &cmd.kind {
                 sir::CommandKind::ExpressionDefinition(def) => {
                     let sir::Pattern::Variable(name) = &def.pattern;
-                    let id = declare_expr(def, scope);
-                    let defined = define_expr(def, scope, id);
-                    scope.set_expr(&name.value, id);
+                    let id = declare_expr(def, env);
+                    let defined = define_expr(def, env, id);
+                    env.set_expr(&name.value, id);
                     defined
                 }
                 sir::CommandKind::TypeDefinition(def) => {
-                    let id = declare_type(def, scope);
-                    let defined = define_type(def, scope, id);
-                    scope.set_type(&def.name.value, id);
+                    let id = declare_type(def, env);
+                    let defined = define_type(def, env, id);
+                    env.set_type(&def.name.value, id);
                     defined
                 }
-                _ => command(cmd, scope),
+                _ => command(cmd, env),
             })
             .collect()
     }
@@ -154,15 +154,13 @@ fn recovered(errors: Errors, recovery: &str) -> Errors {
 
 /// a command that defines nothing, its expression resolved, placed in the
 /// module; a `help` of no definition is left out
-fn command(cmd: &sir::Command, scope: &mut Scope) -> Partial<()> {
+fn command(cmd: &sir::Command, env: &mut Env) -> Partial<()> {
     let command = match &cmd.kind {
-        sir::CommandKind::Eval(expr) => {
-            fresh(expr, scope).map(|id| kir::Command::eval(&*scope, id))
-        }
+        sir::CommandKind::Eval(expr) => fresh(expr, env).map(|id| kir::Command::eval(&*env, id)),
         sir::CommandKind::TypeOf(expr) => {
-            fresh(expr, scope).map(|id| kir::Command::type_of(&*scope, id))
+            fresh(expr, env).map(|id| kir::Command::type_of(&*env, id))
         }
-        sir::CommandKind::Help(var) => match help(var, scope) {
+        sir::CommandKind::Help(var) => match help(var, env) {
             Ok(help) => Partial::ok(help),
             Err(errors) => Partial::ok(kir::Command::left_out(cmd.clone()))
                 .with_errors(recovered(errors, LEFT_OUT_COMMAND)),
@@ -171,14 +169,14 @@ fn command(cmd: &sir::Command, scope: &mut Scope) -> Partial<()> {
             unreachable!("a definition declared as its kind")
         }
     };
-    command.map(|command| scope.module().command(command))
+    command.map(|command| env.module().command(command))
 }
 
 /// `expr` resolved, the body of a new definition of the module, of a fresh
 /// name
-fn fresh(expr: &sir::Expression, scope: &mut Scope) -> Partial<kir::ExprId> {
-    expr.resolve_shadowed(scope).map(|body| {
-        let module = scope.module();
+fn fresh(expr: &sir::Expression, env: &mut Env) -> Partial<kir::ExprId> {
+    expr.resolve_shadowed(env).map(|body| {
+        let module = env.module();
         let id = module.declare_expr(kir::Name::Fresh, expr.span());
         module.define_expr(id, body);
         id
@@ -186,10 +184,10 @@ fn fresh(expr: &sir::Expression, scope: &mut Scope) -> Partial<kir::ExprId> {
 }
 
 /// `help var`: an expression, or else a type
-fn help(var: &sir::Node<String>, scope: &Scope) -> Result<kir::Command> {
-    match (scope.expr(var), scope.ty(var)) {
-        (Ok(expr), _) => Ok(kir::Command::help_expr(scope, expr)),
-        (_, Ok(ty)) => Ok(kir::Command::help_type(scope, ty)),
+fn help(var: &sir::Node<String>, env: &Env) -> Result<kir::Command> {
+    match (env.expr(var), env.ty(var)) {
+        (Ok(expr), _) => Ok(kir::Command::help_expr(env, expr)),
+        (_, Ok(ty)) => Ok(kir::Command::help_type(env, ty)),
         (Err(_), Err(_)) => {
             Err(error::variable_not_found(&var.value, Expected::Any, var.span()).into())
         }
@@ -201,9 +199,9 @@ fn help(var: &sir::Node<String>, scope: &Scope) -> Result<kir::Command> {
 // ============================================================================
 
 /// `def` declared in the module being built, with its documentation
-fn declare_expr(def: &sir::ExpressionDefinition, scope: &mut Scope) -> kir::ExprId {
+fn declare_expr(def: &sir::ExpressionDefinition, env: &mut Env) -> kir::ExprId {
     let sir::Pattern::Variable(name) = &def.pattern;
-    let module = scope.module();
+    let module = env.module();
     let id = module.declare_expr(name.clone(), def.span());
     if let Some(doc) = &def.doc {
         module.set_doc_of(id, doc.clone());
@@ -213,15 +211,15 @@ fn declare_expr(def: &sir::ExpressionDefinition, scope: &mut Scope) -> kir::Expr
 
 /// `def`, declared as `id`, placed in the commands, typed if its type is
 /// written, defined by its body
-fn define_expr(def: &sir::ExpressionDefinition, scope: &mut Scope, id: kir::ExprId) -> Partial<()> {
-    let command = kir::Command::define_expr(&*scope, id);
-    scope.module().command(command);
+fn define_expr(def: &sir::ExpressionDefinition, env: &mut Env, id: kir::ExprId) -> Partial<()> {
+    let command = kir::Command::define_expr(&*env, id);
+    env.module().command(command);
     let ty = (def.ty.as_ref())
-        .map(|ty| ty.resolve_shadowed(scope))
+        .map(|ty| ty.resolve_shadowed(env))
         .transpose();
-    let body = def.body.resolve_shadowed(scope);
+    let body = def.body.resolve_shadowed(env);
     ty.zip(body).map(|(ty, body)| {
-        let module = scope.module();
+        let module = env.module();
         if let Some(ty) = ty {
             module.type_expr(id, ty);
         }
@@ -230,8 +228,8 @@ fn define_expr(def: &sir::ExpressionDefinition, scope: &mut Scope, id: kir::Expr
 }
 
 /// as `declare_expr`, for a type
-fn declare_type(def: &sir::TypeDefinition, scope: &mut Scope) -> kir::TypeId {
-    let module = scope.module();
+fn declare_type(def: &sir::TypeDefinition, env: &mut Env) -> kir::TypeId {
+    let module = env.module();
     let id = module.declare_type(def.name.clone(), def.span());
     if let Some(doc) = &def.doc {
         module.set_doc_of(id, doc.clone());
@@ -240,10 +238,10 @@ fn declare_type(def: &sir::TypeDefinition, scope: &mut Scope) -> kir::TypeId {
 }
 
 /// as `define_expr`, for a type
-fn define_type(def: &sir::TypeDefinition, scope: &mut Scope, id: kir::TypeId) -> Partial<()> {
-    let command = kir::Command::define_type(&*scope, id);
-    scope.module().command(command);
-    (def.ty.resolve_shadowed(scope)).map(|ty| scope.module().define_type(id, ty))
+fn define_type(def: &sir::TypeDefinition, env: &mut Env, id: kir::TypeId) -> Partial<()> {
+    let command = kir::Command::define_type(&*env, id);
+    env.module().command(command);
+    (def.ty.resolve_shadowed(env)).map(|ty| env.module().define_type(id, ty))
 }
 
 // ============================================================================
@@ -254,26 +252,26 @@ fn define_type(def: &sir::TypeDefinition, scope: &mut Scope, id: kir::TypeId) ->
 impl Resolve<kir::Expression> for sir::Expression {
     type Defined = kir::Expression;
 
-    fn open(&self, _: &mut Scope) {}
+    fn open(&self, _: &mut Env) {}
 
-    fn close(&self, _: &mut Scope, defined: Partial<kir::Expression>) -> Partial<kir::Expression> {
+    fn close(&self, _: &mut Env, defined: Partial<kir::Expression>) -> Partial<kir::Expression> {
         defined
     }
 }
 
 /// the expression, its names resolved: it defines none
 impl ResolveShadowed<kir::Expression> for sir::Expression {
-    fn define_shadowed(&self, scope: &mut Scope) -> Partial<kir::Expression> {
+    fn define_shadowed(&self, env: &mut Env) -> Partial<kir::Expression> {
         match &self.kind {
-            sir::ExpressionKind::Variable(name) => match scope.expr(name) {
-                Ok(var) => Partial::ok(kir::Expression::variable(&*scope, var)),
+            sir::ExpressionKind::Variable(name) => match env.expr(name) {
+                Ok(var) => Partial::ok(kir::Expression::variable(&*env, var)),
                 Err(errors) => Partial::ok(kir::Expression::error(name.span()))
                     .with_errors(recovered(errors, REPLACED)),
             },
             sir::ExpressionKind::Constant(c) => Partial::ok(kir::Expression::constant(constant(c))),
             // the errors of both
-            sir::ExpressionKind::Typed { expr, ty } => (expr.resolve_shadowed(scope))
-                .zip(ty.resolve_shadowed(scope))
+            sir::ExpressionKind::Typed { expr, ty } => (expr.resolve_shadowed(env))
+                .zip(ty.resolve_shadowed(env))
                 .map(|(expr, ty)| kir::Expression::typed(expr, ty)),
         }
     }
@@ -283,20 +281,20 @@ impl ResolveShadowed<kir::Expression> for sir::Expression {
 impl Resolve<kir::Type> for sir::Type {
     type Defined = kir::Type;
 
-    fn open(&self, _: &mut Scope) {}
+    fn open(&self, _: &mut Env) {}
 
-    fn close(&self, _: &mut Scope, defined: Partial<kir::Type>) -> Partial<kir::Type> {
+    fn close(&self, _: &mut Env, defined: Partial<kir::Type>) -> Partial<kir::Type> {
         defined
     }
 }
 
 /// the type, its names resolved
 impl ResolveShadowed<kir::Type> for sir::Type {
-    fn define_shadowed(&self, scope: &mut Scope) -> Partial<kir::Type> {
+    fn define_shadowed(&self, env: &mut Env) -> Partial<kir::Type> {
         match self {
             sir::Type::Builtin(b) => Partial::ok(kir::Type::builtin(b.clone())),
-            sir::Type::Variable(name) => match scope.ty(name) {
-                Ok(var) => Partial::ok(kir::Type::variable(&*scope, var)),
+            sir::Type::Variable(name) => match env.ty(name) {
+                Ok(var) => Partial::ok(kir::Type::variable(&*env, var)),
                 Err(errors) => Partial::ok(kir::Type::error(name.span()))
                     .with_errors(recovered(errors, REPLACED)),
             },

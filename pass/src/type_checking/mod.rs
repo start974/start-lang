@@ -247,7 +247,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{ResolveShadowed as _, Scope};
+    use crate::resolution::{self, ResolveShadowed as _};
     use ir::location::SourceId;
     use ir::tir::ty::BuiltinType;
 
@@ -255,7 +255,7 @@ mod tests {
     /// errors is forgotten, as `compile` does
     #[derive(Default)]
     struct Session {
-        resolver: Scope,
+        resolver: resolution::Env<'static>,
         type_checker: TypeChecker,
         /// inputs typed so far, with errors or not
         inputs: usize,

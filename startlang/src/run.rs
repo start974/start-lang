@@ -13,7 +13,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::resolution::{self, ResolveShadowed as _};
 use pass::type_checking::{TypeChecker, TypeChecking as _};
 use std::path::Path;
 
@@ -124,7 +124,7 @@ impl Compiler {
             // sir
             .inspect(|sir| self.debug_lowering(sir))
             .and_then(|sir| {
-                sir.resolve_shadowed(&Scope::default())
+                sir.resolve_shadowed(&resolution::Env::default())
                     // even with errors: the uses that could be resolved
                     .inspect(|kir| self.debug_dependencies(kir))
                     .into_result()

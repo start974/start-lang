@@ -15,7 +15,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{ResolveShadowed as _, Scope};
+use pass::resolution::{self, ResolveShadowed as _};
 use pass::type_checking::{TypeChecker, TypeChecking as _};
 use pp::StreamColored;
 use pp::pretty::*;
@@ -30,7 +30,7 @@ use ratatui::text::Text;
 #[derive(Clone, Default)]
 struct Passes {
     /// the modules of the previous inputs
-    resolver: Scope,
+    resolver: resolution::Env<'static>,
     /// the types of the previous inputs, learnt by the inference
     inference: Env,
     type_checker: TypeChecker,
