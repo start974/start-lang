@@ -108,6 +108,7 @@ impl Pretty for TypeHelp<'_> {
             Some(TypeKind::Variable(var)) => {
                 theme.ty_var(&NamedStore::<TypeId>::name_of(self.names, var.value))
             }
+            Some(TypeKind::Error(_)) => Doc::text("<error>"),
             None => Doc::nil(),
         };
         let doc = match self.def.doc().is_empty() {

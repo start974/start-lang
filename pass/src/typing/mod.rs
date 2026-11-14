@@ -49,6 +49,7 @@ impl Typer {
         match ty.kind() {
             kir::TypeKind::Builtin(builtin) => Some(tir::Type::Builtin(builtin.value)),
             kir::TypeKind::Variable(var) => self.unfold(self.type_def(var.value)?.ty()?),
+            kir::TypeKind::Error(_) => None,
         }
     }
 }
@@ -202,6 +203,8 @@ impl Checker<'_> {
         match ty.kind() {
             kir::TypeKind::Builtin(builtin) => Ok(tir::Type::Builtin(builtin.value)),
             kir::TypeKind::Variable(var) => self.type_of(var.value),
+            // already reported by the resolution
+            kir::TypeKind::Error(_) => Err(std::iter::empty().collect()),
         }
     }
 

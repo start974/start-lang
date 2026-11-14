@@ -211,7 +211,7 @@ impl Module {
     /// the uses of `ty`, added to `deps`
     fn type_deps(&self, ty: &Type, deps: &mut Vec<DefId>) {
         match ty.kind() {
-            TypeKind::Builtin(_) => {}
+            TypeKind::Builtin(_) | TypeKind::Error(_) => {}
             TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
         }
     }

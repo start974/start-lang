@@ -14,7 +14,7 @@ pub use crate::common::BuiltinType;
 // Type
 // ============================================================================
 
-/// a type: built by `builtin` or `variable` only, so a use is always of a
+/// a type: built by `builtin`, `variable` or `error` only, so a use is always of a
 /// definition of its scope
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Type(TypeKind);
@@ -25,6 +25,9 @@ pub enum TypeKind {
     Builtin(Node<BuiltinType>),
     /// use of a type definition, resolved by the resolution
     Variable(Node<TypeId>),
+    /// what the resolution could not build, at its span: its error is
+    /// reported, the passes after it do not report it again
+    Error(Span),
 }
 
 impl Type {
@@ -43,6 +46,11 @@ impl Type {
         Type(TypeKind::Variable(var))
     }
 
+    /// what could not be built at `span`, its error reported
+    pub fn error(span: Span) -> Self {
+        Type(TypeKind::Error(span))
+    }
+
     /// what it is
     pub fn kind(&self) -> &TypeKind {
         &self.0
@@ -54,6 +62,7 @@ impl PrettyIn for Type {
         match self.kind() {
             TypeKind::Builtin(builtin) => builtin.value.pretty(theme),
             TypeKind::Variable(var) => theme.ty_var(&reference(names, var.value)),
+            TypeKind::Error(_) => Doc::text("<error>"),
         }
     }
 }
@@ -63,6 +72,7 @@ impl Spanned for Type {
         match self.kind() {
             TypeKind::Builtin(builtin) => builtin.span(),
             TypeKind::Variable(var) => var.span(),
+            TypeKind::Error(span) => *span,
         }
     }
 }
@@ -122,6 +132,19 @@ mod tests {
         };
         assert_eq!(shown.make_string(&Theme::default()), "N@0.0");
         assert_eq!(var.span(), Span::new(10, 11));
+    }
+
+    #[test]
+    fn an_error_at_its_span() {
+        let (module, _) = module();
+        let error = Type::error(Span::new(2, 5));
+        assert_eq!(error.kind(), &TypeKind::Error(Span::new(2, 5)));
+        assert_eq!(error.span(), Span::new(2, 5));
+        let shown = In {
+            value: &error,
+            names: &module,
+        };
+        assert_eq!(shown.make_string(&Theme::default()), "<error>");
     }
 
     #[test]
