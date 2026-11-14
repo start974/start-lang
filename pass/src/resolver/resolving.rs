@@ -43,6 +43,10 @@ impl Resolve<kir::Module> for sir::File {
 
     fn close(&self, scope: &mut Scope, defined: Result<()>) -> Result<kir::Module> {
         defined?;
+        // only `Forward` makes one: in source order, a use is of a previous definition
+        if let Err(cycle) = scope.module().order() {
+            return Err(error::cycle(scope.module(), &cycle).into());
+        }
         let mut module = scope.modules().pop().expect("the module of the file");
         module.define();
         Ok(module)

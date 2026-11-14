@@ -500,6 +500,24 @@ mod tests {
         assert!(text.contains("is already defined in this file"), "{text}");
     }
 
+    #[test]
+    fn forward_cycle() {
+        // a use before its definition is not a cycle
+        assert_eq!(forward("Def a := b.\nDef b := 1.").1, []);
+        assert_eq!(forward("Def a := b.\nDef b := a.").1, [305]);
+        assert_eq!(
+            forward("Def a : T := 1.\nType T := U.\nType U := T.").1,
+            [305]
+        );
+        // itself
+        assert_eq!(forward("Def a := (a : nat).").1, [305]);
+        let errors = forward_errors("Def c := a.\nDef a := b.\nDef b := a.");
+        let error = errors.into_iter().next().expect("the cycle");
+        assert_eq!(error.span(), Span::new(16, 17));
+        let text = format!("{error:?}");
+        assert!(text.contains("each one uses the next"), "{text}");
+    }
+
     /// the errors of `src` resolved alone in forward
     fn forward_errors(src: &str) -> Errors {
         resolve_in(
