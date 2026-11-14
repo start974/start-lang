@@ -10,6 +10,7 @@ use ir::location::SourceId;
 use ir::tir::{Named as _, Typed as _};
 use ir::{pir, tir};
 use pass::codegen::{Codegen, Generating as _};
+use pass::inference::{Env, Inference as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
@@ -30,6 +31,8 @@ use ratatui::text::Text;
 struct Passes {
     /// the modules of the previous inputs
     resolver: Scope,
+    /// the types of the previous inputs, learnt by the inference
+    inference: Env,
     typer: Typer,
     codegen: Codegen,
     vm: Vm,
@@ -51,8 +54,9 @@ impl Passes {
             // sir
             .resolve_shadowed(&self.resolver)
             .into_result()
-            .inspect(|kir| self.resolver.keep(kir.clone()))
             // kir
+            .map(|kir| kir.infer(&mut self.inference))
+            .inspect(|kir| self.resolver.keep(kir.clone()))
             .and_then(|kir| kir.typecheck(&self.typer))
             .inspect(|tir| self.typer.keep(tir.clone()))?;
         tir.generate(&mut self.codegen)

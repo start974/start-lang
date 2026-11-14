@@ -8,6 +8,7 @@ use ir::location::SourceId;
 use ir::token::TokenStream;
 use ir::{kir, lir, pir, sir, tir};
 use pass::codegen::{Codegen, Generating as _};
+use pass::inference::{Env, Inference as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
@@ -24,6 +25,7 @@ pub enum Debug {
     Lowering,
     Resolution,
     Dependencies,
+    Inference,
     Typer,
     Codegen,
 }
@@ -47,6 +49,7 @@ struct Compiler {
     debug_lowering: bool,
     debug_resolution: bool,
     debug_dependencies: bool,
+    debug_inference: bool,
     debug_typer: bool,
     debug_codegen: bool,
 }
@@ -71,6 +74,7 @@ impl Compiler {
             debug_lowering: false,
             debug_resolution: false,
             debug_dependencies: false,
+            debug_inference: false,
             debug_typer: false,
             debug_codegen: false,
         };
@@ -80,6 +84,7 @@ impl Compiler {
             Debug::Lowering => compiler.debug_lowering = true,
             Debug::Resolution => compiler.debug_resolution = true,
             Debug::Dependencies => compiler.debug_dependencies = true,
+            Debug::Inference => compiler.debug_inference = true,
             Debug::Typer => compiler.debug_typer = true,
             Debug::Codegen => compiler.debug_codegen = true,
         });
@@ -126,6 +131,9 @@ impl Compiler {
             })
             // kir
             .inspect(|kir| self.debug_resolution(kir))
+            .map(|kir| kir.infer(&mut Env::default()))
+            // kir, typed where the bodies give the type
+            .inspect(|kir| self.debug_inference(kir))
             .and_then(|kir| kir.typecheck(&Typer::default()))
             // tir
             .inspect(|tir| self.debug_typer(tir))?;
@@ -186,6 +194,16 @@ impl Compiler {
             .debug(self.debug_dependencies, &kir::Dependencies(module));
     }
 
+    /// print the module if `--debug inference`
+    #[inline]
+    fn debug_inference(&self, module: &kir::Module) {
+        let module = kir::In {
+            value: module,
+            names: module,
+        };
+        self.printer.debug(self.debug_inference, &module);
+    }
+
     /// print the `tir` if `--debug typer`
     #[inline]
     fn debug_typer(&self, module: &tir::Module) {
@@ -208,7 +226,7 @@ mod tests {
     use super::*;
 
     /// the phases `--debug` asked for, as set in the compiler of a file
-    fn phases(debug: &[Debug]) -> [bool; 7] {
+    fn phases(debug: &[Debug]) -> [bool; 8] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
         let compiler = Compiler::new(&path, debug);
         assert_eq!(compiler.code(), 0, "{} not read", path.display());
@@ -218,6 +236,7 @@ mod tests {
             compiler.debug_lowering,
             compiler.debug_resolution,
             compiler.debug_dependencies,
+            compiler.debug_inference,
             compiler.debug_typer,
             compiler.debug_codegen,
         ]
@@ -225,10 +244,15 @@ mod tests {
 
     #[test]
     fn compiler_debugs_the_phases_asked() {
-        assert_eq!(phases(&[]), [false; 7]);
+        assert_eq!(phases(&[]), [false; 8]);
         assert_eq!(
-            phases(&[Debug::Lexer, Debug::Dependencies, Debug::Typer]),
-            [true, false, false, false, true, true, false]
+            phases(&[
+                Debug::Lexer,
+                Debug::Dependencies,
+                Debug::Inference,
+                Debug::Typer
+            ]),
+            [true, false, false, false, true, true, true, false]
         );
     }
 

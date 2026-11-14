@@ -7,6 +7,7 @@ use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::codegen::{Codegen, Generating as _};
+use pass::inference::{Env, Inference as _};
 use pass::lexer::Lexing as _;
 use pass::lowerer::Lowering as _;
 use pass::parser::Parsing as _;
@@ -52,6 +53,7 @@ fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
         // sir
         .and_then(|sir| sir.resolve_shadowed(&Scope::default()).into_result())
         // kir
+        .map(|kir| kir.infer(&mut Env::default()))
         .and_then(|kir| kir.typecheck(&Typer::default()))?;
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();

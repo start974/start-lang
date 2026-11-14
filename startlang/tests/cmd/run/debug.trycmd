@@ -87,6 +87,25 @@ digraph "error" {
 
 ```
 
+## `inference`: `kir`, each definition typed where its body gives the type
+
+```
+$ startlang run --debug inference sir.st
+Type N@0.0 := nat.
+(** the answer *)
+Definition a@0.0 : N@0.0 := (42 : nat).
+Definition b@0.1 : bool := true.
+Definition c@0.2 : char := 'c'.
+Eval a@0.0.
+TypeOf b@0.1.
+Help a@0.0.
+42
+bool
+a : nat
+  the answer
+
+```
+
 ## `codegen`: `lir`
 
 ```
@@ -149,7 +168,7 @@ Eval b.
 $ startlang run --debug tokens ok.st
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
-  [possible values: lexer, parser, lowering, resolution, dependencies, typer, codegen]
+  [possible values: lexer, parser, lowering, resolution, dependencies, inference, typer, codegen]
 
 For more information, try '--help'.
 
