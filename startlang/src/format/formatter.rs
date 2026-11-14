@@ -54,6 +54,7 @@ impl Formatter {
             .content
             // content
             .lex(self.source_id())
+            .into_result()
             // tokens
             .and_then(|tokens| tokens.parse());
         match parsed {

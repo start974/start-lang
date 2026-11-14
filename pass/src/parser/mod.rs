@@ -70,6 +70,7 @@ mod tests {
     fn parse(text: &str) -> Parsed {
         let parsed = text
             .lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .parse();
         match parsed {
@@ -96,6 +97,7 @@ mod tests {
         let source = SourceId::File("test.snbx".into());
         let file = "Eval 1."
             .lex(source.clone())
+            .into_result()
             .and_then(|tokens| tokens.parse());
         assert_eq!(file.ok().map(|file| file.source), Some(source));
     }

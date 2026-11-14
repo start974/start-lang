@@ -3,7 +3,7 @@
 mod error;
 mod lexing;
 
-use errors::Errors;
+use errors::Partial;
 use ir::location::SourceId;
 use ir::token::TokenStream;
 
@@ -13,28 +13,18 @@ type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 
 /// source → tokens: `text.lex(source)`
 pub trait Lexing {
-    /// lex the whole text of `source`: its tokens, or every lexing error
-    fn lex(&self, source: SourceId) -> Result<TokenStream, Errors>;
+    /// lex the whole text of `source`: the tokens it could read, the
+    /// characters in error skipped, and every lexing error
+    fn lex(&self, source: SourceId) -> Partial<TokenStream>;
 }
 
 impl Lexing for str {
-    fn lex(&self, source: SourceId) -> Result<TokenStream, Errors> {
-        let (tokens, errors) = lexed(self, source);
-        if errors.is_empty() {
-            Ok(tokens)
-        } else {
-            Err(errors)
-        }
+    fn lex(&self, source: SourceId) -> Partial<TokenStream> {
+        use chumsky::Parser as _;
+        let (tokens, errs) = lexer().parse(self).into_output_errors();
+        let errors = errs.iter().map(error::error_lexing);
+        Partial::ok(TokenStream::new(source, tokens.unwrap_or_default())).with_errors(errors)
     }
-}
-
-/// the tokens of `text`, of `source`, it could read, the characters in error
-/// skipped, and every lexing error
-fn lexed(text: &str, source: SourceId) -> (TokenStream, Errors) {
-    use chumsky::Parser as _;
-    let (tokens, errs) = lexer().parse(text).into_output_errors();
-    let errors = errs.iter().map(error::error_lexing).collect();
-    (TokenStream::new(source, tokens.unwrap_or_default()), errors)
 }
 
 #[cfg(test)]
@@ -46,6 +36,7 @@ mod tests {
 
     fn tokens(text: &str) -> Vec<TokenKind> {
         text.lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
             .map(|token| token.value)
@@ -64,6 +55,7 @@ mod tests {
     /// the trivia before the first token of `text`
     fn leading(text: &str) -> Vec<Trivia> {
         text.lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
             .next()
@@ -103,6 +95,7 @@ mod tests {
     /// the tokens of `text`, up to `EndOfInput`
     fn lex(text: &str) -> Vec<Token<TokenKind>> {
         text.lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
             .collect()
@@ -132,6 +125,7 @@ mod tests {
     fn tokens_keep_their_source() {
         let tokens = "Eval 1."
             .lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .ok()
             .unwrap();
         assert_eq!(tokens.source(), &SourceId::File("test.snbx".into()));
@@ -141,6 +135,7 @@ mod tests {
     fn spans_are_positions_in_the_source() {
         let tokens = "  Eval 1."
             .lex(SourceId::File("test.snbx".into()))
+            .into_result()
             .ok()
             .unwrap();
         assert_eq!(tokens.iter().next().unwrap().span().start(), 2);
@@ -148,7 +143,10 @@ mod tests {
 
     /// the text, recovery and help of the only error of `text`, and its tokens
     fn only_error(text: &str) -> ([Option<String>; 3], Vec<Token<TokenKind>>) {
-        let (tokens, errors) = lexed(text, SourceId::File("test.snbx".into()));
+        let Partial {
+            value: tokens,
+            errors,
+        } = text.lex(SourceId::File("test.snbx".into()));
         assert_eq!(errors.len(), 1, "{text}");
         let err = errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
@@ -324,7 +322,7 @@ mod tests {
 
     /// the text, expected and found of the first error of `text`
     fn text_and_found(text: &str) -> [Option<String>; 3] {
-        let (_, errors) = lexed(text, SourceId::File("test.snbx".into()));
+        let errors = text.lex(SourceId::File("test.snbx".into())).errors;
         let err = errors.into_iter().next().unwrap();
         let theme = MessageTheme::default();
         [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
@@ -356,15 +354,15 @@ mod tests {
 
     #[test]
     fn every_lexing_error_is_reported() {
-        let (tokens, errors) = lexed(
-            "Eval 1 # 2.\nEval 3 ~ 4.",
-            SourceId::File("test.snbx".into()),
-        );
+        let Partial {
+            value: tokens,
+            errors,
+        } = "Eval 1 # 2.\nEval 3 ~ 4.".lex(SourceId::File("test.snbx".into()));
         assert_eq!(errors.len(), 2);
         assert!(
-            "Eval 1 # 2."
+            !"Eval 1 # 2."
                 .lex(SourceId::File("test.snbx".into()))
-                .is_err()
+                .is_ok()
         );
         // each error says how it was corrected
         for err in &errors {

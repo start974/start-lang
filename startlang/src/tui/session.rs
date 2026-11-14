@@ -42,6 +42,7 @@ impl Passes {
         let pir = text
             // content
             .lex(source)
+            .into_result()
             // tokens
             .and_then(|tokens| tokens.parse())?;
         // kept to format the commands
