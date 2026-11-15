@@ -1,13 +1,13 @@
 //! `startlang run <file>`: every pass on the file.
 
-use crate::compile::{Compiled, evaluate, outputs};
+use crate::compile::{Compiled, outputs};
 use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::token::TokenStream;
 use ir::{kir, lir, pir, sir, tir};
-use pass::codegen::{Codegen, Generating as _};
+use pass::codegen::Generating as _;
 use pass::execution::{Executing as _, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
@@ -137,13 +137,9 @@ impl Compiler {
             .and_then(|kir| kir.type_check(&type_checking::Env::default()))
             // tir
             .inspect(|tir| self.debug_type_checking(tir))?;
-        let mut codegen = Codegen::default();
-        let mut vm = Vm::default();
-        tir.generate(&mut codegen)
-            // lir
-            .inspect(|lir| self.debug_codegen(lir))
-            .and_then(|lir| lir.execute(&mut vm))?;
-        let values = evaluate(&codegen, &vm, &tir)?;
+        let lir = tir.generate();
+        self.debug_codegen(&lir);
+        let values = lir.execute(&mut Vm::default());
         Ok(Compiled { tir, values })
     }
 

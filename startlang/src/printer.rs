@@ -2,7 +2,7 @@
 //! place in the source (`startlang run`); gives the text of an error (the
 //! TUI).
 
-use crate::compile::Output;
+use crate::compile::CommandOutput;
 use ariadne::Source;
 use errors::{Error, Errors};
 use ir::location::SourceId;
@@ -43,13 +43,13 @@ impl Printer {
         self.code
     }
 
-    pub fn output(&self, output: &Output<'_>) {
+    pub fn output(&self, output: &CommandOutput<'_>) {
         match output {
-            Output::Defined => {}
-            Output::Value(value, _) => self.print(value),
-            Output::Type(ty, _) => self.print(*ty),
-            Output::HelpExpr(help, _) => self.print(help),
-            Output::HelpType(help, _) => self.print(help),
+            CommandOutput::Defined => {}
+            CommandOutput::Value(value, _) => self.print(*value),
+            CommandOutput::Type(ty, _) => self.print(*ty),
+            CommandOutput::HelpExpr(help, _) => self.print(help),
+            CommandOutput::HelpType(help, _) => self.print(help),
         }
     }
 

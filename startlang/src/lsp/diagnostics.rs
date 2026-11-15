@@ -3,12 +3,10 @@
 //! diagnostics at their place.
 
 use super::{backend::Backend, document::Document, position_memo::PositionMemo};
-use crate::compile::{Compiled, Output, evaluate, outputs};
+use crate::compile::{CommandOutput, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
-use ir::tir;
-use pass::codegen::{Codegen, Generating as _};
-use pass::execution::{Executing as _, Vm};
+use pass::execution::Vm;
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -53,30 +51,17 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         Err(errs) => return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo)),
     };
     let document = Document::of_tir(&tir, &mut memo);
-    let diagnostics = match run(tir) {
-        Ok(compiled) => outputs(&compiled)
-            .filter_map(|output| match output {
-                Output::Defined => None,
-                Output::Value(value, span) => Some(info(&mut memo, span, &value)),
-                Output::Type(ty, span) => Some(info(&mut memo, span, ty)),
-                Output::HelpExpr(help, span) => Some(info(&mut memo, span, &help)),
-                Output::HelpType(help, span) => Some(info(&mut memo, span, &help)),
-            })
-            .collect(),
-        Err(errs) => errors(&mut memo, errs),
-    };
+    let compiled = evaluate(tir, &mut Vm::default());
+    let diagnostics = outputs(&compiled)
+        .filter_map(|output| match output {
+            CommandOutput::Defined => None,
+            CommandOutput::Value(value, span) => Some(info(&mut memo, span, value)),
+            CommandOutput::Type(ty, span) => Some(info(&mut memo, span, ty)),
+            CommandOutput::HelpExpr(help, span) => Some(info(&mut memo, span, &help)),
+            CommandOutput::HelpType(help, span) => Some(info(&mut memo, span, &help)),
+        })
+        .collect();
     (diagnostics, document)
-}
-
-/// the passes after the type checking on `tir`
-fn run(tir: tir::Module) -> Result<Compiled, Errors> {
-    let mut codegen = Codegen::default();
-    let mut vm = Vm::default();
-    tir.generate(&mut codegen)
-        // lir
-        .and_then(|lir| lir.execute(&mut vm))?;
-    let values = evaluate(&codegen, &vm, &tir)?;
-    Ok(Compiled { tir, values })
 }
 
 /// information diagnostic: `doc` at `span`

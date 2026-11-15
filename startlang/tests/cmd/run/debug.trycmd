@@ -110,7 +110,8 @@ a : N
 
 ```
 $ startlang run --debug codegen ok.st
-global #0 a@0.0 : nat := 1
+global #0.0 a := 1
+eval #0.1 := #0.0
 1
 
 ```
@@ -130,7 +131,8 @@ OPERATOR(.)
 END_OF_INPUT
 Definition a@0.0 : nat := 1.
 Eval a@0.0.
-global #0 a@0.0 : nat := 1
+global #0.0 a := 1
+eval #0.1 := #0.0
 1
 
 ```

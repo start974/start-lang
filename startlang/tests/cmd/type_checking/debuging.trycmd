@@ -14,10 +14,10 @@ Definition c@0.4
     : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
   long_number@0.0.
 Eval long_number@0.0.
-Definition b@0.6 : bool := true.
-Definition c@0.7 : char := '//'.
-Definition t@0.8 : bool := true.
-TypeOf b@0.6.
+Definition b@0.5 : bool := true.
+Definition c@0.6 : char := '//'.
+Definition t@0.7 : bool := true.
+TypeOf b@0.5.
 333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 bool
 

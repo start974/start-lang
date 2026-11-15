@@ -9,8 +9,7 @@ use errors::Errors;
 use ir::location::SourceId;
 use ir::tir::{Named as _, Typed as _};
 use ir::{kir, pir, tir};
-use pass::codegen::{Codegen, Generating as _};
-use pass::execution::{Executing as _, Value, Vm};
+use pass::execution::{Values, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -35,7 +34,6 @@ struct Passes {
     inference: Env<'static>,
     /// the types of the previous inputs, kept after the type checking
     type_checking: type_checking::Env<'static>,
-    codegen: Codegen,
     vm: Vm,
 }
 
@@ -61,11 +59,7 @@ impl Passes {
             .inspect(|kir| self.resolver.keep(kir.clone()))
             .and_then(|kir| kir.type_check(&self.type_checking))
             .inspect(|tir| self.type_checking.keep(tir))?;
-        tir.generate(&mut self.codegen)
-            // lir
-            .and_then(|lir| lir.execute(&mut self.vm))?;
-        let values = evaluate(&self.codegen, &self.vm, &tir)?;
-        Ok((pir, Compiled { tir, values }))
+        Ok((pir, evaluate(tir, &mut self.vm)))
     }
 }
 
@@ -114,7 +108,6 @@ impl Session {
     /// command
     fn commands(&self, pir: pir::File, compiled: Compiled) -> Vec<Part> {
         let Compiled { tir, values } = compiled;
-        let mut values = values.iter().cloned();
         let mut typed = tir.commands().iter();
         pir.commands
             .into_iter()
@@ -126,22 +119,17 @@ impl Session {
                 *first += code.height() as usize;
                 let summary = typed
                     .next()
-                    .and_then(|typed| self.summary(&tir, typed, &mut values));
+                    .and_then(|typed| self.summary(&tir, typed, &values));
                 Some(std::iter::once(code).chain(summary))
             })
             .flatten()
             .collect()
     }
 
-    /// the summary of a command of `tir`: `a : nat`, `3 : nat` (an `Eval`
-    /// takes the next value of `values`), `nat`, or the help (of a
+    /// the summary of a command of `tir`: `a : nat`, `3 : nat` (the value
+    /// of an `Eval` in `values`), `nat`, or the help (of a
     /// definition of any input); none for a type definition
-    fn summary(
-        &self,
-        tir: &tir::Module,
-        command: &tir::Command,
-        values: &mut impl Iterator<Item = Value>,
-    ) -> Option<Part> {
+    fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
         let theme = &self.theme;
         let resolver = &self.passes.resolver;
         let text = match command {
@@ -151,7 +139,7 @@ impl Session {
                 render(typed(theme.def_var(&def.name()), def.ty(), theme), theme)
             }
             tir::Command::Eval(id) => {
-                let value = values.next().expect("the vm computes a value per Eval");
+                let value = values.get(*id);
                 render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
             }
             tir::Command::TypeOf(id) => tir[*id].ty().make_string(theme),
