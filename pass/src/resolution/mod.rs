@@ -270,8 +270,7 @@ mod tests {
             "(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.\n(** a type *)\nType U := nat.",
         );
         let a = &module[expr_id(&module, 0)];
-        assert_eq!((a.name(), a.name_span()), ("a", span(22..23)));
-        assert_eq!(a.span(), span(22..29));
+        assert_eq!((a.name(), a.span()), ("a", span(22..23)));
         assert_eq!(a.doc(), &vec!["the answer".to_string()].into());
         assert!(module[type_id(&module, 0)].doc().is_empty());
         assert_eq!(
@@ -290,7 +289,7 @@ mod tests {
             &kir::CommandKind::DefineExpr(expr_id(m, 1))
         );
         let second = &module[expr_id(m, 1)];
-        assert_eq!(second.name_span(), span(16..17));
+        assert_eq!(second.span(), span(16..17));
         assert_eq!(second.body(), Some(&var_e(m, 0, 21..22)));
         assert_eq!(evaluated(&module, 2), Some(&var_e(m, 1, 29..30)));
     }

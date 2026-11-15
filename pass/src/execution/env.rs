@@ -52,15 +52,13 @@ mod tests {
     use crate::execution::Executing as _;
     use ir::kir::{self, ExprStore as _};
     use ir::lir::{Constant, Global, Module, Output};
-    use ir::location::{SourceId, Span};
+    use ir::location::SourceId;
 
     /// `n` ids of expressions of the module `module`: the ids are made by
     /// `kir` only
     fn ids(module: usize, n: usize) -> Vec<ExprId> {
         let mut m = kir::Module::new(kir::ModuleId(module), SourceId::Tui(module));
-        (0..n)
-            .map(|_| m.declare_expr(kir::Name::Fresh, Span::default()))
-            .collect()
+        (0..n).map(|_| m.declare_expr(kir::Name::fresh())).collect()
     }
 
     fn global(id: ExprId, init: Expression) -> Global {

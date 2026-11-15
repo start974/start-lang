@@ -10,6 +10,7 @@ pub mod command;
 pub mod dependencies;
 pub mod expression;
 pub mod module;
+pub mod name;
 mod state;
 pub mod ty;
 
@@ -20,8 +21,9 @@ pub use dependencies::Dependencies;
 pub use expression::Expression;
 pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
-pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore, Name};
+pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore};
 pub use module::{Module, ModuleId};
+pub use name::{Name, NameKind};
 use pp::pretty::*;
 use state::State;
 pub use ty::definition::TypeStore;
@@ -67,15 +69,6 @@ pub trait Documented {
 pub trait DocumentedStore<Id> {
     /// the item `id` documented by `doc`, replacing its documentation
     fn set_doc_of(&mut self, id: Id, doc: Documentation);
-
-    /// the item `id` documented by `doc`, replacing its documentation
-    fn with_doc_of(mut self, id: Id, doc: Documentation) -> Self
-    where
-        Self: Sized,
-    {
-        self.set_doc_of(id, doc);
-        self
-    }
 }
 
 /// an item with a name (a module, a definition)

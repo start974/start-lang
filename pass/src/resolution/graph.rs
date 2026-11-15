@@ -440,10 +440,10 @@ mod tests {
             value: value.to_string(),
             span: Span::default(),
         };
-        let p = previous.declare_expr(name("p"), Span::default());
-        previous.leave_out_expr(p);
-        let t = previous.declare_type(name("a"), Span::default());
-        previous.leave_out_type(t);
+        let p = previous.declare_expr(name("p"));
+        previous.define_expr(p, kir::Expression::error(Span::default()));
+        let t = previous.declare_type(name("a"));
+        previous.define_type(t, kir::Type::error(Span::default()));
         previous.command(kir::Command::define_expr(&previous, p));
         previous.command(kir::Command::define_type(&previous, t));
         previous.define();

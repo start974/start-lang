@@ -112,11 +112,11 @@ mod tests {
         }
     }
 
-    /// a module defining `x` (left out)
+    /// a module defining `x` (by an error)
     fn module() -> (Module, ExprId) {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let x = module.declare_expr(node("x".to_string(), 0, 1), Span::new(0, 6));
-        module.leave_out_expr(x);
+        let x = module.declare_expr(node("x".to_string(), 0, 1));
+        module.define_expr(x, Expression::error(Span::new(5, 6)));
         module.define();
         (module, x)
     }

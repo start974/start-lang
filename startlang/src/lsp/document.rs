@@ -3,7 +3,7 @@
 //! `tir` once checked, else `kir`, inferred, even with errors.
 
 use super::position_memo::PositionMemo;
-use ir::location::Span;
+use ir::location::{Span, Spanned as _};
 use ir::{kir, tir};
 use pp::{Pretty, Theme};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
@@ -32,8 +32,8 @@ impl Document {
         };
         let mut hovers = Vec::new();
         for def in tir.exprs() {
-            if let tir::Name::Source(name) = def.name_node() {
-                hovers.push((name.span, expr(def.id())));
+            if def.name_node().source().is_some() {
+                hovers.push((def.name_node().span(), expr(def.id())));
             }
             if let tir::TypeAnnotation::Variable(var) = def.annotation() {
                 hovers.push((var.span, ty(var.value)));
@@ -93,8 +93,8 @@ impl Document {
         }
         let mut uses = Vec::new();
         for def in kir.exprs() {
-            if let kir::Name::Source(name) = def.name_node() {
-                uses.push((name.span, kir::DefId::Expr(def.id())));
+            if def.name_node().source().is_some() {
+                uses.push((def.span(), kir::DefId::Expr(def.id())));
             }
             // an inferred type keeps the span where it is written: the same
             // help at the same place
@@ -106,7 +106,7 @@ impl Document {
             }
         }
         for def in kir.types() {
-            uses.push((def.name_span(), kir::DefId::Type(def.id())));
+            uses.push((def.span(), kir::DefId::Type(def.id())));
             if let Some(t) = def.ty() {
                 of_type(t, &mut uses);
             }

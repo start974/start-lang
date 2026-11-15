@@ -89,17 +89,18 @@ mod tests {
     fn globals_in_the_order_of_the_ids_then_main() {
         // `b := 1`, `a := b`, `Eval a`, `TypeOf b`
         let mut ids = kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
-        let mut declare = |name: &str| ids.declare_expr(node(name.to_string()), Span::default());
+        let mut declare = |name: &str| ids.declare_expr(node(name.to_string()));
         let [b, a, eval, type_of] = ["b", "a", "_", "_"].map(&mut declare);
         let use_of = |id| tir::Expression::Variable(node(id), tir::Type::Builtin(BuiltinType::Nat));
         let named = |id, name: &str, body| {
-            tir::ExprDef::new(id, body).with_name(tir::Name::Source(node(name.to_string())))
+            tir::ExprDef::new(id, tir::Name::from(node(name.to_string())), body)
         };
+        let fresh = |id, body| tir::ExprDef::new(id, tir::Name::fresh(), body);
         let mut tir = tir::Module::new(kir::ModuleId(0));
         tir.expr(named(b, "b", one()));
         tir.expr(named(a, "a", use_of(b)));
-        tir.expr(tir::ExprDef::new(eval, use_of(a)));
-        tir.expr(tir::ExprDef::new(type_of, use_of(b)));
+        tir.expr(fresh(eval, use_of(a)));
+        tir.expr(fresh(type_of, use_of(b)));
         for cmd in [
             tir::Command::DefineExpr(b),
             tir::Command::DefineExpr(a),

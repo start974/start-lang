@@ -193,7 +193,7 @@ mod tests {
         let def = &module[*id];
         assert_eq!(def.name(), "a");
         assert_eq!(def.doc().lines(), ["the answer".to_string()]);
-        assert_eq!((def.span().start(), def.span().end()), (37, 48));
+        assert_eq!((def.span().start(), def.span().end()), (37, 38));
         assert_eq!(def.ty(), &tir::Type::Builtin(BuiltinType::Nat));
         assert_eq!(def.id().to_string(), "0.0");
         let t = &module.types()[0];

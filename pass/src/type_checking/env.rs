@@ -97,8 +97,8 @@ mod tests {
     #[test]
     fn a_sub_env_sees_its_parent() {
         let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
-        let a = module.declare_expr(name("a"), Span::new(0, 1));
-        let t = module.declare_type(name("T"), Span::new(0, 1));
+        let a = module.declare_expr(name("a"));
+        let t = module.declare_type(name("T"));
         let (nat, char_) = (
             tir::Type::Builtin(BuiltinType::Nat),
             tir::Type::Builtin(BuiltinType::Char),

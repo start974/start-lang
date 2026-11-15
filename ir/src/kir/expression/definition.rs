@@ -1,6 +1,6 @@
 use crate::kir::ty::definition::{help_doc, help_ty};
 use crate::kir::{
-    Documentation, Documented, Expression, ModuleId, Named, Names, Node, PrettyIn, State, Type,
+    Documentation, Documented, Expression, ModuleId, Name, Named, Names, PrettyIn, State, Type,
     reference,
 };
 use crate::location::{Span, Spanned};
@@ -34,36 +34,6 @@ impl fmt::Display for ExprId {
 }
 
 // ============================================================================
-// Name
-// ============================================================================
-
-/// name of an expression definition: written in the source, or fresh, made
-/// by the resolution for an expression without name (the one of an `Eval`,
-/// a `TypeOf`); a fresh name is never in scope
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Name {
-    Source(Node<String>),
-    /// shown `_`
-    Fresh,
-}
-
-impl Name {
-    /// the name, `_` when fresh
-    pub fn value(&self) -> &str {
-        match self {
-            Name::Source(name) => &name.value,
-            Name::Fresh => "_",
-        }
-    }
-}
-
-impl From<Node<String>> for Name {
-    fn from(name: Node<String>) -> Self {
-        Name::Source(name)
-    }
-}
-
-// ============================================================================
 // Expression Definition
 // ============================================================================
 
@@ -71,26 +41,23 @@ impl From<Node<String>> for Name {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprDef {
     id: ExprId,
-    /// defined name
+    /// defined name, its span the one of the definition
     name: Name,
-    /// span of the whole definition (`a : nat := 3`)
-    span: Span,
     /// empty when there is none
     doc: Documentation,
     /// the type written by the user (`a : T := …`)
     ty: Option<Type>,
-    /// declared, then defined or left out
+    /// declared, then defined
     pub(in crate::kir) state: State<Expression>,
 }
 
 impl ExprDef {
     /// declared by its store (`ExprStore::declare_expr`), which gives its
     /// id: without documentation, type nor body
-    pub(in crate::kir) fn new(id: ExprId, name: Name, span: Span) -> Self {
+    pub(in crate::kir) fn new(id: ExprId, name: Name) -> Self {
         ExprDef {
             id,
             name,
-            span,
             doc: Documentation::default(),
             ty: None,
             state: State::Declared,
@@ -110,14 +77,6 @@ impl ExprDef {
     /// its name, written or fresh
     pub fn name_node(&self) -> &Name {
         &self.name
-    }
-
-    /// the span of its name; of the whole definition for a fresh name
-    pub fn name_span(&self) -> Span {
-        match &self.name {
-            Name::Source(name) => name.span,
-            Name::Fresh => self.span,
-        }
     }
 
     /// the type written by the user
@@ -192,9 +151,10 @@ impl Named for ExprDef {
     }
 }
 
+/// the span of its name
 impl Spanned for ExprDef {
     fn span(&self) -> Span {
-        self.span
+        self.name.span()
     }
 }
 
@@ -203,32 +163,27 @@ impl Spanned for ExprDef {
 // ============================================================================
 
 /// where the expression definitions are made, as `TypeStore`: declared (its
-/// id, its name), then defined by its body or left out (an error), once;
+/// id, its name), then defined by its body, once;
 /// between the calls, the store is free; documented by `Documented`
 pub trait ExprStore {
-    /// declare the expression definition `name`, after the others; `span` is the whole
-    /// definition. Its id is valid at once, its body comes after
-    fn declare_expr(&mut self, name: impl Into<Name>, span: Span) -> ExprId;
+    /// declare the expression definition `name`, after the others. Its id
+    /// is valid at once, its body comes after
+    fn declare_expr(&mut self, name: impl Into<Name>) -> ExprId;
 
     /// the declared expression definition `id` of the type `ty`, written by
     /// the user
     fn type_expr(&mut self, id: ExprId, ty: Type);
 
     /// the declared expression definition `id` stands for `body`; panics if
-    /// it is already defined or left out
+    /// it is already defined
     fn define_expr(&mut self, id: ExprId, body: Expression);
-
-    /// the declared expression definition `id` left without body: it has an
-    /// error (reported), its uses fail without an error of their own; panics
-    /// if it is already defined or left out
-    fn leave_out_expr(&mut self, id: ExprId);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module};
+    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module, Node};
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
@@ -247,7 +202,7 @@ mod tests {
     fn an_expression_declared_then_defined() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let doc: Documentation = vec!["d".to_string()].into();
-        let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 12));
+        let id = module.declare_expr(node("a".to_string(), 0, 1));
         // declared: its id is valid, it has no body yet
         assert_eq!(module[id].body(), None);
         module.set_doc_of(id, doc.clone());
@@ -259,7 +214,7 @@ mod tests {
         let a = &module[id];
         assert_eq!((a.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(a.name(), "a");
-        assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 12)));
+        assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 1)));
         assert_eq!(a.body(), Some(&three(11, 12)));
         let shown = In {
             value: &module,
@@ -272,26 +227,9 @@ mod tests {
     }
 
     #[test]
-    fn left_out_it_has_an_error() {
-        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_expr(node("e".to_string(), 0, 1), Span::new(0, 4));
-        module.leave_out_expr(id);
-        let def = &module[id];
-        assert_eq!(
-            (
-                def.ty(),
-                def.body(),
-                def.doc().is_empty(),
-                def.state.is_pending()
-            ),
-            (None, None, true, false)
-        );
-    }
-
-    #[test]
     fn documented_again_the_last_wins() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
+        let id = module.declare_expr(node("a".to_string(), 0, 1));
         module.set_doc_of(id, vec!["x".to_string()].into());
         module.set_doc_of(id, vec!["y".to_string()].into());
         assert_eq!(module[id].doc(), &vec!["y".to_string()].into());
@@ -301,26 +239,17 @@ mod tests {
     #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
+        let id = module.declare_expr(node("a".to_string(), 0, 1));
         module.define_expr(id, three(0, 1));
-        module.define_expr(id, three(0, 1));
-    }
-
-    #[test]
-    #[should_panic(expected = "a definition defined once")]
-    fn defined_after_left_out() {
-        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 1));
-        module.leave_out_expr(id);
         module.define_expr(id, three(0, 1));
     }
 
     #[test]
     fn its_id_used_in_a_later_definition() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let a = module.declare_expr(node("a".to_string(), 0, 1), Span::new(0, 6));
+        let a = module.declare_expr(node("a".to_string(), 0, 1));
         module.define_expr(a, three(5, 6));
-        let b = module.declare_expr(node("b".to_string(), 7, 8), Span::new(7, 13));
+        let b = module.declare_expr(node("b".to_string(), 7, 8));
         module.define_expr(b, Expression::variable(&AnyScope, node(a, 12, 13)));
         module.define();
         let shown = In {

@@ -60,8 +60,8 @@ mod tests {
             value: "a".to_string(),
             span: Span::default(),
         };
-        let a = ids.declare_expr(name, Span::default());
-        let eval = ids.declare_expr(Name::Fresh, Span::default());
+        let a = ids.declare_expr(name);
+        let eval = ids.declare_expr(Name::fresh());
         let module = Module {
             globals: vec![Global {
                 id: a,

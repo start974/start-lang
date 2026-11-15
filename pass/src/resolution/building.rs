@@ -5,7 +5,7 @@
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
-use ir::location::Spanned as _;
+use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
 
 /// the scope of a use: the module being built, and the modules of the env
@@ -57,14 +57,14 @@ pub(super) fn module(
 fn declare(def: Def<'_>, module: &mut kir::Module) -> kir::DefId {
     match def {
         Def::Expr(def) => {
-            let id = module.declare_expr(def_name(def).clone(), def.span());
+            let id = module.declare_expr(def_name(def).clone());
             if let Some(doc) = &def.doc {
                 module.set_doc_of(id, doc.clone());
             }
             kir::DefId::Expr(id)
         }
         Def::Type(def) => {
-            let id = module.declare_type(def.name.clone(), def.span());
+            let id = module.declare_type(def.name.clone());
             if let Some(doc) = &def.doc {
                 module.set_doc_of(id, doc.clone());
             }
@@ -138,7 +138,7 @@ impl Builder<'_, '_> {
     /// `expr`, the body of a new definition of `module`, of a fresh name
     fn fresh(&self, expr: &sir::Expression, module: &mut kir::Module) -> kir::ExprId {
         let body = self.expr(expr, module);
-        let id = module.declare_expr(kir::Name::Fresh, expr.span());
+        let id = module.declare_expr(kir::Name::fresh().with_span(expr.span()));
         module.define_expr(id, body);
         id
     }

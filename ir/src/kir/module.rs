@@ -1,9 +1,9 @@
 use crate::kir::{
     Command, CommandKind, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId,
-    ExprStore, Expression, ExpressionKind, Name, Named, NamedStore, Names, Node, PrettyIn, Scope,
-    Type, TypeDef, TypeId, TypeKind, TypeStore, reference,
+    ExprStore, Expression, ExpressionKind, Name, Named, NamedStore, Names, PrettyIn, Scope, Type,
+    TypeDef, TypeId, TypeKind, TypeStore, reference,
 };
-use crate::location::{SourceId, Span};
+use crate::location::SourceId;
 use pp::pretty::*;
 use std::fmt;
 use std::ops::Index;
@@ -48,7 +48,7 @@ pub struct Module {
     types: Vec<TypeDef>,
     /// private: a `Define` is of a definition of the module
     commands: Vec<Command>,
-    /// built: every declaration defined or left out (`define`)
+    /// built: every declaration defined (`define`)
     defined: bool,
 }
 
@@ -100,22 +100,22 @@ impl Module {
         &mut self.types[id.item]
     }
 
-    /// built: every declaration defined or left out
+    /// built: every declaration defined
     pub fn is_defined(&self) -> bool {
         self.defined
     }
 
-    /// built: panics if a declaration is neither defined nor left out, or if
-    /// it is already defined
+    /// built: panics if a declaration is not defined, or if it is already
+    /// defined
     pub fn define(&mut self) {
         assert!(!self.defined, "a module is defined once");
         assert!(
             self.types.iter().all(|def| !def.state.is_pending()),
-            "a declared type is defined or left out"
+            "a declared type is defined"
         );
         assert!(
             self.exprs.iter().all(|def| !def.state.is_pending()),
-            "a declared expression is defined or left out"
+            "a declared expression is defined"
         );
         self.defined = true;
     }
@@ -258,12 +258,12 @@ impl PrettyIn for Module {
 
 /// its expression definitions, in the order of their declarations
 impl ExprStore for Module {
-    fn declare_expr(&mut self, name: impl Into<Name>, span: Span) -> ExprId {
+    fn declare_expr(&mut self, name: impl Into<Name>) -> ExprId {
         let id = ExprId {
             parent: self.id,
             item: self.exprs.len(),
         };
-        self.exprs.push(ExprDef::new(id, name.into(), span));
+        self.exprs.push(ExprDef::new(id, name.into()));
         id
     }
 
@@ -274,29 +274,21 @@ impl ExprStore for Module {
     fn define_expr(&mut self, id: ExprId, body: Expression) {
         self.expr_mut(id).state.define(body);
     }
-
-    fn leave_out_expr(&mut self, id: ExprId) {
-        self.expr_mut(id).state.leave_out();
-    }
 }
 
 /// its type definitions, in the order of their declarations
 impl TypeStore for Module {
-    fn declare_type(&mut self, name: Node<String>, span: Span) -> TypeId {
+    fn declare_type(&mut self, name: impl Into<Name>) -> TypeId {
         let id = TypeId {
             parent: self.id,
             item: self.types.len(),
         };
-        self.types.push(TypeDef::new(id, name, span));
+        self.types.push(TypeDef::new(id, name.into()));
         id
     }
 
     fn define_type(&mut self, id: TypeId, ty: Type) {
         self.ty_mut(id).state.define(ty);
-    }
-
-    fn leave_out_type(&mut self, id: TypeId) {
-        self.ty_mut(id).state.leave_out();
     }
 }
 
@@ -411,7 +403,8 @@ impl NamedStore<TypeId> for Module {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, In};
+    use crate::kir::{AnyScope, In, Node};
+    use crate::location::Span;
     use pp::StreamColored;
 
     fn node<T>(value: T) -> Node<T> {
@@ -425,10 +418,10 @@ mod tests {
         Module::new(ModuleId(id), SourceId::File("m".into()))
     }
 
-    /// the type `name`, left out
-    fn left_out_type(module: &mut Module, name: &str) -> TypeId {
-        let id = module.declare_type(node(name.to_string()), Span::default());
-        module.leave_out_type(id);
+    /// the type `name`, defined by an error
+    fn error_type(module: &mut Module, name: &str) -> TypeId {
+        let id = module.declare_type(node(name.to_string()));
+        module.define_type(id, Type::error(Span::default()));
         id
     }
 
@@ -441,7 +434,7 @@ mod tests {
 
     /// the expression `name`, declared
     fn expr(module: &mut Module, name: &str) -> ExprId {
-        module.declare_expr(node(name.to_string()), Span::default())
+        module.declare_expr(node(name.to_string()))
     }
 
     fn var(id: ExprId) -> Expression {
@@ -461,9 +454,9 @@ mod tests {
         let mut previous = module(0);
         let p = expr(&mut previous, "p");
         let mut m = module(1);
-        let t = m.declare_type(node("T".to_string()), Span::default());
+        let t = m.declare_type(node("T".to_string()));
         m.define_type(t, Type::builtin(node(crate::common::BuiltinType::Bool)));
-        let u = m.declare_type(node("U".to_string()), Span::default());
+        let u = m.declare_type(node("U".to_string()));
         m.define_type(u, ty_var(t));
         let (a, b) = (expr(&mut m, "a"), expr(&mut m, "b"));
         m.define_expr(a, yes());
@@ -489,7 +482,7 @@ mod tests {
     #[test]
     fn help_on_a_type_shows_a_type() {
         let mut m = module(0);
-        let t = left_out_type(&mut m, "T");
+        let t = error_type(&mut m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
         m.define();
         let theme = Theme::colored();
@@ -517,16 +510,14 @@ mod tests {
         assert_eq!(m.doc(), &doc);
         let m = m.with_doc(Documentation::default());
         assert!(m.doc().is_empty());
-        let m = m.with_doc_of(ModuleId(1), doc.clone());
-        assert_eq!(m.doc(), &doc);
     }
 
     #[test]
     fn definitions_in_the_order_of_their_ids() {
         let mut m = module(0);
-        let t = left_out_type(&mut m, "T");
-        let a = m.declare_expr(node("a".to_string()), Span::default());
-        let b = m.declare_expr(node("b".to_string()), Span::default());
+        let t = error_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()));
+        let b = m.declare_expr(node("b".to_string()));
         let ids: Vec<_> = m.exprs().iter().map(ExprDef::id).collect();
         assert_eq!((ids, m.types()[0].id()), (vec![a, b], t));
         assert_eq!(m.name_of(b), "b");
@@ -537,17 +528,17 @@ mod tests {
     #[should_panic(expected = "an id of this module")]
     fn an_id_of_another_module() {
         let mut other = module(1);
-        let t = left_out_type(&mut other, "T");
+        let t = error_type(&mut other, "T");
         let _ = &module(0)[t];
     }
 
     #[test]
     fn defines_in_order_with_the_commands() {
         let mut m = module(0);
-        let t = left_out_type(&mut m, "T");
-        let a = m.declare_expr(node("a".to_string()), Span::default());
+        let t = error_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()));
         // declared, not placed: not shown
-        let tmp = m.declare_expr(node("tmp".to_string()), Span::default());
+        let tmp = m.declare_expr(node("tmp".to_string()));
         m.command(Command::define_type(&m, t));
         let help = Command::help_type(&AnyScope, node(t));
         m.command(help.clone());
@@ -568,25 +559,25 @@ mod tests {
     fn its_own_definitions_as_scope() {
         let mut m = module(0);
         let mut other = module(1);
-        let t = left_out_type(&mut m, "T");
-        let a = m.declare_expr(node("a".to_string()), Span::default());
-        let u = left_out_type(&mut other, "U");
-        let b = other.declare_expr(node("b".to_string()), Span::default());
+        let t = error_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()));
+        let u = error_type(&mut other, "U");
+        let b = other.declare_expr(node("b".to_string()));
         assert!(m.has(t) && m.has(a));
         assert!(!m.has(u) && !m.has(b));
         // an id of this module not declared in it yet
         let mut longer = module(0);
-        longer.declare_expr(node("a".to_string()), Span::default());
-        let next = longer.declare_expr(node("c".to_string()), Span::default());
+        longer.declare_expr(node("a".to_string()));
+        let next = longer.declare_expr(node("c".to_string()));
         assert!(!m.has(next));
     }
 
     #[test]
     fn definitions_documented_by_their_id() {
         let mut m = module(0);
-        let t = left_out_type(&mut m, "T");
-        let a = m.declare_expr(node("a".to_string()), Span::default());
-        m.leave_out_expr(a);
+        let t = error_type(&mut m, "T");
+        let a = m.declare_expr(node("a".to_string()));
+        m.define_expr(a, Expression::error(Span::default()));
         m.set_doc_of(t, vec!["t".to_string()].into());
         m.set_doc_of(a, vec!["a".to_string()].into());
         assert_eq!(m[t].doc().lines(), ["t"]);
@@ -602,7 +593,7 @@ mod tests {
     #[test]
     fn defined_once_every_declaration_is() {
         let mut m = module(0);
-        left_out_type(&mut m, "T");
+        error_type(&mut m, "T");
         assert!(!m.is_defined());
         m.define();
         assert!(m.is_defined());
@@ -617,18 +608,18 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "a declared type is defined or left out")]
+    #[should_panic(expected = "a declared type is defined")]
     fn a_type_declared_only() {
         let mut m = module(0);
-        m.declare_type(node("T".to_string()), Span::default());
+        m.declare_type(node("T".to_string()));
         m.define();
     }
 
     #[test]
-    #[should_panic(expected = "a declared expression is defined or left out")]
+    #[should_panic(expected = "a declared expression is defined")]
     fn an_expression_declared_only() {
         let mut m = module(0);
-        m.declare_expr(node("x".to_string()), Span::default());
+        m.declare_expr(node("x".to_string()));
         m.define();
     }
 

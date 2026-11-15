@@ -28,16 +28,16 @@ pub struct ExprDef {
 }
 
 impl ExprDef {
-    /// the definition `id` of `body`, of the type of `body`: a fresh name,
+    /// the definition `id`, named `name`, of `body`, of the type of `body`:
     /// the span of `body`, no documentation
-    pub fn new(id: ExprId, body: Expression) -> Self {
+    pub fn new(id: ExprId, name: Name, body: Expression) -> Self {
         let annotation = Node {
             value: body.ty().clone(),
             span: body.span(),
         };
         ExprDef {
             id,
-            name: Name::Fresh,
+            name,
             span: body.span(),
             doc: Documentation::default(),
             annotation: annotation.into(),
@@ -73,17 +73,6 @@ impl ExprDef {
     ) -> Result<Self, Mismatch> {
         self.set_ty(annotation, env)?;
         Ok(self)
-    }
-
-    /// named `name`, replacing its name
-    pub fn set_name(&mut self, name: Name) {
-        self.name = name;
-    }
-
-    /// named `name`, replacing its name
-    pub fn with_name(mut self, name: Name) -> Self {
-        self.set_name(name);
-        self
     }
 
     /// of the span `span`, replacing its span

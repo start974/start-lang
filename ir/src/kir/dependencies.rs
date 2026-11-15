@@ -63,11 +63,11 @@ mod tests {
     #[test]
     fn dependencies_in_dot() {
         let mut m = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let t = m.declare_type(node("T".to_string()), Span::default());
+        let t = m.declare_type(node("T".to_string()));
         m.define_type(t, Type::builtin(node(BuiltinType::Bool)));
         // an expression of the same name and item as the type
-        let a = m.declare_expr(node("T".to_string()), Span::default());
-        let b = m.declare_expr(node("b".to_string()), Span::default());
+        let a = m.declare_expr(node("T".to_string()));
+        let b = m.declare_expr(node("b".to_string()));
         let yes = Expression::constant(Constant::Bool(node(true)));
         m.define_expr(
             a,

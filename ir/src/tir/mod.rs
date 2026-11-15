@@ -15,8 +15,8 @@ pub mod ty;
 
 pub use crate::common::Documentation;
 pub use crate::kir::{
-    Constant, Documented, ExprId, In, ModuleId, Name, Named, NamedStore, Names, Node, PrettyIn,
-    Scope, TypeId,
+    Constant, Documented, ExprId, In, ModuleId, Name, NameKind, Named, NamedStore, Names, Node,
+    PrettyIn, Scope, TypeId,
 };
 pub use command::Command;
 pub use expression::Expression;

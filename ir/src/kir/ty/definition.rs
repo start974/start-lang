@@ -1,5 +1,5 @@
 use crate::kir::{
-    Documentation, Documented, ModuleId, Named, NamedStore, Names, Node, PrettyIn, State, Type,
+    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, PrettyIn, State, Type,
     TypeKind, reference,
 };
 use crate::location::{Span, Spanned};
@@ -40,24 +40,21 @@ impl fmt::Display for TypeId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeDef {
     id: TypeId,
-    /// defined name and its span
-    name: Node<String>,
-    /// span of the whole definition (`T := nat`)
-    span: Span,
+    /// defined name, its span the one of the definition
+    name: Name,
     /// empty when there is none
     doc: Documentation,
-    /// declared, then defined or left out
+    /// declared, then defined
     pub(in crate::kir) state: State<Type>,
 }
 
 impl TypeDef {
     /// declared by its store (`TypeStore::declare_type`), which gives its
     /// id: without documentation nor type
-    pub(in crate::kir) fn new(id: TypeId, name: Node<String>, span: Span) -> Self {
+    pub(in crate::kir) fn new(id: TypeId, name: Name) -> Self {
         TypeDef {
             id,
             name,
-            span,
             doc: Documentation::default(),
             state: State::Declared,
         }
@@ -66,11 +63,6 @@ impl TypeDef {
     /// its id
     pub fn id(&self) -> TypeId {
         self.id
-    }
-
-    /// the span of its name
-    pub fn name_span(&self) -> Span {
-        self.name.span
     }
 
     /// the type it stands for, none when it has an error
@@ -146,13 +138,14 @@ impl Documented for TypeDef {
 
 impl Named for TypeDef {
     fn name(&self) -> &str {
-        &self.name.value
+        self.name.value()
     }
 }
 
+/// the span of its name
 impl Spanned for TypeDef {
     fn span(&self) -> Span {
-        self.span
+        self.name.span()
     }
 }
 
@@ -161,29 +154,24 @@ impl Spanned for TypeDef {
 // ============================================================================
 
 /// where the type definitions are made: a definition is declared (its id,
-/// its name), then defined by its type or left out (an error), once. Between
+/// its name), then defined by its type, once. Between
 /// the calls, the store is free: the type of a definition can use the scope
 /// of the store. Documented by `Documented`
 pub trait TypeStore {
-    /// declare the type definition `name`, after the others; `span` is the
-    /// whole definition. Its id is valid at once, its type comes after
-    fn declare_type(&mut self, name: Node<String>, span: Span) -> TypeId;
+    /// declare the type definition `name`, after the others. Its id is
+    /// valid at once, its type comes after
+    fn declare_type(&mut self, name: impl Into<Name>) -> TypeId;
 
     /// the declared type definition `id` stands for `ty`; panics if it is
-    /// already defined or left out
+    /// already defined
     fn define_type(&mut self, id: TypeId, ty: Type);
-
-    /// the declared type definition `id` left without type: it has an error
-    /// (reported), its uses fail without an error of their own; panics if it
-    /// is already defined or left out
-    fn leave_out_type(&mut self, id: TypeId);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, DocumentedStore, In, Module, TypeStore};
+    use crate::kir::{Command, DocumentedStore, In, Module, Node, TypeStore};
     use crate::location::SourceId;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -201,7 +189,7 @@ mod tests {
     fn a_type_declared_then_defined() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
         let doc: Documentation = vec!["d".to_string()].into();
-        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
+        let id = module.declare_type(node("N".to_string(), 0, 1));
         // declared: its id is valid, it has no type yet
         assert_eq!(module[id].ty(), None);
         module.set_doc_of(id, doc.clone());
@@ -212,7 +200,7 @@ mod tests {
         let n = &module[id];
         assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(n.name(), "N");
-        assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 8)));
+        assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 1)));
         assert_eq!(n.ty(), Some(&nat(5, 8)));
         let shown = In {
             value: &module,
@@ -225,21 +213,9 @@ mod tests {
     }
 
     #[test]
-    fn left_out_it_has_an_error() {
-        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_type(node("E".to_string(), 0, 1), Span::new(0, 4));
-        module.leave_out_type(id);
-        let def = &module[id];
-        assert_eq!(
-            (def.ty(), def.doc().is_empty(), def.state.is_pending()),
-            (None, true, false)
-        );
-    }
-
-    #[test]
     fn documented_again_the_last_wins() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
+        let id = module.declare_type(node("N".to_string(), 0, 1));
         module.set_doc_of(id, vec!["a".to_string()].into());
         module.set_doc_of(id, vec!["b".to_string()].into());
         assert_eq!(module[id].doc(), &vec!["b".to_string()].into());
@@ -249,17 +225,8 @@ mod tests {
     #[should_panic(expected = "a definition defined once")]
     fn defined_twice() {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
+        let id = module.declare_type(node("N".to_string(), 0, 1));
         module.define_type(id, nat(0, 1));
-        module.define_type(id, nat(0, 1));
-    }
-
-    #[test]
-    #[should_panic(expected = "a definition defined once")]
-    fn defined_after_left_out() {
-        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let id = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 1));
-        module.leave_out_type(id);
         module.define_type(id, nat(0, 1));
     }
 }

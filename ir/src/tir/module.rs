@@ -277,11 +277,11 @@ mod tests {
     fn definitions_by_id_printed_as_given() {
         let doc: Documentation = vec!["d".to_string()].into();
         let mut ids = kir::Module::new(ModuleId(0), source());
-        let t = ids.declare_type(node("T".to_string()), Span::default());
-        let u = ids.declare_type(node("U".to_string()), Span::default());
-        let a = ids.declare_expr(node("a".to_string()), Span::default());
-        let b = ids.declare_expr(node("b".to_string()), Span::default());
-        let eval = ids.declare_expr(Name::Fresh, Span::default());
+        let t = ids.declare_type(node("T".to_string()));
+        let u = ids.declare_type(node("U".to_string()));
+        let a = ids.declare_expr(node("a".to_string()));
+        let b = ids.declare_expr(node("b".to_string()));
+        let eval = ids.declare_expr(Name::fresh());
         let mut m = Module::new(ModuleId(0))
             .with_source(source())
             .with_doc(vec!["m".to_string()].into());
@@ -290,11 +290,11 @@ mod tests {
         m.ty(TypeDef::new(t, node("T".to_string()), nat).with_doc(doc.clone()));
         // `U := T`, as given
         m.ty(TypeDef::new(u, node("U".to_string()), of_t.clone()));
-        let name = |name: &str| Name::Source(node(name.to_string()));
-        m.expr(ExprDef::new(a, three()).with_name(name("a")).with_doc(doc));
-        let def = ExprDef::new(b, three()).with_name(name("b"));
+        let name = |name: &str| Name::from(node(name.to_string()));
+        m.expr(ExprDef::new(a, name("a"), three()).with_doc(doc));
+        let def = ExprDef::new(b, name("b"), three());
         m.expr(def.with_ty(of_t, &Types).unwrap());
-        m.expr(ExprDef::new(eval, three()));
+        m.expr(ExprDef::new(eval, Name::fresh(), three()));
         for cmd in [
             Command::DefineType(t),
             Command::DefineType(u),
@@ -342,9 +342,10 @@ mod tests {
     #[test]
     fn a_body_of_another_type_refused() {
         let mut ids = kir::Module::new(ModuleId(0), source());
-        let a = ids.declare_expr(node("a".to_string()), Span::default());
+        let a = ids.declare_expr(node("a".to_string()));
         let char_ = TypeAnnotation::Builtin(node(BuiltinType::Char));
-        let refused = ExprDef::new(a, three()).with_ty(char_, &Types);
+        let refused =
+            ExprDef::new(a, Name::from(node("a".to_string())), three()).with_ty(char_, &Types);
         assert_eq!(
             refused.err(),
             Some(Mismatch {
@@ -359,10 +360,10 @@ mod tests {
     #[should_panic(expected = "the next id")]
     fn a_definition_out_of_order() {
         let mut ids = kir::Module::new(ModuleId(0), source());
-        ids.declare_expr(node("a".to_string()), Span::default());
-        let b = ids.declare_expr(node("b".to_string()), Span::default());
-        let name = Name::Source(node("b".to_string()));
-        let def = ExprDef::new(b, three()).with_name(name);
+        ids.declare_expr(node("a".to_string()));
+        let b = ids.declare_expr(node("b".to_string()));
+        let name = Name::from(node("b".to_string()));
+        let def = ExprDef::new(b, name, three());
         Module::new(ModuleId(0)).with_source(source()).expr(def);
     }
 
@@ -370,7 +371,7 @@ mod tests {
     #[should_panic(expected = "a definition of the module")]
     fn a_command_of_another_module() {
         let mut ids = kir::Module::new(ModuleId(1), source());
-        let a = ids.declare_expr(node("a".to_string()), Span::default());
+        let a = ids.declare_expr(node("a".to_string()));
         Module::new(ModuleId(0)).command(Command::Eval(a));
     }
 

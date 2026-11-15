@@ -102,7 +102,7 @@ mod tests {
     /// a module defining the type `N`
     fn module() -> (Module, TypeId) {
         let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let n = module.declare_type(node("N".to_string(), 0, 1), Span::new(0, 8));
+        let n = module.declare_type(node("N".to_string(), 0, 1));
         module.define_type(n, Type::builtin(node(BuiltinType::Nat, 5, 8)));
         module.define();
         (module, n)
@@ -152,7 +152,7 @@ mod tests {
     fn a_variable_outside_its_scope() {
         let (_, n) = module();
         let mut module = Module::new(ModuleId(1), SourceId::File("m2".into()));
-        let m = module.declare_type(node("M".to_string(), 0, 1), Span::new(0, 1));
+        let m = module.declare_type(node("M".to_string(), 0, 1));
         Type::variable(&Only(n), node(m, 0, 1));
     }
 }

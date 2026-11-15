@@ -39,7 +39,7 @@ fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef> {
     env.declare_type(def.id(), env.unfold(&ty));
     let name = tir::Node {
         value: def.name().to_string(),
-        span: def.name_span(),
+        span: def.span(),
     };
     Ok(tir::TypeDef::new(def.id(), name, ty)
         .with_span(def.span())
@@ -122,10 +122,9 @@ impl TypeChecking for &kir::ExprDef {
     fn type_check(self, env: &Env) -> Result<tir::ExprDef> {
         let body = (self.body().expect("a definition with a body")).type_check(env)?;
         let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
-        let def = tir::ExprDef::new(self.id(), body)
+        let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
             .map_err(|m| error::unexpected_type(&m.expected, &m.found, m.span))?
-            .with_name(self.name_node().clone())
             .with_span(self.span())
             .with_doc(self.doc().clone());
         Ok(def)
