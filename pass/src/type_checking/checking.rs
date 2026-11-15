@@ -73,10 +73,24 @@ fn module(kir: &kir::Module, types: Vec<tir::TypeDef>, exprs: Vec<tir::ExprDef>)
         let def = types.remove(&def.id());
         module.ty(def.expect("every definition checked"));
     }
-    for cmd in kir.commands() {
-        module.command(cmd.clone());
+    for cmd in kir.commands().iter().filter_map(command) {
+        module.command(cmd);
     }
     module
+}
+
+/// the command of `tir` for `cmd`; none for one left out (already
+/// reported)
+fn command(cmd: &kir::Command) -> Option<tir::Command> {
+    Some(match cmd.kind() {
+        kir::CommandKind::DefineType(id) => tir::Command::DefineType(*id),
+        kir::CommandKind::DefineExpr(id) => tir::Command::DefineExpr(*id),
+        kir::CommandKind::Eval(id) => tir::Command::Eval(*id),
+        kir::CommandKind::TypeOf(id) => tir::Command::TypeOf(*id),
+        kir::CommandKind::HelpType(var) => tir::Command::HelpType(var.clone()),
+        kir::CommandKind::HelpExpr(var) => tir::Command::HelpExpr(var.clone()),
+        kir::CommandKind::LeftOut(_) => return None,
+    })
 }
 
 /// the module checked: its definitions in the order of the dependency

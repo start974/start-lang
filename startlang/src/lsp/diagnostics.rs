@@ -29,7 +29,7 @@ pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
                 Output::Defined => None,
                 Output::Value(value, span) => Some(info(&mut position_memo, span, &value)),
                 Output::Type(ty, span) => Some(info(&mut position_memo, span, ty)),
-                Output::HelpExpr(def, span) => Some(info(&mut position_memo, span, def)),
+                Output::HelpExpr(help, span) => Some(info(&mut position_memo, span, &help)),
                 Output::HelpType(help, span) => Some(info(&mut position_memo, span, &help)),
             })
             .collect(),

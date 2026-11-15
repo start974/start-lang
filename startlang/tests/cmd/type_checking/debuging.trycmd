@@ -3,14 +3,16 @@
 ```
 $ startlang run --debug type-checking debuging.st
 Type N1@0.0 := nat.
-Definition long_number@0.0 : nat :=
+Definition long_number@0.0 : N1@0.0 :=
   333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
 Definition a@0.1 : nat := 3.
 Definition n@0.2 : nat := 3.
 Definition n@0.3 : nat := a@0.1.
 Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
   N1@0.0.
-Definition c@0.4 : nat := long_number@0.0.
+Definition c@0.4
+    : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
+  long_number@0.0.
 Eval long_number@0.0.
 Definition b@0.6 : bool := true.
 Definition c@0.7 : char := '//'.

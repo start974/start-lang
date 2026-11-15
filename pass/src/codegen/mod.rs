@@ -38,8 +38,8 @@ impl Generating for tir::Module {
         let globals = self
             .commands()
             .iter()
-            .filter_map(|cmd| match cmd.kind() {
-                tir::CommandKind::DefineExpr(id) => Some(codegen.definition(&self[*id])),
+            .filter_map(|cmd| match cmd {
+                tir::Command::DefineExpr(id) => Some(codegen.definition(&self[*id])),
                 _ => None,
             })
             .map(|global| {
@@ -176,9 +176,9 @@ mod tests {
         tir.expr(evaluated);
         tir.expr(def("b", 2, one()));
         for cmd in [
-            tir::Command::define_expr(&tir, expr_id(0)),
-            tir::Command::eval(&tir, expr_id(1)),
-            tir::Command::define_expr(&tir, expr_id(2)),
+            tir::Command::DefineExpr(expr_id(0)),
+            tir::Command::Eval(expr_id(1)),
+            tir::Command::DefineExpr(expr_id(2)),
         ] {
             tir.command(cmd);
         }

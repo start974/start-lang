@@ -14,7 +14,7 @@ TypeOf b.
 Help a.
 42
 bool
-a : nat
+a : N
   the answer
 
 ```
@@ -33,7 +33,7 @@ TypeOf b@0.1.
 Help a@0.0.
 42
 bool
-a : nat
+a : N
   the answer
 
 ```
@@ -55,7 +55,7 @@ digraph "sir" {
 }
 42
 bool
-a : nat
+a : N
   the answer
 
 ```
@@ -101,7 +101,7 @@ TypeOf b@0.1.
 Help a@0.0.
 42
 bool
-a : nat
+a : N
   the answer
 
 ```

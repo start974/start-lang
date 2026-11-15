@@ -48,7 +48,7 @@ impl Printer {
             Output::Defined => {}
             Output::Value(value, _) => self.print(value),
             Output::Type(ty, _) => self.print(*ty),
-            Output::HelpExpr(def, _) => self.print(*def),
+            Output::HelpExpr(help, _) => self.print(help),
             Output::HelpType(help, _) => self.print(help),
         }
     }

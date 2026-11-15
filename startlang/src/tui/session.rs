@@ -144,23 +144,23 @@ impl Session {
     ) -> Option<Part> {
         let theme = &self.theme;
         let resolver = &self.passes.resolver;
-        let text = match command.kind() {
-            tir::CommandKind::DefineType(_) | tir::CommandKind::LeftOut(_) => return None,
-            tir::CommandKind::DefineExpr(id) => {
+        let text = match command {
+            tir::Command::DefineType(_) => return None,
+            tir::Command::DefineExpr(id) => {
                 let def = &tir[*id];
                 render(typed(theme.def_var(&def.name()), def.ty(), theme), theme)
             }
-            tir::CommandKind::Eval(id) => {
+            tir::Command::Eval(id) => {
                 let value = values.next().expect("the vm computes a value per Eval");
                 render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
             }
-            tir::CommandKind::TypeOf(id) => tir[*id].ty().make_string(theme),
-            tir::CommandKind::HelpExpr(var) => kir::ExprHelp {
+            tir::Command::TypeOf(id) => tir[*id].ty().make_string(theme),
+            tir::Command::HelpExpr(var) => kir::ExprHelp {
                 def: (resolver.def_expr(var.value)).expect("a definition of a kept input"),
                 names: resolver,
             }
             .make_string(theme),
-            tir::CommandKind::HelpType(var) => kir::TypeHelp {
+            tir::Command::HelpType(var) => kir::TypeHelp {
                 def: (resolver.def_type(var.value)).expect("a definition of a kept input"),
                 names: resolver,
             }

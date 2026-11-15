@@ -62,17 +62,14 @@ mod tests {
             }
             typed
                 .map(|module| {
-                    let types = module.commands().iter().map(|cmd| match cmd.kind() {
-                        tir::CommandKind::DefineExpr(id)
-                        | tir::CommandKind::Eval(id)
-                        | tir::CommandKind::TypeOf(id) => format!("{:?}", module[*id].ty()),
-                        tir::CommandKind::DefineType(id) => {
+                    let types = module.commands().iter().map(|cmd| match cmd {
+                        tir::Command::DefineExpr(id)
+                        | tir::Command::Eval(id)
+                        | tir::Command::TypeOf(id) => format!("{:?}", module[*id].ty()),
+                        tir::Command::DefineType(id) => {
                             format!("{:?}", self.env.ty(*id).expect("kept"))
                         }
-                        tir::CommandKind::HelpExpr(_) | tir::CommandKind::HelpType(_) => {
-                            "help".to_string()
-                        }
-                        tir::CommandKind::LeftOut(_) => "left out".to_string(),
+                        tir::Command::HelpExpr(_) | tir::Command::HelpType(_) => "help".to_string(),
                     });
                     types.collect()
                 })
@@ -132,7 +129,7 @@ mod tests {
             .typed("Type T := char.\nEval ('x' : T).")
             .ok()
             .unwrap();
-        let tir::CommandKind::Eval(id) = module.commands()[1].kind() else {
+        let tir::Command::Eval(id) = &module.commands()[1] else {
             panic!("an Eval");
         };
         let expr = module[*id].body();
@@ -177,7 +174,7 @@ mod tests {
         let a = &module.exprs()[0];
         assert_eq!(a.name(), "a");
         assert_eq!(a.doc().lines(), ["the answer".to_string()]);
-        let tir::CommandKind::HelpExpr(var) = module.commands()[1].kind() else {
+        let tir::Command::HelpExpr(var) = &module.commands()[1] else {
             panic!("a Help");
         };
         assert_eq!(&module[var.value], a);
@@ -190,7 +187,7 @@ mod tests {
             .typed("Type T := nat.\n(** the answer *) Def a : T := 42.")
             .ok()
             .unwrap();
-        let tir::CommandKind::DefineExpr(id) = module.commands()[1].kind() else {
+        let tir::Command::DefineExpr(id) = &module.commands()[1] else {
             panic!("a definition");
         };
         let def = &module[*id];
