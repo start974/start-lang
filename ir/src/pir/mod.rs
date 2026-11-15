@@ -1,3 +1,6 @@
+//! Parse IR: the code as written, each token with its comments, for the
+//! formatter; lowered to `sir`.
+
 pub mod command;
 pub mod expression;
 pub mod file;

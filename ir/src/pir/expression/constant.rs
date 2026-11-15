@@ -4,14 +4,6 @@ use num_bigint::BigUint;
 use pp::pretty::*;
 
 // ============================================================================
-// Number
-// ============================================================================
-
-// ============================================================================
-// Character
-// ============================================================================
-
-// ============================================================================
 // Constant
 // ============================================================================
 
@@ -56,7 +48,7 @@ impl Pretty for Constant {
         match self {
             Constant::Number(n) => n.pretty_with(theme, theme.number(&n.value)),
             Constant::Character(c) => c.pretty_with(theme, theme.character(c.value)),
-            Constant::Bool(b) => b.pretty_with(theme, theme.expr_var(&b.value)),
+            Constant::Bool(b) => b.pretty_with(theme, theme.boolean(b.value)),
         }
     }
 }
