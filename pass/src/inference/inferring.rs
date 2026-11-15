@@ -36,7 +36,7 @@ impl Inferring for &kir::ExprDef {
     type Output = Option<kir::Type>;
 
     fn infer(self, env: &Env) -> Option<kir::Type> {
-        (self.ty().cloned()).or_else(|| self.body()?.infer(env))
+        (self.ty().cloned()).or_else(|| self.body().infer(env))
     }
 }
 

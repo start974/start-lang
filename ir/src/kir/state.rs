@@ -18,11 +18,12 @@ impl<T> State<T> {
         matches!(self, State::Declared)
     }
 
-    /// what it is defined by, none when declared only
-    pub(super) fn get(&self) -> Option<&T> {
+    /// what it is defined by; panics if it is declared only (a bug of the
+    /// caller: a module is read once built)
+    pub(super) fn get(&self) -> &T {
         match self {
-            State::Defined(value) => Some(value),
-            State::Declared => None,
+            State::Defined(value) => value,
+            State::Declared => panic!("a definition defined"),
         }
     }
 }

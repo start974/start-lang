@@ -84,8 +84,9 @@ impl ExprDef {
         self.ty.as_ref()
     }
 
-    /// its body, none when it has an error
-    pub fn body(&self) -> Option<&Expression> {
+    /// its body (`Expression::error` for one in error); panics if it is
+    /// declared only
+    pub fn body(&self) -> &Expression {
         self.state.get()
     }
 }
@@ -102,10 +103,7 @@ impl PrettyIn for ExprDef {
                 .group(),
             None => Doc::nil(),
         };
-        let body = match self.body() {
-            Some(body) => body.pretty_in(names, theme).group(),
-            None => Doc::nil(),
-        };
+        let body = self.body().pretty_in(names, theme).group();
         theme
             .def_var(&reference(names, self.id))
             .append(ty)
@@ -204,7 +202,7 @@ mod tests {
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_expr(node("a".to_string(), 0, 1));
         // declared: its id is valid, it has no body yet
-        assert_eq!(module[id].body(), None);
+        assert!(module[id].state.is_pending());
         module.set_doc_of(id, doc.clone());
         module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
         module.define_expr(id, three(11, 12));
@@ -215,7 +213,7 @@ mod tests {
         assert_eq!((a.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(a.name(), "a");
         assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 1)));
-        assert_eq!(a.body(), Some(&three(11, 12)));
+        assert_eq!(a.body(), &three(11, 12));
         let shown = In {
             value: &module,
             names: &module,

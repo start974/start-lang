@@ -193,7 +193,7 @@ mod tests {
     /// `TypeOf`: the body of its definition of a fresh name
     fn evaluated(module: &kir::Module, index: usize) -> Option<&kir::Expression> {
         match module.commands()[index].kind() {
-            kir::CommandKind::Eval(id) | kir::CommandKind::TypeOf(id) => module[*id].body(),
+            kir::CommandKind::Eval(id) | kir::CommandKind::TypeOf(id) => Some(module[*id].body()),
             _ => None,
         }
     }
@@ -290,7 +290,7 @@ mod tests {
         );
         let second = &module[expr_id(m, 1)];
         assert_eq!(second.span(), span(16..17));
-        assert_eq!(second.body(), Some(&var_e(m, 0, 21..22)));
+        assert_eq!(second.body(), &var_e(m, 0, 21..22));
         assert_eq!(evaluated(&module, 2), Some(&var_e(m, 1, 29..30)));
     }
 
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(codes, [303]);
         let m = &resolved.value;
         let b = &m[expr_id(m, 1)];
-        assert!(b.body().is_some());
+        assert!(matches!(b.body().kind(), kir::ExpressionKind::Constant(_)));
         assert_eq!(b.ty(), Some(&kir::Type::error(Span::new(20, 21))));
     }
 
@@ -382,12 +382,9 @@ mod tests {
         assert_eq!(kinds.len(), 4);
         assert_eq!(
             m[expr_id(m, 0)].body(),
-            Some(&kir::Expression::error(Span::new(9, 10)))
+            &kir::Expression::error(Span::new(9, 10))
         );
-        assert_eq!(
-            m[type_id(m, 0)].ty(),
-            Some(&kir::Type::error(Span::new(22, 23)))
-        );
+        assert_eq!(m[type_id(m, 0)].ty(), &kir::Type::error(Span::new(22, 23)));
     }
 
     #[test]
@@ -411,7 +408,7 @@ mod tests {
         assert_eq!(codes, []);
         // the ids in the order of the graph: `b`, then `a`, then the `Eval`
         assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 1, 5..6)));
-        assert_eq!(m[expr_id(&m, 1)].body(), Some(&var_e(&m, 0, 17..18)));
+        assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 17..18));
         assert_eq!(m[expr_id(&m, 0)].ty(), Some(&var_t(&m, 0, 28..29)));
         // the definitions placed in source order
         let defines: Vec<_> = m.commands()[1..].iter().map(kir::Command::kind).collect();
@@ -444,10 +441,7 @@ mod tests {
         let (m, codes) = forward("Def a := 1.\nType a := nat.\nType T := a.");
         assert_eq!(codes, [304, 303]);
         assert_eq!(m.types().len(), 1);
-        assert_eq!(
-            m[type_id(&m, 0)].ty(),
-            Some(&kir::Type::error(span(37..38)))
-        );
+        assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
         let text = format!("{:?}", forward_errors("Def a := 1.\nDef a := 2."));
         assert!(text.contains("is already defined in this file"), "{text}");
     }
@@ -600,7 +594,7 @@ mod tests {
         let (a, b) = (expr_id(&first.value, 0), expr_id(&second.value, 0));
         assert_eq!((a.to_string(), b.to_string()), ("0.0".into(), "1.0".into()));
         assert_eq!(second.value.name_of(b), "b");
-        assert_eq!(second.value[b].body(), Some(&var(a, 9..10)));
+        assert_eq!(second.value[b].body(), &var(a, 9..10));
         // a redefinition in a later input: the earlier id stays valid
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");

@@ -65,8 +65,9 @@ impl TypeDef {
         self.id
     }
 
-    /// the type it stands for, none when it has an error
-    pub fn ty(&self) -> Option<&Type> {
+    /// the type it stands for (`Type::error` for one in error); panics if it
+    /// is declared only
+    pub fn ty(&self) -> &Type {
         self.state.get()
     }
 }
@@ -74,10 +75,7 @@ impl TypeDef {
 /// `name@id := ty`
 impl PrettyIn for TypeDef {
     fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        let ty = match self.ty() {
-            Some(ty) => ty.pretty_in(names, theme).group(),
-            None => Doc::nil(),
-        };
+        let ty = self.ty().pretty_in(names, theme).group();
         theme
             .ty_var(&reference(names, self.id))
             .append(Doc::space())
@@ -100,7 +98,7 @@ impl Pretty for TypeHelp<'_> {
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::softline())
-            .append(help_ty(self.def.ty(), self.names, theme).group())
+            .append(help_ty(Some(self.def.ty()), self.names, theme).group())
             .append(help_doc(self.def.doc(), theme))
     }
 }
@@ -159,7 +157,8 @@ impl Spanned for TypeDef {
 /// of the store. Documented by `Documented`
 pub trait TypeStore {
     /// declare the type definition `name`, after the others. Its id is
-    /// valid at once, its type comes after
+    /// valid at once, its type comes after; panics if `name` is fresh (a
+    /// type always has a written name)
     fn declare_type(&mut self, name: impl Into<Name>) -> TypeId;
 
     /// the declared type definition `id` stands for `ty`; panics if it is
@@ -191,7 +190,7 @@ mod tests {
         let doc: Documentation = vec!["d".to_string()].into();
         let id = module.declare_type(node("N".to_string(), 0, 1));
         // declared: its id is valid, it has no type yet
-        assert_eq!(module[id].ty(), None);
+        assert!(module[id].state.is_pending());
         module.set_doc_of(id, doc.clone());
         module.define_type(id, nat(5, 8));
         module.command(Command::define_type(&module, id));
@@ -201,7 +200,7 @@ mod tests {
         assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
         assert_eq!(n.name(), "N");
         assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 1)));
-        assert_eq!(n.ty(), Some(&nat(5, 8)));
+        assert_eq!(n.ty(), &nat(5, 8));
         let shown = In {
             value: &module,
             names: &module,
@@ -228,5 +227,20 @@ mod tests {
         let id = module.declare_type(node("N".to_string(), 0, 1));
         module.define_type(id, nat(0, 1));
         module.define_type(id, nat(0, 1));
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition defined")]
+    fn read_while_declared_only() {
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
+        let id = module.declare_type(node("N".to_string(), 0, 1));
+        module[id].ty();
+    }
+
+    #[test]
+    #[should_panic(expected = "a type has a written name")]
+    fn a_fresh_type() {
+        let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
+        module.declare_type(Name::fresh());
     }
 }

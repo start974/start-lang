@@ -139,10 +139,10 @@ impl Module {
             DefId::Expr(id) => {
                 let e = &self[id];
                 e.ty().inspect(|ty| self.type_deps(ty, &mut deps));
-                e.body().inspect(|body| self.expr_deps(body, &mut deps));
+                self.expr_deps(e.body(), &mut deps);
             }
             DefId::Type(id) => {
-                self[id].ty().inspect(|ty| self.type_deps(ty, &mut deps));
+                self.type_deps(self[id].ty(), &mut deps);
             }
         }
         deps
@@ -179,14 +179,6 @@ impl Module {
         }
     }
 
-    /// the body of the expression definition `id`, nothing if it has none
-    fn body_in<'a>(&'a self, id: ExprId, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        match self[id].body() {
-            Some(body) => body.pretty_in(names, theme),
-            None => Doc::nil(),
-        }
-    }
-
     /// a command: a definition after its documentation
     fn pretty_command<'a>(
         &'a self,
@@ -208,8 +200,12 @@ impl Module {
                 let doc = documentation(def.doc(), theme);
                 (doc, "Type", def.pretty_in(names, theme))
             }
-            CommandKind::Eval(id) => (Doc::nil(), "Eval", self.body_in(*id, names, theme)),
-            CommandKind::TypeOf(id) => (Doc::nil(), "TypeOf", self.body_in(*id, names, theme)),
+            CommandKind::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
+            CommandKind::TypeOf(id) => (
+                Doc::nil(),
+                "TypeOf",
+                self[*id].body().pretty_in(names, theme),
+            ),
             CommandKind::HelpType(var) => {
                 let name = theme.ty_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
@@ -279,11 +275,13 @@ impl ExprStore for Module {
 /// its type definitions, in the order of their declarations
 impl TypeStore for Module {
     fn declare_type(&mut self, name: impl Into<Name>) -> TypeId {
+        let name = name.into();
+        assert!(name.source().is_some(), "a type has a written name");
         let id = TypeId {
             parent: self.id,
             item: self.types.len(),
         };
-        self.types.push(TypeDef::new(id, name.into()));
+        self.types.push(TypeDef::new(id, name));
         id
     }
 

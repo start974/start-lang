@@ -35,7 +35,7 @@ fn left_out(errs: Errors) -> Errors {
 
 /// the type definition `def`, declared in `env` unfolded
 fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef> {
-    let ty = def.ty().ok_or_else(reported)?.type_check(env)?;
+    let ty = def.ty().type_check(env)?;
     env.declare_type(def.id(), env.unfold(&ty));
     let name = tir::Node {
         value: def.name().to_string(),
@@ -48,13 +48,12 @@ fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef> {
 
 /// the expression definition `def` declared in `env` with its type, from
 /// the inference, even if its body fails: no error on its uses; then its
-/// body checked, none without body (left out, already reported)
-fn definition(def: &kir::ExprDef, env: &mut Env) -> Option<Result<tir::ExprDef>> {
+/// body checked
+fn definition(def: &kir::ExprDef, env: &mut Env) -> Result<tir::ExprDef> {
     if let Some(Ok(ty)) = def.ty().map(|ty| ty.type_check(env)) {
         env.declare_expr(def.id(), env.unfold(&ty));
     }
-    def.body()?;
-    Some(def.type_check(env).map_err(left_out))
+    def.type_check(env).map_err(left_out)
 }
 
 /// the `tir` of `kir`: its definitions `types` and `exprs`, checked, in the
@@ -106,7 +105,7 @@ impl TypeChecking for &kir::Module {
         let (types, exprs) = env.sub(|env| {
             let types: Vec<_> = self.types().iter().map(|def| type_def(def, env)).collect();
             let exprs: Vec<_> = (self.exprs().iter())
-                .filter_map(|def| definition(def, env))
+                .map(|def| definition(def, env))
                 .collect();
             (types, exprs)
         });
@@ -120,7 +119,7 @@ impl TypeChecking for &kir::ExprDef {
     type Output = Result<tir::ExprDef>;
 
     fn type_check(self, env: &Env) -> Result<tir::ExprDef> {
-        let body = (self.body().expect("a definition with a body")).type_check(env)?;
+        let body = self.body().type_check(env)?;
         let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)

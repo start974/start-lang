@@ -101,15 +101,11 @@ impl Document {
             if let Some(t) = def.ty() {
                 of_type(t, &mut uses);
             }
-            if let Some(body) = def.body() {
-                of_expr(body, &mut uses);
-            }
+            of_expr(def.body(), &mut uses);
         }
         for def in kir.types() {
             uses.push((def.span(), kir::DefId::Type(def.id())));
-            if let Some(t) = def.ty() {
-                of_type(t, &mut uses);
-            }
+            of_type(def.ty(), &mut uses);
         }
         for cmd in kir.commands() {
             match cmd.kind() {
