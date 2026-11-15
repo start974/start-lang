@@ -7,6 +7,8 @@ pub type Nat = BigUint;
 // ============================================================================
 // Constant
 // ============================================================================
+
+/// constant value, its type erased
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
     Nat(Nat),

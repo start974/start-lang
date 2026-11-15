@@ -8,7 +8,7 @@ use pp::pretty::*;
 /// the code of a module: its globals in topological order, each one after
 /// the globals it uses (of this module or of a previous one); then `main`,
 /// the values to get back at the end, in the order of the commands
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Module {
     pub globals: Vec<Global>,
     pub main: Vec<Output>,
@@ -50,17 +50,12 @@ mod tests {
     use super::*;
     use crate::kir::{self, ExprStore as _, ModuleId, Name};
     use crate::lir::Constant;
-    use crate::location::{SourceId, Span};
-    use crate::tir::Node;
+    use crate::location::SourceId;
 
     #[test]
     fn globals_then_main() {
         let mut ids = kir::Module::new(ModuleId(0), SourceId::Tui(1));
-        let name = Node {
-            value: "a".to_string(),
-            span: Span::default(),
-        };
-        let a = ids.declare_expr(name);
+        let a = ids.declare_expr("a".to_string());
         let eval = ids.declare_expr(Name::fresh());
         let module = Module {
             globals: vec![Global {
