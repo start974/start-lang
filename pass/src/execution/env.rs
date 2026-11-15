@@ -1,119 +1,128 @@
-use crate::execution::{Value, error};
-use errors::{Errors, Message};
-use ir::lir::{Expression, Global, GlobalId};
+use crate::execution::Value;
+use ir::lir::{ExprId, Expression};
+use std::collections::HashMap;
 
 /// runs the modules one after the other: the values of the globals of the
-/// previous modules (the inputs of the TUI) are kept, indexed by `GlobalId`
+/// previous modules (the inputs of the TUI) are kept, by the id of their
+/// definition
 #[derive(Debug, Default, Clone)]
 pub struct Vm {
-    globals: Vec<Option<Value>>,
+    globals: HashMap<ExprId, Value>,
 }
 
 impl Vm {
-    /// the value of a command (`Eval`), from the globals defined so far
-    pub fn evaluate(&self, expr: &Expression) -> Result<Value, Errors> {
-        self.eval(expr)
-            .ok_or_else(|| not_computed(error::undefined("eval")))
-    }
-
-    /// value of a global, `None` if it was never defined
-    pub fn get(&self, id: GlobalId) -> Option<&Value> {
-        self.globals.get(id.0).and_then(Option::as_ref)
-    }
-
-    /// evaluate an expression; `None` if it reads an undefined global
-    pub fn eval(&self, expr: &Expression) -> Option<Value> {
+    /// the value of `expr`; panics on a global not defined yet: the globals
+    /// of a `lir` come after the ones they use
+    pub fn eval(&self, expr: &Expression) -> Value {
         match expr {
-            Expression::Constant(c) => Some(Value::from(c)),
-            Expression::Global(id) => self.get(*id).cloned(),
+            Expression::Constant(c) => Value::from(c),
+            Expression::Global(id) => {
+                (self.globals.get(id).cloned()).expect("a global defined before its use")
+            }
         }
     }
 
-    /// compute the value of a global and store it; `None` if its initial
-    /// value reads an undefined global
-    pub fn define(&mut self, global: &Global) -> Option<&Value> {
-        let value = self.eval(&global.init)?;
-        let index = global.id.0;
-        if self.globals.len() <= index {
-            self.globals.resize(index + 1, None);
-        }
-        self.globals[index] = Some(value);
-        self.globals[index].as_ref()
+    /// the global `id` defined by the value of `init`
+    pub fn define(&mut self, id: ExprId, init: &Expression) {
+        let value = self.eval(init);
+        self.globals.insert(id, value);
     }
 }
 
-/// an internal error of the vm, with its recovery
-pub(super) fn not_computed(err: errors::Error) -> Errors {
-    err.with_recovery(Message::text("the value is not computed"))
-        .into()
+/// the values of the `main` of a module: the value of each `Eval`, by its id
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Values(HashMap<ExprId, Value>);
+
+impl Values {
+    /// the value of the `Eval` `id`; panics if the module has no such `Eval`
+    pub fn get(&self, id: ExprId) -> &Value {
+        self.0.get(&id).expect("a value per Eval")
+    }
+}
+
+impl FromIterator<(ExprId, Value)> for Values {
+    fn from_iter<I: IntoIterator<Item = (ExprId, Value)>>(iter: I) -> Self {
+        Values(iter.into_iter().collect())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::execution::Executing as _;
-    use ir::lir::{Constant, Module, Type};
+    use ir::kir::{self, ExprStore as _};
+    use ir::lir::{Constant, Global, Module, Output};
+    use ir::location::{SourceId, Span};
 
-    fn global(index: usize, ty: Type, init: Expression) -> Global {
+    /// `n` ids of expressions of the module `module`: the ids are made by
+    /// `kir` only
+    fn ids(module: usize, n: usize) -> Vec<ExprId> {
+        let mut m = kir::Module::new(kir::ModuleId(module), SourceId::Tui(module));
+        (0..n)
+            .map(|_| m.declare_expr(kir::Name::Fresh, Span::default()))
+            .collect()
+    }
+
+    fn global(id: ExprId, init: Expression) -> Global {
         Global {
-            id: GlobalId(index),
-            symbol: format!("g{index}"),
-            ty,
+            id,
+            symbol: format!("g{id}"),
             init,
         }
     }
 
-    #[test]
-    fn define_and_eval_globals() {
-        let mut vm = Vm::default();
-        let a = global(
-            0,
-            Type::Nat,
-            Expression::Constant(Constant::Nat(3u8.into())),
-        );
-        let b = global(1, Type::Nat, Expression::Global(a.id));
+    fn nat(n: u8) -> Value {
+        Value::Nat(n.into())
+    }
 
-        assert_eq!(vm.define(&a), Some(&Value::Nat(3u8.into())));
-        assert_eq!(vm.define(&b), Some(&Value::Nat(3u8.into())));
-        assert_eq!(
-            vm.eval(&Expression::Global(b.id)),
-            Some(Value::Nat(3u8.into()))
-        );
+    #[test]
+    fn the_globals_in_order_then_main() {
+        let ids = ids(0, 3);
+        let (a, b, e) = (ids[0], ids[1], ids[2]);
+        let module = Module {
+            globals: vec![
+                global(a, Expression::Constant(Constant::Nat(3u8.into()))),
+                global(b, Expression::Global(a)),
+            ],
+            main: vec![Output {
+                id: e,
+                expr: Expression::Global(b),
+            }],
+        };
+        let mut vm = Vm::default();
+        let values = module.execute(&mut vm);
+        assert_eq!(values.get(e), &nat(3));
+        // the globals kept, not `main`
+        assert_eq!(vm.eval(&Expression::Global(b)), nat(3));
         assert_eq!(
             vm.eval(&Expression::Constant(Constant::Char('x'))),
-            Some(Value::Char('x'))
+            Value::Char('x')
         );
     }
 
     #[test]
-    fn undefined_global() {
+    fn a_global_of_a_previous_module() {
+        let (first, second) = (ids(0, 1), ids(1, 1));
         let mut vm = Vm::default();
-        let b = global(1, Type::Bool, Expression::Global(GlobalId(0)));
-        assert_eq!(vm.define(&b), None);
-        assert_eq!(vm.eval(&Expression::Global(GlobalId(5))), None);
+        let previous = Module {
+            globals: vec![global(first[0], Expression::Constant(Constant::Bool(true)))],
+            main: vec![],
+        };
+        previous.execute(&mut vm);
+        let next = Module {
+            globals: vec![],
+            main: vec![Output {
+                id: second[0],
+                expr: Expression::Global(first[0]),
+            }],
+        };
+        assert_eq!(next.execute(&mut vm).get(second[0]), &Value::Bool(true));
     }
 
     #[test]
-    fn run_defines_then_evaluate_from_the_globals() {
-        let mut vm = Vm::default();
-        let a = global(
-            0,
-            Type::Nat,
-            Expression::Constant(Constant::Nat(3u8.into())),
-        );
-        let module = Module { globals: vec![a] };
-        assert!(module.execute(&mut vm).is_ok());
-        assert_eq!(
-            vm.evaluate(&Expression::Global(GlobalId(0))).ok(),
-            Some(Value::Nat(3u8.into()))
-        );
-        // an undefined global: an internal error, with its recovery
-        let errs = vm.evaluate(&Expression::Global(GlobalId(1))).unwrap_err();
-        assert_eq!(errs.code(), 902);
-        let recovery = (&errs).into_iter().next().and_then(|err| err.recovery());
-        assert_eq!(
-            recovery.map(|msg| msg.make_string(&pp::MessageTheme::default())),
-            Some("the value is not computed".to_string())
-        );
+    #[should_panic(expected = "a global defined before its use")]
+    fn a_global_used_before_its_definition() {
+        let ids = ids(0, 1);
+        Vm::default().eval(&Expression::Global(ids[0]));
     }
 }
