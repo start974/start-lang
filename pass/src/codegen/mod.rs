@@ -1,107 +1,79 @@
-//! `tir` → `lir`: every definition becomes a global with a dense
-//! `GlobalId`, type aliases are resolved and spans are dropped.
-//!
-//! The state is kept between calls, so the REPL can generate one command at a
-//! time.
+//! `tir` → `lir`: the code to answer the `Eval`s of a module. Each defined
+//! expression becomes a global, named by its id, in the order of the ids;
+//! each `Eval` a value of `main`, in command order. Types and
+//! spans are dropped. No state: a global of a previous module (an input of
+//! the TUI) is named by its id too. No error: `tir` has none.
 
-use errors::all;
-use errors::{Errors, Message};
-use ir::tir::{Named as _, Typed as _};
+use ir::tir::Named as _;
 use ir::{lir, tir};
-use std::collections::HashMap;
+use std::collections::HashSet;
 
-mod error;
-
-// ============================================================================
-// Codegen
-// ============================================================================
-
-/// generates the modules one after the other: the globals of the previous
-/// modules (the previous inputs of the TUI) are kept
-#[derive(Debug, Default, Clone)]
-pub struct Codegen {
-    /// global of every generated definition
-    globals: HashMap<tir::ExprId, lir::GlobalId>,
-}
-
-/// `tir` → `lir`: `tir.generate(&mut codegen)`
+/// `tir` → `lir`: `tir.generate()`
 pub trait Generating {
-    /// code of the typed module: a global per definition, in order, after
-    /// the globals `codegen` keeps of the previous modules; or every
-    /// (internal) error; the commands are generated apart
-    /// (`Codegen::expression`)
-    fn generate(&self, codegen: &mut Codegen) -> Result<lir::Module, Errors>;
+    /// the code of the typed module: its globals, then its `main`
+    fn generate(&self) -> lir::Module;
 }
 
 impl Generating for tir::Module {
-    fn generate(&self, codegen: &mut Codegen) -> Result<lir::Module, Errors> {
-        let globals = self
-            .commands()
-            .iter()
+    fn generate(&self) -> lir::Module {
+        let defined: HashSet<_> = (self.commands().iter())
             .filter_map(|cmd| match cmd {
-                tir::Command::DefineExpr(id) => Some(codegen.definition(&self[*id])),
+                tir::Command::DefineExpr(id) => Some(*id),
                 _ => None,
             })
-            .map(|global| {
-                global.map_err(|errs| {
-                    errs.into_iter()
-                        .map(|err| err.with_recovery(Message::text("the command is left out")))
-                        .collect()
-                })
-            });
-        all(globals).map(|globals| lir::Module { globals })
+            .collect();
+        // shortcut: the order of the ids, topological in source order (the
+        // TUI, `run`) but not with a forward use; the ids of `tir` renamed
+        // in topological order to come
+        let globals = (self.exprs().iter())
+            .filter(|def| defined.contains(&def.id()))
+            .map(global)
+            .collect();
+        let main = (self.commands().iter())
+            .filter_map(|cmd| match cmd {
+                tir::Command::Eval(id) => Some(lir::Output {
+                    id: *id,
+                    expr: expression(self[*id].body()),
+                }),
+                _ => None,
+            })
+            .collect();
+        lir::Module { globals, main }
     }
 }
 
-impl Codegen {
-    /// constant
-    pub fn constant(constant: &tir::Constant) -> lir::Constant {
-        match constant {
-            tir::Constant::Number(n) => lir::Constant::Nat(n.value.clone()),
-            tir::Constant::Bool(b) => lir::Constant::Bool(b.value),
-            tir::Constant::Character(c) => lir::Constant::Char(c.value),
-        }
+/// the constant, its type erased
+fn constant(constant: &tir::Constant) -> lir::Constant {
+    match constant {
+        tir::Constant::Number(n) => lir::Constant::Nat(n.value.clone()),
+        tir::Constant::Bool(b) => lir::Constant::Bool(b.value),
+        tir::Constant::Character(c) => lir::Constant::Char(c.value),
     }
+}
 
-    /// expression
-    pub fn expression(&self, expr: &tir::Expression) -> Result<lir::Expression, Errors> {
-        match expr {
-            tir::Expression::Constant(c) => Ok(lir::Expression::Constant(Self::constant(c))),
-            tir::Expression::Variable(var, _) => self
-                .globals
-                .get(&var.value)
-                .map(|id| lir::Expression::Global(*id))
-                .ok_or_else(|| error::unknown_identifier(var).into()),
-        }
+/// the expression: a use is of the global named by its id
+fn expression(expr: &tir::Expression) -> lir::Expression {
+    match expr {
+        tir::Expression::Constant(c) => lir::Expression::Constant(constant(c)),
+        tir::Expression::Variable(var, _) => lir::Expression::Global(var.value),
     }
+}
 
-    /// definition: a new global
-    pub fn definition(&mut self, def: &tir::ExprDef) -> Result<lir::Global, Errors> {
-        let init = self.expression(def.body())?;
-        let id = lir::GlobalId(self.globals.len());
-        self.globals.insert(def.id(), id);
-        Ok(lir::Global {
-            id,
-            symbol: format!("{}@{}", def.name(), def.id()),
-            ty: def.ty().builtin(),
-            init,
-        })
+/// the definition, a global
+fn global(def: &tir::ExprDef) -> lir::Global {
+    lir::Global {
+        id: def.id(),
+        symbol: def.name().to_string(),
+        init: expression(def.body()),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ir::kir;
-    use ir::kir::ExprStore as _;
-    use ir::location::SourceId;
-    use ir::location::Span;
+    use ir::kir::{self, ExprStore as _};
+    use ir::location::{SourceId, Span};
     use ir::tir::ty::BuiltinType;
-
-    /// a module of definitions `x`, the ids being made by `kir` only
-    fn module() -> kir::Module {
-        kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()))
-    }
 
     fn node<T>(value: T) -> kir::Node<T> {
         kir::Node {
@@ -110,102 +82,55 @@ mod tests {
         }
     }
 
-    fn name() -> kir::Node<String> {
-        node("x".to_string())
-    }
-
-    /// the expression definition `item` of a module
-    fn expr_id(item: usize) -> tir::ExprId {
-        let mut module = module();
-        (0..=item)
-            .map(|_| module.declare_expr(name(), Span::default()))
-            .last()
-            .expect("at least one")
-    }
-
-    /// a use of the expression definition `item` of a module
-    fn var(item: usize) -> tir::Node<tir::ExprId> {
-        node(expr_id(item))
-    }
-
-    /// a use of the expression definition `item`, of type `nat`
-    fn use_of(item: usize) -> tir::Expression {
-        tir::Expression::Variable(var(item), tir::Type::Builtin(BuiltinType::Nat))
-    }
-
-    /// the definition `name`, the expression `item` of a module, standing for
-    /// `body`
-    fn def(name: &str, item: usize, body: tir::Expression) -> tir::ExprDef {
-        tir::ExprDef::new(expr_id(item), body).with_name(tir::Name::Source(node(name.to_string())))
-    }
-
     fn one() -> tir::Expression {
         tir::Expression::Constant(tir::Constant::Number(node(1u8.into())))
     }
 
-    /// `a := 3` then `b := a`
     #[test]
-    fn definitions_become_dense_globals() {
-        let mut codegen = Codegen::default();
-        let def_a = def(
-            "a",
-            0,
-            tir::Expression::Constant(tir::Constant::Number(node(3u8.into()))),
-        );
-        let global_a = codegen.definition(&def_a).unwrap();
-        let def_b = def("b", 1, use_of(0));
-        let global_b = codegen.definition(&def_b).unwrap();
-
-        assert_eq!(global_a.id, lir::GlobalId(0));
-        assert_eq!(global_a.symbol, "a@0.0");
-        assert_eq!(global_a.ty, lir::Type::Nat);
-        assert_eq!(
-            global_a.init,
-            lir::Expression::Constant(lir::Constant::Nat(3u8.into()))
-        );
-        assert_eq!(global_b.id, lir::GlobalId(1));
-        assert_eq!(global_b.init, lir::Expression::Global(global_a.id));
-    }
-
-    #[test]
-    fn a_global_per_definition_of_the_module() {
-        // `a := 1`, `Eval a`, `b := 1`
-        let mut tir = tir::Module::new(tir::ModuleId(0)).with_source(SourceId::File("m".into()));
-        tir.expr(def("a", 0, one()));
-        let evaluated = tir::ExprDef::new(expr_id(1), use_of(0));
-        tir.expr(evaluated);
-        tir.expr(def("b", 2, one()));
+    fn globals_in_the_order_of_the_ids_then_main() {
+        // `b := 1`, `a := b`, `Eval a`, `TypeOf b`
+        let mut ids = kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
+        let mut declare = |name: &str| ids.declare_expr(node(name.to_string()), Span::default());
+        let [b, a, eval, type_of] = ["b", "a", "_", "_"].map(&mut declare);
+        let use_of = |id| tir::Expression::Variable(node(id), tir::Type::Builtin(BuiltinType::Nat));
+        let named = |id, name: &str, body| {
+            tir::ExprDef::new(id, body).with_name(tir::Name::Source(node(name.to_string())))
+        };
+        let mut tir = tir::Module::new(kir::ModuleId(0));
+        tir.expr(named(b, "b", one()));
+        tir.expr(named(a, "a", use_of(b)));
+        tir.expr(tir::ExprDef::new(eval, use_of(a)));
+        tir.expr(tir::ExprDef::new(type_of, use_of(b)));
         for cmd in [
-            tir::Command::DefineExpr(expr_id(0)),
-            tir::Command::Eval(expr_id(1)),
-            tir::Command::DefineExpr(expr_id(2)),
+            tir::Command::DefineExpr(b),
+            tir::Command::DefineExpr(a),
+            tir::Command::Eval(eval),
+            tir::Command::TypeOf(type_of),
         ] {
             tir.command(cmd);
         }
-        let lir = tir.generate(&mut Codegen::default()).expect("no error");
-        let ids: Vec<_> = lir.globals.iter().map(|global| global.id).collect();
-        assert_eq!(ids, [lir::GlobalId(0), lir::GlobalId(1)]);
-    }
-
-    #[test]
-    fn unknown_identifier_is_an_error() {
-        let use_a = use_of(0);
+        let lir = tir.generate();
         assert_eq!(
-            Codegen::default()
-                .expression(&use_a)
-                .map_err(|err| err.code()),
-            Err(901)
+            lir,
+            lir::Module {
+                globals: vec![
+                    lir::Global {
+                        id: b,
+                        symbol: "b".to_string(),
+                        init: lir::Expression::Constant(lir::Constant::Nat(1u8.into())),
+                    },
+                    lir::Global {
+                        id: a,
+                        symbol: "a".to_string(),
+                        init: lir::Expression::Global(b),
+                    },
+                ],
+                // the `TypeOf` is not evaluated
+                main: vec![lir::Output {
+                    id: eval,
+                    expr: lir::Expression::Global(a),
+                }],
+            }
         );
-    }
-
-    #[test]
-    fn type_of_the_global() {
-        let mut codegen = Codegen::default();
-        let def = def(
-            "c",
-            1,
-            tir::Expression::Constant(tir::Constant::Character(node('x'))),
-        );
-        assert_eq!(codegen.definition(&def).unwrap().ty, lir::Type::Char);
     }
 }
