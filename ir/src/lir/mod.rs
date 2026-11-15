@@ -1,18 +1,18 @@
-//! Low IR: backend-independent code.
+//! Low IR: the code to answer the `Eval`s of a `tir`.
 //!
 //! Built from `tir` by `codegen`, run by the `vm` (Cranelift in
-//! v0.2.0-beta.5): no spans, no names to resolve, no type aliases. A module is
-//! its definitions only: a global each, with a dense `GlobalId` and its type;
-//! its name is only kept as a symbol for debugging. The commands (`Eval`)
-//! are expressions of `lir` evaluated by the vm from the globals.
+//! v0.2.0-beta.5): no command, no span, no type (erased: a value keeps its
+//! shape only). A module is its definitions, a global each, in topological
+//! order (each one after its uses), then its `main`: the values to get back
+//! at the end, one per `Eval`. A global is named by the id of its definition
+//! in `tir`; its name is only kept as a symbol for debugging.
 
 pub mod expression;
 pub mod global;
 pub mod module;
-pub mod ty;
 
+pub use crate::kir::ExprId;
 pub use expression::Expression;
 pub use expression::constant::{Constant, Nat};
-pub use global::{Global, GlobalId};
-pub use module::Module;
-pub use ty::Type;
+pub use global::Global;
+pub use module::{Module, Output};
