@@ -1,6 +1,6 @@
 use std::ops::Add;
 
-#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Span(usize, usize);
 
 impl Span {

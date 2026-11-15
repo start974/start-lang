@@ -3,7 +3,6 @@
 //! namespace).
 
 use errors::{Error, Message};
-use ir::kir::{self, NamedStore as _};
 use ir::location::Span;
 
 // what is done with an error (`recovered`)
@@ -70,7 +69,7 @@ fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
 }
 
 /// `name`, at `span`, is defined a second time in a file where a name is
-/// defined once (`ResolveForward`)
+/// defined once (`Forward`)
 pub fn defined_twice(name: &str, span: Span) -> Error {
     Error::new(304, Message::text("Name defined twice."))
         .with_span(span)
@@ -80,25 +79,4 @@ pub fn defined_twice(name: &str, span: Span) -> Error {
                 .with_text(" is already defined in this file."),
         )
         .with_help(Message::text("rename one of the two definitions"))
-}
-
-/// the definitions of `cycle`, of `module`, use each other
-/// (`ResolveForward`): reported on the name of the first one
-pub fn cycle(module: &kir::Module, cycle: &kir::Cycle) -> Error {
-    let name = |def: &kir::DefId| match *def {
-        kir::DefId::Expr(id) => (module.name_of(id), module[id].name_span()),
-        kir::DefId::Type(id) => (module.name_of(id), module[id].name_span()),
-    };
-    let defs = cycle.defs();
-    // `a → b → a`
-    let names = (defs.iter().chain(&defs[..1])).map(|def| Message::text(name(def).0).important());
-    Error::new(305, Message::text("Cycle of definitions."))
-        .with_span(name(&defs[0]).1)
-        .with_text(
-            Message::intersperse(names, Message::text(" → "))
-                .with_text(": each one uses the next."),
-        )
-        .with_help(Message::text(
-            "a definition cannot use itself, even through others",
-        ))
 }
