@@ -17,7 +17,7 @@ type Result<T, E = Errors> = std::result::Result<T, E>;
 /// keeping the module for the next ones is up to the caller (`Env::keep`)
 pub trait TypeChecking {
     /// what the node gives: the module checked, a definition, an
-    /// expression, a type unfolded
+    /// expression, a type as given
     type Output;
 
     /// check `self` in `env`
@@ -249,6 +249,40 @@ mod tests {
             forward("Type A := B.\nType B := char.\nDef c : A := 'x'."),
             Ok(vec![char_])
         );
+    }
+
+    #[test]
+    fn a_forward_type_kept() {
+        let tir = "Type A := B.\nType B := char."
+            .lex(SourceId::File("m.scod".into()))
+            .and_then(|tokens| tokens.parse())
+            .into_result()
+            .map(|pir| pir.lower())
+            .and_then(|sir| {
+                sir.resolve_forward(&resolution::Env::default())
+                    .into_result()
+            })
+            .map(|kir| kir.infer(&inference::Env::default()))
+            .and_then(|kir| kir.type_check(&Env::default()))
+            .ok()
+            .unwrap();
+        let mut env = Env::default();
+        env.keep(&tir);
+        let a = tir.types()[0].id();
+        assert_eq!(env.ty(a), Some(&tir::Type::Builtin(BuiltinType::Char)));
+    }
+
+    #[test]
+    fn a_type_kept_as_given() {
+        let module = Session::default()
+            .typed("Type T := nat.\nDef a : T := 1.\nDef b := 2.")
+            .ok()
+            .unwrap();
+        let t = module.types()[0].id();
+        let [a, b] = [&module.exprs()[0], &module.exprs()[1]];
+        assert!(matches!(a.annotation(), tir::TypeAnnotation::Variable(var) if var.value == t));
+        assert!(matches!(b.annotation(), tir::TypeAnnotation::Builtin(_)));
+        assert_eq!(a.ty(), &tir::Type::Builtin(BuiltinType::Nat));
     }
 
     #[test]

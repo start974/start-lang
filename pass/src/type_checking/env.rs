@@ -3,8 +3,7 @@
 //! env sees its parent and declares in itself, so the type checking of a
 //! module leaves the env it is given unchanged.
 
-use super::TypeChecking as _;
-use ir::tir::Typed as _;
+use ir::tir::{TypeEnv, Typed as _};
 use ir::{kir, tir};
 use std::collections::HashMap;
 
@@ -23,16 +22,23 @@ pub struct Env<'p> {
 impl Env<'_> {
     /// the types of `module`, checked, for the next modules
     pub fn keep(&mut self, module: &tir::Module) {
-        // shortcut: the types unfolded in the order of their ids, enough for
-        // a module in source order (the TUI); `tir` with the types unfolded
-        // at step 5
         for def in module.types() {
-            if let Some(ty) = def.ty().and_then(|ty| ty.type_check(self).ok()) {
-                self.declare_type(def.id(), ty);
-            }
+            let ty = self.unfold_in(module, def.ty());
+            self.declare_type(def.id(), ty);
         }
         for def in module.exprs() {
             self.declare_expr(def.id(), def.ty().clone());
+        }
+    }
+
+    /// `ty` unfolded, a use of a type definition of `module` not kept yet
+    /// unfolded in `module` (a forward use)
+    fn unfold_in(&self, module: &tir::Module, ty: &tir::TypeAnnotation) -> tir::Type {
+        match ty {
+            tir::TypeAnnotation::Variable(var) if self.ty(var.value).is_none() => {
+                self.unfold_in(module, module[var.value].ty())
+            }
+            _ => self.unfold(ty),
         }
     }
 
@@ -64,6 +70,12 @@ impl Env<'_> {
     /// declare the type definition `id` standing for `ty`, here
     pub(super) fn declare_type(&mut self, id: kir::TypeId, ty: tir::Type) {
         self.types.insert(id, ty);
+    }
+}
+
+impl TypeEnv for Env<'_> {
+    fn ty(&self, id: kir::TypeId) -> Option<&tir::Type> {
+        Env::ty(self, id)
     }
 }
 
