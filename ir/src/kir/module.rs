@@ -25,43 +25,6 @@ impl fmt::Display for ModuleId {
 }
 
 // ============================================================================
-// Order of the definitions
-// ============================================================================
-
-/// the definitions of a module, each one after the ones it uses
-/// (`Module::order`): iterated in that order
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Order(Vec<DefId>);
-
-impl Order {
-    /// the definitions, in order
-    pub fn iter(&self) -> impl Iterator<Item = DefId> + '_ {
-        self.0.iter().copied()
-    }
-}
-
-impl IntoIterator for Order {
-    type Item = DefId;
-    type IntoIter = std::vec::IntoIter<DefId>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
-    }
-}
-
-/// definitions that use each other (`Module::order`): each one uses the
-/// next, the last one the first
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Cycle(Vec<DefId>);
-
-impl Cycle {
-    /// its definitions, in the order of the uses
-    pub fn defs(&self) -> &[DefId] {
-        &self.0
-    }
-}
-
-// ============================================================================
 // Module
 // ============================================================================
 
@@ -214,51 +177,6 @@ impl Module {
             TypeKind::Builtin(_) | TypeKind::Error(_) => {}
             TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
         }
-    }
-
-    /// its definitions in the order of the dependencies, each one after the
-    /// ones it uses, in the order of the commands where it does not matter
-    /// (then the definitions not placed, by id); or the definitions of a
-    /// cycle, in the order of the uses
-    pub fn order(&self) -> Result<Order, Cycle> {
-        let placed = self.commands.iter().filter_map(|cmd| match *cmd.kind() {
-            CommandKind::DefineExpr(id) | CommandKind::Eval(id) | CommandKind::TypeOf(id) => {
-                Some(DefId::Expr(id))
-            }
-            CommandKind::DefineType(id) => Some(DefId::Type(id)),
-            CommandKind::HelpExpr(_) | CommandKind::HelpType(_) | CommandKind::LeftOut(_) => None,
-        });
-        let types = self.types.iter().map(|def| DefId::Type(def.id()));
-        let exprs = self.exprs.iter().map(|def| DefId::Expr(def.id()));
-        let (mut path, mut order) = (Vec::new(), Vec::new());
-        for def in placed.chain(types).chain(exprs) {
-            self.visit(def, &mut path, &mut order)?;
-        }
-        Ok(Order(order))
-    }
-
-    /// `def` added to `order` after its dependencies; `path`, the definitions
-    /// being visited, gives the cycle
-    // shortcut: `contains` on vectors is quadratic, a set if modules grow large
-    fn visit(
-        &self,
-        def: DefId,
-        path: &mut Vec<DefId>,
-        order: &mut Vec<DefId>,
-    ) -> Result<(), Cycle> {
-        if order.contains(&def) {
-            return Ok(());
-        }
-        if let Some(start) = path.iter().position(|d| *d == def) {
-            return Err(Cycle(path[start..].to_vec()));
-        }
-        path.push(def);
-        for dep in self.deps(def) {
-            self.visit(dep, path, order)?;
-        }
-        path.pop();
-        order.push(def);
-        Ok(())
     }
 
     /// the body of the expression definition `id`, nothing if it has none
@@ -566,48 +484,6 @@ mod tests {
             [DefId::Type(u), DefId::Expr(a), DefId::Type(t)]
         );
         assert_eq!(m.deps(DefId::Expr(c)), [DefId::Type(t)]);
-    }
-
-    #[test]
-    fn order_after_the_uses_else_as_the_commands() {
-        let mut m = module(0);
-        let (a, b, e) = (expr(&mut m, "a"), expr(&mut m, "b"), expr(&mut m, "_"));
-        let t = left_out_type(&mut m, "T");
-        // not placed: last
-        let tmp = expr(&mut m, "tmp");
-        m.define_expr(tmp, yes());
-        // `Def a := b. Eval a. Type T. Def b := true.`, `a` placed first
-        m.define_expr(a, var(b));
-        m.define_expr(e, var(a));
-        m.define_expr(b, yes());
-        m.command(Command::define_expr(&m, a));
-        m.command(Command::eval(&m, e));
-        m.command(Command::help_type(&AnyScope, node(t)));
-        m.command(Command::define_type(&m, t));
-        m.command(Command::define_expr(&m, b));
-        let order = m.order().expect("no cycle");
-        let expected = [
-            DefId::Expr(b),
-            DefId::Expr(a),
-            DefId::Expr(e),
-            DefId::Type(t),
-            DefId::Expr(tmp),
-        ];
-        assert!(order.iter().eq(expected));
-        assert!(order.into_iter().eq(expected));
-    }
-
-    #[test]
-    fn a_cycle_in_the_order_of_the_uses() {
-        let mut m = module(0);
-        let (a, b, c) = (expr(&mut m, "a"), expr(&mut m, "b"), expr(&mut m, "c"));
-        // `c := a`, `a := b`, `b := a`: the cycle is `a`, `b`
-        m.define_expr(c, var(a));
-        m.define_expr(a, var(b));
-        m.define_expr(b, var(a));
-        m.command(Command::define_expr(&m, c));
-        let cycle = m.order().expect_err("a cycle");
-        assert_eq!(cycle.defs(), [DefId::Expr(a), DefId::Expr(b)]);
     }
 
     #[test]

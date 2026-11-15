@@ -1,5 +1,6 @@
 //! `tir` → `lir`: the code to answer the `Eval`s of a module. Each defined
-//! expression becomes a global, named by its id, in the order of the ids;
+//! expression becomes a global, named by its id, in the order of the ids
+//! (topological: the resolution);
 //! each `Eval` a value of `main`, in command order. Types and
 //! spans are dropped. No state: a global of a previous module (an input of
 //! the TUI) is named by its id too. No error: `tir` has none.
@@ -22,9 +23,7 @@ impl Generating for tir::Module {
                 _ => None,
             })
             .collect();
-        // shortcut: the order of the ids, topological in source order (the
-        // TUI, `run`) but not with a forward use; the ids of `tir` renamed
-        // in topological order to come
+        // the order of the ids: topological (the resolution)
         let globals = (self.exprs().iter())
             .filter(|def| defined.contains(&def.id()))
             .map(global)

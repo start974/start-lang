@@ -100,15 +100,14 @@ impl TypeChecking for &kir::Module {
     type Output = Result<tir::Module>;
 
     fn type_check(self, env: &Env) -> Result<tir::Module> {
-        let order = self.order().expect("a cycle is an error of the resolution");
+        // in the order of the ids, each definition after the ones it uses
+        // (the resolution): the types, which use types only, then the
+        // expressions
         let (types, exprs) = env.sub(|env| {
-            let (mut types, mut exprs) = (Vec::new(), Vec::new());
-            for def in order {
-                match def {
-                    kir::DefId::Type(id) => types.push(type_def(&self[id], env)),
-                    kir::DefId::Expr(id) => exprs.extend(definition(&self[id], env)),
-                }
-            }
+            let types: Vec<_> = self.types().iter().map(|def| type_def(def, env)).collect();
+            let exprs: Vec<_> = (self.exprs().iter())
+                .filter_map(|def| definition(def, env))
+                .collect();
             (types, exprs)
         });
         let (types, exprs) = all(types).zip(all(exprs))?;

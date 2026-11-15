@@ -13,17 +13,13 @@ impl Inferring for kir::Module {
     type Output = kir::Module;
 
     fn infer(mut self, env: &Env) -> kir::Module {
-        // shortcut: a cycle (an error of the resolution) leaves every type
-        // empty, infer the definitions out of it once a module with errors
-        // reaches the inference
-        let Ok(order) = self.order() else {
-            return self;
-        };
         let mut env = env.sub();
-        for def in order {
-            if let kir::DefId::Expr(id) = def
-                && let Some(ty) = self[id].infer(&env)
-            {
+        // in the order of the ids: each definition after the ones it uses
+        // (the resolution); with a cycle (its error), a use of a later one
+        // has no type
+        for item in 0..self.exprs().len() {
+            let id = self.exprs()[item].id();
+            if let Some(ty) = self[id].infer(&env) {
                 env.declare(id, ty.clone());
                 if self[id].ty().is_none() {
                     self.type_expr(id, ty);
