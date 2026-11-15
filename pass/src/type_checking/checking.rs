@@ -7,7 +7,7 @@ use super::env::Env;
 use super::{Result, TypeChecking, error};
 use errors::{Errors, Message, ResultErrors as _, all};
 use ir::kir::{self, Documented as _, Named as _};
-use ir::location::Spanned as _;
+use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
 use std::collections::HashMap;
 
@@ -37,13 +37,8 @@ fn left_out(errs: Errors) -> Errors {
 fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef> {
     let ty = def.ty().type_check(env)?;
     env.declare_type(def.id(), env.unfold(&ty));
-    let name = tir::Node {
-        value: def.name().to_string(),
-        span: def.span(),
-    };
-    Ok(tir::TypeDef::new(def.id(), name, ty)
-        .with_span(def.span())
-        .with_doc(def.doc().clone()))
+    let name = tir::Name::from(def.name().to_string()).with_span(def.span());
+    Ok(tir::TypeDef::new(def.id(), name, ty).with_doc(def.doc().clone()))
 }
 
 /// the expression definition `def` declared in `env` with its type, from
@@ -124,7 +119,6 @@ impl TypeChecking for &kir::ExprDef {
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
             .map_err(|m| error::unexpected_type(&m.expected, &m.found, m.span))?
-            .with_span(self.span())
             .with_doc(self.doc().clone());
         Ok(def)
     }

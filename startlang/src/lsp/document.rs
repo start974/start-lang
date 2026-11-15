@@ -43,7 +43,7 @@ impl Document {
             }
         }
         for def in tir.types() {
-            hovers.push((def.name_span(), ty(def.id())));
+            hovers.push((def.span(), ty(def.id())));
             if let tir::TypeAnnotation::Variable(var) = def.ty() {
                 hovers.push((var.span, ty(var.value)));
             }

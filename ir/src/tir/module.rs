@@ -287,10 +287,10 @@ mod tests {
             .with_doc(vec!["m".to_string()].into());
         let nat = TypeAnnotation::Builtin(node(BuiltinType::Nat));
         let of_t = TypeAnnotation::Variable(node(t));
-        m.ty(TypeDef::new(t, node("T".to_string()), nat).with_doc(doc.clone()));
-        // `U := T`, as given
-        m.ty(TypeDef::new(u, node("U".to_string()), of_t.clone()));
         let name = |name: &str| Name::from(node(name.to_string()));
+        m.ty(TypeDef::new(t, name("T"), nat).with_doc(doc.clone()));
+        // `U := T`, as given
+        m.ty(TypeDef::new(u, name("U"), of_t.clone()));
         m.expr(ExprDef::new(a, name("a"), three()).with_doc(doc));
         let def = ExprDef::new(b, name("b"), three());
         m.expr(def.with_ty(of_t, &Types).unwrap());

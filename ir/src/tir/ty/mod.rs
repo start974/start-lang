@@ -23,15 +23,6 @@ pub enum Type {
     Builtin(BuiltinType),
 }
 
-impl Type {
-    /// the builtin type
-    pub fn builtin(&self) -> BuiltinType {
-        match self {
-            Type::Builtin(builtin) => *builtin,
-        }
-    }
-}
-
 /// the builtin type `builtin`, static: the type of a constant
 impl From<BuiltinType> for &Type {
     fn from(builtin: BuiltinType) -> Self {

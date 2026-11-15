@@ -1,8 +1,8 @@
 use crate::kir::reference;
+use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
-use crate::tir::expression::definition::help_doc;
 use crate::tir::{
-    Documentation, Documented, Named, NamedStore, Names, Node, PrettyIn, TypeAnnotation, TypeId,
+    Documentation, Documented, Name, Named, NamedStore, Names, PrettyIn, TypeAnnotation, TypeId,
 };
 use pp::pretty::*;
 
@@ -14,47 +14,27 @@ use pp::pretty::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeDef {
     id: TypeId,
-    /// defined name and its span
-    name: Node<String>,
-    /// span of the whole definition (`T := nat`)
-    span: Span,
+    /// defined name, its span the one of the definition
+    name: Name,
     /// empty when there is none
     doc: Documentation,
     ty: TypeAnnotation,
 }
 
 impl TypeDef {
-    /// the definition `id`, `name := ty`: the span of `name`, no
-    /// documentation
-    pub fn new(id: TypeId, name: Node<String>, ty: TypeAnnotation) -> Self {
+    /// the definition `id`, `name := ty`, no documentation
+    pub fn new(id: TypeId, name: Name, ty: TypeAnnotation) -> Self {
         TypeDef {
             id,
-            span: name.span,
             name,
             doc: Documentation::default(),
             ty,
         }
     }
 
-    /// of the span `span`, replacing its span
-    pub fn set_span(&mut self, span: Span) {
-        self.span = span;
-    }
-
-    /// of the span `span`, replacing its span
-    pub fn with_span(mut self, span: Span) -> Self {
-        self.set_span(span);
-        self
-    }
-
     /// its id
     pub fn id(&self) -> TypeId {
         self.id
-    }
-
-    /// the span of its name
-    pub fn name_span(&self) -> Span {
-        self.name.span
     }
 
     /// the type it stands for, as given
@@ -120,12 +100,13 @@ impl Documented for TypeDef {
 
 impl Named for TypeDef {
     fn name(&self) -> &str {
-        &self.name.value
+        self.name.value()
     }
 }
 
+/// the span of its name
 impl Spanned for TypeDef {
     fn span(&self) -> Span {
-        self.span
+        self.name.span()
     }
 }

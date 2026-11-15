@@ -1,4 +1,5 @@
 use crate::kir::reference;
+use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
 use crate::tir::ty::definition::help_ty;
 use crate::tir::{
@@ -16,10 +17,8 @@ use pp::pretty::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExprDef {
     id: ExprId,
-    /// defined name, written or fresh
+    /// defined name, written or fresh, its span the one of the definition
     name: Name,
-    /// span of the whole definition (`a : nat := 3`)
-    span: Span,
     /// empty when there is none
     doc: Documentation,
     /// as given, or the type of `body`
@@ -28,8 +27,8 @@ pub struct ExprDef {
 }
 
 impl ExprDef {
-    /// the definition `id`, named `name`, of `body`, of the type of `body`:
-    /// the span of `body`, no documentation
+    /// the definition `id`, named `name`, of `body`, of the type of `body`,
+    /// no documentation
     pub fn new(id: ExprId, name: Name, body: Expression) -> Self {
         let annotation = Node {
             value: body.ty().clone(),
@@ -38,7 +37,6 @@ impl ExprDef {
         ExprDef {
             id,
             name,
-            span: body.span(),
             doc: Documentation::default(),
             annotation: annotation.into(),
             body,
@@ -73,17 +71,6 @@ impl ExprDef {
     ) -> Result<Self, Mismatch> {
         self.set_ty(annotation, env)?;
         Ok(self)
-    }
-
-    /// of the span `span`, replacing its span
-    pub fn set_span(&mut self, span: Span) {
-        self.span = span;
-    }
-
-    /// of the span `span`, replacing its span
-    pub fn with_span(mut self, span: Span) -> Self {
-        self.set_span(span);
-        self
     }
 
     /// its id
@@ -155,14 +142,6 @@ impl Pretty for ExprHelp<'_> {
     }
 }
 
-/// the documentation of a definition under the answer of a `Help`
-pub(crate) fn help_doc<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
-    if doc.is_empty() {
-        return Doc::nil();
-    }
-    Doc::hardline().append(doc.pretty(theme)).nest(2)
-}
-
 impl Documented for ExprDef {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -179,8 +158,9 @@ impl Named for ExprDef {
     }
 }
 
+/// the span of its name
 impl Spanned for ExprDef {
     fn span(&self) -> Span {
-        self.span
+        self.name.span()
     }
 }
