@@ -2,8 +2,8 @@ use crate::kir::module::{documentation, module_name};
 use crate::kir::reference;
 use crate::location::SourceId;
 use crate::tir::{
-    Command, CommandKind, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore,
-    Names, PrettyIn, Scope, TypeDef, TypeId,
+    Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Names,
+    PrettyIn, Scope, TypeDef, TypeId,
 };
 use pp::pretty::*;
 use std::ops::Index;
@@ -108,8 +108,16 @@ impl Module {
         self.types.push(def);
     }
 
-    /// add `cmd` after the other commands
+    /// add `cmd` after the other commands; panics if it is a definition,
+    /// an `Eval` or a `TypeOf` of a definition the module does not have (a
+    /// bug of the caller: ids are made by `kir`)
     pub fn command(&mut self, cmd: Command) {
+        let own = match &cmd {
+            Command::DefineType(id) => self.has(*id),
+            Command::DefineExpr(id) | Command::Eval(id) | Command::TypeOf(id) => self.has(*id),
+            Command::HelpType(_) | Command::HelpExpr(_) => true,
+        };
+        assert!(own, "a definition of the module");
         self.commands.push(cmd);
     }
 
@@ -120,31 +128,28 @@ impl Module {
         names: &'a dyn Names,
         theme: &Theme,
     ) -> Doc<'a> {
-        let (doc, keyword, body) = match cmd.kind() {
-            CommandKind::LeftOut(cmd) => {
-                return Doc::text("(* left out *) ").append(cmd.pretty(theme));
-            }
-            CommandKind::DefineExpr(id) => {
+        let (doc, keyword, body) = match cmd {
+            Command::DefineExpr(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Definition", def.pretty_in(names, theme))
             }
-            CommandKind::DefineType(id) => {
+            Command::DefineType(id) => {
                 let def = &self[*id];
                 let doc = documentation(def.doc(), theme);
                 (doc, "Type", def.pretty_in(names, theme))
             }
-            CommandKind::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
-            CommandKind::TypeOf(id) => (
+            Command::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
+            Command::TypeOf(id) => (
                 Doc::nil(),
                 "TypeOf",
                 self[*id].body().pretty_in(names, theme),
             ),
-            CommandKind::HelpType(var) => {
+            Command::HelpType(var) => {
                 let name = theme.ty_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
             }
-            CommandKind::HelpExpr(var) => {
+            Command::HelpExpr(var) => {
                 let name = theme.expr_var(&reference(names, var.value));
                 (Doc::nil(), "Help", name)
             }
@@ -291,12 +296,12 @@ mod tests {
         m.expr(def.with_ty(of_t, &Types).unwrap());
         m.expr(ExprDef::new(eval, three()));
         for cmd in [
-            Command::define_type(&m, t),
-            Command::define_type(&m, u),
-            Command::define_expr(&m, a),
-            Command::define_expr(&m, b),
-            Command::eval(&m, eval),
-            Command::help_type(&m, node(t)),
+            Command::DefineType(t),
+            Command::DefineType(u),
+            Command::DefineExpr(a),
+            Command::DefineExpr(b),
+            Command::Eval(eval),
+            Command::HelpType(node(t)),
         ] {
             m.command(cmd);
         }
@@ -359,6 +364,14 @@ mod tests {
         let name = Name::Source(node("b".to_string()));
         let def = ExprDef::new(b, three()).with_name(name);
         Module::new(ModuleId(0)).with_source(source()).expr(def);
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition of the module")]
+    fn a_command_of_another_module() {
+        let mut ids = kir::Module::new(ModuleId(1), source());
+        let a = ids.declare_expr(node("a".to_string()), Span::default());
+        Module::new(ModuleId(0)).command(Command::Eval(a));
     }
 
     #[test]

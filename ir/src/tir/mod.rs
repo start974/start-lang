@@ -8,15 +8,17 @@
 //! `Help` shows), compatible with its body in a `TypeEnv`; the type of an
 //! expression is unfolded: never a use of a type definition.
 
+pub mod command;
 pub mod expression;
 pub mod module;
 pub mod ty;
 
 pub use crate::common::Documentation;
 pub use crate::kir::{
-    Command, CommandKind, Constant, Documented, ExprId, In, ModuleId, Name, Named, NamedStore,
-    Names, Node, PrettyIn, Scope, TypeId,
+    Constant, Documented, ExprId, In, ModuleId, Name, Named, NamedStore, Names, Node, PrettyIn,
+    Scope, TypeId,
 };
+pub use command::Command;
 pub use expression::Expression;
 pub use expression::definition::{ExprDef, ExprHelp};
 pub use module::Module;
