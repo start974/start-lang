@@ -2,6 +2,7 @@ use tower_lsp::{LspService, Server};
 
 pub mod backend;
 mod diagnostics;
+mod document;
 mod position_memo;
 
 pub async fn run() {

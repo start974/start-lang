@@ -2,10 +2,11 @@
 //! diagnostics, the outputs of `Eval`, `TypeOf` and `Help` *information*
 //! diagnostics at their place.
 
-use super::{backend::Backend, position_memo::PositionMemo};
+use super::{backend::Backend, document::Document, position_memo::PositionMemo};
 use crate::compile::{Compiled, Output, evaluate, outputs};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
+use ir::tir;
 use pass::codegen::{Codegen, Generating as _};
 use pass::execution::{Executing as _, Vm};
 use pass::inference::{Env, Inferring as _};
@@ -19,45 +20,56 @@ use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
 };
 
-/// diagnostics of the document `url` whose text is `content`
-pub fn diagnostics(url: &Url, content: String) -> Vec<Diagnostic> {
-    let mut position_memo = PositionMemo::new(content.clone());
-    let source = SourceId::Url(url.to_string());
-    match compile(source, &content) {
+/// diagnostics of the document `url` whose text is `content`, and its
+/// hovers, from the last pass that works: `tir`, else `kir`
+pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
+    let mut memo = PositionMemo::new(content.clone());
+    let errors = |memo: &mut PositionMemo, errs: Errors| -> Vec<_> {
+        errs.into_iter().map(|err| error(memo, url, &err)).collect()
+    };
+    let (pir, parsing) = content
+        // content
+        .lex(SourceId::Url(url.to_string()))
+        // tokens
+        .and_then(|tokens| tokens.parse())
+        .into_pair();
+    // pir, sir; kir even with errors, for the hovers
+    let (kir, resolving) = pir
+        .lower()
+        .resolve_shadowed(&resolution::Env::default())
+        .into_pair();
+    let kir = kir.infer(&Env::default());
+    // the errors of the first pass that fails only: no cascade
+    let errs = if parsing.is_empty() {
+        resolving
+    } else {
+        parsing
+    };
+    if !errs.is_empty() {
+        return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
+    }
+    let tir = match kir.type_check(&type_checking::Env::default()) {
+        Ok(tir) => tir,
+        Err(errs) => return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo)),
+    };
+    let document = Document::of_tir(&tir, &mut memo);
+    let diagnostics = match run(tir) {
         Ok(compiled) => outputs(&compiled)
             .filter_map(|output| match output {
                 Output::Defined => None,
-                Output::Value(value, span) => Some(info(&mut position_memo, span, &value)),
-                Output::Type(ty, span) => Some(info(&mut position_memo, span, ty)),
-                Output::HelpExpr(help, span) => Some(info(&mut position_memo, span, &help)),
-                Output::HelpType(help, span) => Some(info(&mut position_memo, span, &help)),
+                Output::Value(value, span) => Some(info(&mut memo, span, &value)),
+                Output::Type(ty, span) => Some(info(&mut memo, span, ty)),
+                Output::HelpExpr(help, span) => Some(info(&mut memo, span, &help)),
+                Output::HelpType(help, span) => Some(info(&mut memo, span, &help)),
             })
             .collect(),
-        Err(errs) => errs
-            .into_iter()
-            .map(|err| error(&mut position_memo, url, &err))
-            .collect(),
-    }
+        Err(errs) => errors(&mut memo, errs),
+    };
+    (diagnostics, document)
 }
 
-/// every pass on `text`; the next pass only runs if there is no error
-fn compile(source: SourceId, text: &str) -> Result<Compiled, Errors> {
-    let tir = text
-        // content
-        .lex(source)
-        // tokens
-        .and_then(|tokens| tokens.parse())
-        .into_result()
-        // pir
-        .map(|pir| pir.lower())
-        // sir
-        .and_then(|sir| {
-            sir.resolve_shadowed(&resolution::Env::default())
-                .into_result()
-        })
-        // kir
-        .map(|kir| kir.infer(&Env::default()))
-        .and_then(|kir| kir.type_check(&type_checking::Env::default()))?;
+/// the passes after the type checking on `tir`
+fn run(tir: tir::Module) -> Result<Compiled, Errors> {
     let mut codegen = Codegen::default();
     let mut vm = Vm::default();
     tir.generate(&mut codegen)

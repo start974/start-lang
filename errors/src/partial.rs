@@ -86,6 +86,12 @@ impl<T> Partial<T> {
             Err(self.errors)
         }
     }
+
+    /// the value and its errors: for a tool that uses the value even with
+    /// errors (the LSP hovers)
+    pub fn into_pair(self) -> (T, Errors) {
+        (self.value, self.errors)
+    }
 }
 
 /// `Option<Partial<T>>` → `Partial<Option<T>>`, as `Option::transpose` for

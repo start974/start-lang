@@ -249,6 +249,12 @@ mod tests {
     }
 
     #[test]
+    fn a_cycle_stops_before_the_type_checking() {
+        // an error of the resolution: the type checking never sees it
+        assert_eq!(forward("Def a := b.\nDef b := a."), Err(vec![305]));
+    }
+
+    #[test]
     fn a_forward_type_kept() {
         let tir = "Type A := B.\nType B := char."
             .lex(SourceId::File("m.scod".into()))
