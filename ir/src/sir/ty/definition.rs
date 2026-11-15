@@ -1,4 +1,3 @@
-use crate::location::{Span, Spanned};
 use crate::sir::{Documentation, Node, ty};
 use pp::pretty::*;
 
@@ -26,11 +25,5 @@ impl Pretty for TypeDefinition {
                     .append(self.ty.pretty(theme).group())
                     .nest(2),
             )
-    }
-}
-
-impl Spanned for TypeDefinition {
-    fn span(&self) -> Span {
-        self.name.span() + self.ty.span()
     }
 }

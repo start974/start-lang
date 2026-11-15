@@ -17,7 +17,7 @@ pub enum Constant {
 impl Pretty for Constant {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         match self {
-            Constant::Bool(b) => theme.expr_var(&b.value),
+            Constant::Bool(b) => theme.boolean(b.value),
             Constant::Number(n) => theme.number(&n.value),
             Constant::Character(c) => theme.character(c.value),
         }

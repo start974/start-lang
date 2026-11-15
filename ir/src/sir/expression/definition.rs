@@ -1,4 +1,3 @@
-use crate::location::{Span, Spanned};
 use crate::sir::{Documentation, Expression, Pattern, Type};
 use pp::pretty::*;
 
@@ -33,11 +32,5 @@ impl Pretty for ExpressionDefinition {
             .append(Doc::space())
             .append(theme.operator(&":="))
             .append(Doc::line().append(self.body.pretty(theme).group()).nest(2))
-    }
-}
-
-impl Spanned for ExpressionDefinition {
-    fn span(&self) -> Span {
-        self.pattern.span() + self.body.span()
     }
 }
