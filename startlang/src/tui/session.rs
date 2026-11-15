@@ -15,7 +15,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{self, ResolveShadowed as _};
+use pass::resolution::{self, Mode, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use pp::StreamColored;
 use pp::pretty::*;
@@ -30,7 +30,7 @@ use ratatui::text::Text;
 #[derive(Clone, Default)]
 struct Passes {
     /// the modules of the previous inputs
-    resolver: resolution::Env<'static>,
+    resolver: resolution::Env,
     /// the types of the previous inputs, kept after the inference
     inference: Env<'static>,
     /// the types of the previous inputs, kept after the type checking
@@ -53,7 +53,7 @@ impl Passes {
         let tir = pir
             .lower()
             // sir
-            .resolve_shadowed(&self.resolver)
+            .resolve(Mode::Shadowed, &self.resolver)
             .into_result()
             // kir
             .map(|kir| kir.infer(&self.inference))

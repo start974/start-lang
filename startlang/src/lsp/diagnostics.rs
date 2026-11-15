@@ -13,7 +13,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{self, ResolveShadowed as _};
+use pass::resolution::{self, Mode, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use pp::{MessageTheme, Pretty, Theme};
 use tower_lsp::lsp_types::{
@@ -36,7 +36,7 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     // pir, sir; kir even with errors, for the hovers
     let (kir, resolving) = pir
         .lower()
-        .resolve_shadowed(&resolution::Env::default())
+        .resolve(Mode::Shadowed, &resolution::Env::default())
         .into_pair();
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade

@@ -27,7 +27,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{self, ResolveForward as _, ResolveShadowed as _};
+    use crate::resolution::{self, Mode, Resolving as _};
     use ir::kir;
     use ir::location::SourceId;
     use pp::pretty::{Pretty as _, Theme};
@@ -54,7 +54,7 @@ mod tests {
     /// kept in both
     fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> kir::Module {
         let module = lowered(SourceId::Tui(n), src)
-            .resolve_shadowed(scope)
+            .resolve(Mode::Shadowed, scope)
             .into_result()
             .expect("no resolution error")
             .infer(env);
@@ -76,7 +76,7 @@ mod tests {
     /// `src`, a `Forward` file, resolved (with its errors), not inferred
     fn resolved(src: &str) -> kir::Module {
         lowered(SourceId::File("m.scod".into()), src)
-            .resolve_forward(&resolution::Env::default())
+            .resolve(Mode::Forward, &resolution::Env::default())
             .value
     }
 
@@ -191,7 +191,7 @@ mod tests {
     fn a_forward_use_inferred_first() {
         assert_eq!(
             show(&forward("Def a := b.\nDef b := 1.")),
-            "Definition a@0.0 : nat := b@0.1.\nDefinition b@0.1 : nat := 1."
+            "Definition a@0.1 : nat := b@0.0.\nDefinition b@0.0 : nat := 1."
         );
     }
 

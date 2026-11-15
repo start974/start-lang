@@ -70,6 +70,8 @@ pub struct Graph<'a> {
     /// for each vertex, the vertices it uses (its written type, its body),
     /// each one once, in the order of the uses
     edges: Vec<Vec<usize>>,
+    /// the vertex of each command, if it is one
+    vertex_of: Vec<Option<usize>>,
 }
 
 impl<'a> Graph<'a> {
@@ -83,8 +85,8 @@ impl<'a> Graph<'a> {
                 vertices: Vec::new(),
                 uses: HashMap::new(),
                 edges: Vec::new(),
+                vertex_of: Vec::new(),
             },
-            vertex_of: Vec::new(),
             scope: HashMap::new(),
             errors: Vec::new(),
         };
@@ -103,6 +105,11 @@ impl<'a> Graph<'a> {
     /// the vertices the vertex `v` uses
     pub fn edges(&self, v: usize) -> &[usize] {
         &self.edges[v]
+    }
+
+    /// the vertex of the command `command`, if it is one
+    pub fn vertex(&self, command: usize) -> Option<usize> {
+        self.vertex_of[command]
     }
 
     /// what the use of a name at `span` refers to, none if it has an error
@@ -155,8 +162,6 @@ impl<'a> Graph<'a> {
 struct Builder<'a, 'e> {
     env: &'e Env,
     graph: Graph<'a>,
-    /// the vertex of each command, if it is one
-    vertex_of: Vec<Option<usize>>,
     scope: HashMap<&'a str, usize>,
     errors: Vec<Error>,
 }
@@ -166,7 +171,7 @@ impl<'a> Builder<'a, '_> {
     /// now, a second one of a name an error and no vertex
     fn vertices(&mut self, file: &'a sir::File, mode: Mode) {
         for (command, cmd) in file.commands.iter().enumerate() {
-            self.vertex_of.push(None);
+            self.graph.vertex_of.push(None);
             let def = match &cmd.kind {
                 sir::CommandKind::ExpressionDefinition(def) => Def::Expr(def),
                 sir::CommandKind::TypeDefinition(def) => Def::Type(def),
@@ -179,7 +184,7 @@ impl<'a> Builder<'a, '_> {
                 continue;
             }
             let v = self.graph.vertices.len();
-            self.vertex_of[command] = Some(v);
+            self.graph.vertex_of[command] = Some(v);
             self.graph.vertices.push(Vertex { command, def });
             self.graph.edges.push(Vec::new());
             if mode == Mode::Forward {
@@ -191,7 +196,7 @@ impl<'a> Builder<'a, '_> {
     /// the uses of the command `command`, as the vertex it is or not; in
     /// `Shadowed`, its name in scope after them
     fn command(&mut self, command: usize, cmd: &'a sir::Command, mode: Mode) {
-        let vertex = self.vertex_of[command];
+        let vertex = self.graph.vertex_of[command];
         match &cmd.kind {
             sir::CommandKind::ExpressionDefinition(def) => {
                 if let Some(v) = vertex {

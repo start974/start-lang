@@ -31,7 +31,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{self, ResolveForward as _, ResolveShadowed as _};
+    use crate::resolution::{self, Mode, Resolving as _};
     use ir::kir::{Documented as _, Named as _};
     use ir::location::{SourceId, Spanned as _};
     use ir::tir;
@@ -42,7 +42,7 @@ mod tests {
     /// input with errors is forgotten, as `compile` does
     #[derive(Default, Clone)]
     struct Session {
-        resolver: resolution::Env<'static>,
+        resolver: resolution::Env,
         inference: inference::Env<'static>,
         env: Env<'static>,
         /// inputs typed so far, with errors or not
@@ -83,7 +83,7 @@ mod tests {
                 .and_then(|tokens| tokens.parse())
                 .into_result()
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve_shadowed(&self.resolver).into_result())
+                .and_then(|sir| sir.resolve(Mode::Shadowed, &self.resolver).into_result())
                 .map(|kir| kir.infer(&self.inference))
                 .inspect(|kir| self.inference.keep(kir))
                 .inspect(|kir| self.resolver.keep(kir.clone()))
@@ -225,7 +225,7 @@ mod tests {
             .into_result()
             .map(|pir| pir.lower())
             .and_then(|sir| {
-                sir.resolve_forward(&resolution::Env::default())
+                sir.resolve(Mode::Forward, &resolution::Env::default())
                     .into_result()
             })
             .map(|kir| kir.infer(&inference::Env::default()))
@@ -262,7 +262,7 @@ mod tests {
             .into_result()
             .map(|pir| pir.lower())
             .and_then(|sir| {
-                sir.resolve_forward(&resolution::Env::default())
+                sir.resolve(Mode::Forward, &resolution::Env::default())
                     .into_result()
             })
             .map(|kir| kir.infer(&inference::Env::default()))
@@ -305,7 +305,7 @@ mod tests {
             .into_result()
             .map(|pir| pir.lower())
             .and_then(|sir| {
-                sir.resolve_shadowed(&resolution::Env::default())
+                sir.resolve(Mode::Shadowed, &resolution::Env::default())
                     .into_result()
             })
             .map(|kir| kir.infer(&inference::Env::default()))
