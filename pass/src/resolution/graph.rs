@@ -109,6 +109,46 @@ impl<'a> Graph<'a> {
     pub fn target(&self, span: Span) -> Option<Target> {
         self.uses.get(&span).copied()
     }
+
+    /// the vertices, each one after the ones it uses, in source order where
+    /// it does not matter; with a cycle, in source order, and its error
+    /// (305)
+    pub fn order(&self) -> Partial<Vec<usize>> {
+        let (mut path, mut order) = (Vec::new(), Vec::new());
+        for v in 0..self.vertices.len() {
+            if let Err(cycle) = self.visit(v, &mut path, &mut order) {
+                let names = cycle.iter().map(|&v| self.vertices[v].def.name());
+                let source = (0..self.vertices.len()).collect();
+                return Partial::ok(source).with_error(error::cycle(names.collect()));
+            }
+        }
+        Partial::ok(order)
+    }
+
+    /// `v` added to `order` after the vertices it uses; `path`, the vertices
+    /// being visited, gives a cycle: its vertices, each one using the next,
+    /// the last one the first
+    // shortcut: `contains` on vectors is quadratic, a set if files grow large
+    fn visit(
+        &self,
+        v: usize,
+        path: &mut Vec<usize>,
+        order: &mut Vec<usize>,
+    ) -> Result<(), Vec<usize>> {
+        if order.contains(&v) {
+            return Ok(());
+        }
+        if let Some(start) = path.iter().position(|&p| p == v) {
+            return Err(path[start..].to_vec());
+        }
+        path.push(v);
+        for &to in &self.edges[v] {
+            self.visit(to, path, order)?;
+        }
+        path.pop();
+        order.push(v);
+        Ok(())
+    }
 }
 
 /// a graph being built: the names of the file in scope, by vertex
@@ -251,7 +291,7 @@ mod tests {
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
     use ir::kir::{ExprStore as _, TypeStore as _};
-    use ir::location::SourceId;
+    use ir::location::{SourceId, Spanned as _};
 
     /// `src` lexed, parsed and lowered
     fn file(src: &str) -> sir::File {
@@ -304,6 +344,52 @@ mod tests {
             edges(&graph),
             [("a", vec!["b"]), ("b", vec!["a"]), ("c", vec!["c"])]
         );
+    }
+
+    /// the names of the vertices of `src` in order, with the error codes
+    fn order(src: &str, mode: Mode) -> (Vec<String>, Vec<i32>) {
+        let sir = file(src);
+        let graph = Graph::new(&sir, mode, &Env::default()).value;
+        let order = graph.order();
+        let names = (order.value.iter())
+            .map(|&v| graph.vertices()[v].def.name().value.clone())
+            .collect();
+        (names, codes(&order))
+    }
+
+    #[test]
+    fn order_after_the_uses_else_in_source_order() {
+        let (names, codes) = order(
+            "Def a : T := b.\nEval a.\nDef c := 1.\nDef b := 1.\nType T := nat.",
+            Mode::Forward,
+        );
+        assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
+        // in `Shadowed`, the source order
+        let (names, _) = order("Def a := 1.\nDef a := a.\nDef b := a.", Mode::Shadowed);
+        assert_eq!(names, strings(&["a", "a", "b"]));
+    }
+
+    #[test]
+    fn a_cycle_in_source_order_with_its_error() {
+        assert_eq!(order("Def a := b.\nDef b := a.", Mode::Forward).1, [305]);
+        let types = "Def a : T := 1.\nType T := U.\nType U := T.";
+        assert_eq!(order(types, Mode::Forward).1, [305]);
+        let (names, codes) = order("Def a := (a : nat).", Mode::Forward);
+        assert_eq!((names, codes), (strings(&["a"]), vec![305]));
+        // the cycle `a → b → a`, reported on `a`, not on `c`
+        let sir = file("Def c := a.\nDef a := b.\nDef b := a.");
+        let order = Graph::new(&sir, Mode::Forward, &Env::default())
+            .value
+            .order();
+        assert_eq!(order.value, [0, 1, 2]);
+        let error = order.errors.into_iter().next().expect("the cycle");
+        assert_eq!(error.span(), Span::new(16, 17));
+        let text = format!("{error:?}");
+        assert!(text.contains("each one uses the next"), "{text}");
+    }
+
+    fn strings(names: &[&str]) -> Vec<String> {
+        names.iter().map(ToString::to_string).collect()
     }
 
     #[test]

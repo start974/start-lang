@@ -4,6 +4,7 @@
 
 use errors::{Error, Message};
 use ir::location::Span;
+use ir::sir;
 
 // what is done with an error (`recovered`)
 /// a name that resolves to nothing
@@ -79,4 +80,21 @@ pub fn defined_twice(name: &str, span: Span) -> Error {
                 .with_text(" is already defined in this file."),
         )
         .with_help(Message::text("rename one of the two definitions"))
+}
+
+/// the definitions named `names` use each other, each one the next, the
+/// last one the first: reported on the first name
+pub fn cycle(names: Vec<&sir::Node<String>>) -> Error {
+    // `a → b → a`
+    let shown =
+        (names.iter().chain(&names[..1])).map(|name| Message::text(&name.value).important());
+    Error::new(305, Message::text("Cycle of definitions."))
+        .with_span(names[0].span)
+        .with_text(
+            Message::intersperse(shown, Message::text(" → "))
+                .with_text(": each one uses the next."),
+        )
+        .with_help(Message::text(
+            "a definition cannot use itself, even through others",
+        ))
 }
