@@ -237,9 +237,12 @@ impl NamedStore<TypeId> for Module {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
+    use crate::kir::{self, ExprStore as _, TypeStore as _};
     use crate::location::Span;
-    use crate::tir::{Constant, Expression, In, Name, Node, TypeHelp};
+    use crate::tir::{
+        Constant, ExprHelp, Expression, In, Mismatch, Name, Node, Type, TypeAnnotation, TypeEnv,
+        TypeHelp, Typed as _,
+    };
 
     fn node<T>(value: T) -> Node<T> {
         Node {
@@ -256,30 +259,42 @@ mod tests {
         Expression::Constant(Constant::Number(node(3u8.into())))
     }
 
+    /// the types of `T`, `U`: `nat`
+    struct Types;
+
+    impl TypeEnv for Types {
+        fn ty(&self, _: TypeId) -> Option<&Type> {
+            Some(BuiltinType::Nat.into())
+        }
+    }
+
     #[test]
-    fn definitions_by_id_printed_as_in_the_kir() {
+    fn definitions_by_id_printed_as_given() {
         let doc: Documentation = vec!["d".to_string()].into();
         let mut ids = kir::Module::new(ModuleId(0), source());
         let t = ids.declare_type(node("T".to_string()), Span::default());
-        ids.define_type(t, kir::Type::builtin(node(BuiltinType::Nat)));
-        ids.set_doc_of(t, doc.clone());
-        // `U := T`, as written
         let u = ids.declare_type(node("U".to_string()), Span::default());
-        ids.define_type(u, kir::Type::variable(&ids, node(t)));
         let a = ids.declare_expr(node("a".to_string()), Span::default());
+        let b = ids.declare_expr(node("b".to_string()), Span::default());
         let eval = ids.declare_expr(Name::Fresh, Span::default());
         let mut m = Module::new(ModuleId(0))
             .with_source(source())
             .with_doc(vec!["m".to_string()].into());
-        m.ty(ids[t].clone());
-        m.ty(ids[u].clone());
-        let name = Name::Source(node("a".to_string()));
-        m.expr(ExprDef::new(a, three()).with_name(name).with_doc(doc));
+        let nat = TypeAnnotation::Builtin(node(BuiltinType::Nat));
+        let of_t = TypeAnnotation::Variable(node(t));
+        m.ty(TypeDef::new(t, node("T".to_string()), nat).with_doc(doc.clone()));
+        // `U := T`, as given
+        m.ty(TypeDef::new(u, node("U".to_string()), of_t.clone()));
+        let name = |name: &str| Name::Source(node(name.to_string()));
+        m.expr(ExprDef::new(a, three()).with_name(name("a")).with_doc(doc));
+        let def = ExprDef::new(b, three()).with_name(name("b"));
+        m.expr(def.with_ty(of_t, &Types).unwrap());
         m.expr(ExprDef::new(eval, three()));
         for cmd in [
             Command::define_type(&m, t),
             Command::define_type(&m, u),
             Command::define_expr(&m, a),
+            Command::define_expr(&m, b),
             Command::eval(&m, eval),
             Command::help_type(&m, node(t)),
         ] {
@@ -291,7 +306,7 @@ mod tests {
         );
         assert_eq!(
             (m.exprs().len(), m.types().len(), m.doc().lines().len()),
-            (2, 2, 1)
+            (3, 2, 1)
         );
         assert_eq!((m.name_of(eval), m.name_of(t)), ("_", "T"));
         let theme = Theme::default();
@@ -301,17 +316,38 @@ mod tests {
         };
         assert_eq!(
             shown.make_string(&theme),
-            "(** d *)\nType T@0.0 := nat.\nType U@0.1 := T@0.0.\n(** d *)\nDefinition a@0.0 : nat := 3.\nEval 3.\nHelp T@0.0."
+            "(** d *)\nType T@0.0 := nat.\nType U@0.1 := T@0.0.\n(** d *)\nDefinition a@0.0 : nat := 3.\nDefinition b@0.1 : T@0.0 := 3.\nEval 3.\nHelp T@0.0."
         );
-        // the answers of a `Help`
-        assert_eq!(m[a].make_string(&theme), "a : nat\n  d");
+        // the answers of a `Help`: the type of the body, or as given
+        let help = |id| ExprHelp {
+            def: &m[id],
+            names: &m,
+        };
+        assert_eq!(help(a).make_string(&theme), "a : nat\n  d");
+        assert_eq!(help(b).make_string(&theme), "b : T");
+        assert_eq!(m[b].ty(), &Type::Builtin(BuiltinType::Nat));
         let help = |id| TypeHelp {
             def: &m[id],
             names: &m,
         };
         assert_eq!(help(t).make_string(&theme), "T := nat\n  d");
-        // as written
         assert_eq!(help(u).make_string(&theme), "U := T");
+    }
+
+    #[test]
+    fn a_body_of_another_type_refused() {
+        let mut ids = kir::Module::new(ModuleId(0), source());
+        let a = ids.declare_expr(node("a".to_string()), Span::default());
+        let char_ = TypeAnnotation::Builtin(node(BuiltinType::Char));
+        let refused = ExprDef::new(a, three()).with_ty(char_, &Types);
+        assert_eq!(
+            refused.err(),
+            Some(Mismatch {
+                expected: Type::Builtin(BuiltinType::Char),
+                found: Type::Builtin(BuiltinType::Nat),
+                span: Span::default(),
+            })
+        );
     }
 
     #[test]
