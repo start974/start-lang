@@ -1,0 +1,56 @@
+# Printing of `tir` (`--debug type-checking`)
+
+## Every section
+
+Each definition with its type as given, an expression without `e : T`.
+
+```
+$ startlang run --debug type-checking all.st
+module all@0
+(** a module *)
+
+(* --- types --- *)
+type N@0.0 := nat
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : N@0.0 := 42
+def b@0.1 : bool := true
+def c@0.2 : char := 'c'
+def _@0.3 : N@0.0 := a@0.0
+def _@0.4 : bool := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help type N@0.0
+help expr a@0.0
+42
+bool
+N := nat
+a : N
+  the answer
+
+```
+
+## An empty section
+
+No type: its title alone.
+
+```
+$ startlang run --debug type-checking empty.st
+module empty@0
+
+(* --- types --- *)
+
+(* --- expressions --- *)
+def a@0.0 : nat := 1
+
+(* --- commands --- *)
+define a@0.0
+
+```

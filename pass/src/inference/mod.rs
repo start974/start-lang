@@ -138,6 +138,24 @@ mod tests {
     }
 
     #[test]
+    fn a_use_of_a_previous_module_printed_with_its_id() {
+        let (mut scope, mut env) = (resolution::Env::default(), Env::default());
+        inferred(
+            &mut scope,
+            &mut env,
+            1,
+            "Type T := bool.\nDef a : T := true.",
+        );
+        let module = inferred(&mut scope, &mut env, 2, "Def b := a.");
+        // the names of the previous module taken from the env
+        let shown = Printer::from(Plain).to_string(&In {
+            value: &module,
+            names: &scope,
+        });
+        assert!(shown.contains("def b@1.0 : T@0.0 := a@0.0"), "{shown}");
+    }
+
+    #[test]
     fn an_expression_definition_inferred() {
         let module = resolved("Def a : bool := true.\nDef b := a.");
         let [a, b] = module.exprs() else {
