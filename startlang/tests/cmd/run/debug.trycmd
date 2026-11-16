@@ -136,7 +136,10 @@ a : N
 
 ```
 $ startlang run --debug codegen ok.st
-global #0.0 a := 1
+(* --- definitions --- *)
+global #0.0 (* a *) := 1
+
+(* --- main --- *)
 eval #0.1 := #0.0
 1
 
@@ -166,7 +169,10 @@ def _@0.1 : nat := a@0.0
 (* --- commands --- *)
 define a@0.0
 eval _@0.1
-global #0.0 a := 1
+(* --- definitions --- *)
+global #0.0 (* a *) := 1
+
+(* --- main --- *)
 eval #0.1 := #0.0
 1
 

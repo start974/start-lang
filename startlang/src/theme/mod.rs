@@ -3,6 +3,7 @@
 use colored::{Color, ColoredString, Colorize as _};
 
 pub mod kir;
+pub mod lir;
 pub mod pir;
 pub mod sir;
 pub mod tir;

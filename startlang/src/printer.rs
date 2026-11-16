@@ -7,7 +7,7 @@ use ariadne::Source;
 use errors::{Error, Errors};
 use ir::location::SourceId;
 use ir::token::{TokenStream, printer::Printer as IrPrinter};
-use ir::{kir, pir, sir, tir};
+use ir::{kir, lir, pir, sir, tir};
 use pp::{Pretty, Theme};
 
 pub struct Printer {
@@ -25,6 +25,8 @@ pub struct Printer {
     kir_theme: crate::theme::kir::Theme,
     /// look of `tir`
     tir_theme: crate::theme::tir::Theme,
+    /// look of `lir`
+    lir_theme: crate::theme::lir::Theme,
     /// exit code so far: the code of the only error, `1` for several
     code: i32,
 }
@@ -40,6 +42,7 @@ impl Printer {
             sir_theme: crate::theme::sir::Theme::colored(),
             kir_theme: crate::theme::kir::Theme::colored(),
             tir_theme: crate::theme::tir::Theme::colored(),
+            lir_theme: crate::theme::lir::Theme::colored(),
             code: 0,
         }
     }
@@ -120,6 +123,13 @@ impl Printer {
                 value: tir,
                 names: tir,
             });
+        }
+    }
+
+    /// print `lir` on stdout if `debug` (`--debug codegen`)
+    pub fn debug_lir(&self, debug: bool, lir: &lir::Module) {
+        if debug {
+            IrPrinter::from(&self.lir_theme).println(lir);
         }
     }
 

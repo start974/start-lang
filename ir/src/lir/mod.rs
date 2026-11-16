@@ -10,6 +10,7 @@
 pub mod expression;
 pub mod global;
 pub mod module;
+pub mod printer;
 
 pub use crate::kir::ExprId;
 pub use expression::Expression;

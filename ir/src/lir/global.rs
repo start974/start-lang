@@ -1,5 +1,4 @@
 use crate::lir::{ExprId, Expression};
-use pp::pretty::*;
 
 // ============================================================================
 // Global
@@ -13,19 +12,4 @@ pub struct Global {
     /// name for debugging (`a`), never used to find the global
     pub symbol: String,
     pub init: Expression,
-}
-
-impl Pretty for Global {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::nil()
-            .append(theme.keyword(&"global"))
-            .append(Doc::space())
-            .append(theme.def_var(&format!("#{}", self.id)))
-            .append(Doc::space())
-            .append(theme.comment(&self.symbol))
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::line().append(self.init.pretty(theme)).nest(2))
-            .group()
-    }
 }

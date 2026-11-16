@@ -201,7 +201,7 @@ impl Compiler {
     /// print the `lir` if `--debug codegen`
     #[inline]
     fn debug_codegen(&self, lir: &lir::Module) {
-        self.printer.debug(self.debug_codegen, lir);
+        self.printer.debug_lir(self.debug_codegen, lir);
     }
 }
 
