@@ -65,16 +65,48 @@ impl<T> Printer<T> {
         )
     }
 
+    /// `x` rendered, for `format!`, `println!`, …: written to their formatter
+    pub fn display<'p, P: Pretty>(&'p self, x: &'p P) -> Display<'p, T, P> {
+        Display { printer: self, x }
+    }
+
     /// the text of `x`
     pub fn to_string<P: Pretty>(&self, x: &P) -> String
     where
         P::Ann: Clone,
         T: Theme<P::Ann>,
     {
-        let mut out = String::new();
-        self.render(&x.pretty(), &mut out)
-            .expect("writing to a String cannot fail");
-        out
+        self.display(x).to_string()
+    }
+
+    /// `x` on stdout, then a newline
+    pub fn println<P: Pretty>(&self, x: &P)
+    where
+        P::Ann: Clone,
+        T: Theme<P::Ann>,
+    {
+        println!("{}", self.display(x));
+    }
+
+    /// `x` on stderr, then a newline
+    pub fn eprintln<P: Pretty>(&self, x: &P)
+    where
+        P::Ann: Clone,
+        T: Theme<P::Ann>,
+    {
+        eprintln!("{}", self.display(x));
+    }
+}
+
+/// `x` rendered by `printer` (`Printer::display`)
+pub struct Display<'p, T, P> {
+    printer: &'p Printer<T>,
+    x: &'p P,
+}
+
+impl<T: Theme<P::Ann>, P: Pretty<Ann: Clone>> fmt::Display for Display<'_, T, P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.printer.render(&self.x.pretty(), f)
     }
 }
 

@@ -71,7 +71,7 @@ impl Printer {
     /// print the tokens on stdout if `debug` (`--debug lexing`)
     pub fn debug_tokens(&self, debug: bool, tokens: &TokenStream) {
         if debug {
-            println!("{}", IrPrinter::from(&self.token_theme).to_string(tokens));
+            IrPrinter::from(&self.token_theme).println(tokens);
         }
     }
 
