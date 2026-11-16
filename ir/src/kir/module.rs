@@ -4,7 +4,6 @@ use crate::kir::{
     TypeStore,
 };
 use crate::location::SourceId;
-use pp::pretty::*;
 use std::fmt;
 use std::ops::Index;
 use std::path::Path;
@@ -178,20 +177,6 @@ impl Module {
             TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
         }
     }
-}
-
-/// `(** doc *)` and a new line, if `doc` is not empty
-pub(crate) fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
-    if doc.is_empty() {
-        return Doc::nil();
-    }
-    theme
-        .documentation(&"(**")
-        .append(Doc::space())
-        .append(doc.pretty(theme))
-        .append(Doc::space())
-        .append(theme.documentation(&"*)"))
-        .append(Doc::hardline())
 }
 
 /// its expression definitions, in the order of their declarations

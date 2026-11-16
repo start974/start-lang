@@ -1,8 +1,7 @@
-use crate::kir::reference;
 use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
 use crate::tir::{
-    Documentation, Documented, Name, Named, NamedStore, Names, PrettyIn, TypeAnnotation, TypeId,
+    Documentation, Documented, Name, Named, NamedStore, Names, TypeAnnotation, TypeId,
 };
 use pp::pretty::*;
 
@@ -40,24 +39,6 @@ impl TypeDef {
     /// the type it stands for, as given
     pub fn ty(&self) -> &TypeAnnotation {
         &self.ty
-    }
-}
-
-/// `name@id := ty`
-impl PrettyIn for TypeDef {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        theme
-            .ty_var(&reference(names, self.id))
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(
-                Doc::softline()
-                    .append(self.ty.pretty_in(names, theme).group())
-                    .nest(2),
-            )
     }
 }
 

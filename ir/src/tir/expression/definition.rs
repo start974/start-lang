@@ -1,10 +1,9 @@
-use crate::kir::reference;
 use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
 use crate::tir::ty::definition::help_ty;
 use crate::tir::{
-    Documentation, Documented, ExprId, Expression, Mismatch, Name, Named, Names, Node, PrettyIn,
-    Type, TypeAnnotation, TypeEnv, Typed,
+    Documentation, Documented, ExprId, Expression, Mismatch, Name, Named, Names, Node, Type,
+    TypeAnnotation, TypeEnv, Typed,
 };
 use pp::pretty::*;
 
@@ -97,32 +96,6 @@ impl ExprDef {
 impl Typed for ExprDef {
     fn ty(&self) -> &Type {
         self.body.ty()
-    }
-}
-
-/// `name@id : ty := body`
-impl PrettyIn for ExprDef {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        theme
-            .def_var(&reference(names, self.id))
-            .append(
-                Doc::line()
-                    .append(theme.operator(&":"))
-                    .append(Doc::space())
-                    .append(self.annotation.pretty_in(names, theme))
-                    .nest(4)
-                    .group(),
-            )
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(
-                Doc::line()
-                    .append(self.body.pretty_in(names, theme).group())
-                    .nest(2),
-            )
     }
 }
 

@@ -11,11 +11,12 @@
 pub mod command;
 pub mod expression;
 pub mod module;
+pub mod printer;
 pub mod ty;
 
 pub use crate::kir::{
-    Constant, Documented, ExprId, In, ModuleId, Name, NameKind, Named, NamedStore, Names, Node,
-    PrettyIn, Scope, TypeId,
+    Constant, Documented, ExprId, ModuleId, Name, NameKind, Named, NamedStore, Names, Node, Scope,
+    TypeId,
 };
 pub use crate::sir::Documentation;
 pub use command::Command;

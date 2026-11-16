@@ -5,6 +5,7 @@ use colored::{Color, ColoredString, Colorize as _};
 pub mod kir;
 pub mod pir;
 pub mod sir;
+pub mod tir;
 pub mod token;
 
 /// the look of a piece of text: its color, bold, italic

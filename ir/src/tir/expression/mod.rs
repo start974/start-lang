@@ -1,7 +1,5 @@
-use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::tir::{Constant, ExprId, Names, Node, PrettyIn, Type, Typed};
-use pp::pretty::*;
+use crate::tir::{Constant, ExprId, Node, Type, Typed};
 
 pub mod definition;
 
@@ -34,18 +32,6 @@ impl Typed for Expression {
         match self {
             Expression::Variable(_, ty) => ty,
             Expression::Constant(c) => c.ty().into(),
-        }
-    }
-}
-
-impl PrettyIn for Expression {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        match self {
-            Expression::Constant(c) => c.pretty(theme),
-            Expression::Variable(var, _) => theme.expr_var(&reference(names, var.value)),
         }
     }
 }

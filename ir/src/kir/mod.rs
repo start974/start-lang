@@ -25,7 +25,6 @@ pub use expression::constant::Constant;
 pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore};
 pub use module::{Module, ModuleId};
 pub use name::{Name, NameKind};
-use pp::pretty::*;
 use state::State;
 pub use ty::definition::TypeStore;
 pub use ty::definition::{TypeDef, TypeHelp, TypeId};
@@ -101,33 +100,6 @@ where
 // ============================================================================
 // Printing
 // ============================================================================
-
-/// printed with `names`: a use only has the id of its definition, its name
-/// is there
-pub trait PrettyIn {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized;
-}
-
-/// `value`, to print with `names`
-pub struct In<'a, T, N>
-where
-    N: ?Sized,
-{
-    pub value: &'a T,
-    pub names: &'a N,
-}
-
-impl<T, N> Pretty for In<'_, T, N>
-where
-    T: PrettyIn,
-    N: Names + ?Sized,
-{
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        self.value.pretty_in(self.names, theme)
-    }
-}
 
 /// a scope of every definition, for the tests that build their uses by hand
 #[cfg(test)]

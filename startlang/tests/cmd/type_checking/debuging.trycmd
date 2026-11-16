@@ -2,22 +2,41 @@
 
 ```
 $ startlang run --debug type-checking debuging.st
-Type N1@0.0 := nat.
-Definition long_number@0.0 : N1@0.0 :=
-  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
-Definition a@0.1 : nat := 3.
-Definition n@0.2 : nat := 3.
-Definition n@0.3 : nat := a@0.1.
-Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
-  N1@0.0.
-Definition c@0.4
+module debuging@0
+
+(* --- types --- *)
+type N1@0.0 := nat
+type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
+  N1@0.0
+
+(* --- expressions --- *)
+def long_number@0.0 : N1@0.0 :=
+  333333333333333333333333333333333333333333333333333333331
+def a@0.1 : nat := 3
+def n@0.2 : nat := 3
+def n@0.3 : nat := a@0.1
+def c@0.4
     : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
-  long_number@0.0.
-Eval long_number@0.0.
-Definition b@0.5 : bool := true.
-Definition c@0.6 : char := '//'.
-Definition t@0.7 : bool := true.
-TypeOf b@0.5.
+  long_number@0.0
+def b@0.5 : bool := true
+def c@0.6 : char := '//'
+def t@0.7 : bool := true
+def _@0.8 : N1@0.0 := long_number@0.0
+def _@0.9 : bool := b@0.5
+
+(* --- commands --- *)
+define N1@0.0
+define long_number@0.0
+define a@0.1
+define n@0.2
+define n@0.3
+define LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1
+define c@0.4
+eval _@0.8
+define b@0.5
+define c@0.6
+define t@0.7
+typeof _@0.9
 333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 bool
 

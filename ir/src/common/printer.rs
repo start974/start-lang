@@ -51,12 +51,13 @@ pub fn item<'a, A>(
     }
 }
 
-/// a section of a module: its title, then its items, one per line; its title
-/// alone when it has none
-pub fn section<'a, A>(
-    title: RcDoc<'a, A>,
-    items: impl IntoIterator<Item = RcDoc<'a, A>>,
-) -> RcDoc<'a, A> {
+/// a section of a module: its title `(* --- title --- *)` annotated by `ann`,
+/// then its items, one per line; its title alone when it has none
+pub fn section<'a, A, I>(title: &str, ann: A, items: I) -> RcDoc<'a, A>
+where
+    I: IntoIterator<Item = RcDoc<'a, A>>,
+{
+    let title = RcDoc::text(format!("(* --- {title} --- *)")).annotate(ann);
     items.into_iter().fold(title, |doc, item| {
         doc.append(RcDoc::hardline()).append(item)
     })
@@ -286,16 +287,13 @@ mod tests {
     #[test]
     fn a_section_its_title_then_its_items() {
         let printed = |items: Vec<&'static str>| {
-            let doc = section(
-                RcDoc::text("(* t *)").annotate(Ann::Keyword),
-                items.into_iter().map(RcDoc::text),
-            );
+            let doc = section("t", Ann::Keyword, items.into_iter().map(RcDoc::text));
             let mut out = String::new();
             printer(80).render(&doc, &mut out).unwrap();
             out
         };
-        assert_eq!(printed(vec!["a", "b"]), "[kw|(* t *)]\na\nb");
-        assert_eq!(printed(vec![]), "[kw|(* t *)]");
+        assert_eq!(printed(vec!["a", "b"]), "[kw|(* --- t --- *)]\na\nb");
+        assert_eq!(printed(vec![]), "[kw|(* --- t --- *)]");
     }
 
     #[test]

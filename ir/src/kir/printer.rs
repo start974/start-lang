@@ -12,6 +12,7 @@ use crate::kir::{
 };
 use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentation};
 use crate::token::printer::character;
+use pretty::RcDoc;
 
 pub use crate::common::{Plain, Pretty, Printer, Theme, item, section};
 
@@ -38,12 +39,15 @@ pub enum Ann {
     Error,
 }
 
-pub type Doc<'a> = pretty::RcDoc<'a, Ann>;
+pub type Doc<'a> = RcDoc<'a, Ann>;
 
 /// printed with `names`: a use only has the id of its definition, its name
 /// is there
 pub trait PrettyIn {
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
+    /// the annotations of the IR
+    type Ann: Copy;
+
+    fn pretty_in<'a, N>(&'a self, names: &'a N) -> RcDoc<'a, Self::Ann>
     where
         N: Names + ?Sized;
 }
@@ -62,9 +66,9 @@ where
     T: PrettyIn,
     N: Names + ?Sized,
 {
-    type Ann = Ann;
+    type Ann = T::Ann;
 
-    fn pretty(&self) -> Doc<'_> {
+    fn pretty(&self) -> RcDoc<'_, T::Ann> {
         self.value.pretty_in(self.names)
     }
 }
@@ -92,6 +96,8 @@ impl Pretty for Constant {
 
 /// `e : T` always between parentheses: no precedence to know when they can go
 impl PrettyIn for Expression {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -112,6 +118,8 @@ impl PrettyIn for Expression {
 }
 
 impl PrettyIn for Type {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -136,6 +144,8 @@ fn doc_of<'a>(def: &'a impl Documented) -> Option<Doc<'a>> {
 
 /// an item: its documentation, `def name@id [: ty] := body`
 impl PrettyIn for ExprDef {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -164,6 +174,8 @@ impl PrettyIn for ExprDef {
 
 /// an item: its documentation, `type name@id := ty`
 impl PrettyIn for TypeDef {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -187,6 +199,8 @@ impl PrettyIn for TypeDef {
 /// a definition by its id; a command left out `(* left out *)`, then its
 /// `sir`
 impl PrettyIn for Command {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -214,14 +228,11 @@ impl PrettyIn for Command {
     }
 }
 
-/// `(* --- title --- *)`
-fn title(title: &str) -> Doc<'_> {
-    text(format!("(* --- {title} --- *)"), Ann::Comment)
-}
-
 /// its header, then its sections `types`, `expressions`, `commands`, a blank
 /// line between them
 impl PrettyIn for Module {
+    type Ann = Ann;
+
     fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
     where
         N: Names + ?Sized,
@@ -235,15 +246,18 @@ impl PrettyIn for Module {
         };
         let sections = [
             section(
-                title("types"),
+                "types",
+                Ann::Comment,
                 self.types().iter().map(|def| def.pretty_in(names)),
             ),
             section(
-                title("expressions"),
+                "expressions",
+                Ann::Comment,
                 self.exprs().iter().map(|def| def.pretty_in(names)),
             ),
             section(
-                title("commands"),
+                "commands",
+                Ann::Comment,
                 self.commands().iter().map(|cmd| cmd.pretty_in(names)),
             ),
         ];

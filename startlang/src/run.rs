@@ -195,11 +195,7 @@ impl Compiler {
     /// print the `tir` if `--debug type-checking`
     #[inline]
     fn debug_type_checking(&self, module: &tir::Module) {
-        let module = tir::In {
-            value: module,
-            names: module,
-        };
-        self.printer.debug(self.debug_type_checking, &module);
+        self.printer.debug_tir(self.debug_type_checking, module);
     }
 
     /// print the `lir` if `--debug codegen`

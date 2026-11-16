@@ -7,7 +7,7 @@ use ariadne::Source;
 use errors::{Error, Errors};
 use ir::location::SourceId;
 use ir::token::{TokenStream, printer::Printer as IrPrinter};
-use ir::{kir, pir, sir};
+use ir::{kir, pir, sir, tir};
 use pp::{Pretty, Theme};
 
 pub struct Printer {
@@ -23,6 +23,8 @@ pub struct Printer {
     sir_theme: crate::theme::sir::Theme,
     /// look of `kir`
     kir_theme: crate::theme::kir::Theme,
+    /// look of `tir`
+    tir_theme: crate::theme::tir::Theme,
     /// exit code so far: the code of the only error, `1` for several
     code: i32,
 }
@@ -37,6 +39,7 @@ impl Printer {
             pir_theme: crate::theme::pir::Theme::colored(),
             sir_theme: crate::theme::sir::Theme::colored(),
             kir_theme: crate::theme::kir::Theme::colored(),
+            tir_theme: crate::theme::tir::Theme::colored(),
             code: 0,
         }
     }
@@ -106,6 +109,16 @@ impl Printer {
             IrPrinter::from(&self.kir_theme).println(&kir::printer::In {
                 value: kir,
                 names: kir,
+            });
+        }
+    }
+
+    /// print the module `tir` on stdout if `debug` (`--debug type-checking`)
+    pub fn debug_tir(&self, debug: bool, tir: &tir::Module) {
+        if debug {
+            IrPrinter::from(&self.tir_theme).println(&tir::printer::In {
+                value: tir,
+                names: tir,
             });
         }
     }

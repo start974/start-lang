@@ -1,6 +1,5 @@
-use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::tir::{Names, Node, PrettyIn, TypeId};
+use crate::tir::{Node, TypeId};
 use pp::pretty::*;
 
 pub mod definition;
@@ -78,18 +77,6 @@ impl Spanned for TypeAnnotation {
         match self {
             TypeAnnotation::Builtin(builtin) => builtin.span(),
             TypeAnnotation::Variable(var) => var.span(),
-        }
-    }
-}
-
-impl PrettyIn for TypeAnnotation {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        match self {
-            TypeAnnotation::Builtin(builtin) => builtin.value.pretty(theme),
-            TypeAnnotation::Variable(var) => theme.ty_var(&reference(names, var.value)),
         }
     }
 }

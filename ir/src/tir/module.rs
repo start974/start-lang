@@ -1,11 +1,9 @@
-use crate::kir::module::{documentation, module_name};
-use crate::kir::reference;
+use crate::kir::module::module_name;
 use crate::location::SourceId;
 use crate::tir::{
-    Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Names,
-    PrettyIn, Scope, TypeDef, TypeId,
+    Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Scope,
+    TypeDef, TypeId,
 };
-use pp::pretty::*;
 use std::ops::Index;
 
 // ============================================================================
@@ -120,62 +118,6 @@ impl Module {
         assert!(own, "a definition of the module");
         self.commands.push(cmd);
     }
-
-    /// a command: a definition after its documentation
-    fn pretty_command<'a, N>(&'a self, cmd: &'a Command, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        let (doc, keyword, body) = match cmd {
-            Command::DefineExpr(id) => {
-                let def = &self[*id];
-                let doc = documentation(def.doc(), theme);
-                (doc, "Definition", def.pretty_in(names, theme))
-            }
-            Command::DefineType(id) => {
-                let def = &self[*id];
-                let doc = documentation(def.doc(), theme);
-                (doc, "Type", def.pretty_in(names, theme))
-            }
-            Command::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
-            Command::TypeOf(id) => (
-                Doc::nil(),
-                "TypeOf",
-                self[*id].body().pretty_in(names, theme),
-            ),
-            Command::HelpType(var) => {
-                let name = theme.ty_var(&reference(names, var.value));
-                (Doc::nil(), "Help", name)
-            }
-            Command::HelpExpr(var) => {
-                let name = theme.expr_var(&reference(names, var.value));
-                (Doc::nil(), "Help", name)
-            }
-        };
-        doc.append(
-            theme
-                .keyword(&keyword)
-                .append(Doc::space())
-                .append(body)
-                .append(theme.operator(&"."))
-                .group(),
-        )
-    }
-}
-
-/// the commands; the uses are named from `names`
-impl PrettyIn for Module {
-    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        Doc::intersperse(
-            self.commands
-                .iter()
-                .map(|cmd| self.pretty_command(cmd, names, theme)),
-            Doc::hardline(),
-        )
-    }
 }
 
 /// the expression definition `id`, of this module
@@ -245,10 +187,12 @@ mod tests {
     use crate::common::BuiltinType;
     use crate::kir::{self, ExprStore as _, TypeStore as _};
     use crate::location::Span;
+    use crate::tir::printer::{In, Plain, Printer};
     use crate::tir::{
-        Constant, ExprHelp, Expression, In, Mismatch, Name, Node, Type, TypeAnnotation, TypeEnv,
+        Constant, ExprHelp, Expression, Mismatch, Name, Node, Type, TypeAnnotation, TypeEnv,
         TypeHelp, Typed as _,
     };
+    use pp::pretty::{Pretty as _, Theme};
 
     fn node<T>(value: T) -> Node<T> {
         Node {
@@ -321,8 +265,13 @@ mod tests {
             names: &m,
         };
         assert_eq!(
-            shown.make_string(&theme),
-            "(** d *)\nType T@0.0 := nat.\nType U@0.1 := T@0.0.\n(** d *)\nDefinition a@0.0 : nat := 3.\nDefinition b@0.1 : T@0.0 := 3.\nEval 3.\nHelp T@0.0."
+            Printer::from(Plain).to_string(&shown),
+            "module m@0\n(** m *)\n\n\
+             (* --- types --- *)\n(** d *)\ntype T@0.0 := nat\ntype U@0.1 := T@0.0\n\n\
+             (* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\ndef b@0.1 : T@0.0 := 3\n\
+             def _@0.2 : nat := 3\n\n\
+             (* --- commands --- *)\ndefine T@0.0\ndefine U@0.1\ndefine a@0.0\ndefine b@0.1\n\
+             eval _@0.2\nhelp type T@0.0"
         );
         // the answers of a `Help`: the type of the body, or as given
         let help = |id| ExprHelp {
