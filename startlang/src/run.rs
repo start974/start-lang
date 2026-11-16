@@ -4,9 +4,8 @@ use crate::compile::{Compiled, outputs};
 use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
+use ir::kir;
 use ir::location::SourceId;
-use ir::token::TokenStream;
-use ir::{kir, lir, pir, sir, tir};
 use pass::codegen::Generating as _;
 use pass::execution::{Executing as _, Vm};
 use pass::inference::{Env, Inferring as _};
@@ -60,9 +59,9 @@ impl Compiler {
     /// compiler has no text
     fn new(path: &Path, debug: &[Debug]) -> Self {
         let source = SourceId::File(path.to_path_buf());
-        let mut printer = Printer::new(source.clone());
+        let mut printer = Printer::new();
         let content = std::fs::read_to_string(path).unwrap_or_else(|_| {
-            printer.fail(&error::read_file(path));
+            printer.fail(&error::read_file(path), &source, "");
             String::new()
         });
         let mut compiler = Self {
@@ -99,11 +98,7 @@ impl Compiler {
         }
         match self.compile() {
             Ok(compiled) => outputs(&compiled).for_each(|output| self.printer.output(&output)),
-            Err(errs) => {
-                // the passes are done: the printer takes the text to show the errors in it
-                self.printer.set_content(std::mem::take(&mut self.content));
-                self.printer.errors(errs);
-            }
+            Err(errs) => self.printer.errors(errs, &self.source, &self.content),
         }
         self
     }
@@ -115,30 +110,34 @@ impl Compiler {
             // content
             .lex(self.source.clone())
             // tokens
-            .inspect(|tokens| self.debug_lexing(tokens))
+            .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
             .and_then(|tokens| tokens.parse())
             .into_result()
             // pir
-            .inspect(|pir| self.debug_parsing(pir))
+            .inspect(|pir| self.printer.debug_ir(self.debug_parsing, pir))
             .map(|pir| pir.lower())
             // sir
-            .inspect(|sir| self.debug_lowering(sir))
+            .inspect(|sir| self.printer.debug_ir(self.debug_lowering, sir))
             .and_then(|sir| {
                 sir.resolve(Mode::Shadowed, &resolution::Env::default())
                     // even with errors: the uses that could be resolved
-                    .inspect(|kir| self.debug_dependencies(kir))
+                    .inspect(|kir| {
+                        let dependencies = kir::Dependencies(kir);
+                        self.printer
+                            .debug_ir(self.debug_dependencies, &dependencies);
+                    })
                     .into_result()
             })
             // kir
-            .inspect(|kir| self.debug_resolution(kir))
+            .inspect(|kir| self.printer.debug_in(self.debug_resolution, kir, kir))
             .map(|kir| kir.infer(&Env::default()))
             // kir, typed where the bodies give the type
-            .inspect(|kir| self.debug_inference(kir))
+            .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
             .and_then(|kir| kir.type_check(&type_checking::Env::default()))
             // tir
-            .inspect(|tir| self.debug_type_checking(tir))?;
+            .inspect(|tir| self.printer.debug_in(self.debug_type_checking, tir, tir))?;
         let lir = tir.generate();
-        self.debug_codegen(&lir);
+        self.printer.debug_ir(self.debug_codegen, &lir);
         let values = lir.execute(&mut Vm::default());
         Ok(Compiled { tir, values })
     }
@@ -152,57 +151,6 @@ impl Compiler {
     /// whole text of the file
     fn content(&self) -> &str {
         &self.content
-    }
-
-    /// print the tokens if `--debug lexing`
-    #[inline]
-    fn debug_lexing(&self, tokens: &TokenStream) {
-        self.printer.debug_ir(self.debug_lexing, tokens);
-    }
-
-    /// print the `pir` if `--debug parsing`
-    #[inline]
-    fn debug_parsing(&self, pir: &pir::File) {
-        self.printer.debug_ir(self.debug_parsing, pir);
-    }
-
-    /// print the `sir` if `--debug lowering`
-    #[inline]
-    fn debug_lowering(&self, sir: &sir::File) {
-        self.printer.debug_ir(self.debug_lowering, sir);
-    }
-
-    /// print the module if `--debug resolution`
-    #[inline]
-    fn debug_resolution(&self, module: &kir::Module) {
-        self.printer.debug_in(self.debug_resolution, module, module);
-    }
-
-    /// print the dependency graph of the module, in dot, if `--debug
-    /// dependencies`, even with errors
-    #[inline]
-    fn debug_dependencies(&self, module: &kir::Module) {
-        self.printer
-            .debug_ir(self.debug_dependencies, &kir::Dependencies(module));
-    }
-
-    /// print the module if `--debug inference`
-    #[inline]
-    fn debug_inference(&self, module: &kir::Module) {
-        self.printer.debug_in(self.debug_inference, module, module);
-    }
-
-    /// print the `tir` if `--debug type-checking`
-    #[inline]
-    fn debug_type_checking(&self, module: &tir::Module) {
-        self.printer
-            .debug_in(self.debug_type_checking, module, module);
-    }
-
-    /// print the `lir` if `--debug codegen`
-    #[inline]
-    fn debug_codegen(&self, lir: &lir::Module) {
-        self.printer.debug_ir(self.debug_codegen, lir);
     }
 }
 

@@ -13,7 +13,7 @@
 mod common;
 pub mod kir;
 pub mod lir;
-pub mod location;
+pub use location;
 pub mod pir;
 pub mod sir;
 pub mod tir;

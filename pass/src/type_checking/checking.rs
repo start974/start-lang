@@ -56,9 +56,7 @@ fn definition(def: &kir::ExprDef, env: &mut Env) -> Result<tir::ExprDef> {
 fn module(kir: &kir::Module, types: Vec<tir::TypeDef>, exprs: Vec<tir::ExprDef>) -> tir::Module {
     let mut types: HashMap<_, _> = types.into_iter().map(|def| (def.id(), def)).collect();
     let mut exprs: HashMap<_, _> = exprs.into_iter().map(|def| (def.id(), def)).collect();
-    let mut module = tir::Module::new(kir.id())
-        .with_source(kir.source().clone())
-        .with_doc(kir.doc().clone());
+    let mut module = tir::Module::new(kir.id(), kir.source().clone()).with_doc(kir.doc().clone());
     for def in kir.exprs() {
         let def = exprs.remove(&def.id());
         module.expr(def.expect("every definition checked"));

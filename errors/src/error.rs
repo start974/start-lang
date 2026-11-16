@@ -1,5 +1,5 @@
 use crate::message::Message;
-use ir::location::{SourceId, Span, Spanned, SpannedSet};
+use location::{Span, Spanned, SpannedSet};
 
 #[derive(Debug)]
 pub struct Error {
@@ -126,18 +126,14 @@ impl SpannedSet for Error {
 // Errors
 // ============================================================================
 
-#[derive(Debug)]
+/// the errors of a source, its source given when they are printed; none
+/// by default
+#[derive(Debug, Default)]
 pub struct Errors {
-    pub(crate) source_id: SourceId,
     errs: Vec<Error>,
 }
 
 impl Errors {
-    pub fn with_source_id(mut self, source_id: SourceId) -> Self {
-        self.source_id = source_id;
-        self
-    }
-
     /// add error
     pub fn append(mut self, e: Error) -> Self {
         self.errs.push(e);
@@ -177,29 +173,15 @@ impl Errors {
     }
 }
 
-/// no error
-impl Default for Errors {
-    fn default() -> Self {
-        Self {
-            source_id: SourceId::Unknown,
-            errs: Vec::new(),
-        }
-    }
-}
-
 impl From<Error> for Errors {
     fn from(e: Error) -> Self {
-        Self {
-            source_id: SourceId::Unknown,
-            errs: vec![e],
-        }
+        Self { errs: vec![e] }
     }
 }
 
 impl FromIterator<Error> for Errors {
     fn from_iter<T: IntoIterator<Item = Error>>(iter: T) -> Self {
         Self {
-            source_id: SourceId::Unknown,
             errs: iter.into_iter().collect(),
         }
     }
@@ -319,15 +301,6 @@ mod tests {
             .collect();
         let codes: Vec<i32> = errs.sorted().into_iter().map(|err| err.code()).collect();
         assert_eq!(codes, vec![0, 1, 3, 2]);
-    }
-
-    #[test]
-    fn source_id() {
-        let err = Error::new(1001, Message::text("Header")).with_span(Span::new(0, 1));
-        let errs = Errors::from(err);
-        assert_eq!(errs.source_id, SourceId::Unknown);
-        let errs = errs.with_source_id(SourceId::File("test.snbx".into()));
-        assert_eq!(errs.source_id, SourceId::File("test.snbx".into()));
     }
 
     #[test]

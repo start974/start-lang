@@ -30,10 +30,9 @@ pub struct Module {
 }
 
 impl Module {
-    /// the module `id`, of an unknown source, without documentation,
-    /// definitions nor commands
-    pub fn new(id: ModuleId) -> Self {
-        let source = SourceId::default();
+    /// the module `id` of `source`, without documentation, definitions nor
+    /// commands
+    pub fn new(id: ModuleId, source: SourceId) -> Self {
         Module {
             id,
             name: module_name(&source),
@@ -43,18 +42,6 @@ impl Module {
             types: Vec::new(),
             commands: Vec::new(),
         }
-    }
-
-    /// coming from `source`, replacing its source and the name made from it
-    pub fn set_source(&mut self, source: SourceId) {
-        self.name = module_name(&source);
-        self.source = source;
-    }
-
-    /// coming from `source`, replacing its source and the name made from it
-    pub fn with_source(mut self, source: SourceId) -> Self {
-        self.set_source(source);
-        self
     }
 
     /// its id
@@ -226,9 +213,7 @@ mod tests {
         let a = ids.declare_expr(node("a".to_string()));
         let b = ids.declare_expr(node("b".to_string()));
         let eval = ids.declare_expr(Name::fresh());
-        let mut m = Module::new(ModuleId(0))
-            .with_source(source())
-            .with_doc(vec!["m".to_string()].into());
+        let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
         let nat = TypeAnnotation::Builtin(node(BuiltinType::Nat));
         let of_t = TypeAnnotation::Variable(node(t));
         let name = |name: &str| Name::from(node(name.to_string()));
@@ -312,7 +297,7 @@ mod tests {
         let b = ids.declare_expr(node("b".to_string()));
         let name = Name::from(node("b".to_string()));
         let def = ExprDef::new(b, name, three());
-        Module::new(ModuleId(0)).with_source(source()).expr(def);
+        Module::new(ModuleId(0), source()).expr(def);
     }
 
     #[test]
@@ -320,17 +305,12 @@ mod tests {
     fn a_command_of_another_module() {
         let mut ids = kir::Module::new(ModuleId(1), source());
         let a = ids.declare_expr(node("a".to_string()));
-        Module::new(ModuleId(0)).command(Command::Eval(a));
+        Module::new(ModuleId(0), source()).command(Command::Eval(a));
     }
 
     #[test]
     fn the_name_made_from_the_source() {
-        let module = Module::new(ModuleId(0));
-        assert_eq!(
-            (module.source(), module.name()),
-            (&SourceId::Unknown, "unknown")
-        );
-        let module = module.with_source(source());
+        let module = Module::new(ModuleId(0), source());
         assert_eq!((module.source(), module.name()), (&source(), "m"));
     }
 }

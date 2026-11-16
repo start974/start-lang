@@ -2,7 +2,7 @@
 //! inputs run so far, the input being typed, the help.
 //!
 //! ```text
-//! ┌ input-1 ─────────────────────────┐  ← an input: its name
+//! ┌ input_1 ─────────────────────────┐  ← an input: its name
 //! │   1 │ Def a := 3.                │  ← its code formatted, numbered
 //! │       ┌────────────────────────┐ │
 //! │       │a : nat                   │ │  ← the summary of the command (green)
@@ -12,7 +12,7 @@
 //! │       │3 : nat                   │ │
 //! │       └────────────────────────┘ │
 //! └──────────────────────────────────┘
-//! ┌ input-2 ─────────────────────────┐
+//! ┌ input_2 ─────────────────────────┐
 //! │   1 │ Eval   b.                  │  ← an input with errors: as typed
 //! │       ┌────────────────────────┐ │
 //! │       │[301] Error: …          │ │  ← its errors (red)
@@ -287,7 +287,7 @@ mod tests {
         let mut app = app();
         run(&mut app, "Def a := 3.\nEval a.");
         let lines = screen(&app, 40, 16);
-        assert!(lines[0].starts_with("┌ input-1 "), "{lines:#?}");
+        assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ Def a := 3."), "{lines:#?}");
         // the summary of each command under it, in a green sub-frame
         assert!(lines[3].contains("│a : nat"), "{lines:#?}");
@@ -301,14 +301,14 @@ mod tests {
         let mut app = app();
         run(&mut app, "Eval b.");
         let lines = screen(&app, 80, 30);
-        assert!(lines[0].starts_with("┌ input-1 "), "{lines:#?}");
+        assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ Eval b."), "{lines:#?}");
         assert!(
             lines.iter().any(|line| line.contains("[301] Error")),
             "{lines:#?}"
         );
         assert!(
-            lines.iter().any(|line| line.contains("input-1:1:6")),
+            lines.iter().any(|line| line.contains("input_1:1:6")),
             "{lines:#?}"
         );
         assert_eq!(
@@ -326,7 +326,7 @@ mod tests {
         // 6 lines a frame: the last one shown, the first ones scrolled out
         let lines = screen(&app, 30, 12);
         assert!(
-            lines.iter().any(|line| line.contains("input-10")),
+            lines.iter().any(|line| line.contains("input_10")),
             "{lines:#?}"
         );
         assert!(
@@ -334,7 +334,7 @@ mod tests {
             "{lines:#?}"
         );
         assert!(
-            !lines.iter().any(|line| line.contains("input-1 ")),
+            !lines.iter().any(|line| line.contains("input_1 ")),
             "{lines:#?}"
         );
         // the input area and the status line below
@@ -451,19 +451,19 @@ mod tests {
         }
         let shows =
             |app: &App, text: &str| screen(app, 30, 12).iter().any(|line| line.contains(text));
-        assert!(shows(&app, "input-10") && !shows(&app, "input-1 "));
+        assert!(shows(&app, "input_10") && !shows(&app, "input_1 "));
         // up to the oldest, and no further
         for _ in 0..20 {
             press(&mut app, KeyCode::PageUp, KeyModifiers::NONE);
             screen(&app, 30, 12);
         }
-        assert!(shows(&app, "input-1 ") && !shows(&app, "input-10"));
+        assert!(shows(&app, "input_1 ") && !shows(&app, "input_10"));
         // down to the newest, and no further
         for _ in 0..20 {
             press(&mut app, KeyCode::PageDown, KeyModifiers::NONE);
         }
         assert_eq!(app.scroll, 0);
-        assert!(shows(&app, "input-10"));
+        assert!(shows(&app, "input_10"));
         // a new input brings the view back to the newest
         press(&mut app, KeyCode::PageUp, KeyModifiers::NONE);
         assert!(app.scroll > 0);

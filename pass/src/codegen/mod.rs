@@ -96,7 +96,7 @@ mod tests {
             tir::ExprDef::new(id, tir::Name::from(node(name.to_string())), body)
         };
         let fresh = |id, body| tir::ExprDef::new(id, tir::Name::fresh(), body);
-        let mut tir = tir::Module::new(kir::ModuleId(0));
+        let mut tir = tir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
         tir.expr(named(b, "b", one()));
         tir.expr(named(a, "a", use_of(b)));
         tir.expr(fresh(eval, use_of(a)));

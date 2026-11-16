@@ -4,9 +4,10 @@ use std::path::PathBuf;
 // SourceId
 // ==========================================================================
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum SourceId {
-    #[default]
+    /// no source: an error of the tool, not of a code (`The TUI needs a
+    /// terminal.`)
     Unknown,
     /// the input `n` of the TUI
     Tui(usize),
@@ -18,7 +19,7 @@ impl std::fmt::Display for SourceId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             SourceId::Unknown => write!(f, "unknown"),
-            SourceId::Tui(n) => write!(f, "input-{n}"),
+            SourceId::Tui(n) => write!(f, "input_{n}"),
             SourceId::File(path) => write!(f, "{}", path.display()),
             SourceId::Url(url) => write!(f, "{url}"),
         }
@@ -37,7 +38,7 @@ mod tests {
         let id_url = SourceId::Url("test".to_string());
 
         assert_eq!(id_unknown.to_string(), "unknown");
-        assert_eq!(id_tui.to_string(), "input-3");
+        assert_eq!(id_tui.to_string(), "input_3");
         assert_eq!(id_file.to_string(), "test.st");
         assert_eq!(id_url.to_string(), "test");
     }

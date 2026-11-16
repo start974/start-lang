@@ -6,7 +6,7 @@
 use crate::message::MessageKind;
 use crate::{Error, Message};
 use ariadne::{Cache, Config, IndexType, Label, ReportKind};
-use ir::location::{Location, Report, SourceId, Spanned as _};
+use location::{SourceId, Span, Spanned as _};
 use std::fmt::{self, Write as _};
 
 /// the part of an error a message is in
@@ -34,7 +34,7 @@ pub trait ErrorPrinter {
     /// write `text` with the look of `ann`
     fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
 
-    /// the color of the label under the code; `None`: the one of `ariadne`
+    /// the color of the label under the code; `None`: no color at all
     fn label(&self) -> Option<ariadne::Color>;
 
     /// the text of `msg`, in `part`
@@ -67,7 +67,7 @@ pub trait ErrorPrinter {
     }
 }
 
-/// no look: each piece written as is, the label in the color of `ariadne`
+/// no look: each piece written as is, without color
 pub struct Plain;
 
 impl ErrorPrinter for Plain {
@@ -94,14 +94,46 @@ where
     }
 }
 
+/// a place in a source, as `ariadne` reads it
+#[derive(Debug, Clone, Copy)]
+struct Location<'a> {
+    id: &'a SourceId,
+    span: Span,
+}
+
+impl ariadne::Span for Location<'_> {
+    type SourceId = SourceId;
+
+    fn start(&self) -> usize {
+        self.span.start()
+    }
+
+    fn end(&self) -> usize {
+        self.span.end()
+    }
+
+    fn source(&self) -> &SourceId {
+        self.id
+    }
+}
+
+/// a report of `ariadne`, on a place in a source
+type Report<'a> = ariadne::Report<'a, Location<'a>>;
+
 /// the report of `err` in the source `id`; ariadne only names `Note` and
 /// `Help`: the expected, found and recovery are in its note
-fn report<'a, 'id, T>(printer: &T, err: &Error, id: &'a SourceId) -> Report<'a, 'id>
+fn report<'a, T>(printer: &T, err: &Error, id: &'a SourceId) -> Report<'a>
 where
     T: ErrorPrinter + ?Sized,
 {
-    let config = Config::default().with_index_type(IndexType::Byte);
-    let loc = Location::new(id, err.span());
+    // without it, `auto-color` colors the frame of `Plain` in a terminal
+    let config = Config::default()
+        .with_index_type(IndexType::Byte)
+        .with_color(printer.label().is_some());
+    let loc = Location {
+        id,
+        span: err.span(),
+    };
     let mut report_builder = Report::build(ReportKind::Error, loc)
         .with_config(config)
         .with_code(err.code())
@@ -152,7 +184,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ir::location::Span;
+    use location::Span;
 
     /// writes each piece as `[part|text]`, `!` when important
     struct Brackets;

@@ -69,8 +69,7 @@ pub struct Session {
     passes: Passes,
     /// inputs run so far: the next one is `input n+1`
     inputs: usize,
-    /// printer of the commands and their summaries, in the look of their IR
-    /// (the errors of an input have a printer of their own, of its source)
+    /// printer of the commands, their summaries and the errors of the inputs
     printer: Printer,
 }
 
@@ -79,7 +78,7 @@ impl Default for Session {
         Self {
             passes: Passes::default(),
             inputs: 0,
-            printer: Printer::new(SourceId::Unknown),
+            printer: Printer::new(),
         }
     }
 }
@@ -166,12 +165,10 @@ impl Session {
     /// the input as typed (it may not parse), then its errors in source
     /// order, with their place in it
     fn failure(&self, source: &SourceId, input: &str, errors: Errors) -> Vec<Part> {
-        let mut printer = Printer::new(source.clone());
-        printer.set_content(input);
         let report: String = errors
             .sorted()
             .into_iter()
-            .map(|err| printer.render_error(&err))
+            .map(|err| self.printer.render_error(&err, source, input))
             .collect();
         vec![
             Part::Code {
@@ -302,7 +299,7 @@ mod tests {
         assert_eq!(*kind, "Error");
         assert!(report.contains("[301] Error: Name not found."), "{report}");
         // in the second input, its first line
-        assert!(report.contains("input-2:1:20"), "{report}");
+        assert!(report.contains("input_2:1:20"), "{report}");
         assert_eq!(parts.len(), 2);
     }
 

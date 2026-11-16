@@ -48,8 +48,8 @@ Every representation is named `<letter>ir`, the letter saying the stage, and
 is a module of the single crate **`ir`**: `ir::token`, `ir::pir`, `ir::sir`,
 `ir::kir` (v0.2.0-beta.3), `ir::tir`, `ir::lir`; what several of them share is in the
 private module `ir::common`, re-exported by each. `ir` also holds
-`ir::location` (sources, spans), and the printer of every IR (`Pretty`,
-`Printer`); diagnostics (`errors`) are a separate crate: the passes build their diagnostics themselves
+`ir::location`, the crate `location` (sources, spans) re-exported, and the
+printer of every IR (`Pretty`, `Printer`); diagnostics (`errors`) are a separate crate: the passes build their diagnostics themselves
 (`pass::type_checking::error`, …), so `ir` does not depend on `errors`. A client imports the modules it needs
 (`use ir::{pir, tir};`) and writes `pir::Expression`, `tir::Type`. The trees
 `pir`, `sir` and `tir` have the **same module layout** (`command`,

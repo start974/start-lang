@@ -7,7 +7,7 @@ use errors::printer::{Ann, Part};
 use std::fmt;
 
 /// the look of each piece of an error, and of its label;
-/// `Theme::default()` has no color, its label in the color of `ariadne`
+/// `Theme::default()` has no color, neither has its frame
 #[derive(Debug, Clone, Default)]
 pub struct Theme {
     head: Style,
@@ -46,7 +46,7 @@ impl Theme {
         write!(out, "{}", style.paint(text))
     }
 
-    /// the color of the label under the code; `None`: the one of `ariadne`
+    /// the color of the label under the code; `None`: no color at all
     pub fn label(&self) -> Option<ariadne::Color> {
         self.label
     }

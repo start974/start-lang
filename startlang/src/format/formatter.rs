@@ -30,7 +30,7 @@ impl Formatter {
             path: path.to_path_buf(),
             content: String::new(),
             err_code: 0,
-            printer: Printer::new(SourceId::File(path.to_path_buf())),
+            printer: Printer::new(),
         };
         match std::fs::read_to_string(path) {
             Ok(content) => {

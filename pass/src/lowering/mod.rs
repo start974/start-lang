@@ -282,7 +282,12 @@ mod tests {
     fn empty_file() {
         // parsed up to its end, or not (no `end`)
         let parsed = lower("");
-        let unparsed = pir::File::default().lower();
+        let unparsed = pir::File {
+            source: SourceId::File("test.snbx".into()),
+            commands: Vec::new(),
+            end: None,
+        }
+        .lower();
         for file in [parsed, unparsed] {
             assert_eq!(file.module_doc, None);
             assert!(file.commands.is_empty());

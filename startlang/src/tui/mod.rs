@@ -21,8 +21,8 @@ const HISTORY_FILE: &str = ".start-history.txt";
 /// run the TUI until the user quits; returns the exit code
 pub fn run() -> i32 {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        let mut printer = Printer::new(SourceId::Unknown);
-        printer.fail(&error::no_terminal());
+        let mut printer = Printer::new();
+        printer.fail(&error::no_terminal(), &SourceId::Unknown, "");
         return printer.code();
     }
     match run_in(Path::new(HISTORY_FILE)) {

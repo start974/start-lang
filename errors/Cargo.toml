@@ -4,6 +4,6 @@ version = "0.2.0-beta.2"
 edition = "2024"
 
 [dependencies]
-ir = { path = "../ir" }
+location = { path = "../location" }
 
 ariadne = { version = "0.6.0", features = ["auto-color"] }

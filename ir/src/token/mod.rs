@@ -196,7 +196,6 @@ impl std::fmt::Display for TokenKind {
     }
 }
 /// the tokens of a source, in order
-#[derive(Default)]
 pub struct TokenStream {
     /// the source they were lexed from
     source: SourceId,

@@ -12,8 +12,8 @@ pub struct EndOfInput;
 // ============================================================================
 // File
 // ============================================================================
-/// commands of a file, and the comments before its end; empty by default
-#[derive(Debug, Default)]
+/// commands of a file, and the comments before its end
+#[derive(Debug)]
 pub struct File {
     /// where the file comes from
     pub source: SourceId,

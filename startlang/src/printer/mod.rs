@@ -14,9 +14,6 @@ use ir::{kir, lir, pir, sir, tir};
 use std::fmt;
 
 pub struct Printer {
-    source: SourceId,
-    /// whole text of the source, to show the errors in it
-    content: String,
     /// the width the IRs are laid out at
     width: usize,
     /// look of the tokens
@@ -38,10 +35,8 @@ pub struct Printer {
 }
 
 impl Printer {
-    pub fn new(source: SourceId) -> Self {
+    pub fn new() -> Self {
         Self {
-            source,
-            content: String::new(),
             width: 80,
             token_theme: theme::token::Theme::colored(),
             pir_theme: theme::pir::Theme::colored(),
@@ -52,11 +47,6 @@ impl Printer {
             error_theme: theme::error::Theme::colored(),
             code: 0,
         }
-    }
-
-    /// whole text of the source
-    pub fn set_content(&mut self, content: impl Into<String>) {
-        self.content = content.into();
     }
 
     /// exit code so far
@@ -98,22 +88,23 @@ impl Printer {
     }
 
     /// text of an error, with its place in the source
-    pub fn render_error(&self, err: &Error) -> String {
-        let cache = (self.source.clone(), Source::from(&self.content));
-        ErrorPrinter::render_error(self, err, &self.source, cache)
+    pub fn render_error(&self, err: &Error, source: &SourceId, content: &str) -> String {
+        let cache = (source.clone(), Source::from(content));
+        ErrorPrinter::render_error(self, err, source, cache)
     }
 
-    /// print every error
-    pub fn errors(&mut self, errs: Errors) {
+    /// print every error, of `source` whose text is `content`
+    pub fn errors(&mut self, errs: Errors, source: &SourceId, content: &str) {
         for err in errs.sorted() {
-            self.fail(&err);
+            self.fail(&err, source, content);
         }
     }
 
-    /// print the error and update the exit code
-    pub fn fail(&mut self, err: &Error) {
-        let mut cache = (self.source.clone(), Source::from(&self.content));
-        self.eprint(err, &self.source, &mut cache);
+    /// print the error, of `source` whose text is `content`, and update the
+    /// exit code
+    pub fn fail(&mut self, err: &Error, source: &SourceId, content: &str) {
+        let mut cache = (source.clone(), Source::from(content));
+        self.eprint(err, source, &mut cache);
         self.code = if self.code == 0 { err.code() } else { 1 };
     }
 }

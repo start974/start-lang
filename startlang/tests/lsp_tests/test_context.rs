@@ -1,6 +1,3 @@
-#![allow(deprecated)]
-#![allow(dead_code)]
-
 use assert_cmd::cargo::cargo_bin_cmd;
 use fs_extra::dir::CopyOptions;
 use std::fmt::Debug;
@@ -10,7 +7,7 @@ use std::path::Path;
 use std::process::Stdio;
 use temp_dir::TempDir;
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
-use tokio::process::{Child, ChildStdin, ChildStdout};
+use tokio::process::{ChildStdin, ChildStdout};
 use tower_lsp::lsp_types::TextDocumentItem;
 use tower_lsp::lsp_types::{notification::Notification, *};
 use tower_lsp::{jsonrpc, lsp_types, lsp_types::request::Request};
@@ -30,7 +27,6 @@ fn encode_message(content_type: Option<&str>, message: &str) -> String {
 pub struct TestContext {
     pub stdin: ChildStdin,
     pub stdout: BufReader<ChildStdout>,
-    pub child: Child,
     pub request_id: i64,
     pub version_id: i32,
     pub workspace: TempDir,
@@ -71,7 +67,6 @@ impl TestContext {
         Self {
             stdin,
             stdout,
-            child,
             request_id: 0,
             version_id: 0,
             workspace,
@@ -360,7 +355,6 @@ impl TestContext {
         let mut initialize: <lsp_types::request::Initialize as Request>::Params =
             serde_json::from_str(initialize).unwrap();
         let workspace_url = Url::from_file_path(self.workspace.path()).unwrap();
-        initialize.root_path = Some(self.workspace.path().to_string_lossy().to_string());
         initialize.root_uri = Some(workspace_url.clone());
         initialize.workspace_folders = Some(vec![WorkspaceFolder {
             name: "tmp".to_owned(),
