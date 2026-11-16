@@ -46,7 +46,7 @@ mod tests {
 
     /// `src` lowered, then printed
     fn printed(src: &str) -> String {
-        Printer::from(Plain).to_string(&lower(src))
+        Plain.to_string(&lower(src))
     }
 
     /// the last command of `src`

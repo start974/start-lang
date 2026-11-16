@@ -203,7 +203,7 @@ mod tests {
             names: &module,
         };
         assert_eq!(
-            Printer::from(Plain).to_string(&shown),
+            Plain.to_string(&shown),
             "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := nat\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
         );
     }

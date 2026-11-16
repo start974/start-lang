@@ -103,7 +103,7 @@ mod tests {
     }
 
     fn shown(expr: &Expression, names: &Module) -> String {
-        Printer::from(Plain).to_string(&In { value: expr, names })
+        Plain.to_string(&In { value: expr, names })
     }
 
     #[test]

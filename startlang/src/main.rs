@@ -8,7 +8,6 @@ mod format;
 mod lsp;
 mod printer;
 mod run;
-mod theme;
 mod tui;
 
 #[derive(Parser)]

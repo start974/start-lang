@@ -3,7 +3,7 @@
 //! (`TypeAnnotation`), an expression without `e : T` (its type is on the
 //! node). A use is shown `name@id`, its name taken from the program
 //! (`Names`). Each node builds a document annotated with what each piece is
-//! (`Ann`); a `Printer` lays it out and its `Theme` gives each annotation its
+//! (`Ann`); a `Printer` lays it out and gives each annotation its
 //! look.
 
 use crate::kir::reference;
@@ -15,7 +15,7 @@ use crate::tir::{
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, Theme, item, section};
+pub use crate::common::{Plain, Pretty, Printer, item, section};
 pub use crate::kir::printer::{In, PrettyIn};
 
 /// what a piece of `tir` is

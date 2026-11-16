@@ -7,6 +7,7 @@ use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
+use ir::pir::printer::Printer as _;
 use ir::tir::{Named as _, Typed as _};
 use ir::{kir, pir, tir};
 use pass::execution::{Values, Vm};
@@ -72,8 +73,9 @@ pub struct Session {
     /// colors of the commands, summaries and errors (none when the output is
     /// not a terminal)
     theme: Theme,
-    /// look of the IRs printed by `ir`
-    pir_theme: crate::theme::pir::Theme,
+    /// printer of the commands, in the look of `pir` (the errors of an
+    /// input have a printer of their own, of its source)
+    printer: Printer,
 }
 
 impl Default for Session {
@@ -82,7 +84,7 @@ impl Default for Session {
             passes: Passes::default(),
             inputs: 0,
             theme: Theme::colored(),
-            pir_theme: crate::theme::pir::Theme::colored(),
+            printer: Printer::new(SourceId::Unknown),
         }
     }
 }
@@ -117,7 +119,7 @@ impl Session {
             .scan(0, |first, command| {
                 let code = Part::Code {
                     first: *first,
-                    text: styled(&pir::printer::Printer::from(&self.pir_theme).to_string(&command)),
+                    text: styled(&self.printer.to_string(&command)),
                 };
                 *first += code.height() as usize;
                 let summary = typed

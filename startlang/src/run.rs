@@ -157,25 +157,25 @@ impl Compiler {
     /// print the tokens if `--debug lexing`
     #[inline]
     fn debug_lexing(&self, tokens: &TokenStream) {
-        self.printer.debug_tokens(self.debug_lexing, tokens);
+        self.printer.debug_ir(self.debug_lexing, tokens);
     }
 
     /// print the `pir` if `--debug parsing`
     #[inline]
     fn debug_parsing(&self, pir: &pir::File) {
-        self.printer.debug_pir(self.debug_parsing, pir);
+        self.printer.debug_ir(self.debug_parsing, pir);
     }
 
     /// print the `sir` if `--debug lowering`
     #[inline]
     fn debug_lowering(&self, sir: &sir::File) {
-        self.printer.debug_sir(self.debug_lowering, sir);
+        self.printer.debug_ir(self.debug_lowering, sir);
     }
 
     /// print the module if `--debug resolution`
     #[inline]
     fn debug_resolution(&self, module: &kir::Module) {
-        self.printer.debug_kir(self.debug_resolution, module);
+        self.printer.debug_in(self.debug_resolution, module, module);
     }
 
     /// print the dependency graph of the module, in dot, if `--debug
@@ -189,19 +189,20 @@ impl Compiler {
     /// print the module if `--debug inference`
     #[inline]
     fn debug_inference(&self, module: &kir::Module) {
-        self.printer.debug_kir(self.debug_inference, module);
+        self.printer.debug_in(self.debug_inference, module, module);
     }
 
     /// print the `tir` if `--debug type-checking`
     #[inline]
     fn debug_type_checking(&self, module: &tir::Module) {
-        self.printer.debug_tir(self.debug_type_checking, module);
+        self.printer
+            .debug_in(self.debug_type_checking, module, module);
     }
 
     /// print the `lir` if `--debug codegen`
     #[inline]
     fn debug_codegen(&self, lir: &lir::Module) {
-        self.printer.debug_lir(self.debug_codegen, lir);
+        self.printer.debug_ir(self.debug_codegen, lir);
     }
 }
 

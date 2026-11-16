@@ -1,7 +1,7 @@
 //! Printing of `pir`: the tree as it is, each token with its comments; a
 //! `Paren` always prints its parentheses. Each node builds a document
-//! annotated with what each piece is (`Ann`); a `Printer` lays it out and its
-//! `Theme` gives each annotation its look.
+//! annotated with what each piece is (`Ann`); a `Printer` lays it out and
+//! gives each annotation its look.
 
 use crate::pir::command::keyword::*;
 use crate::pir::expression::definition::TypedBy;
@@ -14,7 +14,7 @@ use crate::pir::{
 use crate::token::printer::{character, comment, documentation};
 use crate::token::{Token, Trivia};
 
-pub use crate::common::{Pretty, Printer, Theme};
+pub use crate::common::{Plain, Pretty, Printer};
 
 /// what a piece of `pir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

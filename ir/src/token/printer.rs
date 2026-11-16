@@ -1,12 +1,12 @@
 //! Printing of the tokens: one per line, its kind and its value
 //! (`IDENTIFIER(a)`), with the comments and blank lines written around it.
 //! Each piece is annotated with what it is (`Ann`); a `Printer` lays it out
-//! and its `Theme` gives each annotation its look.
+//! and gives each annotation its look.
 
 use crate::token::{Comment, DocComment, Token, TokenKind, TokenStream, Trivia};
 use pretty::RcDoc;
 
-pub use crate::common::{Pretty, Printer, Theme};
+pub use crate::common::{Pretty, Printer};
 
 /// what a piece of the tokens is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,7 +173,7 @@ mod tests {
     /// no look, at width 80
     struct Plain;
 
-    impl Theme<Ann> for Plain {
+    impl Printer<Ann> for Plain {
         fn width(&self) -> usize {
             80
         }
@@ -184,7 +184,7 @@ mod tests {
     }
 
     fn printed(kind: TokenKind) -> String {
-        Printer::from(Plain).to_string(&Token::builder(kind, Span::default()).build())
+        Plain.to_string(&Token::builder(kind, Span::default()).build())
     }
 
     #[test]
@@ -198,9 +198,6 @@ mod tests {
         let token = Token::builder(TokenKind::Identifier("a".into()), Span::default())
             .item(DocComment::from(" doc ").into())
             .build();
-        assert_eq!(
-            Printer::from(Plain).to_string(&token),
-            "(** doc *)\nIDENTIFIER(a)"
-        );
+        assert_eq!(Plain.to_string(&token), "(** doc *)\nIDENTIFIER(a)");
     }
 }

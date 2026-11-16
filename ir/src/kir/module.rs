@@ -329,7 +329,7 @@ impl NamedStore<TypeId> for Module {
 mod tests {
     use super::*;
     use crate::kir::CommandKind;
-    use crate::kir::printer::{Ann, In, Printer, Theme};
+    use crate::kir::printer::{Ann, In, Printer};
     use crate::kir::{AnyScope, Node};
     use crate::location::Span;
 
@@ -403,7 +403,7 @@ mod tests {
         /// the pieces annotated as a type between brackets
         struct Types;
 
-        impl Theme<Ann> for Types {
+        impl Printer<Ann> for Types {
             fn width(&self) -> usize {
                 80
             }
@@ -425,7 +425,7 @@ mod tests {
         let t = error_type(&mut m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
         m.define();
-        let shown = Printer::from(Types).to_string(&In {
+        let shown = Types.to_string(&In {
             value: &m,
             names: &m,
         });

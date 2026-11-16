@@ -2,7 +2,7 @@
 //! lowercase and no final `.`; the module documentation first, each
 //! documentation on the line before its definition, written as markdown.
 //! Each node builds a document annotated with what each piece is (`Ann`); a
-//! `Printer` lays it out and its `Theme` gives each annotation its look.
+//! `Printer` lays it out and gives each annotation its look.
 
 use crate::sir::expression::ExpressionKind;
 use crate::sir::{
@@ -11,7 +11,7 @@ use crate::sir::{
 };
 use crate::token::printer::character;
 
-pub use crate::common::{Plain, Pretty, Printer, Theme, item};
+pub use crate::common::{Plain, Pretty, Printer, item};
 
 /// what a piece of `sir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

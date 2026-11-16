@@ -1,14 +1,14 @@
 //! Printing of `lir`: a module in two sections, its definitions, a global
 //! each (`global #id (* symbol *) := init`), then the values to make for
 //! `main`, one per `eval` (`eval #id := expr`). Each node builds a document
-//! annotated with what each piece is (`Ann`); a `Printer` lays it out and its
-//! `Theme` gives each annotation its look.
+//! annotated with what each piece is (`Ann`); a `Printer` lays it out and
+//! gives each annotation its look.
 
 use crate::lir::{Constant, Expression, Global, Module, Output};
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, Theme, item, section};
+pub use crate::common::{Plain, Pretty, Printer, item, section};
 
 /// what a piece of `lir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,7 +114,7 @@ mod tests {
     where
         P: Pretty,
     {
-        Printer::from(Plain).to_string(x)
+        Plain.to_string(x)
     }
 
     #[test]

@@ -106,7 +106,7 @@ mod tests {
             value: &nat,
             names: &module,
         };
-        assert_eq!(Printer::from(Plain).to_string(&shown), "nat");
+        assert_eq!(Plain.to_string(&shown), "nat");
         assert_eq!(nat.span(), Span::new(3, 6));
     }
 
@@ -120,7 +120,7 @@ mod tests {
             value: &var,
             names: &module,
         };
-        assert_eq!(Printer::from(Plain).to_string(&shown), "N@0.0");
+        assert_eq!(Plain.to_string(&shown), "N@0.0");
         assert_eq!(var.span(), Span::new(10, 11));
     }
 
@@ -134,7 +134,7 @@ mod tests {
             value: &error,
             names: &module,
         };
-        assert_eq!(Printer::from(Plain).to_string(&shown), "<error>");
+        assert_eq!(Plain.to_string(&shown), "<error>");
     }
 
     #[test]

@@ -4,11 +4,9 @@ use super::Style;
 use ir::token::printer::Ann;
 use std::fmt;
 
-/// the width of the tokens printed and the look of each piece;
-/// `Theme::default()` has no color
-#[derive(Debug, Clone)]
+/// the look of each piece of the tokens; `Theme::default()` has no color
+#[derive(Debug, Clone, Default)]
 pub struct Theme {
-    width: usize,
     kind: Style,
     identifier: Style,
     number: Style,
@@ -18,26 +16,10 @@ pub struct Theme {
     documentation: Style,
 }
 
-impl Default for Theme {
-    fn default() -> Self {
-        Self {
-            width: 80,
-            kind: Style::default(),
-            identifier: Style::default(),
-            number: Style::default(),
-            character: Style::default(),
-            operator: Style::default(),
-            comment: Style::default(),
-            documentation: Style::default(),
-        }
-    }
-}
-
 impl Theme {
     /// with colors, for a terminal: molokai-like
     pub fn colored() -> Self {
         Self {
-            width: 80,
             kind: Style::rgb(0x66, 0xd9, 0xef),
             identifier: Style::rgb(0xa6, 0xe2, 0x2e),
             number: Style::rgb(0xae, 0x81, 0xff),
@@ -47,14 +29,9 @@ impl Theme {
             documentation: Style::rgb(0xfd, 0x97, 0x1f).italic(),
         }
     }
-}
 
-impl ir::token::printer::Theme<Ann> for Theme {
-    fn width(&self) -> usize {
-        self.width
-    }
-
-    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    /// write `text` with the look of `ann`
+    pub fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         let style = match ann {
             Ann::Kind => self.kind,
             Ann::Identifier => self.identifier,

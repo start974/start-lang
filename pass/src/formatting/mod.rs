@@ -31,14 +31,14 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::parsing::Parsing as _;
     use ir::location::SourceId;
-    use ir::pir::printer::{Ann, Printer, Theme};
+    use ir::pir::printer::{Ann, Printer};
     use ir::pir::{self, CommandKind, Expression};
     use std::fmt;
 
     /// no look, at width 80
     struct Plain;
 
-    impl Theme<Ann> for Plain {
+    impl Printer<Ann> for Plain {
         fn width(&self) -> usize {
             80
         }
@@ -58,7 +58,7 @@ mod tests {
 
     /// `src` parsed, formatted, printed
     fn formatted(src: &str) -> String {
-        Printer::from(Plain).to_string(&parse(src).format())
+        Plain.to_string(&parse(src).format())
     }
 
     #[test]

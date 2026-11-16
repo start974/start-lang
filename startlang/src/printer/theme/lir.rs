@@ -1,0 +1,49 @@
+//! The look of `lir` (`--debug codegen`).
+
+use super::Style;
+use ir::lir::printer::Ann;
+use std::fmt;
+
+/// the look of each piece of `lir`; `Theme::default()` has no color
+#[derive(Debug, Clone, Default)]
+pub struct Theme {
+    keyword: Style,
+    operator: Style,
+    def_var: Style,
+    expr_var: Style,
+    number: Style,
+    character: Style,
+    boolean: Style,
+    comment: Style,
+}
+
+impl Theme {
+    /// with colors, for a terminal: molokai-like, as the tokens
+    pub fn colored() -> Self {
+        Self {
+            keyword: Style::rgb(0xf9, 0x26, 0x72),
+            operator: Style::rgb(0xf9, 0x26, 0x72),
+            def_var: Style::rgb(0xa6, 0xe2, 0x2e),
+            expr_var: Style::rgb(0xf8, 0xf8, 0xf2),
+            number: Style::rgb(0xae, 0x81, 0xff),
+            character: Style::rgb(0xe6, 0xdb, 0x74),
+            boolean: Style::rgb(0xae, 0x81, 0xff),
+            comment: Style::rgb(0x75, 0x71, 0x5e).italic(),
+        }
+    }
+
+    /// write `text` with the look of `ann`
+    pub fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        let style = match ann {
+            Ann::Keyword => self.keyword,
+            Ann::Operator => self.operator,
+            Ann::DefVar => self.def_var,
+            Ann::ExprVar => self.expr_var,
+            Ann::Number => self.number,
+            Ann::Character => self.character,
+            Ann::Boolean => self.boolean,
+            Ann::Comment => self.comment,
+        };
+        write!(out, "{}", style.paint(text))
+    }
+}

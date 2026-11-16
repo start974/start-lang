@@ -203,7 +203,7 @@ mod tests {
             names: &module,
         };
         assert_eq!(
-            Printer::from(Plain).to_string(&shown),
+            Plain.to_string(&shown),
             "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\n\n(* --- commands --- *)\ndefine a@0.0"
         );
     }
@@ -238,6 +238,6 @@ mod tests {
             value: &module[b],
             names: &module,
         };
-        assert_eq!(Printer::from(Plain).to_string(&shown), "def b@0.1 := a@0.0");
+        assert_eq!(Plain.to_string(&shown), "def b@0.1 := a@0.0");
     }
 }

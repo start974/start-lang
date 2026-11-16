@@ -265,7 +265,7 @@ mod tests {
             names: &m,
         };
         assert_eq!(
-            Printer::from(Plain).to_string(&shown),
+            Plain.to_string(&shown),
             "module m@0\n(** m *)\n\n\
              (* --- types --- *)\n(** d *)\ntype T@0.0 := nat\ntype U@0.1 := T@0.0\n\n\
              (* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\ndef b@0.1 : T@0.0 := 3\n\

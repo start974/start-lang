@@ -1,6 +1,6 @@
 //! Printing shared by every IR: a node builds a document annotated with what
-//! each piece is (`Pretty`), the `Printer` lays it out, and its `Theme` writes
-//! each annotated piece. Each IR has its own annotations.
+//! each piece is (`Pretty`), a `Printer` lays it out and writes each
+//! annotated piece with its look. Each IR has its own annotations.
 
 use pretty::{RcDoc, Render, RenderAnnotated};
 use std::fmt;
@@ -14,26 +14,92 @@ pub trait Pretty {
     fn pretty(&self) -> RcDoc<'_, Self::Ann>;
 }
 
-/// renders the annotations `A`, at its width
-pub trait Theme<A> {
+/// renders a document of annotations `A`: laid out at its width, each
+/// annotated piece written with its look
+pub trait Printer<A>: Sized
+where
+    A: Copy,
+{
     /// the width the document is laid out at
     fn width(&self) -> usize;
 
     /// write `text` with the look of `ann`
     fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
+
+    /// write `doc` to `out`
+    fn render(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result {
+        doc.render_raw(
+            self.width(),
+            &mut Stream {
+                printer: self,
+                out,
+                anns: Vec::new(),
+            },
+        )
+    }
+
+    /// `x` rendered, for `format!`, `println!`, …: written to their formatter
+    fn display<'p, P>(&'p self, x: &'p P) -> Display<'p, Self, P>
+    where
+        P: Pretty<Ann = A>,
+    {
+        Display { printer: self, x }
+    }
+
+    /// the text of `x`
+    fn to_string<P>(&self, x: &P) -> String
+    where
+        P: Pretty<Ann = A>,
+    {
+        self.display(x).to_string()
+    }
+
+    /// `x` on stdout, then a newline
+    fn println<P>(&self, x: &P)
+    where
+        P: Pretty<Ann = A>,
+    {
+        println!("{}", self.display(x));
+    }
+
+    /// `x` on stderr, then a newline
+    fn eprintln<P>(&self, x: &P)
+    where
+        P: Pretty<Ann = A>,
+    {
+        eprintln!("{}", self.display(x));
+    }
 }
 
 /// no look, at a width of 80: each piece written as is, whatever its
 /// annotation
 pub struct Plain;
 
-impl<A> Theme<A> for Plain {
+impl<A> Printer<A> for Plain
+where
+    A: Copy,
+{
     fn width(&self) -> usize {
         80
     }
 
     fn write(&self, _: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         out.write_str(text)
+    }
+}
+
+/// a printer borrowed prints as the printer
+impl<A, T> Printer<A> for &T
+where
+    T: Printer<A>,
+    A: Copy,
+{
+    fn width(&self) -> usize {
+        (*self).width()
+    }
+
+    fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        (*self).write(ann, text, out)
     }
 }
 
@@ -63,95 +129,15 @@ where
     })
 }
 
-/// a theme borrowed renders as the theme
-impl<A, T> Theme<A> for &T
-where
-    T: Theme<A>,
-{
-    fn width(&self) -> usize {
-        (*self).width()
-    }
-
-    fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        (*self).write(ann, text, out)
-    }
-}
-
-/// renders a document: laid out at the width of its theme, each annotated
-/// piece written by the theme
-pub struct Printer<T> {
-    theme: T,
-}
-
-/// a printer rendering with the theme
-impl<T> From<T> for Printer<T> {
-    fn from(theme: T) -> Self {
-        Self { theme }
-    }
-}
-
-impl<T> Printer<T> {
-    /// write `doc` to `out`
-    pub fn render<A>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
-    where
-        T: Theme<A>,
-        A: Copy,
-    {
-        doc.render_raw(
-            self.theme.width(),
-            &mut Stream {
-                theme: &self.theme,
-                out,
-                anns: Vec::new(),
-            },
-        )
-    }
-
-    /// `x` rendered, for `format!`, `println!`, …: written to their formatter
-    pub fn display<'p, P>(&'p self, x: &'p P) -> Display<'p, T, P>
-    where
-        P: Pretty,
-    {
-        Display { printer: self, x }
-    }
-
-    /// the text of `x`
-    pub fn to_string<P>(&self, x: &P) -> String
-    where
-        T: Theme<P::Ann>,
-        P: Pretty,
-    {
-        self.display(x).to_string()
-    }
-
-    /// `x` on stdout, then a newline
-    pub fn println<P>(&self, x: &P)
-    where
-        T: Theme<P::Ann>,
-        P: Pretty,
-    {
-        println!("{}", self.display(x));
-    }
-
-    /// `x` on stderr, then a newline
-    pub fn eprintln<P>(&self, x: &P)
-    where
-        T: Theme<P::Ann>,
-        P: Pretty,
-    {
-        eprintln!("{}", self.display(x));
-    }
-}
-
 /// `x` rendered by `printer` (`Printer::display`)
 pub struct Display<'p, T, P> {
-    printer: &'p Printer<T>,
+    printer: &'p T,
     x: &'p P,
 }
 
 impl<T, P> fmt::Display for Display<'_, T, P>
 where
-    T: Theme<P::Ann>,
+    T: Printer<P::Ann>,
     P: Pretty,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -159,10 +145,10 @@ where
     }
 }
 
-/// `out` as the `pretty` crate writes to it: a piece is written by the theme
-/// with its innermost annotation, as is without one
+/// `out` as the `pretty` crate writes to it: a piece is written by the
+/// printer with its innermost annotation, as is without one
 struct Stream<'p, T, A, W> {
-    theme: &'p T,
+    printer: &'p T,
     out: &'p mut W,
     /// the annotations open, the innermost last
     anns: Vec<A>,
@@ -170,7 +156,8 @@ struct Stream<'p, T, A, W> {
 
 impl<T, A, W> Render for Stream<'_, T, A, W>
 where
-    T: Theme<A>,
+    T: Printer<A>,
+    A: Copy,
     W: fmt::Write,
 {
     type Error = fmt::Error;
@@ -181,7 +168,7 @@ where
 
     fn write_str_all(&mut self, s: &str) -> Result<(), Self::Error> {
         match self.anns.last() {
-            Some(ann) => self.theme.write(ann, s, self.out),
+            Some(ann) => self.printer.write(ann, s, self.out),
             None => self.out.write_str(s),
         }
     }
@@ -193,7 +180,7 @@ where
 
 impl<T, A, W> RenderAnnotated<'_, A> for Stream<'_, T, A, W>
 where
-    T: Theme<A>,
+    T: Printer<A>,
     A: Copy,
     W: fmt::Write,
 {
@@ -221,7 +208,7 @@ mod tests {
     /// writes each piece as `[ann|text]`, at its width
     struct Brackets(usize);
 
-    impl Theme<Ann> for Brackets {
+    impl Printer<Ann> for Brackets {
         fn width(&self) -> usize {
             self.0
         }
@@ -250,8 +237,8 @@ mod tests {
         }
     }
 
-    fn printer(width: usize) -> Printer<Brackets> {
-        Printer::from(Brackets(width))
+    fn printer(width: usize) -> Brackets {
+        Brackets(width)
     }
 
     #[test]

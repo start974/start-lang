@@ -459,7 +459,7 @@ mod tests {
         assert_eq!(m.commands().len(), 2);
         let shown = kir::printer::In { value: m, names: m };
         assert_eq!(
-            kir::printer::Printer::from(kir::printer::Plain).to_string(&shown),
+            kir::printer::Printer::to_string(&kir::printer::Plain, &shown),
             "module test@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef _@0.0 := 1\n\n(* --- commands --- *)\n(* left out *) help x\neval _@0.0"
         );
     }

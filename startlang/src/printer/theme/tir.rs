@@ -1,14 +1,12 @@
-//! The look of `sir` (`--debug lowering`).
+//! The look of `tir` (`--debug type-checking`).
 
 use super::Style;
-use ir::sir::printer::Ann;
+use ir::tir::printer::Ann;
 use std::fmt;
 
-/// the width of `sir` printed and the look of each piece;
-/// `Theme::default()` has no color
-#[derive(Debug, Clone)]
+/// the look of each piece of `tir`; `Theme::default()` has no color
+#[derive(Debug, Clone, Default)]
 pub struct Theme {
-    width: usize,
     keyword: Style,
     operator: Style,
     def_var: Style,
@@ -19,31 +17,13 @@ pub struct Theme {
     character: Style,
     boolean: Style,
     documentation: Style,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Self {
-            width: 80,
-            keyword: Style::default(),
-            operator: Style::default(),
-            def_var: Style::default(),
-            expr_var: Style::default(),
-            ty_var: Style::default(),
-            builtin_type: Style::default(),
-            number: Style::default(),
-            character: Style::default(),
-            boolean: Style::default(),
-            documentation: Style::default(),
-        }
-    }
+    comment: Style,
 }
 
 impl Theme {
     /// with colors, for a terminal: molokai-like, as the tokens
     pub fn colored() -> Self {
         Self {
-            width: 80,
             keyword: Style::rgb(0xf9, 0x26, 0x72),
             operator: Style::rgb(0xf9, 0x26, 0x72),
             def_var: Style::rgb(0xa6, 0xe2, 0x2e),
@@ -54,16 +34,12 @@ impl Theme {
             character: Style::rgb(0xe6, 0xdb, 0x74),
             boolean: Style::rgb(0xae, 0x81, 0xff),
             documentation: Style::rgb(0xfd, 0x97, 0x1f).italic(),
+            comment: Style::rgb(0x75, 0x71, 0x5e).italic(),
         }
     }
-}
 
-impl ir::sir::printer::Theme<Ann> for Theme {
-    fn width(&self) -> usize {
-        self.width
-    }
-
-    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    /// write `text` with the look of `ann`
+    pub fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         let style = match ann {
             Ann::Keyword => self.keyword,
             Ann::Operator => self.operator,
@@ -75,6 +51,7 @@ impl ir::sir::printer::Theme<Ann> for Theme {
             Ann::Character => self.character,
             Ann::Boolean => self.boolean,
             Ann::Documentation => self.documentation,
+            Ann::Comment => self.comment,
         };
         write!(out, "{}", style.paint(text))
     }

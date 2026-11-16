@@ -1,10 +1,10 @@
 //! Printing of `kir`: a module, its header (`module name@id`, its
-//! documentation), then three sections: its type definitions and its
+//! documentation), then three sections: its type definitions and
 //! expression definitions in the order of their ids, the fresh ones `_@id`;
 //! its commands, a definition placed by a `define`. A use is shown
 //! `name@id`, its name taken from the program (`Names`). Each node builds a
 //! document annotated with what each piece is (`Ann`); a `Printer` lays it
-//! out and its `Theme` gives each annotation its look.
+//! out and gives each annotation its look.
 
 use crate::kir::{
     Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module,
@@ -14,7 +14,7 @@ use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentatio
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, Theme, item, section};
+pub use crate::common::{Plain, Pretty, Printer, item, section};
 
 /// what a piece of `kir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -221,7 +221,7 @@ impl PrettyIn for Command {
             CommandKind::LeftOut(cmd) => {
                 return text("(* left out *)", Ann::Comment)
                     .append(Doc::space())
-                    .append(Doc::text(SirPrinter::from(SirPlain).to_string(cmd)));
+                    .append(Doc::text(SirPlain.to_string(cmd)));
             }
         };
         item(None, text(keyword, Ann::Keyword), content)
