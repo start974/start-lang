@@ -11,14 +11,14 @@ use pass::execution::{Executing as _, Value, Values, Vm};
 
 use std::path::Path;
 
-/// the kind of the file at `path`, from its extension; else error 104
+/// the kind of the file at `path`, from its extension; else error 102
 pub fn kind_of(path: &Path) -> Result<FileKind, Errors> {
     FileKind::of(&SourceId::File(path.to_path_buf()))
         .ok_or_else(|| error::unknown_extension(path).into())
 }
 
 /// the kind and the text of the file at `path`; not read without a kind
-/// (104), else error 101 if it cannot be read: each error given to `fail`,
+/// (102), else error 101 if it cannot be read: each error given to `fail`,
 /// then `Sandbox` and no text (the tool does not run)
 pub fn load<F>(path: &Path, fail: F) -> (FileKind, String)
 where

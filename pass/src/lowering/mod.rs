@@ -7,7 +7,7 @@
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
-//! A file of code holds definitions only: a command there is an error (203),
+//! A file of code holds definitions only: a command there is an error (401),
 //! left out.
 
 mod error;
@@ -149,7 +149,7 @@ mod tests {
             .map(|err| (err.code(), err.span()))
             .collect();
         // the whole command, keyword and dot
-        assert_eq!(codes, [(203, span(12..19)), (203, span(20..27))]);
+        assert_eq!(codes, [(401, span(12..19)), (401, span(20..27))]);
         let sir::Content::Code(defs) = file.content else {
             panic!("a file of code");
         };

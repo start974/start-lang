@@ -1,4 +1,4 @@
-//! Diagnostics of the typing errors (codes 3xx; 301, an unknown name, is
+//! Diagnostics of the typing errors (codes 7xx; 501, an unknown name, is
 //! found by the resolution).
 
 use errors::{Error, Message};
@@ -17,7 +17,7 @@ fn ty(ty: &tir::Type) -> Message {
 pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> Error {
     let expected = ty(expected);
     let found = ty(found);
-    Error::new(302, Message::text("Type mismatch."))
+    Error::new(701, Message::text("Type mismatch."))
         .with_span(span)
         .with_text(
             Message::text("Found type ")

@@ -14,8 +14,8 @@ $ startlang run forward.scod
 
 ```
 $ startlang run twice.scod
-? 48
-[304] Error: Name defined twice.
+? 248
+[504] Error: Name defined twice.
    ╭─[ twice.scod:2:5 ]
    │
  2 │ def a := 2.
@@ -34,8 +34,8 @@ $ startlang run twice.scod
 
 ```
 $ startlang run cycle.scod
-? 49
-[305] Error: Cycle of definitions.
+? 249
+[505] Error: Cycle of definitions.
    ╭─[ cycle.scod:1:5 ]
    │
  1 │ def a := b.
@@ -51,8 +51,8 @@ $ startlang run cycle.scod
 
 ```
 $ startlang run kind.scod
-? 47
-[303] Error: Wrong kind of name.
+? 247
+[503] Error: Wrong kind of name.
    ╭─[ kind.scod:2:10 ]
    │
  2 │ def a := T.
@@ -71,8 +71,8 @@ $ startlang run kind.scod
 
 ```
 $ startlang run unknown.scod
-? 45
-[301] Error: Name not found.
+? 245
+[501] Error: Name not found.
    ╭─[ unknown.scod:1:10 ]
    │
  1 │ def a := x.
@@ -91,8 +91,8 @@ $ startlang run unknown.scod
 
 ```
 $ startlang run typing.scod
-? 46
-[302] Error: Type mismatch.
+? 189
+[701] Error: Type mismatch.
    ╭─[ typing.scod:1:17 ]
    │
  1 │ def a : bool := 1.
@@ -113,8 +113,8 @@ $ startlang run typing.scod
 
 ```
 $ startlang run parsing.scod
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ parsing.scod:1:10 ]
    │
  1 │ def a := .

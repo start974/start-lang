@@ -15,14 +15,14 @@ pub fn read_file(path: &Path) -> Error {
 
 /// `startlang tui` started without a terminal (stdin or stdout redirected)
 pub fn no_terminal() -> Error {
-    Error::new(103, Message::text("The TUI needs a terminal.")).with_help(Message::text(
+    Error::new(131, Message::text("The TUI needs a terminal.")).with_help(Message::text(
         "run `startlang tui` in a terminal, without redirecting its input or output",
     ))
 }
 
 pub fn write_file(path: &Path) -> Error {
     Error::new(
-        102,
+        121,
         Message::text("Cannot write file ")
             .append(Message::quoted(path.to_string_lossy()).important())
             .with_text("."),
@@ -35,7 +35,7 @@ pub fn write_file(path: &Path) -> Error {
 /// a file whose extension gives no kind
 pub fn unknown_extension(path: &Path) -> Error {
     Error::new(
-        104,
+        102,
         Message::text("Unknown file extension: ")
             .append(Message::quoted(path.to_string_lossy()).important())
             .with_text("."),

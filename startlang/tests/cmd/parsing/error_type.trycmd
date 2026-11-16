@@ -2,8 +2,8 @@
 
 ```
 $ startlang run not_end.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ not_end.snbx:1:8 ]
    │
  1 │ type N
@@ -21,8 +21,8 @@ $ startlang run not_end.snbx
 ```
 ```
 $ startlang run no_eq_def.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ no_eq_def.snbx:1:8 ]
    │
  1 │ type N nat.
@@ -41,8 +41,8 @@ $ startlang run no_eq_def.snbx
 
 ```
 $ startlang run no_space.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ no_space.snbx:1:1 ]
    │
  1 │ TypeN := nat.
@@ -62,8 +62,8 @@ $ startlang run no_space.snbx
 
 ```
 $ startlang run wrong_name.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ wrong_name.snbx:1:6 ]
    │
  1 │ type 1 := nat.
@@ -83,7 +83,7 @@ $ startlang run wrong_name.snbx
 ```
 $ startlang run just_keyword.snbx
 ? 1
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ just_keyword.snbx:1:5 ]
    │
  1 │ type.
@@ -97,7 +97,7 @@ $ startlang run just_keyword.snbx
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ just_keyword.snbx:2:5 ]
    │
  2 │ type.

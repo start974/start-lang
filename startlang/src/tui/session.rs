@@ -298,7 +298,7 @@ mod tests {
         assert_eq!(parts[0], part("Code", "def a := 3.   Eval not_exits."));
         let (kind, report) = &parts[1];
         assert_eq!(*kind, "Error");
-        assert!(report.contains("[301] Error: Name not found."), "{report}");
+        assert!(report.contains("[501] Error: Name not found."), "{report}");
         // in the second input, its first line
         assert!(report.contains("input_2:1:20"), "{report}");
         assert_eq!(parts.len(), 2);

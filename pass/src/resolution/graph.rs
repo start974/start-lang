@@ -72,8 +72,8 @@ pub struct Graph<'a> {
 
 impl<'a> Graph<'a> {
     /// the graph of `file`, its names in the scope of its kind, after the
-    /// modules of `env`; with the errors of the names: not found (301), of
-    /// the wrong kind (303), defined twice (304, `Code`)
+    /// modules of `env`; with the errors of the names: not found (501), of
+    /// the wrong kind (503), defined twice (504, `Code`)
     pub fn new(file: &'a sir::File, env: &Env) -> Partial<Self> {
         let mut builder = Builder {
             env,
@@ -115,7 +115,7 @@ impl<'a> Graph<'a> {
 
     /// the vertices, each one after the ones it uses, in source order where
     /// it does not matter; with a cycle, in source order, and its error
-    /// (305)
+    /// (505)
     pub fn order(&self) -> Partial<Vec<usize>> {
         let (mut path, mut order) = (Vec::new(), Vec::new());
         for v in 0..self.vertices.len() {
@@ -407,11 +407,11 @@ mod tests {
 
     #[test]
     fn a_cycle_in_source_order_with_its_error() {
-        assert_eq!(order("def a := b.\ndef b := a.", FileKind::Code).1, [305]);
+        assert_eq!(order("def a := b.\ndef b := a.", FileKind::Code).1, [505]);
         let types = "def a : T := 1.\ntype T := U.\ntype U := T.";
-        assert_eq!(order(types, FileKind::Code).1, [305]);
+        assert_eq!(order(types, FileKind::Code).1, [505]);
         let (names, codes) = order("def a := (a : nat).", FileKind::Code);
-        assert_eq!((names, codes), (strings(&["a"]), vec![305]));
+        assert_eq!((names, codes), (strings(&["a"]), vec![505]));
         // the cycle `a → b → a`, reported on `a`, not on `c`
         let sir = file("def c := a.\ndef a := b.\ndef b := a.", FileKind::Code);
         let order = Graph::new(&sir, &Env::default()).value.order();
@@ -431,12 +431,12 @@ mod tests {
         // the second `a` is not a vertex: every use is of the first one
         let sir = file("def a := 1.\ndef a := 2.\ndef c := a.", FileKind::Code);
         let graph = Graph::new(&sir, &Env::default());
-        assert_eq!(codes(&graph), [304]);
+        assert_eq!(codes(&graph), [504]);
         assert_eq!(edges(&graph.value), [("a", vec![]), ("c", vec!["a"])]);
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(0)));
         // whatever its kind
         let sir = file("def a := 1.\ntype a := nat.", FileKind::Code);
-        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [304]);
+        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [504]);
     }
 
     #[test]
@@ -453,7 +453,7 @@ mod tests {
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(1)));
         // a use before the definition: not found
         let sir = file("def a := b.\ndef b := 1.", FileKind::Sandbox);
-        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [301]);
+        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [501]);
     }
 
     #[test]
@@ -486,7 +486,7 @@ mod tests {
         // the type `a` of the previous module in `Sandbox`: a wrong kind
         let sir = file(src, FileKind::Sandbox);
         let graph = Graph::new(&sir, &env);
-        assert_eq!(codes(&graph), [303]);
+        assert_eq!(codes(&graph), [503]);
         assert_eq!(target(&graph.value, 9, 10), None);
     }
 
@@ -497,11 +497,11 @@ mod tests {
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default());
-        assert_eq!(codes(&graph), [303, 303, 301]);
+        assert_eq!(codes(&graph), [503, 503, 501]);
         // a help of either kind
         let sir = file("type T := nat.\nHelp y.\nHelp T.", FileKind::Sandbox);
         let graph = Graph::new(&sir, &Env::default());
-        assert_eq!(codes(&graph), [301]);
+        assert_eq!(codes(&graph), [501]);
         assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));
     }
 }

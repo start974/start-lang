@@ -28,7 +28,7 @@ impl kir::Scope<kir::TypeId> for Scope<'_> {
 
 /// the module of `file`, the next one of `env`: the vertices of `graph`
 /// declared in `order`, then the commands of `file`; a use without target
-/// (its error reported) is an error node, a definition not a vertex (304),
+/// (its error reported) is an error node, a definition not a vertex (504),
 /// a `Help` without target is left out
 pub(super) fn module(
     file: &sir::File,

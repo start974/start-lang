@@ -298,17 +298,17 @@ mod tests {
     fn errors_of_names() {
         let cases: [(&str, &[i32]); 8] = [
             // unknown
-            ("Eval x.", &[301]),
-            ("Help y.", &[301]),
-            ("def a : U := 1 : V.", &[301, 301]),
+            ("Eval x.", &[501]),
+            ("Help y.", &[501]),
+            ("def a : U := 1 : V.", &[501, 501]),
             // a use before its definition
-            ("Eval a.\ndef a := 1.", &[301]),
+            ("Eval a.\ndef a := 1.", &[501]),
             // one namespace: a name of the wrong kind
-            ("type T := nat.\nEval T.", &[303]),
-            ("def a := 1.\ndef b : a := 1.", &[303]),
+            ("type T := nat.\nEval T.", &[503]),
+            ("def a := 1.\ndef b : a := 1.", &[503]),
             // the last definition of `N` is an expression
-            ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[303]),
-            ("def a := 1.\ntype a := nat.\nEval a.", &[303]),
+            ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[503]),
+            ("def a := 1.\ntype a := nat.\nEval a.", &[503]),
         ];
         for (src, codes) in cases {
             let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
@@ -337,7 +337,7 @@ mod tests {
             .into_iter()
             .map(|err| err.code())
             .collect();
-        assert_eq!(codes, [303]);
+        assert_eq!(codes, [503]);
         let m = &resolved.value;
         let b = &m[expr_id(m, 1)];
         assert!(matches!(b.body().kind(), kir::ExpressionKind::Constant(_)));
@@ -428,7 +428,7 @@ mod tests {
         // every use refers to the first; the second is not declared, its
         // command left out
         let (m, codes) = forward("def c := a.\ndef a := 1.\ndef a := 2.\ndef d := a.");
-        assert_eq!(codes, [304]);
+        assert_eq!(codes, [504]);
         assert_eq!(m.commands().len(), 4);
         assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 9..10));
         let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
@@ -443,7 +443,7 @@ mod tests {
         assert_eq!(m.exprs().len(), 3);
         // whatever its kind
         let (m, codes) = forward("def a := 1.\ntype a := nat.\ntype T := a.");
-        assert_eq!(codes, [304, 303]);
+        assert_eq!(codes, [504, 503]);
         assert_eq!(m.types().len(), 1);
         assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
         let text = format!("{:?}", forward_errors("def a := 1.\ndef a := 2."));
@@ -576,8 +576,8 @@ mod tests {
             codes
         };
         // `T` is a type now, `c` was never defined
-        assert_eq!(codes(2, "Eval T."), [303]);
-        assert_eq!(codes(3, "Eval c."), [301]);
+        assert_eq!(codes(2, "Eval T."), [503]);
+        assert_eq!(codes(3, "Eval c."), [501]);
         assert!(codes(4, "def x : T := 1.").is_empty());
     }
 

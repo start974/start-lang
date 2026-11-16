@@ -14,7 +14,7 @@ pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
         .filter(|kind| !matches!(kind, TokenKind::EndOfInput));
     let text = found.map_or("unexpected end of input.", |_| "unexpected token.");
     let span = err.span();
-    Error::new(202, Message::text("Parsing error"))
+    Error::new(301, Message::text("Parsing error"))
         .with_span(Span::new(span.start, span.end))
         .with_text(Message::text(text))
         .with_expected_found(grammar::expected(err.expected()), self::found(found))

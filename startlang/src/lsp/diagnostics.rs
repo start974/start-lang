@@ -125,12 +125,12 @@ mod tests {
     fn a_document_of_code_resolved_as_code() {
         let code = |n| Some(NumberOrString::Number(n));
         let scod = "file:///m.scod";
-        assert_eq!(codes(scod, "def a := 1.\nEval a."), [code(203)]);
-        assert_eq!(codes(scod, "def a := 1.\ndef a := 2."), [code(304)]);
+        assert_eq!(codes(scod, "def a := 1.\nEval a."), [code(401)]);
+        assert_eq!(codes(scod, "def a := 1.\ndef a := 2."), [code(504)]);
         // a sandbox has commands, and shadows
         let snbx = "file:///m.snbx";
         let commands = codes(snbx, "def a := 1.\nEval a.");
-        assert!(!commands.contains(&code(203)), "{commands:?}");
+        assert!(!commands.contains(&code(401)), "{commands:?}");
         assert!(codes(snbx, "def a := 1.\ndef a := 2.").is_empty());
     }
 
@@ -139,7 +139,7 @@ mod tests {
         let url = Url::parse("file:///dir/m.st").unwrap();
         let (diagnostics, _) = diagnostics(&url, "Eval x.".to_string());
         let codes: Vec<_> = diagnostics.iter().map(|d| d.code.clone()).collect();
-        assert_eq!(codes, [Some(NumberOrString::Number(104))]);
+        assert_eq!(codes, [Some(NumberOrString::Number(102))]);
         assert!(
             diagnostics[0].message.contains("/dir/m.st"),
             "{}",

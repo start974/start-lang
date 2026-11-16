@@ -2,72 +2,114 @@
 
 [← Home](../Home.md)
 
-Every error has a code: its hundreds give the phase that reports it. The
-exit code of `startlang run` is the code of the error if there is only one
-(modulo 256: 304 gives 48), `1` if there are several.
+Every error has a code; its hundreds tell what reports it: `1xx` the tools,
+then one hundred per pass, in the order of the pipeline. A pass with errors
+stops the next ones: only the errors of the first pass that fails are
+printed. The exit code of `startlang run` is the code of the error if there
+is only one (modulo 256: 504 gives 248), `1` if there are several.
 
-| Range | Phase |
-|-------|-------|
-| 1xx | the tool: files, terminal |
-| 2xx | lexing, parsing, lowering: the text and its structure |
-| 3xx | resolution and typing: the names and the types |
+Each page gives an example, as `startlang run` prints it, and how to fix it.
 
-A phase with errors stops the next ones: only the errors of the first
-phase that fails are printed.
+## 1xx — Tools
 
-## Table
+`run`, `format`, `tui`, the LSP: the files and the terminal, before any pass.
 
-| Code | Error | Why | Example |
-|------|-------|-----|---------|
-| 101 | Cannot read file | The file does not exist, or it cannot be read. | `startlang run missing.snbx` |
-| 102 | Cannot write file | `format` cannot rewrite the file: read-only, or its directory is missing. | `chmod a-w a.snbx; startlang format a.snbx` |
-| 103 | The TUI needs a terminal | `startlang tui` with its input or output redirected. | `startlang tui < /dev/null` |
-| 104 | Unknown file extension | A file neither `.scod` nor `.snbx` (`.st` included). | `startlang run old.st` |
-| 201 | Lexing error | A character that starts no token, a comment not closed, a bad character literal… | `def c := 'ab'.` |
-| 202 | Parsing error | A token where the grammar expects another one. | `def a 1.` (no `:=`) |
-| 203 | Command outside a sandbox | A command (`Eval`, `TypeOf`, `Help`) in a file of code: a `.scod` only holds definitions. | `Eval a.` in a `.scod` |
-| 301 | Name not found | A name used but defined nowhere visible. | `Eval x.` |
-| 302 | Type mismatch | An expression whose type is not the one expected. | `def a : bool := 1.` |
-| 303 | Wrong kind of name | An expression used as a type, or a type as an expression. | `def a := 1.` then `Eval 1 : a.` |
-| 304 | Name defined twice | A second definition of a name in a `.scod` (a sandbox shadows it instead). | `def a := 1.` then `def a := 2.` in a `.scod` |
-| 305 | Cycle of definitions | Definitions that use each other, directly or not. | `def a := b.` then `def b := a.` in a `.scod` |
+Ten codes per tool:
 
-## Examples
+### 10x — Loading a source
 
-Each one as `startlang run` prints it.
+Common to every tool that reads a file: `run`, `format`, the LSP.
 
-```
-$ startlang run command.scod          (* def a := 1.  Eval a. *)
-[203] Error: Command outside a sandbox.
-   ╭─[ command.scod:2:1 ]
-   │
- 2 │ Eval a.
-   │ ───┬───
-   │    ╰───── A file of code (`.scod`) has no command.
-   │
-   │ Help: write the commands (`eval`, `typeof`, `help`) in a `.snbx`, or in the TUI
-```
+| Code | Error | Why |
+|------|-------|-----|
+| [101](./errors/101.md) | Cannot read file | The file given to `run`, `format` or the LSP does not exist, or it cannot be read (permissions). |
+| [102](./errors/102.md) | Unknown file extension | The file is neither a file of code (`.scod`) nor a sandbox (`.snbx`); the old `.st` included. |
 
-```
-$ startlang run twice.scod            (* def a := 1.  def a := 2. *)
-[304] Error: Name defined twice.
-   ╭─[ twice.scod:2:5 ]
-   │
- 2 │ def a := 2.
-   │     ┬
-   │     ╰── a is already defined in this file.
-   │
-   │ Help: rename one of the two definitions
-```
+### 11x — `run`
 
-```
-$ startlang run cycle.scod            (* def a := b.  def b := a. *)
-[305] Error: Cycle of definitions.
-   ╭─[ cycle.scod:1:5 ]
-   │
- 1 │ def a := b.
-   │     ┬
-   │     ╰── a → b → a: each one uses the next.
-   │
-   │ Help: a definition cannot use itself, even through others
-```
+Running a file.
+
+None yet.
+
+### 12x — `format`
+
+Formatting a file.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [121](./errors/121.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
+
+### 13x — `tui`
+
+The interactive session.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [131](./errors/131.md) | The TUI needs a terminal | `startlang tui` was started with its input or output redirected: the interactive session draws in a terminal. |
+
+### 14x — `lsp`
+
+The language server.
+
+None yet.
+
+## 2xx — Lexing
+
+The text cut into tokens.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [201](./errors/201.md) | Lexing error | A character that starts no token, a comment not closed, a character literal empty, of several characters, or with a bad escape. |
+
+## 3xx — Parsing
+
+The tokens read as commands, by the grammar.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [301](./errors/301.md) | Parsing error | A token where the grammar expects another one: the note gives the tokens expected and the one found. |
+
+## 4xx — Lowering
+
+The commands checked against the kind of the file.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [401](./errors/401.md) | Command outside a sandbox | A command (`Eval`, `TypeOf`, `Help`) in a file of code: a `.scod` holds definitions only. |
+
+## 5xx — Resolution
+
+Each name used, bound to its definition.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [501](./errors/501.md) | Name not found | A name used, but defined nowhere visible: neither in the file (before the use, in a sandbox) nor in a previous module. |
+| [503](./errors/503.md) | Wrong kind of name | A name of the other kind: an expression used as a type, or a type used as an expression (they share one namespace). |
+| [504](./errors/504.md) | Name defined twice | A second definition of a name in a file of code, whatever its kind. |
+| [505](./errors/505.md) | Cycle of definitions | Definitions of a file of code that use each other, directly or through others: none can be computed first. |
+
+## 6xx — Inference
+
+The types left out, filled.
+
+None yet.
+
+## 7xx — Type checking
+
+The types of the expressions, checked.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [701](./errors/701.md) | Type mismatch | An expression whose type is not the one expected: by an annotation (`: T`), or by the type written on a definition. |
+
+## 8xx — Codegen
+
+The checked module turned into code for the vm.
+
+None yet.
+
+## 9xx — Execution
+
+The code run by the vm.
+
+None yet.

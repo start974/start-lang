@@ -144,7 +144,7 @@ mod tests {
     fn every_type_error() {
         assert_eq!(
             type_source("Eval 3 : char.\ndef c : bool := 'x'."),
-            Err(vec![302, 302])
+            Err(vec![701, 701])
         );
     }
 
@@ -153,7 +153,7 @@ mod tests {
         // only the original errors: the uses of `a` and `b` fail silently
         assert_eq!(
             type_source("def a : char := 1.\nEval a.\ndef b := a.\nTypeOf b.\nEval 2 : bool."),
-            Err(vec![302, 302])
+            Err(vec![701, 701])
         );
     }
 
@@ -162,7 +162,7 @@ mod tests {
         let mut session = Session::default();
         assert!(session.run("def a := 1.\nEval 1 : char.").is_err());
         // `a` was not kept: the input had an error
-        assert_eq!(session.run("Eval a."), Err(vec![301]));
+        assert_eq!(session.run("Eval a."), Err(vec![501]));
         assert!(session.run("def a := 1.").is_ok());
         assert_eq!(session.run("Eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
     }
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn a_cycle_stops_before_the_type_checking() {
         // an error of the resolution: the type checking never sees it
-        assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![305]));
+        assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![505]));
     }
 
     #[test]
@@ -289,7 +289,7 @@ mod tests {
         // `a : nat`, inferred, used where a `char` is written
         assert_eq!(
             type_source("def a := 1.\ndef b : char := a."),
-            Err(vec![302])
+            Err(vec![701])
         );
     }
 

@@ -24,7 +24,7 @@ pub enum Expected {
 
 /// no definition named `name` is visible
 pub fn variable_not_found(name: &str, expected: Expected, span: Span) -> Error {
-    Error::new(301, Message::text("Name not found."))
+    Error::new(501, Message::text("Name not found."))
         .with_span(span)
         .with_text(
             Message::text(match expected {
@@ -55,7 +55,7 @@ pub fn expression_used_as_type(name: &str, span: Span) -> Error {
 
 /// `name` is `found`, used as `expected`
 fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
-    Error::new(303, Message::text("Wrong kind of name."))
+    Error::new(503, Message::text("Wrong kind of name."))
         .with_span(span)
         .with_text(
             Message::text(name)
@@ -72,7 +72,7 @@ fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
 /// `name`, at `span`, is defined a second time in a file where a name is
 /// defined once (`Code`)
 pub fn defined_twice(name: &str, span: Span) -> Error {
-    Error::new(304, Message::text("Name defined twice."))
+    Error::new(504, Message::text("Name defined twice."))
         .with_span(span)
         .with_text(
             Message::text(name)
@@ -88,7 +88,7 @@ pub fn cycle(names: Vec<&sir::Node<String>>) -> Error {
     // `a → b → a`
     let shown =
         (names.iter().chain(&names[..1])).map(|name| Message::text(&name.value).important());
-    Error::new(305, Message::text("Cycle of definitions."))
+    Error::new(505, Message::text("Cycle of definitions."))
         .with_span(names[0].span)
         .with_text(
             Message::intersperse(shown, Message::text(" → "))

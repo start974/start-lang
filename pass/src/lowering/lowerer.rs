@@ -6,7 +6,7 @@ use ir::token::{Token, Trivia};
 use ir::{pir, sir};
 
 /// `file` lowered: its documentation and every command, in source order; in
-/// a file of code, a command other than a definition is an error (203), left
+/// a file of code, a command other than a definition is an error (401), left
 /// out
 pub fn file(file: &pir::File) -> Partial<sir::File> {
     let first = match (file.commands.first(), &file.end) {

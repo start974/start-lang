@@ -23,7 +23,7 @@ $ startlang run three.snbx
    │       Found:    "#"
    │       Recovery: the character is skipped
 ───╯
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ three.snbx:1:14 ]
    │
  1 │ def a := 1 # 2.
@@ -37,7 +37,7 @@ $ startlang run three.snbx
    │       Found:    NUMBER "2"
    │       Recovery: the command is skipped up to the next "."
 ───╯
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ three.snbx:2:5 ]
    │
  2 │ def := 3.
@@ -61,7 +61,7 @@ Both are reported, in source order, and nothing runs (not even `Eval 2.`).
 ```
 $ startlang run two_typing.snbx
 ? 1
-[302] Error: Type mismatch.
+[701] Error: Type mismatch.
    ╭─[ two_typing.snbx:1:17 ]
    │
  1 │ def a : bool := 1.
@@ -75,7 +75,7 @@ $ startlang run two_typing.snbx
    │       Found:    nat
    │       Recovery: the command is left out
 ───╯
-[302] Error: Type mismatch.
+[701] Error: Type mismatch.
    ╭─[ two_typing.snbx:3:17 ]
    │
  3 │ def b : bool := 3.

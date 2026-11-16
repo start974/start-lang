@@ -2,8 +2,8 @@
 
 ```
 $ startlang run no_space.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ no_space.snbx:1:1 ]
    │
  1 │ Eval1.
@@ -24,8 +24,8 @@ $ startlang run no_space.snbx
 
 ```
 $ startlang run parent_unclosed1.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ parent_unclosed1.snbx:1:8 ]
    │
  1 │ Eval (1.
@@ -45,8 +45,8 @@ $ startlang run parent_unclosed1.snbx
 
 ```
 $ startlang run parent_unclosed2.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ parent_unclosed2.snbx:1:8 ]
    │
  1 │ Eval (1.
@@ -66,7 +66,7 @@ $ startlang run parent_unclosed2.snbx
 ```
 $ startlang run just_keyword.snbx
 ? 1
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ just_keyword.snbx:1:5 ]
    │
  1 │ Eval.
@@ -80,7 +80,7 @@ $ startlang run just_keyword.snbx
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
-[202] Error: Parsing error
+[301] Error: Parsing error
    ╭─[ just_keyword.snbx:2:2 ]
    │
  2 │ $.
@@ -99,8 +99,8 @@ $ startlang run just_keyword.snbx
 
 ```
 $ startlang run not_end.snbx
-? 202
-[202] Error: Parsing error
+? 45
+[301] Error: Parsing error
    ╭─[ not_end.snbx:1:8 ]
    │
  1 │ Eval 1

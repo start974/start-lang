@@ -80,12 +80,12 @@ error, so `Eval b` (`_@0.1`) has no edge.
 
 ```
 $ startlang run --debug dependencies error.snbx
-? 45
+? 245
 digraph "error" {
   "e0.0" [label="a@0.0", color=blue];
   "e0.1" [label="_@0.1", color=blue];
 }
-[301] Error: Name not found.
+[501] Error: Name not found.
    ╭─[ error.snbx:2:6 ]
    │
  2 │ Eval b.
@@ -185,12 +185,12 @@ resolution and the type checking print nothing.
 
 ```
 $ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
-? 45
+? 245
 def a := 1.
 Eval b.
 def a := 1
 eval b
-[301] Error: Name not found.
+[501] Error: Name not found.
    ╭─[ error.snbx:2:6 ]
    │
  2 │ Eval b.

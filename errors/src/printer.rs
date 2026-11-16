@@ -249,13 +249,13 @@ mod tests {
 
     #[test]
     fn without_a_place_the_help_after_the_header() {
-        let error = Error::new(104, Message::text("Unknown file extension."))
+        let error = Error::new(102, Message::text("Unknown file extension."))
             .with_help(Message::text("name it `.snbx`"));
         let source = SourceId::Unknown;
         let cache = (source.clone(), ariadne::Source::from(""));
         assert_eq!(
             Plain.render_error(&error, &source, cache),
-            "[104] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
+            "[102] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
         );
     }
 
