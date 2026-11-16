@@ -33,7 +33,7 @@ file or a URL is of the kind of its extension, `None` for another extension.
 ## Sandbox `.snbx`
 
 - Can import everything except proofs; never importable.
-- The only place (with the REPL) where commands (`eval`, `typeof`, `help`)
+- The only place (with the REPL) where commands (`#eval`, `#check`, `#help`)
   are allowed.
 - Holds unit tests (see [tooling](./tooling.md)).
 - Relaxed rules: `admit` and holes allowed (warnings in `check`).
@@ -70,7 +70,7 @@ proof obligations; propositions are never executed.
 | Can import                   | synt, code, prop | synt, code (1)  | synt, code, prop            | synt, code, prop | synt, code, prop |
 | Can be imported by           | all              | all             | synt, prop, proof, snbx (1) | none             | none             |
 | Executed / checked           | ?                | executed        | checked                     | checked          | executed         |
-| Commands (`eval`, `typeof`…) | no               | no              | no                          | no               | yes              |
+| Commands (`#eval`, `#check`…) | no              | no              | no                          | no               | yes              |
 
 ## Open questions
 

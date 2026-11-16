@@ -2,16 +2,21 @@
 
 ## Commands
 
-- No final dot: a command ends where the next command keyword starts.
-  Newlines and indentation have no meaning; the formatter handles the
-  layout.
+- No final dot: a command ends where the next command keyword, or the
+  next `#`, starts. Newlines and indentation have no meaning; the
+  formatter handles the layout.
 
   ```
   type Nat := ℕ
   def two : Nat := 2
+  #eval two
   ```
-- Commands (`eval`, `typeof`, `help`) are only allowed in
-  `.snbx` files and in the REPL; the other kinds only contain declarations.
+- The commands of a sandbox start with `#` (`#eval`, `#check`, `#help`),
+  in a `.snbx` as in the REPL: one token, read by the lexer, that code
+  cannot be mistaken for. They are only allowed in `.snbx` files and in
+  the REPL; the other kinds only contain declarations. Another `#name` is
+  a lexing error listing the commands.
+- `eval`, `check` and `help` are not keywords: they stay free as names.
 - The operator shortcuts (`$` for `eval`, and those of `typeof` and `help`)
   are removed, freeing these symbols for `.synt` notations.
 
@@ -24,9 +29,9 @@ All keywords are lowercase with short names, no long aliases.
 | `Definition` / `Def` | `def`           |
 | `Type` / `Ty`        | `type`          |
 | `Import`             | `use`           |
-| `Eval`               | `eval`          |
-| `TypeOf`             | `typeof`        |
-| `Help`               | `help`          |
+| `Eval` / `$`         | `#eval`         |
+| `TypeOf` / `?:`      | `#check`        |
+| `Help` / `?`         | `#help`         |
 
 | Role         | Keywords                                                                                       | Kind       |
 |--------------|------------------------------------------------------------------------------------------------|------------|
@@ -34,7 +39,7 @@ All keywords are lowercase with short names, no long aliases.
 | Imports      | `use`                                                                                          | reserved   |
 | Visibility   | `pub`                                                                                          | reserved   |
 | Expressions  | `let`, `in`, `if`, `then`, `else`, `match`, `with`, `where`, `assert`, `copy`, `free`, `panic` | reserved   |
-| Commands     | `eval`, `typeof`, `help`                                                                       | reserved   |
+| Commands     | `#eval`, `#check`, `#help` (tokens of their own, not names)                                    | reserved   |
 | Built-ins    | `bool`, `char`, `i8` … `i64`, `u8` … `u64`, `true`, `false` (no stdlib in v0.2: names come with `std`) | reserved   |
 | File kinds   | `synt`, `code`, `prop` (`proof` is already reserved)                                           | contextual |
 | Path roots   | `lib`, `super`, `self`                                                                         | contextual |
