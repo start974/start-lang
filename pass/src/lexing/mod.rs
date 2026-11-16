@@ -31,7 +31,7 @@ impl Lexing for str {
 mod tests {
     use super::*;
     use ir::location::Spanned as _;
-    use ir::token::{Comment, DocComment, Operator, Token, TokenKind, Trivia};
+    use ir::token::{Comment, DocComment, Number, Operator, Token, TokenKind, Trivia};
     use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
@@ -237,8 +237,14 @@ mod tests {
                 ],
                 "{text}"
             );
-            let mut expected = vec![TokenKind::Number(0u8.into())];
-            expected.extend(rest.map(|n| TokenKind::Number(n.into())));
+            let number = |value: u8, text: &str| {
+                TokenKind::Number(Number {
+                    value: value.into(),
+                    text: text.into(),
+                })
+            };
+            let mut expected = vec![number(0, &text[..2])];
+            expected.extend(rest.map(|n| number(n, &n.to_string())));
             expected.push(TokenKind::EndOfInput);
             let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
             assert_eq!(tokens, expected, "{text}");
@@ -298,14 +304,18 @@ mod tests {
 
     #[test]
     fn numbers_in_every_base_with_underscores() {
-        let numbers: Vec<_> = tokens("42 1_000 0xff 0XA_b 0o17 0O7_7 0b101 0B1__0 007")
+        let written = "42 1_000 0xff 0XA_b 0o17 0O7_7 0b101 0B1__0 007";
+        let numbers: Vec<_> = tokens(written)
             .into_iter()
             .filter_map(|token| match token {
-                TokenKind::Number(n) => Some(u32::try_from(n).unwrap()),
+                TokenKind::Number(n) => Some((u32::try_from(n.value).unwrap(), n.text)),
                 _ => None,
             })
             .collect();
-        assert_eq!(numbers, [42, 1000, 255, 171, 15, 63, 5, 2, 7]);
+        let values: Vec<_> = numbers.iter().map(|(value, _)| *value).collect();
+        let texts: Vec<_> = numbers.iter().map(|(_, text)| text.as_str()).collect();
+        assert_eq!(values, [42, 1000, 255, 171, 15, 63, 5, 2, 7]);
+        assert_eq!(texts, written.split(' ').collect::<Vec<_>>());
     }
 
     #[test]

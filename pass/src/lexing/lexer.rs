@@ -5,7 +5,7 @@ use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
 use ir::location::Span;
 use ir::token;
-use ir::token::{Comment, DocComment, Token, TokenKind, Trivia};
+use ir::token::{Comment, DocComment, Number, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
 use std::rc::Rc;
 
@@ -380,7 +380,12 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         choice((
             operator().map(TokenKind::Operator),
             identifier().map(TokenKind::Identifier),
-            number().map(TokenKind::Number),
+            number().map_with(|value, e| {
+                TokenKind::Number(Number {
+                    value,
+                    text: e.slice().to_string(),
+                })
+            }),
             character().map(TokenKind::Character),
         ))
         // a character that starts no token is reported as such

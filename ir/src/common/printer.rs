@@ -7,8 +7,9 @@ use std::fmt;
 
 /// builds the annotated document of a part of an IR
 pub trait Pretty {
-    /// the annotations of the IR
-    type Ann;
+    /// the annotations of the IR: small tags, copied by the printer while it
+    /// writes them
+    type Ann: Copy;
 
     fn pretty(&self) -> RcDoc<'_, Self::Ann>;
 }
@@ -51,7 +52,7 @@ impl<T> From<T> for Printer<T> {
 
 impl<T> Printer<T> {
     /// write `doc` to `out`
-    pub fn render<A: Clone>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
+    pub fn render<A: Copy>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
     where
         T: Theme<A>,
     {
@@ -73,7 +74,6 @@ impl<T> Printer<T> {
     /// the text of `x`
     pub fn to_string<P: Pretty>(&self, x: &P) -> String
     where
-        P::Ann: Clone,
         T: Theme<P::Ann>,
     {
         self.display(x).to_string()
@@ -82,7 +82,6 @@ impl<T> Printer<T> {
     /// `x` on stdout, then a newline
     pub fn println<P: Pretty>(&self, x: &P)
     where
-        P::Ann: Clone,
         T: Theme<P::Ann>,
     {
         println!("{}", self.display(x));
@@ -91,7 +90,6 @@ impl<T> Printer<T> {
     /// `x` on stderr, then a newline
     pub fn eprintln<P: Pretty>(&self, x: &P)
     where
-        P::Ann: Clone,
         T: Theme<P::Ann>,
     {
         eprintln!("{}", self.display(x));
@@ -104,7 +102,7 @@ pub struct Display<'p, T, P> {
     x: &'p P,
 }
 
-impl<T: Theme<P::Ann>, P: Pretty<Ann: Clone>> fmt::Display for Display<'_, T, P> {
+impl<T: Theme<P::Ann>, P: Pretty> fmt::Display for Display<'_, T, P> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.printer.render(&self.x.pretty(), f)
     }
@@ -138,9 +136,9 @@ impl<T: Theme<A>, A, W: fmt::Write> Render for Stream<'_, T, A, W> {
     }
 }
 
-impl<T: Theme<A>, A: Clone, W: fmt::Write> RenderAnnotated<'_, A> for Stream<'_, T, A, W> {
+impl<T: Theme<A>, A: Copy, W: fmt::Write> RenderAnnotated<'_, A> for Stream<'_, T, A, W> {
     fn push_annotation(&mut self, ann: &A) -> Result<(), Self::Error> {
-        self.anns.push(ann.clone());
+        self.anns.push(*ann);
         Ok(())
     }
 
@@ -154,7 +152,7 @@ mod tests {
     use super::*;
 
     /// annotations of a test IR
-    #[derive(Clone)]
+    #[derive(Clone, Copy)]
     enum Ann {
         Keyword,
         Name,

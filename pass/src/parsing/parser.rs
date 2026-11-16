@@ -59,7 +59,7 @@ where
 {
     use pir::expression::constant::Constant;
     let number = select! {token @ &Token { value: TokenKind::Number(ref n), ..} =>
-            token.with_value(n.clone())
+            token.with_value(n.value.clone())
     }
     .map(Constant::from);
 

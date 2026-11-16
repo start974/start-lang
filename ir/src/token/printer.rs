@@ -94,9 +94,7 @@ impl Pretty for TokenKind {
     fn pretty(&self) -> Doc<'_> {
         let (kind, value) = match self {
             TokenKind::Identifier(s) => ("IDENTIFIER", text(s.as_str(), Ann::Identifier)),
-            // shortcut: the value, not the text written (`1_000`, `0x2A`);
-            // printed as written once the token keeps it (TODO 4.2)
-            TokenKind::Number(n) => ("NUMBER", text(n.to_string(), Ann::Number)),
+            TokenKind::Number(n) => ("NUMBER", text(n.text.as_str(), Ann::Number)),
             TokenKind::Character(c) => ("CHAR", text(character(*c), Ann::Character)),
             TokenKind::Operator(op) => ("OPERATOR", text(op.to_string(), Ann::Operator)),
             TokenKind::EndOfInput => return text("END_OF_INPUT", Ann::Kind),
