@@ -1,11 +1,20 @@
 //! The text of a `(** … *)` read as markdown (CommonMark, `pulldown-cmark`):
-//! the tree of its blocks and inlines.
+//! the tree of its blocks and inlines; for the lowering and the formatting.
 
 use ir::sir::{Block, Documentation, Inline};
+use ir::token::DocComment;
 use pulldown_cmark::{CodeBlockKind, Event, OffsetIter, Parser, Tag};
 
+/// the markdown of `doc`: read from its text, or already read
+pub(crate) fn read(doc: &DocComment) -> Documentation {
+    match doc {
+        DocComment::Raw(text) => documentation(text),
+        DocComment::Markdown(md) => md.clone(),
+    }
+}
+
 /// the documentation written `text` between `(**` and `*)`
-pub(super) fn documentation(text: &str) -> Documentation {
+pub(crate) fn documentation(text: &str) -> Documentation {
     let text = dedent(text);
     let mut events = Parser::new(&text).into_offset_iter();
     let mut blocks = Vec::new();

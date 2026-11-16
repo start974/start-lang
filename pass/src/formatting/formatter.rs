@@ -2,6 +2,7 @@
 //! comments formatted.
 
 use super::Formatting;
+use crate::markdown;
 use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
 use ir::pir::{
@@ -171,7 +172,9 @@ impl Formatting for Trivia {
     fn format(self) -> Self {
         match self {
             Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
-            Trivia::DocComment(doc) => Trivia::DocComment(DocComment(text(doc.lines()))),
+            Trivia::DocComment(doc) => {
+                Trivia::DocComment(DocComment::Markdown(markdown::read(&doc)))
+            }
             Trivia::BlankLines => Trivia::BlankLines,
         }
     }

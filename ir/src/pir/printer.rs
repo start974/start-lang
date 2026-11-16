@@ -11,7 +11,7 @@ use crate::pir::{
     Command, CommandKind, Constant, Expression, ExpressionDefinition, File, Pattern, Type,
     TypeDefinition,
 };
-use crate::token::printer::character;
+use crate::token::printer::{character, comment, documentation};
 use crate::token::{Token, Trivia};
 
 pub use crate::common::{Pretty, Printer, Theme};
@@ -48,22 +48,11 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
     Doc::text(text).annotate(ann)
 }
 
-/// `open` the text as written `close`, annotated by `ann`; a line of the text
-/// on a line of its own
-fn comment<'a>(open: &'static str, content: &'a str, ann: Ann) -> Doc<'a> {
-    text(open, ann)
-        .append(Doc::intersperse(
-            content.split('\n').map(|line| text(line, ann)),
-            Doc::hardline(),
-        ))
-        .append(text("*)", ann))
-}
-
 /// a comment or a documentation comment; blank lines are nothing
 fn trivia(item: &Trivia) -> Doc<'_> {
     match item {
         Trivia::Comment(c) => comment("(*", &c.0, Ann::Comment),
-        Trivia::DocComment(d) => comment("(**", &d.0, Ann::Documentation),
+        Trivia::DocComment(d) => documentation(d, Ann::Documentation),
         Trivia::BlankLines => Doc::nil(),
     }
 }

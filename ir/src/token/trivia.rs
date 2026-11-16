@@ -1,3 +1,5 @@
+use crate::sir::Documentation;
+
 // ============================================================================
 // Comment
 // ============================================================================
@@ -24,22 +26,19 @@ impl Comment {
 // DocComment
 // ============================================================================
 
-/// a documentation comment, `(** … *)`, of the definition after it: its text
-/// as written between the delimiters
+/// a documentation comment, `(** … *)`, of the definition after it
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DocComment(pub String);
+pub enum DocComment {
+    /// its text as written between the delimiters: from the lexer
+    Raw(String),
+    /// its text read as markdown: from the formatting
+    Markdown(Documentation),
+}
 
 /// the documentation of `text`, as written
 impl From<&str> for DocComment {
     fn from(text: &str) -> Self {
-        Self(text.to_string())
-    }
-}
-
-impl DocComment {
-    /// its non-empty lines, trimmed
-    pub fn lines(&self) -> Vec<String> {
-        lines(&self.0)
+        Self::Raw(text.to_string())
     }
 }
 

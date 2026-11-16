@@ -5,8 +5,10 @@
 //!   or right inside other parentheses; kept around the typed expression of
 //!   a typed expression (`(e : A) : B`);
 //! - parentheses with a comment before one of them kept: no comment is lost;
-//! - a comment and a documentation trimmed: its non-empty lines, trimmed,
-//!   one space after `(*` and before `*)`;
+//! - a comment trimmed: its non-empty lines, trimmed, one space after `(*`
+//!   and before `*)`;
+//! - a documentation read as markdown, written back by the printer: one
+//!   space after `(**` and before `*)`;
 //! - a number in its base, the prefix and the digits in lowercase, the `_`
 //!   written again: by 3 in decimal and octal, by 4 in hexadecimal and binary
 //!   (`0XA_b` → `0xab`, `1000000` → `1_000_000`).
@@ -94,6 +96,23 @@ mod tests {
         assert_eq!(formatted("Eval 0B1__0."), "Eval 0b10.");
         assert_eq!(formatted("Eval 0o17777."), "Eval 0o17_777.");
         assert_eq!(formatted("Eval 007."), "Eval 007.");
+    }
+
+    #[test]
+    fn documentation_written_back_as_markdown() {
+        assert_eq!(
+            formatted("(**   the  _answer_\n      to __all__ *)\nDef a := 1."),
+            "(** the  *answer*\nto **all** *)\nDef a := 1."
+        );
+        assert_eq!(formatted("(***)\nDef a := 1."), "(***)\nDef a := 1.");
+    }
+
+    #[test]
+    fn comments_trimmed() {
+        assert_eq!(
+            formatted("(*   a\n      b   *)\nDef a := 1."),
+            "(* a\nb *)\nDef a := 1."
+        );
     }
 
     #[test]

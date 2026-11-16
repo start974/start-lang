@@ -4,6 +4,7 @@
 //! and its `Theme` gives each annotation its look.
 
 use crate::token::{Comment, DocComment, Token, TokenKind, TokenStream, Trivia};
+use pretty::RcDoc;
 
 pub use crate::common::{Pretty, Printer, Theme};
 
@@ -42,15 +43,32 @@ pub(crate) fn character(c: char) -> String {
     }
 }
 
-/// `open` the text as written `close`, annotated by `ann`; a line of the text
-/// on a line of its own
-fn comment<'a>(open: &'static str, content: &'a str, ann: Ann) -> Doc<'a> {
-    text(open, ann)
-        .append(Doc::intersperse(
-            content.split('\n').map(|line| text(line, ann)),
-            Doc::hardline(),
+/// `open` the text as written `*)`, annotated by `ann`; a line of the text on
+/// a line of its own (shared with `pir`)
+pub(crate) fn comment<'a, A: Copy>(open: &'static str, content: &'a str, ann: A) -> RcDoc<'a, A> {
+    RcDoc::text(open)
+        .append(RcDoc::intersperse(
+            content.split('\n').map(RcDoc::text),
+            RcDoc::hardline(),
         ))
-        .append(text("*)", ann))
+        .append(RcDoc::text("*)"))
+        .annotate(ann)
+}
+
+/// a documentation: as written, or its markdown with a space after `(**` and
+/// before `*)` (`(***)` when empty); annotated by `ann` (shared with `pir`)
+pub(crate) fn documentation<A: Copy>(doc: &DocComment, ann: A) -> RcDoc<'_, A> {
+    match doc {
+        DocComment::Raw(content) => comment("(**", content, ann),
+        DocComment::Markdown(md) if md.is_empty() => RcDoc::text("(***)").annotate(ann),
+        DocComment::Markdown(md) => RcDoc::text("(** ")
+            .append(RcDoc::intersperse(
+                md.lines().into_iter().map(RcDoc::text),
+                RcDoc::hardline(),
+            ))
+            .append(RcDoc::text(" *)"))
+            .annotate(ann),
+    }
 }
 
 impl Pretty for Comment {
@@ -65,7 +83,7 @@ impl Pretty for DocComment {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        comment("(**", &self.0, Ann::Documentation)
+        documentation(self, Ann::Documentation)
     }
 }
 
