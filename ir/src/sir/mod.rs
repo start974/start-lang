@@ -2,19 +2,21 @@
 //!
 //! Built from `pir` by the lowering: `pir` without its artefacts (keyword
 //! variants, parentheses, comments, trivia), a span on every node, the
-//! documentation as text, the commands in source order. No name is resolved:
+//! documentation as markdown (`documentation`), the commands in source order. No name is resolved:
 //! a use is its name and its span (`resolution` builds `kir` from it).
 //!
 //! Every field is public: the nodes are built directly, as the construction
 //! API of `sir`, for code built without a source; unstable until v1.0.
 
 pub mod command;
+pub mod documentation;
 pub mod expression;
 pub mod file;
 pub mod ty;
 
-pub use crate::common::{Documentation, Node};
+pub use crate::common::Node;
 pub use command::{Command, CommandKind};
+pub use documentation::{Block, Documentation, Inline};
 pub use expression::constant::Constant;
 pub use expression::definition::ExpressionDefinition;
 pub use expression::pattern::Pattern;

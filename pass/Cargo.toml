@@ -10,3 +10,4 @@ pp = { path = "../pp" }
 
 chumsky = "0.12.0"
 num-bigint = "0.4.6"
+pulldown-cmark = { version = "0.13.6", default-features = false }

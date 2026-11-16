@@ -1,3 +1,4 @@
+use super::markdown;
 use ir::location::Spanned;
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
@@ -33,7 +34,9 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
         .iter()
         .position(|item| matches!(item, Trivia::DocComment(_)))?;
     match (&leading[first], leading.get(first + 1)) {
-        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.lines().into()),
+        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => {
+            Some(markdown::documentation(&doc.0))
+        }
         _ => None,
     }
 }
@@ -41,7 +44,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
 /// documentation comment written just before a keyword
 fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
     match keyword.leading.last() {
-        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.lines().into()),
+        Some(Trivia::DocComment(doc_comment)) => Some(markdown::documentation(&doc_comment.0)),
         _ => None,
     }
 }

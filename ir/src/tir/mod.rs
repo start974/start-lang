@@ -13,11 +13,11 @@ pub mod expression;
 pub mod module;
 pub mod ty;
 
-pub use crate::common::Documentation;
 pub use crate::kir::{
     Constant, Documented, ExprId, In, ModuleId, Name, NameKind, Named, NamedStore, Names, Node,
     PrettyIn, Scope, TypeId,
 };
+pub use crate::sir::Documentation;
 pub use command::Command;
 pub use expression::Expression;
 pub use expression::definition::{ExprDef, ExprHelp};

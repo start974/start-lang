@@ -2,14 +2,15 @@
 //!
 //! - one node per construct: keyword variants merged, parentheses dropped
 //!   (the span of the expression keeps them), comments and trivia dropped;
-//! - the documentation as text: of a definition, the `(** … *)` written just
-//!   before its keyword; of the module, the first `(** … *)` of the file
+//! - the documentation read as markdown (`markdown`): of a definition, the
+//!   `(** … *)` written just before its keyword; of the module, the first `(** … *)` of the file
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
 //! Structural only: no error.
 
 mod lowerer;
+mod markdown;
 
 use ir::{pir, sir};
 
