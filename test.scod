@@ -1,0 +1,10 @@
+Def a := 3.
+Def b := a.
+(* comment *)
+
+(** this is type `T` *)
+Type T := nat.
+
+Def c : T := a.
+
+Def e := c.

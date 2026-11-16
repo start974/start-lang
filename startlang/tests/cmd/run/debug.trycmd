@@ -3,7 +3,7 @@
 ## `lowering`: `sir`, no name resolved
 
 ```
-$ startlang run --debug lowering sir.st
+$ startlang run --debug lowering sir.snbx
 type N := nat
 (** the answer *)
 def a : N := (42 : nat)
@@ -22,7 +22,7 @@ a : N
 ## `resolution`: `kir`, every use resolved to its definition
 
 ```
-$ startlang run --debug resolution sir.st
+$ startlang run --debug resolution sir.snbx
 module sir@0
 
 (* --- types --- *)
@@ -54,7 +54,7 @@ a : N
 ## `dependencies`: the dependency graph of the `kir`, in dot
 
 ```
-$ startlang run --debug dependencies sir.st
+$ startlang run --debug dependencies sir.snbx
 digraph "sir" {
   "t0.0" [label="N@0.0", color=green];
   "e0.0" [label="a@0.0", color=blue];
@@ -79,14 +79,14 @@ The resolution fails on `b`: the graph is printed; `b` is replaced by an
 error, so `Eval b` (`_@0.1`) has no edge.
 
 ```
-$ startlang run --debug dependencies error.st
+$ startlang run --debug dependencies error.snbx
 ? 45
 digraph "error" {
   "e0.0" [label="a@0.0", color=blue];
   "e0.1" [label="_@0.1", color=blue];
 }
 [301] Error: Name not found.
-   ╭─[ error.st:2:6 ]
+   ╭─[ error.snbx:2:6 ]
    │
  2 │ Eval b.
    │      ┬  
@@ -103,7 +103,7 @@ digraph "error" {
 ## `inference`: `kir`, each definition typed where its body gives the type
 
 ```
-$ startlang run --debug inference sir.st
+$ startlang run --debug inference sir.snbx
 module sir@0
 
 (* --- types --- *)
@@ -135,7 +135,7 @@ a : N
 ## `codegen`: `lir`
 
 ```
-$ startlang run --debug codegen ok.st
+$ startlang run --debug codegen ok.snbx
 (* --- definitions --- *)
 global #0.0 (* a *) := 1
 
@@ -148,7 +148,7 @@ eval #0.1 := #0.0
 ## Several phases, in pass order whatever the order given
 
 ```
-$ startlang run --debug codegen,lexing,type-checking ok.st
+$ startlang run --debug codegen,lexing,type-checking ok.snbx
 IDENTIFIER(Def)
 IDENTIFIER(a)
 OPERATOR(:=)
@@ -184,14 +184,14 @@ The resolution fails: the parser and the lowering print their IR, the
 resolution and the type checking print nothing.
 
 ```
-$ startlang run --debug parsing,lowering,resolution,type-checking error.st
+$ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
 ? 45
 Def a := 1.
 Eval b.
 def a := 1
 eval b
 [301] Error: Name not found.
-   ╭─[ error.st:2:6 ]
+   ╭─[ error.snbx:2:6 ]
    │
  2 │ Eval b.
    │      ┬  
@@ -208,7 +208,7 @@ eval b
 ## Not a phase
 
 ```
-$ startlang run --debug tokens ok.st
+$ startlang run --debug tokens ok.snbx
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
   [possible values: lexing, parsing, lowering, resolution, dependencies, inference, type-checking, codegen]

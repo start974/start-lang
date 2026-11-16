@@ -1,4 +1,5 @@
 use super::{Mode, diff::print_diff};
+use crate::compile::load;
 use crate::error;
 use crate::printer::Printer;
 use ariadne::Source;
@@ -17,6 +18,9 @@ use std::path::{Path, PathBuf};
 
 pub struct Formatter {
     path: PathBuf,
+    /// from the extension of `path`; `Sandbox` with an error (then the
+    /// formatter does not run)
+    kind: FileKind,
     content: String,
     pub err_code: i32,
     /// printer of the errors
@@ -28,16 +32,14 @@ impl Formatter {
     pub fn new(path: &Path) -> Self {
         let mut formatter = Self {
             path: path.to_path_buf(),
+            kind: FileKind::Sandbox,
             content: String::new(),
             err_code: 0,
             printer: Printer::new(),
         };
-        match std::fs::read_to_string(path) {
-            Ok(content) => {
-                formatter.content = content;
-            }
-            Err(_) => formatter.fail(error::read_file(path)),
-        }
+        let (kind, content) = load(path, |err| formatter.fail(err));
+        formatter.kind = kind;
+        formatter.content = content;
         formatter
     }
 
@@ -58,7 +60,7 @@ impl Formatter {
         let parsed = self
             .content
             // content
-            .lex(self.source_id(), FileKind::Sandbox)
+            .lex(self.source_id(), self.kind)
             // tokens
             .and_then(|tokens| tokens.parse())
             .into_result();

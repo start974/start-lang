@@ -1,0 +1,2 @@
+Type T := nat.
+Def a := T.

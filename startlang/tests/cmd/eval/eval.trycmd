@@ -1,14 +1,14 @@
 # Constant
 
 ```
-$ startlang run bool.st
+$ startlang run bool.snbx
 true
 false
 
 ```
 
 ```
-$ startlang run char.st
+$ startlang run char.snbx
 'a'
 'τ'
 '//'
@@ -25,7 +25,7 @@ $ startlang run char.st
 ```
 
 ```
-$ startlang run number.st
+$ startlang run number.snbx
 42
 42
 42
@@ -38,7 +38,7 @@ $ startlang run number.st
 
 ## Variable
 ```
-$ startlang run variable.st
+$ startlang run variable.snbx
 4
 4
 

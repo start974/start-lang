@@ -3,10 +3,9 @@
 //! diagnostics at their place.
 
 use super::{backend::Backend, document::Document, position_memo::PositionMemo};
-use crate::compile::{CommandOutput, evaluate, outputs};
+use crate::compile::{CommandOutput, evaluate, kind_of, outputs};
 use errors::printer::{ErrorPrinter as _, Part, Plain};
 use errors::{Error, Errors};
-use ir::location::FileKind;
 use ir::location::{SourceId, Span, Spanned};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use pass::execution::Vm;
@@ -27,9 +26,13 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let errors = |memo: &mut PositionMemo, errs: Errors| -> Vec<_> {
         errs.into_iter().map(|err| error(memo, url, &err)).collect()
     };
+    let kind = match kind_of(std::path::Path::new(url.path())) {
+        Ok(kind) => kind,
+        Err(errs) => return (errors(&mut memo, errs), Document::default()),
+    };
     let (pir, parsing) = content
         // content
-        .lex(SourceId::Url(url.to_string()), FileKind::Sandbox)
+        .lex(SourceId::Url(url.to_string()), kind)
         // tokens
         .and_then(|tokens| tokens.parse())
         .into_pair();
@@ -104,5 +107,43 @@ fn error(position_memo: &mut PositionMemo, url: &Url, err: &Error) -> Diagnostic
         code: Some(NumberOrString::Number(err.code())),
         source: Some(Backend::name().to_string()),
         ..Diagnostic::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// the codes of the diagnostics of `content`, a document at `url`
+    fn codes(url: &str, content: &str) -> Vec<Option<NumberOrString>> {
+        let url = Url::parse(url).unwrap();
+        let (diagnostics, _) = diagnostics(&url, content.to_string());
+        diagnostics.into_iter().map(|d| d.code).collect()
+    }
+
+    #[test]
+    fn a_document_of_code_resolved_as_code() {
+        let code = |n| Some(NumberOrString::Number(n));
+        let scod = "file:///m.scod";
+        assert_eq!(codes(scod, "Def a := 1.\nEval a."), [code(306)]);
+        assert_eq!(codes(scod, "Def a := 1.\nDef a := 2."), [code(304)]);
+        // a sandbox has commands, and shadows
+        let snbx = "file:///m.snbx";
+        let commands = codes(snbx, "Def a := 1.\nEval a.");
+        assert!(!commands.contains(&code(306)), "{commands:?}");
+        assert!(codes(snbx, "Def a := 1.\nDef a := 2.").is_empty());
+    }
+
+    #[test]
+    fn a_document_without_a_kind_only_its_extension_in_error() {
+        let url = Url::parse("file:///dir/m.st").unwrap();
+        let (diagnostics, _) = diagnostics(&url, "Eval x.".to_string());
+        let codes: Vec<_> = diagnostics.iter().map(|d| d.code.clone()).collect();
+        assert_eq!(codes, [Some(NumberOrString::Number(104))]);
+        assert!(
+            diagnostics[0].message.contains("/dir/m.st"),
+            "{}",
+            diagnostics[0].message
+        );
     }
 }

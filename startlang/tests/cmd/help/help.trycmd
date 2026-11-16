@@ -1,5 +1,5 @@
 ```
-$ startlang run definition.st
+$ startlang run definition.snbx
 test0 : nat
 test1 : nat
   document of a test
@@ -12,7 +12,7 @@ test3 : nat
 ```
 
 ```
-$ startlang run type.st
+$ startlang run type.snbx
 N0 := nat
 N1 := N0
   document of a N
@@ -25,10 +25,10 @@ N3 := N1
 ```
 
 ```
-$ startlang run builtin.st
+$ startlang run builtin.snbx
 ? 45
 [301] Error: Name not found.
-   ╭─[ builtin.st:2:3 ]
+   ╭─[ builtin.snbx:2:3 ]
    │
  2 │ ? nat.
    │   ─┬─  
@@ -43,10 +43,10 @@ $ startlang run builtin.st
 ```
 
 ```
-$ startlang run error.st
+$ startlang run error.snbx
 ? 45
 [301] Error: Name not found.
-   ╭─[ error.st:1:3 ]
+   ╭─[ error.snbx:1:3 ]
    │
  1 │ ? Not_exists.
    │   ─────┬────  

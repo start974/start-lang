@@ -268,7 +268,7 @@ impl Named for Module {
 }
 
 /// the name of the module a source makes: a file or a URL (LSP) named after
-/// its stem (`file:///dir/main.st` is `main`), an input of the TUI after its
+/// its stem (`file:///dir/main.snbx` is `main`), an input of the TUI after its
 /// name (`input 3` is `input_3`); `unknown` without a name (`..`)
 pub(crate) fn module_name(source: &SourceId) -> String {
     let stem = |path: &Path| {
@@ -564,7 +564,7 @@ mod tests {
             (SourceId::Url("input 3".into()), "input_3"),
             // a document of the LSP: its stem, not the whole URL
             (
-                SourceId::Url("file:///home/me/project/main.st".into()),
+                SourceId::Url("file:///home/me/project/main.snbx".into()),
                 "main",
             ),
             (SourceId::Tui(2), "input_2"),

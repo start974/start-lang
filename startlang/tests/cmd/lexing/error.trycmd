@@ -2,10 +2,10 @@
 
 
 ```
-$ startlang run char_unclosed1.st
+$ startlang run char_unclosed1.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ char_unclosed1.st:1:8 ]
+   ╭─[ char_unclosed1.snbx:1:8 ]
    │
  1 │ Eval '1.
    │        ┬  
@@ -22,10 +22,10 @@ $ startlang run char_unclosed1.st
 ```
 
 ```
-$ startlang run char_unclosed2.st
+$ startlang run char_unclosed2.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ char_unclosed2.st:1:9 ]
+   ╭─[ char_unclosed2.snbx:1:9 ]
    │
  1 │ Eval 1'.
    │         ┬  

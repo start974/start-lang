@@ -1,0 +1,62 @@
+# The kind of a file, from its extension
+
+## A file of code (`.scod`): definitions only
+
+Its definitions are checked; nothing is printed.
+
+```
+$ startlang run code.scod
+? 0
+
+```
+
+## A command in a file of code
+
+Only a sandbox (`.snbx`, the TUI) has commands; the exit code is the one of
+the error, modulo 256.
+
+```
+$ startlang run command.scod
+? 50
+[306] Error: Command outside a sandbox.
+   ╭─[ command.scod:2:1 ]
+   │
+ 2 │ Eval a.
+   │ ───┬───  
+   │    ╰───── A file of code (`.scod`) has no command.
+   │ 
+   │ Help: write the commands (`eval`, `typeof`, `help`) in a `.snbx`, or in the TUI
+   │ 
+   │ Note: 
+   │       Recovery: the command is left out
+───╯
+
+```
+
+## An unknown extension
+
+The file is not read; `.st`, the extension before v0.2, is one of them.
+
+```
+$ startlang run old.st
+? 104
+[104] Error: Unknown file extension: "old.st".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```
+
+```
+$ startlang run notes.txt
+? 104
+[104] Error: Unknown file extension: "notes.txt".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```
+
+```
+$ startlang format old.st
+? 104
+[104] Error: Unknown file extension: "old.st".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```

@@ -1,10 +1,10 @@
 # Error Type
 
 ```
-$ startlang run not_end.st
+$ startlang run not_end.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ not_end.st:1:8 ]
+   ╭─[ not_end.snbx:1:8 ]
    │
  1 │ Type N
    │        │ 
@@ -20,10 +20,10 @@ $ startlang run not_end.st
 
 ```
 ```
-$ startlang run no_eq_def.st
+$ startlang run no_eq_def.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_eq_def.st:1:8 ]
+   ╭─[ no_eq_def.snbx:1:8 ]
    │
  1 │ Type N nat.
    │        ─┬─  
@@ -40,10 +40,10 @@ $ startlang run no_eq_def.st
 ```
 
 ```
-$ startlang run no_space.st
+$ startlang run no_space.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_space.st:1:1 ]
+   ╭─[ no_space.snbx:1:1 ]
    │
  1 │ TypeN := nat.
    │ ──┬──  
@@ -61,10 +61,10 @@ $ startlang run no_space.st
 
 
 ```
-$ startlang run wrong_name.st
+$ startlang run wrong_name.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ wrong_name.st:1:6 ]
+   ╭─[ wrong_name.snbx:1:6 ]
    │
  1 │ Type 1 := nat.
    │      ┬  
@@ -81,10 +81,10 @@ $ startlang run wrong_name.st
 ```
 
 ```
-$ startlang run just_keyword.st
+$ startlang run just_keyword.snbx
 ? 1
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:1:5 ]
+   ╭─[ just_keyword.snbx:1:5 ]
    │
  1 │ Type.
    │     ┬  
@@ -98,7 +98,7 @@ $ startlang run just_keyword.st
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:2:3 ]
+   ╭─[ just_keyword.snbx:2:3 ]
    │
  2 │ Ty.
    │   ┬  

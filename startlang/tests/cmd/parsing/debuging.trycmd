@@ -1,7 +1,7 @@
 # Use debuging option
 
 ```
-$ startlang run --debug parsing debuging.st
+$ startlang run --debug parsing debuging.snbx
 Type N1 := nat.
 
 Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=

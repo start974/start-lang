@@ -1,7 +1,7 @@
 # Format print
 
 ```
-$ startlang format --print empty.st
+$ startlang format --print empty.snbx
 
 
 ```
@@ -9,7 +9,7 @@ $ startlang format --print empty.st
 # Format diff
 
 ```
-$ startlang format --diff empty.st
+$ startlang format --diff empty.snbx
 ? 1
    1    1 | 
    2      - 

@@ -31,3 +31,16 @@ pub fn write_file(path: &Path) -> Error {
         "check that the directory exists and that you can write in it",
     ))
 }
+
+/// a file whose extension gives no kind
+pub fn unknown_extension(path: &Path) -> Error {
+    Error::new(
+        104,
+        Message::text("Unknown file extension: ")
+            .append(Message::quoted(path.to_string_lossy()).important())
+            .with_text("."),
+    )
+    .with_help(Message::text(
+        "name the file `.scod` (code) or `.snbx` (a sandbox)",
+    ))
+}

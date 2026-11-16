@@ -1,0 +1,132 @@
+# The errors of a file of code (`.scod`)
+
+A name is defined once in the file and used anywhere in it; the exit code is the one of the error, modulo 256.
+
+## A use before its definition
+
+```
+$ startlang run forward.scod
+? 0
+
+```
+
+## A name defined twice
+
+```
+$ startlang run twice.scod
+? 48
+[304] Error: Name defined twice.
+   ╭─[ twice.scod:2:5 ]
+   │
+ 2 │ Def a := 2.
+   │     ┬  
+   │     ╰── a is already defined in this file.
+   │ 
+   │ Help: rename one of the two definitions
+   │ 
+   │ Note: 
+   │       Recovery: the definition is left out, its uses are not checked
+───╯
+
+```
+
+## A cycle of definitions
+
+```
+$ startlang run cycle.scod
+? 49
+[305] Error: Cycle of definitions.
+   ╭─[ cycle.scod:1:5 ]
+   │
+ 1 │ Def a := b.
+   │     ┬  
+   │     ╰── a → b → a: each one uses the next.
+   │ 
+   │ Help: a definition cannot use itself, even through others
+───╯
+
+```
+
+## A type used as an expression
+
+```
+$ startlang run kind.scod
+? 47
+[303] Error: Wrong kind of name.
+   ╭─[ kind.scod:2:10 ]
+   │
+ 2 │ Def a := T.
+   │          ┬  
+   │          ╰── T is a type, used as an expression.
+   │ 
+   │ Help: write an expression here
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## A name not found
+
+```
+$ startlang run unknown.scod
+? 45
+[301] Error: Name not found.
+   ╭─[ unknown.scod:1:10 ]
+   │
+ 1 │ Def a := x.
+   │          ┬  
+   │          ╰── Variable x not found.
+   │ 
+   │ Help: define x before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## A type error
+
+```
+$ startlang run typing.scod
+? 46
+[302] Error: Type mismatch.
+   ╭─[ typing.scod:1:17 ]
+   │
+ 1 │ Def a : bool := 1.
+   │                 ┬  
+   │                 ╰── Found type nat.
+   │ 
+   │ Help: change this expression so that its type is bool, not nat
+   │ 
+   │ Note: 
+   │       Expected: bool
+   │       Found:    nat
+   │       Recovery: the command is left out
+───╯
+
+```
+
+## A parsing error: the kind does not change the parsing
+
+```
+$ startlang run parsing.scod
+? 202
+[202] Error: Parsing error
+   ╭─[ parsing.scod:1:10 ]
+   │
+ 1 │ Def a := .
+   │          ┬  
+   │          ╰── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    "."
+   │       Recovery: the command is skipped up to the next "."
+───╯
+
+```

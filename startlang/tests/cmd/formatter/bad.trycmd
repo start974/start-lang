@@ -1,6 +1,6 @@
 # Format print
 ```
-$ startlang format --print bad.st
+$ startlang format --print bad.snbx
 Definition a := 3.
 
 Ty N1 := nat.
@@ -12,7 +12,7 @@ Eval a.
 # Format diff
 
 ```
-$ startlang format --diff bad.st
+$ startlang format --diff bad.snbx
 ? 1
    1      - Definition a :=
    2      -   3.

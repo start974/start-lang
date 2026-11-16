@@ -1,13 +1,13 @@
 # Overrite
 ```
-$ startlang format overrite.st
+$ startlang format overrite.snbx
 
 ```
 
 # Format print
 
 ```
-$ startlang format --print good.st
+$ startlang format --print good.snbx
 Definition a := 3.
 Help a.
 Eval a.
@@ -20,7 +20,7 @@ Def b : nat := (a : nat) : N1.
 # Format diff
 
 ```
-$ startlang format --diff good.st
+$ startlang format --diff good.snbx
 ? 1
    1    1 | Definition a := 3.
    2    2 | Help a.
@@ -34,7 +34,7 @@ $ startlang format --diff good.st
 ```
 
 ```
-$ startlang format --diff builtin.st
+$ startlang format --diff builtin.snbx
 ? 1
    1    1 | Type N1 := nat.
    2    2 | Type B1 := bool.

@@ -2,10 +2,10 @@
 
 ## Type not found
 ```
-$ startlang run def_expr_type_not_found.st
+$ startlang run def_expr_type_not_found.snbx
 ? 45
 [301] Error: Name not found.
-   ╭─[ def_expr_type_not_found.st:1:9 ]
+   ╭─[ def_expr_type_not_found.snbx:1:9 ]
    │
  1 │ Def a : Not_defined := 4.
    │         ─────┬─────  
@@ -22,10 +22,10 @@ $ startlang run def_expr_type_not_found.st
 ## Variable not found
 
 ```
-$ startlang run var_not_found.st
+$ startlang run var_not_found.snbx
 ? 45
 [301] Error: Name not found.
-   ╭─[ var_not_found.st:1:6 ]
+   ╭─[ var_not_found.snbx:1:6 ]
    │
  1 │ Eval not_defined.
    │      ─────┬─────  
@@ -41,10 +41,10 @@ $ startlang run var_not_found.st
 
 
 ```
-$ startlang run def_type_not_found.st
+$ startlang run def_type_not_found.snbx
 ? 45
 [301] Error: Name not found.
-   ╭─[ def_type_not_found.st:1:11 ]
+   ╭─[ def_type_not_found.snbx:1:11 ]
    │
  1 │ Type T := Not_definied.
    │           ──────┬─────  
@@ -61,10 +61,10 @@ $ startlang run def_type_not_found.st
 ## Type mismatch
 
 ```
-$ startlang run type_mismatch.st
+$ startlang run type_mismatch.snbx
 ? 1
 [302] Error: Type mismatch.
-   ╭─[ type_mismatch.st:5:16 ]
+   ╭─[ type_mismatch.snbx:5:16 ]
    │
  5 │ Def c : nat := b.
    │                ┬  
@@ -78,7 +78,7 @@ $ startlang run type_mismatch.st
    │       Recovery: the command is left out
 ───╯
 [302] Error: Type mismatch.
-   ╭─[ type_mismatch.st:7:19 ]
+   ╭─[ type_mismatch.snbx:7:19 ]
    │
  7 │ Def c' : bool := (a : bool).
    │                   ┬  
@@ -95,10 +95,10 @@ $ startlang run type_mismatch.st
 ```
 
 ```
-$ startlang run many_error_def.st
+$ startlang run many_error_def.snbx
 ? 1
 [301] Error: Name not found.
-   ╭─[ many_error_def.st:1:9 ]
+   ╭─[ many_error_def.snbx:1:9 ]
    │
  1 │ Def a : Type_not_exist := (1 : bool) : Type_not_exist_also.
    │         ───────┬──────  
@@ -110,7 +110,7 @@ $ startlang run many_error_def.st
    │       Recovery: the name is replaced by an error, not checked further
 ───╯
 [301] Error: Name not found.
-   ╭─[ many_error_def.st:1:40 ]
+   ╭─[ many_error_def.snbx:1:40 ]
    │
  1 │ Def a : Type_not_exist := (1 : bool) : Type_not_exist_also.
    │                                        ─────────┬─────────  

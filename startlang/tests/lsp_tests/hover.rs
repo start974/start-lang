@@ -5,10 +5,10 @@ use tower_lsp::lsp_types::{notification, request, *};
 async fn hover() {
     let mut ctx = TestContext::new("hover");
     ctx.initialize().await;
-    let text_document = ctx.document_item("main.st", include_str!("workspace/hover/main.st"));
+    let text_document = ctx.document_item("main.snbx", include_str!("workspace/hover/main.snbx"));
     ctx.notify::<notification::DidOpenTextDocument>(DidOpenTextDocumentParams { text_document })
         .await;
-    let uri = ctx.doc_uri("main.st");
+    let uri = ctx.doc_uri("main.snbx");
 
     let dp = ctx.recv::<PublishDiagnosticsParams>().await;
     assert_eq!(dp.diagnostics.len(), 0);

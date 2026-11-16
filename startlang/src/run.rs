@@ -1,7 +1,6 @@
 //! `startlang run <file>`: every pass on the file.
 
-use crate::compile::{Compiled, outputs};
-use crate::error;
+use crate::compile::{Compiled, load, outputs};
 use crate::printer::Printer;
 use errors::Errors;
 use ir::kir;
@@ -42,6 +41,7 @@ pub fn run(path: &Path, debug: &[Debug]) -> i32 {
 /// `--debug`
 struct Compiler {
     source: SourceId,
+    kind: FileKind,
     content: String,
     printer: Printer,
     debug_lexing: bool,
@@ -56,17 +56,15 @@ struct Compiler {
 
 impl Compiler {
     /// a compiler of the file at `path`, printing the IRs of the phases in
-    /// `debug`; if the file cannot be read, its error is printed and the
-    /// compiler has no text
+    /// `debug`; if its extension gives no kind or it cannot be read, its
+    /// error is printed and the compiler has no text
     fn new(path: &Path, debug: &[Debug]) -> Self {
         let source = SourceId::File(path.to_path_buf());
         let mut printer = Printer::new();
-        let content = std::fs::read_to_string(path).unwrap_or_else(|_| {
-            printer.fail(&error::read_file(path), &source, "");
-            String::new()
-        });
+        let (kind, content) = load(path, |err| printer.fail(&err, &source, ""));
         let mut compiler = Self {
             source,
+            kind,
             content,
             printer,
             debug_lexing: false,
@@ -109,7 +107,7 @@ impl Compiler {
         let tir = self
             .content()
             // content
-            .lex(self.source.clone(), FileKind::Sandbox)
+            .lex(self.source.clone(), self.kind)
             // tokens
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
             .and_then(|tokens| tokens.parse())
@@ -161,7 +159,7 @@ mod tests {
 
     /// the phases `--debug` asked for, as set in the compiler of a file
     fn phases(debug: &[Debug]) -> [bool; 8] {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cmd/run/phases.in/three.snbx");
         let compiler = Compiler::new(&path, debug);
         assert_eq!(compiler.code(), 0, "{} not read", path.display());
         [
@@ -188,6 +186,14 @@ mod tests {
             ]),
             [true, false, false, false, true, true, true, false]
         );
+    }
+
+    #[test]
+    fn no_run_without_a_kind() {
+        for path in ["a.st", "a.txt", "a"] {
+            let code = Compiler::new(Path::new(path), &[]).run().code();
+            assert_eq!(code, 104, "{path}");
+        }
     }
 
     #[test]

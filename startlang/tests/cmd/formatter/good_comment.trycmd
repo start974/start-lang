@@ -1,12 +1,12 @@
 # Overrite
 ```
-$ startlang format good_comment.st
+$ startlang format good_comment.snbx
 ```
 
 # Format print
 
 ```
-$ startlang format --print good_comment.st
+$ startlang format --print good_comment.snbx
 (* Comment before *)
 (* other comment *)
 
@@ -38,7 +38,7 @@ TypeOf (* type of a *)
 # Format diff
 
 ```
-$ startlang format --diff good_comment.st
+$ startlang format --diff good_comment.snbx
    1    1 | (* Comment before *)
    2    2 | (* other comment *)
    3    3 | 

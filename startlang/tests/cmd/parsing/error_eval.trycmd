@@ -1,10 +1,10 @@
 # Error eval
 
 ```
-$ startlang run no_space.st
+$ startlang run no_space.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_space.st:1:1 ]
+   ╭─[ no_space.snbx:1:1 ]
    │
  1 │ Eval1.
    │ ──┬──  
@@ -23,10 +23,10 @@ $ startlang run no_space.st
 ## Unclosed parenthesis
 
 ```
-$ startlang run parent_unclosed1.st
+$ startlang run parent_unclosed1.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ parent_unclosed1.st:1:8 ]
+   ╭─[ parent_unclosed1.snbx:1:8 ]
    │
  1 │ Eval (1.
    │        ┬  
@@ -44,10 +44,10 @@ $ startlang run parent_unclosed1.st
 
 
 ```
-$ startlang run parent_unclosed2.st
+$ startlang run parent_unclosed2.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ parent_unclosed2.st:1:8 ]
+   ╭─[ parent_unclosed2.snbx:1:8 ]
    │
  1 │ Eval (1.
    │        ┬  
@@ -64,10 +64,10 @@ $ startlang run parent_unclosed2.st
 ```
 
 ```
-$ startlang run just_keyword.st
+$ startlang run just_keyword.snbx
 ? 1
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:1:5 ]
+   ╭─[ just_keyword.snbx:1:5 ]
    │
  1 │ Eval.
    │     ┬  
@@ -81,7 +81,7 @@ $ startlang run just_keyword.st
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:2:2 ]
+   ╭─[ just_keyword.snbx:2:2 ]
    │
  2 │ $.
    │  ┬  
@@ -98,10 +98,10 @@ $ startlang run just_keyword.st
 ```
 
 ```
-$ startlang run not_end.st
+$ startlang run not_end.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ not_end.st:1:8 ]
+   ╭─[ not_end.snbx:1:8 ]
    │
  1 │ Eval 1
    │        │ 

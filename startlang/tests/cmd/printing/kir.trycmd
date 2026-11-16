@@ -6,7 +6,7 @@ The header, then the types, the expressions (the fresh ones `_@id`) and the
 commands.
 
 ```
-$ startlang run --debug resolution all.st
+$ startlang run --debug resolution all.snbx
 module all@0
 (** a module *)
 
@@ -41,7 +41,7 @@ a : N
 ## The types filled by the inference
 
 ```
-$ startlang run --debug inference all.st
+$ startlang run --debug inference all.snbx
 module all@0
 (** a module *)
 
@@ -78,7 +78,7 @@ a : N
 No type: its title alone.
 
 ```
-$ startlang run --debug resolution empty.st
+$ startlang run --debug resolution empty.snbx
 module empty@0
 
 (* --- types --- *)

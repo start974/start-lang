@@ -4,7 +4,7 @@ Every kind of command, a constant of each type, `e : T`, the documentation
 of the module and of a definition: keywords in lowercase, no final `.`.
 
 ```
-$ startlang run --debug lowering all.st
+$ startlang run --debug lowering all.snbx
 (** a module *)
 
 type N := nat

@@ -1,7 +1,7 @@
 # Typing of constant
 
 ```
-$ startlang run number.st
+$ startlang run number.snbx
 bool
 bool
 bool
@@ -10,7 +10,7 @@ bool
 ```
 
 ```
-$ startlang run bool.st
+$ startlang run bool.snbx
 nat
 nat
 nat
@@ -18,7 +18,7 @@ nat
 ```
 
 ```
-$ startlang run char.st
+$ startlang run char.snbx
 char
 
 ```

@@ -3,7 +3,7 @@ use tower_lsp::lsp_types::*;
 use super::TestContext;
 
 /// the lexer and the parser go on after an error: the lexing error of
-/// `main.st` first, then its parsing errors; they stop the passes, its
+/// `main.snbx` first, then its parsing errors; they stop the passes, its
 /// resolution errors are not reported
 fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
     assert_eq!(&diag.uri, uri);
@@ -46,10 +46,11 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
 async fn did_open() {
     let mut ctx = TestContext::new("diagnostic");
     ctx.initialize().await;
-    let text_document = ctx.document_item("main.st", include_str!("workspace/diagnostic/main.st"));
+    let text_document =
+        ctx.document_item("main.snbx", include_str!("workspace/diagnostic/main.snbx"));
     ctx.notify::<notification::DidOpenTextDocument>(DidOpenTextDocumentParams { text_document })
         .await;
-    let uri = ctx.doc_uri("main.st");
+    let uri = ctx.doc_uri("main.snbx");
 
     let dp = ctx.recv::<PublishDiagnosticsParams>().await;
     test_error(dp, &uri);
@@ -59,11 +60,11 @@ async fn did_open() {
 async fn did_change() {
     let mut ctx = TestContext::new("diagnostic");
     ctx.initialize().await;
-    let text_document = ctx.versioned_document("main.st");
+    let text_document = ctx.versioned_document("main.snbx");
     let change = TextDocumentContentChangeEvent {
         range: None,
         range_length: None,
-        text: include_str!("workspace/diagnostic/main.st").to_string(),
+        text: include_str!("workspace/diagnostic/main.snbx").to_string(),
     };
 
     ctx.notify::<notification::DidChangeTextDocument>(DidChangeTextDocumentParams {
@@ -71,7 +72,7 @@ async fn did_change() {
         content_changes: vec![change.clone(), change],
     })
     .await;
-    let uri = ctx.doc_uri("main.st");
+    let uri = ctx.doc_uri("main.snbx");
 
     let dp = ctx.recv::<PublishDiagnosticsParams>().await;
     test_error(dp, &uri);
@@ -83,11 +84,12 @@ async fn did_change() {
 async fn did_open_print() {
     let mut ctx = TestContext::new("diagnostic");
     ctx.initialize().await;
-    let text_document = ctx.document_item("info.st", include_str!("workspace/diagnostic/info.st"));
+    let text_document =
+        ctx.document_item("info.snbx", include_str!("workspace/diagnostic/info.snbx"));
     ctx.notify::<notification::DidOpenTextDocument>(DidOpenTextDocumentParams { text_document })
         .await;
 
-    let uri = ctx.doc_uri("info.st");
+    let uri = ctx.doc_uri("info.snbx");
     let diag = ctx.recv::<PublishDiagnosticsParams>().await;
 
     assert_eq!(diag.uri, uri);

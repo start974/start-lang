@@ -1,10 +1,10 @@
 # Error typeof
 
 ```
-$ startlang run no_space.st
+$ startlang run no_space.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_space.st:1:1 ]
+   ╭─[ no_space.snbx:1:1 ]
    │
  1 │ TypeOf1.
    │ ───┬───  
@@ -21,10 +21,10 @@ $ startlang run no_space.st
 ```
 
 ```
-$ startlang run just_keyword.st
+$ startlang run just_keyword.snbx
 ? 1
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:1:7 ]
+   ╭─[ just_keyword.snbx:1:7 ]
    │
  1 │ TypeOf.
    │       ┬  
@@ -38,7 +38,7 @@ $ startlang run just_keyword.st
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:2:3 ]
+   ╭─[ just_keyword.snbx:2:3 ]
    │
  2 │ ?:.
    │   ┬  

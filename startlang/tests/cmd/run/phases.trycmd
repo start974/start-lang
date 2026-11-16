@@ -7,10 +7,10 @@ The lexing error and the parsing errors are reported (the character skipped
 leaves `1 2`, a parsing error too), not the typing one; nothing runs.
 
 ```
-$ startlang run three.st
+$ startlang run three.snbx
 ? 1
 [201] Error: Lexing error
-   ╭─[ three.st:1:12 ]
+   ╭─[ three.snbx:1:12 ]
    │
  1 │ Def a := 1 # 2.
    │            ┬  
@@ -24,7 +24,7 @@ $ startlang run three.st
    │       Recovery: the character is skipped
 ───╯
 [202] Error: Parsing error
-   ╭─[ three.st:1:14 ]
+   ╭─[ three.snbx:1:14 ]
    │
  1 │ Def a := 1 # 2.
    │              ┬  
@@ -38,7 +38,7 @@ $ startlang run three.st
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
-   ╭─[ three.st:2:5 ]
+   ╭─[ three.snbx:2:5 ]
    │
  2 │ Def := 3.
    │     ─┬  
@@ -59,10 +59,10 @@ $ startlang run three.st
 Both are reported, in source order, and nothing runs (not even `Eval 2.`).
 
 ```
-$ startlang run two_typing.st
+$ startlang run two_typing.snbx
 ? 1
 [302] Error: Type mismatch.
-   ╭─[ two_typing.st:1:17 ]
+   ╭─[ two_typing.snbx:1:17 ]
    │
  1 │ Def a : bool := 1.
    │                 ┬  
@@ -76,7 +76,7 @@ $ startlang run two_typing.st
    │       Recovery: the command is left out
 ───╯
 [302] Error: Type mismatch.
-   ╭─[ two_typing.st:3:17 ]
+   ╭─[ two_typing.snbx:3:17 ]
    │
  3 │ Def b : bool := 3.
    │                 ┬  

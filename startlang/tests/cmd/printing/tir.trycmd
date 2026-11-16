@@ -5,7 +5,7 @@
 Each definition with its type as given, an expression without `e : T`.
 
 ```
-$ startlang run --debug type-checking all.st
+$ startlang run --debug type-checking all.snbx
 module all@0
 (** a module *)
 
@@ -42,7 +42,7 @@ a : N
 No type: its title alone.
 
 ```
-$ startlang run --debug type-checking empty.st
+$ startlang run --debug type-checking empty.snbx
 module empty@0
 
 (* --- types --- *)

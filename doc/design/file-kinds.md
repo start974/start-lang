@@ -17,8 +17,7 @@ Each file kind is named after what it adds to a module.
   (see [modules](./modules.md)); custom extensions are free (no `s` rule),
   but each kind keeps a distinct extension.
 - The legacy `.st` format is removed (no alias, no compatibility). An unknown
-  extension is an error listing the expected ones, with a dedicated message
-  for `.st`.
+  extension, `.st` included, is an error listing the expected ones.
 
 ## Kind of a source
 

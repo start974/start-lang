@@ -1,7 +1,7 @@
 # Format print
 
 ```
-$ startlang format --print bad_comment.st
+$ startlang format --print bad_comment.snbx
 (* Comment before *)
 (* other comment *)
 
@@ -34,7 +34,7 @@ TypeOf (* type of a *)
 # Format diff
 
 ```
-$ startlang format --diff bad_comment.st
+$ startlang format --diff bad_comment.snbx
 ? 1
    1    1 | (* Comment before *)
    2    2 | (* other comment *)

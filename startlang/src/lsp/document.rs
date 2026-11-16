@@ -169,7 +169,7 @@ mod tests {
 
     /// the hover at `line`, `character` of `text`
     fn hover(text: &str, line: u32, character: u32) -> Option<String> {
-        let url = Url::parse("file:///m.st").unwrap();
+        let url = Url::parse("file:///m.snbx").unwrap();
         let (_, document) = diagnostics(&url, text.to_string());
         let hover = document.hover(Position { line, character })?;
         match hover.contents {

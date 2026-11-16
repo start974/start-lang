@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn a_file_makes_a_module() {
-        let source = SourceId::File(PathBuf::from("dir/answer.st"));
+        let source = SourceId::File(PathBuf::from("dir/answer.snbx"));
         let module = resolve_in(
             &mut Env::default(),
             SANDBOX,
@@ -593,7 +593,7 @@ mod tests {
     #[test]
     fn the_project_grows_with_each_file() {
         let mut resolver = Env::default();
-        let file = SourceId::File(PathBuf::from("first.st"));
+        let file = SourceId::File(PathBuf::from("first.snbx"));
         let first = resolve_in(&mut resolver, SANDBOX, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;

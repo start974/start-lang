@@ -58,7 +58,17 @@ pub trait ErrorPrinter {
         report(self, err, id)
             .write(cache, &mut text)
             .expect("writing to memory does not fail");
-        String::from_utf8(text).expect("ariadne writes UTF-8")
+        let mut text = String::from_utf8(text).expect("ariadne writes UTF-8");
+        // without a text, no label: ariadne writes the header only
+        if err.text().is_none() {
+            if let Some(note) = note(self, err) {
+                text.push_str(&format!("Note: {note}\n"));
+            }
+            if let Some(help) = err.help() {
+                text.push_str(&format!("Help: {}\n", self.message(help, Part::Note)));
+            }
+        }
+        text
     }
 
     /// `err` on stderr, with its place in the source `id`
@@ -235,6 +245,18 @@ mod tests {
             "{rendered}"
         );
         assert!(rendered.contains("Help: fix it"), "{rendered}");
+    }
+
+    #[test]
+    fn without_a_place_the_help_after_the_header() {
+        let error = Error::new(104, Message::text("Unknown file extension."))
+            .with_help(Message::text("name it `.snbx`"));
+        let source = SourceId::Unknown;
+        let cache = (source.clone(), ariadne::Source::from(""));
+        assert_eq!(
+            Plain.render_error(&error, &source, cache),
+            "[104] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
+        );
     }
 
     #[test]

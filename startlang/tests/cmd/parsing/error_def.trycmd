@@ -1,9 +1,9 @@
 # Error on definition
 ```
-$ startlang run no_expression.st
+$ startlang run no_expression.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_expression.st:1:17 ]
+   ╭─[ no_expression.snbx:1:17 ]
    │
  1 │ Definition a :=
    │                 │ 
@@ -19,10 +19,10 @@ $ startlang run no_expression.st
 
 ```
 ```
-$ startlang run stop_ident.st
+$ startlang run stop_ident.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ stop_ident.st:1:14 ]
+   ╭─[ stop_ident.snbx:1:14 ]
    │
  1 │ Definition a
    │              │ 
@@ -39,10 +39,10 @@ $ startlang run stop_ident.st
 ```
 
 ```
-$ startlang run def_not_space.st
+$ startlang run def_not_space.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ def_not_space.st:1:1 ]
+   ╭─[ def_not_space.snbx:1:1 ]
    │
  1 │ Defa := 1.
    │ ──┬─  
@@ -59,10 +59,10 @@ $ startlang run def_not_space.st
 ```
 
 ```
-$ startlang run no_eq_def.st
+$ startlang run no_eq_def.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ no_eq_def.st:1:14 ]
+   ╭─[ no_eq_def.snbx:1:14 ]
    │
  1 │ Definition a 1.
    │              ┬  
@@ -79,10 +79,10 @@ $ startlang run no_eq_def.st
 ```
 
 ```
-$ startlang run wrong_name.st
+$ startlang run wrong_name.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ wrong_name.st:1:12 ]
+   ╭─[ wrong_name.snbx:1:12 ]
    │
  1 │ Definition 1 := 3.
    │            ┬  
@@ -99,10 +99,10 @@ $ startlang run wrong_name.st
 ```
 
 ```
-$ startlang run wrong_ty.st
+$ startlang run wrong_ty.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ wrong_ty.st:1:16 ]
+   ╭─[ wrong_ty.snbx:1:16 ]
    │
  1 │ Definition a : 1 := 1.
    │                ┬  
@@ -119,10 +119,10 @@ $ startlang run wrong_ty.st
 ```
 
 ```
-$ startlang run just_keyword.st
+$ startlang run just_keyword.snbx
 ? 1
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:1:11 ]
+   ╭─[ just_keyword.snbx:1:11 ]
    │
  1 │ Definition.
    │           ┬  
@@ -136,7 +136,7 @@ $ startlang run just_keyword.st
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [202] Error: Parsing error
-   ╭─[ just_keyword.st:2:4 ]
+   ╭─[ just_keyword.snbx:2:4 ]
    │
  2 │ Def.
    │    ┬  
