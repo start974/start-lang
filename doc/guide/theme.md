@@ -3,7 +3,7 @@
 [← Home](../Home.md)
 
 > **Outdated in v0.1.0**: the `--theme` flag and `assets/theme.yml` no longer
-> exist; the default theme is built into the `pp` crate. See
+> exist; the themes are built into `startlang` (`startlang/src/printer/theme`). See
 > [known issues](../changelog/v0.1.0.md#known-issues).
 
 When **debug flags** or the **TUI** display program a theme is used.

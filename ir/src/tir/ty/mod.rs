@@ -1,6 +1,7 @@
 use crate::location::{Span, Spanned};
+use crate::tir::printer::{Ann, Pretty};
 use crate::tir::{Node, TypeId};
-use pp::pretty::*;
+use pretty::RcDoc;
 
 pub mod definition;
 
@@ -40,9 +41,11 @@ pub trait Typed {
 }
 
 impl Pretty for Type {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+    type Ann = Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Ann> {
         match self {
-            Type::Builtin(builtin) => theme.ty_var(&builtin.source_name()),
+            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate(Ann::BuiltinType),
         }
     }
 }

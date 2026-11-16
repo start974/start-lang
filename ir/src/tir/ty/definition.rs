@@ -1,9 +1,10 @@
 use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
+use crate::tir::printer::{Ann, Pretty};
 use crate::tir::{
     Documentation, Documented, Name, Named, NamedStore, Names, TypeAnnotation, TypeId,
 };
-use pp::pretty::*;
+use pretty::RcDoc;
 
 // ============================================================================
 // Type Definition
@@ -56,27 +57,31 @@ impl<N> Pretty for TypeHelp<'_, N>
 where
     N: Names + ?Sized,
 {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        theme
-            .ty_var(&self.def.name())
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::softline())
-            .append(help_ty(self.def.ty(), self.names, theme).group())
-            .append(help_doc(self.def.doc(), theme))
+    type Ann = Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Ann> {
+        RcDoc::text(self.def.name())
+            .annotate(Ann::DefVar)
+            .append(RcDoc::space())
+            .append(RcDoc::text(":=").annotate(Ann::Operator))
+            .append(RcDoc::softline())
+            .append(help_ty(self.def.ty(), self.names).group())
+            .append(help_doc(self.def.doc(), Ann::Documentation))
     }
 }
 
 /// the type of a definition in the answer of a `Help`, as given: its uses
 /// named from `names`, without their id
-pub(crate) fn help_ty<'a, N>(ty: &'a TypeAnnotation, names: &'a N, theme: &Theme) -> Doc<'a>
+pub(crate) fn help_ty<'a, N>(ty: &'a TypeAnnotation, names: &'a N) -> RcDoc<'a, Ann>
 where
     N: Names + ?Sized,
 {
     match ty {
-        TypeAnnotation::Builtin(builtin) => builtin.value.pretty(theme),
+        TypeAnnotation::Builtin(builtin) => {
+            RcDoc::text(builtin.value.source_name()).annotate(Ann::BuiltinType)
+        }
         TypeAnnotation::Variable(var) => {
-            theme.ty_var(&NamedStore::<TypeId>::name_of(names, var.value))
+            RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TyVar)
         }
     }
 }

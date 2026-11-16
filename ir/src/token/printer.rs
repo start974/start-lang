@@ -32,7 +32,7 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
 }
 
 /// `c` between quotes, escaped
-pub(crate) fn character(c: char) -> String {
+pub fn character(c: char) -> String {
     match c {
         '\'' => "'\\''".to_string(),
         '\\' => "'\\\\'".to_string(),

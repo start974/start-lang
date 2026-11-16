@@ -2,8 +2,6 @@
 //! of blocks and inlines; read by the lowering (`pir` → `sir`), kept by `kir`
 //! and `tir`.
 
-use pp::pretty::*;
-
 /// documentation of a definition or a module: its markdown blocks, in order;
 /// empty when there is none
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -144,18 +142,6 @@ impl std::fmt::Display for Inline {
     }
 }
 
-impl Pretty for Documentation {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::intersperse(
-            self.lines()
-                .into_iter()
-                .map(|line| theme.documentation(&line)),
-            Doc::hardline(),
-        )
-        .group()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,18 +154,6 @@ mod tests {
         ]);
         let expected = "This is line 1.\nThis is line 2.\n";
         assert_eq!(format!("{doc}"), expected);
-    }
-
-    #[test]
-    fn documentation_pretty() {
-        let doc = Documentation::from(vec![
-            "This is line 1.".to_string(),
-            "This is line 2.".to_string(),
-        ]);
-        let theme = Theme::default();
-        let pp_str = doc.make_string(&theme);
-        let expected = "This is line 1.\nThis is line 2.";
-        assert_eq!(pp_str, expected);
     }
 
     #[test]

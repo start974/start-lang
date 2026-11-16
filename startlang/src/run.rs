@@ -183,7 +183,7 @@ impl Compiler {
     #[inline]
     fn debug_dependencies(&self, module: &kir::Module) {
         self.printer
-            .debug(self.debug_dependencies, &kir::Dependencies(module));
+            .debug_ir(self.debug_dependencies, &kir::Dependencies(module));
     }
 
     /// print the module if `--debug inference`

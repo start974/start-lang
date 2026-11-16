@@ -7,6 +7,7 @@ use crate::compile::{CommandOutput, evaluate, outputs};
 use errors::printer::{ErrorPrinter as _, Part, Plain};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
+use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use pass::execution::Vm;
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
@@ -14,7 +15,6 @@ use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, Mode, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
-use pp::{Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
 };
@@ -66,10 +66,13 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
 }
 
 /// information diagnostic: `doc` at `span`
-fn info(position_memo: &mut PositionMemo, span: Span, doc: &impl Pretty) -> Diagnostic {
+fn info<P>(position_memo: &mut PositionMemo, span: Span, doc: &P) -> Diagnostic
+where
+    P: Pretty,
+{
     Diagnostic {
         range: position_memo.range(&span),
-        message: doc.make_string(&Theme::default()),
+        message: IrPlain.to_string(doc),
         severity: Some(DiagnosticSeverity::INFORMATION),
         source: Some(Backend::name().to_string()),
         ..Diagnostic::default()

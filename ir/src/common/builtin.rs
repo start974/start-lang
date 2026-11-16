@@ -1,5 +1,3 @@
-use pp::pretty::*;
-
 // ============================================================================
 // Builtin Type
 // ============================================================================
@@ -27,21 +25,14 @@ impl BuiltinType {
 }
 
 /// printed as written in the source
-impl Pretty for BuiltinType {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        theme.ty_var(&self.source_name())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn builtin_type_names() {
-        let theme = Theme::default();
-        assert_eq!(BuiltinType::Nat.make_string(&theme), "nat");
-        assert_eq!(BuiltinType::Bool.make_string(&theme), "bool");
-        assert_eq!(BuiltinType::Char.make_string(&theme), "char");
+        assert_eq!(BuiltinType::Nat.source_name(), "nat");
+        assert_eq!(BuiltinType::Bool.source_name(), "bool");
+        assert_eq!(BuiltinType::Char.source_name(), "char");
     }
 }

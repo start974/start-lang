@@ -8,6 +8,7 @@ use crate::printer::Printer;
 use errors::Errors;
 use ir::location::SourceId;
 use ir::pir::printer::Printer as _;
+use ir::tir::printer::{Ann, Doc, Pretty as _};
 use ir::tir::{Named as _, Typed as _};
 use ir::{kir, pir, tir};
 use pass::execution::{Values, Vm};
@@ -17,8 +18,6 @@ use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, Mode, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
-use pp::StreamColored;
-use pp::pretty::*;
 use ratatui::text::Text;
 
 // ============================================================================
@@ -70,11 +69,8 @@ pub struct Session {
     passes: Passes,
     /// inputs run so far: the next one is `input n+1`
     inputs: usize,
-    /// colors of the commands, summaries and errors (none when the output is
-    /// not a terminal)
-    theme: Theme,
-    /// printer of the commands, in the look of `pir` (the errors of an
-    /// input have a printer of their own, of its source)
+    /// printer of the commands and their summaries, in the look of their IR
+    /// (the errors of an input have a printer of their own, of its source)
     printer: Printer,
 }
 
@@ -83,7 +79,6 @@ impl Default for Session {
         Self {
             passes: Passes::default(),
             inputs: 0,
-            theme: Theme::colored(),
             printer: Printer::new(SourceId::Unknown),
         }
     }
@@ -135,31 +130,37 @@ impl Session {
     /// of an `Eval` in `values`), `nat`, or the help (of a
     /// definition of any input); none for a type definition
     fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
-        let theme = &self.theme;
         let resolver = &self.passes.resolver;
         let text = match command {
             tir::Command::DefineType(_) => return None,
             tir::Command::DefineExpr(id) => {
                 let def = &tir[*id];
-                render(typed(theme.def_var(&def.name()), def.ty(), theme), theme)
+                self.render(typed(Doc::text(def.name()).annotate(Ann::DefVar), def.ty()))
             }
             tir::Command::Eval(id) => {
                 let value = values.get(*id);
-                render(typed(value.pretty(theme), tir[*id].ty(), theme), theme)
+                self.render(typed(value.pretty(), tir[*id].ty()))
             }
-            tir::Command::TypeOf(id) => tir[*id].ty().make_string(theme),
-            tir::Command::HelpExpr(var) => kir::ExprHelp {
+            tir::Command::TypeOf(id) => self.printer.to_string(tir[*id].ty()),
+            tir::Command::HelpExpr(var) => self.printer.to_string(&kir::ExprHelp {
                 def: (resolver.def_expr(var.value)).expect("a definition of a kept input"),
                 names: resolver,
-            }
-            .make_string(theme),
-            tir::Command::HelpType(var) => kir::TypeHelp {
+            }),
+            tir::Command::HelpType(var) => self.printer.to_string(&kir::TypeHelp {
                 def: (resolver.def_type(var.value)).expect("a definition of a kept input"),
                 names: resolver,
-            }
-            .make_string(theme),
+            }),
         };
         Some(Part::Summary(styled(&text)))
+    }
+
+    /// the text of `doc`, in the look of `tir`
+    fn render(&self, doc: Doc<'_>) -> String {
+        let mut text = String::new();
+        self.printer
+            .render(&doc, &mut text)
+            .expect("writing to a String cannot fail");
+        text
     }
 
     /// the input as typed (it may not parse), then its errors in source
@@ -183,19 +184,11 @@ impl Session {
 }
 
 /// `doc : ty`
-fn typed<'a>(doc: Doc<'a>, ty: &'a tir::Type, theme: &Theme) -> Doc<'a> {
+fn typed<'a>(doc: Doc<'a>, ty: &'a tir::Type) -> Doc<'a> {
     doc.append(Doc::space())
-        .append(theme.operator(&":"))
+        .append(Doc::text(":").annotate(Ann::Operator))
         .append(Doc::space())
-        .append(ty.pretty(theme))
-}
-
-/// the text of `doc`, in the colors of `theme`
-fn render(doc: Doc<'_>, theme: &Theme) -> String {
-    let mut text = String::new();
-    doc.render_raw(theme.width, &mut StreamColored::new(&mut text))
-        .expect("writing to a String cannot fail");
-    text
+        .append(ty.pretty())
 }
 
 #[cfg(test)]

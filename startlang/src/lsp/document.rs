@@ -4,8 +4,8 @@
 
 use super::position_memo::PositionMemo;
 use ir::location::{Span, Spanned as _};
+use ir::tir::printer::{Plain, Pretty, Printer as _};
 use ir::{kir, tir};
-use pp::{Pretty, Theme};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
 
 /// the hovers of a document, each name with the help of its definition
@@ -155,8 +155,11 @@ impl Document {
 }
 
 /// the text of a help, without color
-fn help(help: &impl Pretty) -> String {
-    help.make_string(&Theme::default())
+fn help<P>(help: &P) -> String
+where
+    P: Pretty,
+{
+    Plain.to_string(help)
 }
 
 #[cfg(test)]

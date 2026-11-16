@@ -11,14 +11,12 @@ use errors::{Error, Errors};
 use ir::location::SourceId;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
 use ir::{kir, lir, pir, sir, tir};
-use pp::{Pretty, Theme};
 use std::fmt;
 
 pub struct Printer {
     source: SourceId,
     /// whole text of the source, to show the errors in it
     content: String,
-    theme: Theme,
     /// the width the IRs are laid out at
     width: usize,
     /// look of the tokens
@@ -44,7 +42,6 @@ impl Printer {
         Self {
             source,
             content: String::new(),
-            theme: Theme::colored(),
             width: 80,
             token_theme: theme::token::Theme::colored(),
             pir_theme: theme::pir::Theme::colored(),
@@ -70,21 +67,10 @@ impl Printer {
     pub fn output(&self, output: &CommandOutput<'_>) {
         match output {
             CommandOutput::Defined => {}
-            CommandOutput::Value(value, _) => self.print(*value),
-            CommandOutput::Type(ty, _) => self.print(*ty),
-            CommandOutput::HelpExpr(help, _) => self.print(help),
-            CommandOutput::HelpType(help, _) => self.print(help),
-        }
-    }
-
-    fn print(&self, doc: &impl Pretty) {
-        println!("{}", doc.make_string(&self.theme));
-    }
-
-    /// print the IR `doc` on stdout if `debug` (`--debug`)
-    pub fn debug(&self, debug: bool, doc: &impl Pretty) {
-        if debug {
-            self.print(doc);
+            CommandOutput::Value(value, _) => self.println(*value),
+            CommandOutput::Type(ty, _) => self.println(*ty),
+            CommandOutput::HelpExpr(help, _) => self.println(help),
+            CommandOutput::HelpType(help, _) => self.println(help),
         }
     }
 

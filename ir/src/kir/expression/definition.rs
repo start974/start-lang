@@ -1,9 +1,10 @@
+use crate::kir::printer::{Ann, Pretty};
 use crate::kir::ty::definition::{help_doc, help_ty};
 use crate::kir::{
     Documentation, Documented, Expression, ModuleId, Name, Named, Names, State, Type,
 };
 use crate::location::{Span, Spanned};
-use pp::pretty::*;
+use pretty::RcDoc;
 use std::fmt;
 
 // ============================================================================
@@ -115,14 +116,16 @@ impl<N> Pretty for ExprHelp<'_, N>
 where
     N: Names + ?Sized,
 {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        theme
-            .expr_var(&self.def.name())
-            .append(Doc::space())
-            .append(theme.operator(&":"))
-            .append(Doc::softline())
-            .append(help_ty(self.def.ty(), self.names, theme).group())
-            .append(help_doc(self.def.doc(), theme))
+    type Ann = Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Ann> {
+        RcDoc::text(self.def.name())
+            .annotate(Ann::DefVar)
+            .append(RcDoc::space())
+            .append(RcDoc::text(":").annotate(Ann::Operator))
+            .append(RcDoc::softline())
+            .append(help_ty(self.def.ty(), self.names).group())
+            .append(help_doc(self.def.doc(), Ann::Documentation))
     }
 }
 

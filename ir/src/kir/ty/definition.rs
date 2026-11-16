@@ -1,8 +1,9 @@
+use crate::kir::printer::{Ann, Pretty};
 use crate::kir::{
     Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, State, Type, TypeKind,
 };
 use crate::location::{Span, Spanned};
-use pp::pretty::*;
+use pretty::RcDoc;
 use std::fmt;
 
 // ============================================================================
@@ -85,39 +86,52 @@ impl<N> Pretty for TypeHelp<'_, N>
 where
     N: Names + ?Sized,
 {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        theme
-            .ty_var(&self.def.name())
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::softline())
-            .append(help_ty(Some(self.def.ty()), self.names, theme).group())
-            .append(help_doc(self.def.doc(), theme))
+    type Ann = Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Ann> {
+        RcDoc::text(self.def.name())
+            .annotate(Ann::DefVar)
+            .append(RcDoc::space())
+            .append(RcDoc::text(":=").annotate(Ann::Operator))
+            .append(RcDoc::softline())
+            .append(help_ty(Some(self.def.ty()), self.names).group())
+            .append(help_doc(self.def.doc(), Ann::Documentation))
     }
 }
 
 /// the type of a definition in the answer of a `Help`, as written: its uses
 /// named from `names`, without their id
-pub(crate) fn help_ty<'a, N>(ty: Option<&'a Type>, names: &'a N, theme: &Theme) -> Doc<'a>
+pub(crate) fn help_ty<'a, N>(ty: Option<&'a Type>, names: &'a N) -> RcDoc<'a, Ann>
 where
     N: Names + ?Sized,
 {
     match ty.map(Type::kind) {
-        Some(TypeKind::Builtin(builtin)) => builtin.value.pretty(theme),
-        Some(TypeKind::Variable(var)) => {
-            theme.ty_var(&NamedStore::<TypeId>::name_of(names, var.value))
+        Some(TypeKind::Builtin(builtin)) => {
+            RcDoc::text(builtin.value.source_name()).annotate(Ann::BuiltinType)
         }
-        Some(TypeKind::Error(_)) => Doc::text("<error>"),
-        None => Doc::nil(),
+        Some(TypeKind::Variable(var)) => {
+            RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TyVar)
+        }
+        Some(TypeKind::Error(_)) => RcDoc::text("<error>"),
+        None => RcDoc::nil(),
     }
 }
 
 /// the documentation of a definition under the answer of a `Help`
-pub(crate) fn help_doc<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a> {
-    match doc.is_empty() {
-        true => Doc::nil(),
-        false => Doc::hardline().append(doc.pretty(theme)).nest(2),
+pub(crate) fn help_doc<A>(doc: &Documentation, ann: A) -> RcDoc<'_, A>
+where
+    A: Copy,
+{
+    if doc.is_empty() {
+        return RcDoc::nil();
     }
+    let lines = doc
+        .lines()
+        .into_iter()
+        .map(|line| RcDoc::text(line).annotate(ann));
+    RcDoc::hardline()
+        .append(RcDoc::intersperse(lines, RcDoc::hardline()).group())
+        .nest(2)
 }
 
 impl Documented for TypeDef {

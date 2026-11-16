@@ -24,10 +24,9 @@ v0.2.1--fix-lsp-hover
 
 | Crate | Contains |
 |-------|----------|
-| `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location` (sources, spans); `common` (shared by several) |
+| `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location` (sources, spans); `common` (shared by several, the printer: `Pretty`, `Printer`) |
 | `pass` | every pass, one module each: `lexing`, `parsing`, `lowering`, `resolution`, `inference`, `type_checking`, `codegen`, `execution`; each tool of `startlang` builds the ones it needs |
-| `errors` | diagnostics: `Error`, `Errors`, `Message` |
-| `pp` | pretty printing: `Pretty`, `Theme` |
+| `errors` | diagnostics: `Error`, `Errors`, `Message`; their printer, `ErrorPrinter` |
 | `startlang` | the binary: `run`, `tui`, `format`, `lsp` |
 
 See [compilation phases](../design/pipeline.md) for how they fit together.

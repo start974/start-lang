@@ -1,7 +1,8 @@
 //! The dependency graph of a module, in dot (`--debug dependencies`).
 
+use crate::kir::printer::{Ann, Pretty};
 use crate::kir::{DefId, Module, Named as _, reference};
-use pp::pretty::*;
+use pretty::RcDoc;
 
 /// the dependency graph of a module, in dot: each definition (an expression
 /// in blue, a type in green), then an edge from each one to each definition
@@ -19,9 +20,11 @@ impl Dependencies<'_> {
     }
 }
 
-/// plain text, without the colors of `theme`: dot reads it
+/// plain text, without annotation: dot reads it
 impl Pretty for Dependencies<'_> {
-    fn pretty(&self, _: &Theme) -> Doc<'_> {
+    type Ann = Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Ann> {
         let module = self.0;
         let types = module.types().iter().map(|def| DefId::Type(def.id()));
         let exprs = module.exprs().iter().map(|def| DefId::Expr(def.id()));
@@ -40,7 +43,7 @@ impl Pretty for Dependencies<'_> {
             .chain(vertices)
             .chain(edges)
             .chain(std::iter::once("}".to_string()));
-        Doc::intersperse(lines.map(Doc::text), Doc::hardline())
+        RcDoc::intersperse(lines.map(RcDoc::text), RcDoc::hardline())
     }
 }
 
@@ -48,6 +51,7 @@ impl Pretty for Dependencies<'_> {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
+    use crate::kir::printer::{Plain, Printer as _};
     use crate::kir::{
         AnyScope, Constant, ExprStore as _, Expression, ModuleId, Node, Type, TypeStore as _,
     };
@@ -75,7 +79,7 @@ mod tests {
         );
         m.define_expr(b, Expression::variable(&AnyScope, node(a)));
         assert_eq!(
-            Dependencies(&m).make_string(&Theme::colored()),
+            Plain.to_string(&Dependencies(&m)),
             "digraph \"m\" {\n  \
                \"t0.0\" [label=\"T@0.0\", color=green];\n  \
                \"e0.0\" [label=\"T@0.0\", color=blue];\n  \

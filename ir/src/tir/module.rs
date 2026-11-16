@@ -192,7 +192,6 @@ mod tests {
         Constant, ExprHelp, Expression, Mismatch, Name, Node, Type, TypeAnnotation, TypeEnv,
         TypeHelp, Typed as _,
     };
-    use pp::pretty::{Pretty as _, Theme};
 
     fn node<T>(value: T) -> Node<T> {
         Node {
@@ -259,7 +258,6 @@ mod tests {
             (3, 2, 1)
         );
         assert_eq!((m.name_of(eval), m.name_of(t)), ("_", "T"));
-        let theme = Theme::default();
         let shown = In {
             value: &m,
             names: &m,
@@ -278,15 +276,15 @@ mod tests {
             def: &m[id],
             names: &m,
         };
-        assert_eq!(help(a).make_string(&theme), "a : nat\n  d");
-        assert_eq!(help(b).make_string(&theme), "b : T");
+        assert_eq!(Plain.to_string(&help(a)), "a : nat\n  d");
+        assert_eq!(Plain.to_string(&help(b)), "b : T");
         assert_eq!(m[b].ty(), &Type::Builtin(BuiltinType::Nat));
         let help = |id| TypeHelp {
             def: &m[id],
             names: &m,
         };
-        assert_eq!(help(t).make_string(&theme), "T := nat\n  d");
-        assert_eq!(help(u).make_string(&theme), "U := T");
+        assert_eq!(Plain.to_string(&help(t)), "T := nat\n  d");
+        assert_eq!(Plain.to_string(&help(u)), "U := T");
     }
 
     #[test]
