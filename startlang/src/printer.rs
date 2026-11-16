@@ -6,6 +6,7 @@ use crate::compile::CommandOutput;
 use ariadne::Source;
 use errors::{Error, Errors};
 use ir::location::SourceId;
+use ir::pir;
 use ir::token::{TokenStream, printer::Printer as IrPrinter};
 use pp::{Pretty, Theme};
 
@@ -16,6 +17,8 @@ pub struct Printer {
     theme: Theme,
     /// look of the tokens
     token_theme: crate::theme::token::Theme,
+    /// look of `pir`
+    pir_theme: crate::theme::pir::Theme,
     /// exit code so far: the code of the only error, `1` for several
     code: i32,
 }
@@ -27,6 +30,7 @@ impl Printer {
             content: String::new(),
             theme: Theme::colored(),
             token_theme: crate::theme::token::Theme::colored(),
+            pir_theme: crate::theme::pir::Theme::colored(),
             code: 0,
         }
     }
@@ -72,6 +76,13 @@ impl Printer {
     pub fn debug_tokens(&self, debug: bool, tokens: &TokenStream) {
         if debug {
             IrPrinter::from(&self.token_theme).println(tokens);
+        }
+    }
+
+    /// print `pir` on stdout if `debug` (`--debug parsing`)
+    pub fn debug_pir(&self, debug: bool, pir: &pir::File) {
+        if debug {
+            IrPrinter::from(&self.pir_theme).println(pir);
         }
     }
 

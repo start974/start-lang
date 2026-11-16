@@ -72,6 +72,8 @@ pub struct Session {
     /// colors of the commands, summaries and errors (none when the output is
     /// not a terminal)
     theme: Theme,
+    /// look of the IRs printed by `ir`
+    pir_theme: crate::theme::pir::Theme,
 }
 
 impl Default for Session {
@@ -80,6 +82,7 @@ impl Default for Session {
             passes: Passes::default(),
             inputs: 0,
             theme: Theme::colored(),
+            pir_theme: crate::theme::pir::Theme::colored(),
         }
     }
 }
@@ -114,7 +117,7 @@ impl Session {
             .scan(0, |first, command| {
                 let code = Part::Code {
                     first: *first,
-                    text: styled(&command.make_string(&self.theme)),
+                    text: styled(&pir::printer::Printer::from(&self.pir_theme).to_string(&command)),
                 };
                 *first += code.height() as usize;
                 let summary = typed

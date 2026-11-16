@@ -1,7 +1,6 @@
 use super::{Expression, ExpressionDefinition, TypeDefinition, Variable, operator};
 use crate::location::{Span, Spanned};
 use crate::token::Token;
-use pp::pretty::*;
 
 pub mod keyword;
 
@@ -35,30 +34,6 @@ pub enum CommandKind {
     },
 }
 
-impl Pretty for CommandKind {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let doc_keyword = match self {
-            CommandKind::ExpressionDefinition { keyword, .. } => keyword.pretty(theme),
-            CommandKind::TypeDefinition { keyword, .. } => keyword.pretty(theme),
-            CommandKind::Eval { keyword, .. } => keyword.pretty(theme),
-            CommandKind::TypeOf { keyword, .. } => keyword.pretty(theme),
-            CommandKind::Help { keyword, .. } => keyword.pretty(theme),
-        };
-        let doc_content = match self {
-            CommandKind::ExpressionDefinition { def, .. } => def.pretty(theme),
-            CommandKind::TypeDefinition { def, .. } => def.pretty(theme),
-            CommandKind::Eval { expr, .. } => expr.pretty(theme),
-            CommandKind::TypeOf { expr, .. } => expr.pretty(theme),
-            CommandKind::Help { var, .. } => var.pretty_with(theme, theme.expr_var(&var.value)),
-        };
-
-        Doc::nil()
-            .append(doc_keyword)
-            .append(Doc::softline())
-            .append(doc_content.nest(2))
-    }
-}
-
 impl Spanned for CommandKind {
     fn span(&self) -> Span {
         let span_keyword = match self {
@@ -86,20 +61,6 @@ impl Spanned for CommandKind {
 pub struct Command {
     pub kind: CommandKind,
     pub dot: Token<operator::Dot>,
-}
-
-impl Pretty for Command {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::nil()
-            .append(self.kind.pretty(theme))
-            .append(if self.dot.has_comment() {
-                Doc::line()
-            } else {
-                Doc::nil()
-            })
-            .append(self.dot.pretty_with_end_line(theme, false))
-            .group()
-    }
 }
 
 impl Spanned for Command {

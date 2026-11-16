@@ -1,7 +1,6 @@
 use super::Command;
 use crate::location::SourceId;
 use crate::token::Token;
-use pp::pretty::*;
 
 // ============================================================================
 // End Of Input
@@ -9,12 +8,6 @@ use pp::pretty::*;
 
 #[derive(Debug, Default)]
 pub struct EndOfInput;
-
-impl Pretty for EndOfInput {
-    fn pretty(&self, _: &Theme) -> Doc<'_> {
-        Doc::nil()
-    }
-}
 
 // ============================================================================
 // File
@@ -27,17 +20,4 @@ pub struct File {
     pub commands: Vec<Command>,
     /// `None` when the file could not be parsed up to its end
     pub end: Option<Token<EndOfInput>>,
-}
-
-impl Pretty for File {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::intersperse(
-            self.commands.iter().map(|cmd| cmd.pretty(theme)),
-            Doc::line(),
-        )
-        .append(match &self.end {
-            Some(end) => end.pretty(theme),
-            None => Doc::nil(),
-        })
-    }
 }

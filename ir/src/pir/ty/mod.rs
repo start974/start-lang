@@ -1,7 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::pir::Variable;
 use crate::token::Token;
-use pp::pretty::*;
 
 pub mod definition;
 
@@ -19,15 +18,6 @@ pub use crate::common::BuiltinType;
 pub enum Type {
     Builtin(Token<BuiltinType>),
     Variable(Variable),
-}
-
-impl Pretty for Type {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            Type::Variable(var) => var.pretty_with(theme, theme.ty_var(&var.value)),
-            Type::Builtin(builtin) => builtin.pretty(theme),
-        }
-    }
 }
 
 impl Spanned for Type {

@@ -163,7 +163,7 @@ impl Compiler {
     /// print the `pir` if `--debug parsing`
     #[inline]
     fn debug_parsing(&self, pir: &pir::File) {
-        self.printer.debug(self.debug_parsing, pir);
+        self.printer.debug_pir(self.debug_parsing, pir);
     }
 
     /// print the `sir` if `--debug lowering`

@@ -2,7 +2,6 @@ use crate::location::{Span, Spanned};
 use crate::pir::{Constant, Type, Variable, operator};
 use crate::token::Token;
 use parenthesis::Paren;
-use pp::pretty::*;
 
 pub mod constant;
 pub mod definition;
@@ -32,31 +31,6 @@ pub enum Expression {
         colon: Token<operator::Colon>,
         ty: Type,
     },
-}
-
-impl PrettyPrecedence for Expression {
-    fn precedence(&self) -> u8 {
-        match self {
-            Expression::Variable(_) | Expression::Constant(_) => 0,
-            Expression::Paren(paren) => paren.precedence(),
-            Expression::Typed { .. } => 1,
-        }
-    }
-
-    fn pretty_precedence(&self, prec: u8, theme: &Theme) -> Doc<'_> {
-        match self {
-            Expression::Variable(var) => var.pretty_with(theme, theme.expr_var(&var.value)),
-            Expression::Constant(constant) => constant.pretty(theme),
-            Expression::Paren(paren) => paren.pretty_precedence(prec, theme),
-            Expression::Typed { expr, colon, ty } => Doc::nil()
-                .append(expr.pretty_precedence(0, theme))
-                .append(Doc::space())
-                .append(colon.pretty(theme))
-                .append(Doc::space())
-                .append(ty.pretty(theme))
-                .group(),
-        }
-    }
 }
 
 impl Spanned for Expression {

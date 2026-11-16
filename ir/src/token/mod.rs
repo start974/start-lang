@@ -5,7 +5,6 @@
 
 use crate::location::{SourceId, Span, Spanned};
 use num_bigint::BigUint;
-use pp::pretty::*;
 
 pub mod printer;
 mod trivia;
@@ -64,74 +63,6 @@ impl<T> Token<T> {
         self.leading
             .iter()
             .any(|item| !matches!(item, Trivia::BlankLines))
-    }
-
-    /// the comments and blank lines before, alone
-    pub(crate) fn pretty_leading(&self, theme: &Theme) -> Doc<'_> {
-        let mut last_is_comment = false;
-        let mut doc = Doc::nil();
-        for val in &self.leading {
-            if last_is_comment {
-                doc = doc.append(Doc::hardline());
-            }
-            match val {
-                Trivia::Comment(comment) => {
-                    doc = doc.append(comment.pretty(theme));
-                    last_is_comment = true;
-                }
-                Trivia::DocComment(documentation) => {
-                    doc = doc.append(documentation.pretty(theme));
-                    last_is_comment = true;
-                }
-                Trivia::BlankLines => {
-                    doc = doc.append(Doc::hardline());
-                    last_is_comment = false;
-                }
-            }
-        }
-        doc
-    }
-
-    /// the comments before, then the value; `end_line`: a break after a
-    /// comment
-    pub(crate) fn pretty_with_end_line(&self, theme: &Theme, end_line: bool) -> Doc<'_>
-    where
-        T: Pretty,
-    {
-        self.pretty_value_with_end_line(theme, end_line, self.value.pretty(theme))
-    }
-
-    /// the comments before, then `value` as the document of the value
-    pub(crate) fn pretty_with<'a>(&'a self, theme: &Theme, value: Doc<'a>) -> Doc<'a> {
-        self.pretty_value_with_end_line(theme, true, value)
-    }
-
-    fn pretty_value_with_end_line<'a>(
-        &'a self,
-        theme: &Theme,
-        end_line: bool,
-        value: Doc<'a>,
-    ) -> Doc<'a> {
-        self.pretty_leading(theme)
-            .append(match self.leading.last() {
-                Some(Trivia::DocComment(_)) => Doc::hardline(),
-                Some(Trivia::Comment(_)) if end_line => Doc::line(),
-                Some(Trivia::Comment(_)) => Doc::line_(),
-                _ => Doc::nil(),
-            })
-            .append(value)
-            .append(self.pretty_trailing(theme))
-    }
-
-    /// the comments after, each after a space
-    fn pretty_trailing(&self, theme: &Theme) -> Doc<'_> {
-        self.trailing.iter().fold(Doc::nil(), |doc, item| {
-            doc.append(Doc::space()).append(match item {
-                Trivia::Comment(comment) => comment.pretty(theme),
-                Trivia::DocComment(documentation) => documentation.pretty(theme),
-                Trivia::BlankLines => Doc::nil(),
-            })
-        })
     }
 }
 
@@ -202,15 +133,6 @@ where
 impl<T> Spanned for Token<T> {
     fn span(&self) -> Span {
         self.span
-    }
-}
-
-impl<T> Pretty for Token<T>
-where
-    T: Pretty,
-{
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        self.pretty_with_end_line(theme, true)
     }
 }
 

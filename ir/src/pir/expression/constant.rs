@@ -1,7 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::token::Token;
 use num_bigint::BigUint;
-use pp::pretty::*;
 
 // ============================================================================
 // Constant
@@ -39,16 +38,6 @@ impl Spanned for Constant {
             Constant::Number(n) => n.span(),
             Constant::Character(c) => c.span(),
             Constant::Bool(b) => b.span(),
-        }
-    }
-}
-
-impl Pretty for Constant {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            Constant::Number(n) => n.pretty_with(theme, theme.number(&n.value)),
-            Constant::Character(c) => c.pretty_with(theme, theme.character(c.value)),
-            Constant::Bool(b) => b.pretty_with(theme, theme.boolean(b.value)),
         }
     }
 }

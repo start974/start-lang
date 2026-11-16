@@ -1,5 +1,3 @@
-use pp::pretty::*;
-
 // ============================================================================
 // Definition Keyword
 // ============================================================================
@@ -7,15 +5,6 @@ use pp::pretty::*;
 pub enum DefinitionKeyword {
     Def,
     Definition,
-}
-
-impl Pretty for DefinitionKeyword {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            DefinitionKeyword::Def => theme.keyword(&"Def"),
-            DefinitionKeyword::Definition => theme.keyword(&"Definition"),
-        }
-    }
 }
 
 // ============================================================================
@@ -27,15 +16,6 @@ pub enum TypeKeyword {
     Ty,
 }
 
-impl Pretty for TypeKeyword {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            TypeKeyword::Type => theme.keyword(&"Type"),
-            TypeKeyword::Ty => theme.keyword(&"Ty"),
-        }
-    }
-}
-
 // ============================================================================
 // Eval Keyword
 // ============================================================================
@@ -43,15 +23,6 @@ impl Pretty for TypeKeyword {
 pub enum EvalKeyword {
     Eval,
     EvalOp,
-}
-
-impl Pretty for EvalKeyword {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            EvalKeyword::Eval => theme.keyword(&"Eval"),
-            EvalKeyword::EvalOp => theme.operator(&"$"),
-        }
-    }
 }
 
 // ============================================================================
@@ -63,15 +34,6 @@ pub enum TypeOfKeyword {
     TypeOfOp,
 }
 
-impl Pretty for TypeOfKeyword {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            TypeOfKeyword::TypeOf => theme.keyword(&"TypeOf"),
-            TypeOfKeyword::TypeOfOp => theme.operator(&"?:"),
-        }
-    }
-}
-
 // ============================================================================
 // Help Keyword
 // ============================================================================
@@ -79,13 +41,4 @@ impl Pretty for TypeOfKeyword {
 pub enum HelpKeyword {
     Help,
     HelpOp,
-}
-
-impl Pretty for HelpKeyword {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            HelpKeyword::Help => theme.keyword(&"Help"),
-            HelpKeyword::HelpOp => theme.operator(&"?"),
-        }
-    }
 }

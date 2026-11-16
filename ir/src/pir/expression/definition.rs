@@ -1,7 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::pir::{Expression, Pattern, Type, operator};
 use crate::token::Token;
-use pp::pretty::*;
 
 // ============================================================================
 // Optional Type
@@ -10,15 +9,6 @@ use pp::pretty::*;
 pub struct TypedBy {
     pub colon: Token<operator::Colon>,
     pub ty: Type,
-}
-
-impl Pretty for TypedBy {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::nil()
-            .append(self.colon.pretty(theme))
-            .append(Doc::softline())
-            .append(self.ty.pretty(theme))
-    }
 }
 
 // ============================================================================
@@ -35,27 +25,5 @@ pub struct ExpressionDefinition {
 impl Spanned for ExpressionDefinition {
     fn span(&self) -> Span {
         self.pattern.span() + self.body.span()
-    }
-}
-
-impl Pretty for ExpressionDefinition {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let doc_typed_by = {
-            match &self.typed_by {
-                Some(typed_by) => Doc::softline()
-                    .append(typed_by.pretty(theme))
-                    .group()
-                    .nest(2),
-                None => Doc::nil(),
-            }
-        };
-
-        let doc_body = Doc::softline().append(self.body.pretty(theme).group());
-
-        Doc::nil()
-            .append((self.pattern.pretty(theme)).append(doc_typed_by))
-            .append(Doc::space())
-            .append(self.eq_def.pretty(theme))
-            .append(doc_body)
     }
 }

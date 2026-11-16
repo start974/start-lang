@@ -1,3 +1,7 @@
+//! Deprecated: the IRs are printed by the printer of `ir` (`Pretty`,
+//! `Printer`, `Theme`), with the themes of `startlang/src/theme`; removed
+//! once nothing uses it.
+
 pub mod color_info;
 mod doc;
 pub mod error_theme;

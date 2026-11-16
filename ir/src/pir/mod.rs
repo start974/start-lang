@@ -5,6 +5,7 @@ pub mod command;
 pub mod expression;
 pub mod file;
 pub mod operator;
+pub mod printer;
 pub mod ty;
 pub mod variable;
 

@@ -2,6 +2,7 @@
 
 use colored::{Color, ColoredString, Colorize as _};
 
+pub mod pir;
 pub mod token;
 
 /// the look of a piece of text: its color, bold, italic

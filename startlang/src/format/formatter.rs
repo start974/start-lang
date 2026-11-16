@@ -7,7 +7,6 @@ use ir::pir;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
 
-use pp::pretty::Pretty as _;
 use pp::theme::Theme;
 use std::path::{Path, PathBuf};
 
@@ -76,7 +75,8 @@ impl Formatter {
         let Some(pir_file) = self.parse_content() else {
             return;
         };
-        let formatted = pir_file.make_string(&Theme::default());
+        let formatted =
+            pir::printer::Printer::from(crate::theme::pir::Theme::default()).to_string(&pir_file);
 
         match mode {
             Mode::Overwrite if std::fs::write(&self.path, &formatted).is_err() => {
