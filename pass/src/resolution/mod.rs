@@ -82,7 +82,7 @@ mod tests {
     #[test]
     fn the_file_resolved_in_a_new_module_kept_by_the_caller() {
         let mut env = Env::default();
-        let module = lowered(SourceId::File("a.snbx".into()), SANDBOX, "Def a := 1.")
+        let module = lowered(SourceId::File("a.snbx".into()), SANDBOX, "def a := 1.")
             .resolve(&env)
             .into_result()
             .expect("no error");
@@ -207,8 +207,8 @@ mod tests {
     fn uses_resolved_to_their_definition() {
         type Evaluated = fn(&kir::Module) -> kir::Expression;
         let cases: [(&str, Evaluated); 2] = [
-            ("Def x := 1.\nEval x.", |m| var_e(m, 0, 17..18)),
-            ("Type T := nat.\nDef x := 1.\nEval x : T.", |m| {
+            ("def x := 1.\nEval x.", |m| var_e(m, 0, 17..18)),
+            ("Type T := nat.\ndef x := 1.\nEval x : T.", |m| {
                 kir::Expression::typed(var_e(m, 0, 32..33), var_t(m, 0, 36..37))
             }),
         ];
@@ -220,7 +220,7 @@ mod tests {
         type Expected = fn(&kir::Module) -> kir::CommandKind;
         let cases: [(&str, Expected); 2] = [
             // `help` takes both kinds
-            ("Def x := 1.\nHelp x.", |m| {
+            ("def x := 1.\nHelp x.", |m| {
                 kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
             }),
             ("Type T := nat.\nHelp T.", |m| {
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn ids_per_kind() {
-        let module = resolve("Type T := nat.\nDef x := 1.\nType U := nat.\nDef y := 2.");
+        let module = resolve("Type T := nat.\ndef x := 1.\nType U := nat.\ndef y := 2.");
         let m = &module;
         let names = [
             module.name_of(type_id(m, 0)),
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn definitions_with_their_documentation() {
         let module = resolve(
-            "(** the answer *)\nDef a := 42.\n(* not a doc *)\nType T := nat.\n(** a type *)\nType U := nat.",
+            "(** the answer *)\ndef a := 42.\n(* not a doc *)\nType T := nat.\n(** a type *)\nType U := nat.",
         );
         let a = &module[expr_id(&module, 0)];
         assert_eq!((a.name(), a.span()), ("a", span(22..23)));
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn redefinition_gets_a_new_id() {
         // the body of the second `a` refers to the first one
-        let module = resolve("Def a := 1.\nDef a := a.\nEval a.");
+        let module = resolve("def a := 1.\ndef a := a.\nEval a.");
         let m = &module;
         assert_eq!(
             module.commands()[1].kind(),
@@ -300,15 +300,15 @@ mod tests {
             // unknown
             ("Eval x.", &[301]),
             ("Help y.", &[301]),
-            ("Def a : U := 1 : V.", &[301, 301]),
+            ("def a : U := 1 : V.", &[301, 301]),
             // a use before its definition
-            ("Eval a.\nDef a := 1.", &[301]),
+            ("Eval a.\ndef a := 1.", &[301]),
             // one namespace: a name of the wrong kind
             ("Type T := nat.\nEval T.", &[303]),
-            ("Def a := 1.\nDef b : a := 1.", &[303]),
+            ("def a := 1.\ndef b : a := 1.", &[303]),
             // the last definition of `N` is an expression
-            ("Type N := nat.\nDef N := 1.\nDef x : N := 2.", &[303]),
-            ("Def a := 1.\nType a := nat.\nEval a.", &[303]),
+            ("Type N := nat.\ndef N := 1.\ndef x : N := 2.", &[303]),
+            ("def a := 1.\nType a := nat.\nEval a.", &[303]),
         ];
         for (src, codes) in cases {
             let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
@@ -320,7 +320,7 @@ mod tests {
     fn wrong_kind_says_what_the_name_is() {
         let text = format!("{:?}", errors("Type T := nat.\nEval T."));
         assert!(text.contains("is a type, used as an expression"), "{text}");
-        let text = format!("{:?}", errors("Def a := 1.\nDef b : a := 1."));
+        let text = format!("{:?}", errors("def a := 1.\ndef b : a := 1."));
         assert!(text.contains("is an expression, used as a type"), "{text}");
     }
 
@@ -331,7 +331,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "Def a := 1.\nDef b : a := 2.",
+            "def a := 1.\ndef b : a := 2.",
         );
         let codes: Vec<_> = (&resolved.errors)
             .into_iter()
@@ -348,7 +348,7 @@ mod tests {
     fn recovery_of_a_definition_or_a_command() {
         let replaced = "the name is replaced by an error, not checked further";
         let cases = [
-            ("Def a := x.", replaced),
+            ("def a := x.", replaced),
             ("Type T := U.", replaced),
             ("Eval x.", replaced),
             ("Help x.", "the command is left out"),
@@ -365,7 +365,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
+            "def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
         // the broken definitions keep their id, their place, and their body
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn shadowed_help_shows_the_definition_in_force() {
-        let module = resolve("Def a := 1.\nHelp a.\nType a := nat.\nHelp a.");
+        let module = resolve("def a := 1.\nHelp a.\nType a := nat.\nHelp a.");
         let kinds: Vec<_> = module.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
             kinds[1],
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn forward_references() {
         // a use before its definition, of an expression and of a type
-        let (m, codes) = forward("Def c := a.\nDef a := b.\nDef b : T := 1.\nType T := nat.");
+        let (m, codes) = forward("def c := a.\ndef a := b.\ndef b : T := 1.\nType T := nat.");
         assert_eq!(codes, []);
         // the ids in the order of the graph: `b`, then `a`, then `c`
         assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 1, 9..10));
@@ -427,7 +427,7 @@ mod tests {
     fn forward_name_defined_once() {
         // every use refers to the first; the second is not declared, its
         // command left out
-        let (m, codes) = forward("Def c := a.\nDef a := 1.\nDef a := 2.\nDef d := a.");
+        let (m, codes) = forward("def c := a.\ndef a := 1.\ndef a := 2.\ndef d := a.");
         assert_eq!(codes, [304]);
         assert_eq!(m.commands().len(), 4);
         assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 9..10));
@@ -439,11 +439,11 @@ mod tests {
         // `a`, `c` and `d`
         assert_eq!(m.exprs().len(), 3);
         // whatever its kind
-        let (m, codes) = forward("Def a := 1.\nType a := nat.\nType T := a.");
+        let (m, codes) = forward("def a := 1.\nType a := nat.\nType T := a.");
         assert_eq!(codes, [304, 303]);
         assert_eq!(m.types().len(), 1);
         assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
-        let text = format!("{:?}", forward_errors("Def a := 1.\nDef a := 2."));
+        let text = format!("{:?}", forward_errors("def a := 1.\ndef a := 2."));
         assert!(text.contains("is already defined in this file"), "{text}");
     }
 
@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn a_command_of_a_file_of_code_left_out() {
-        let (m, codes) = forward("Def a := 1.\nEval a.");
+        let (m, codes) = forward("def a := 1.\nEval a.");
         assert_eq!(codes, [306]);
         assert!(matches!(
             m.commands()[1].kind(),
@@ -495,14 +495,14 @@ mod tests {
             &mut resolver,
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "Def a := 1.\nDef b := 2.",
+            "def a := 1.\ndef b := 2.",
         )
         .value;
         let second = resolve_in(
             &mut resolver,
             CODE,
             SourceId::Url("input 1".into()),
-            "Def c := a.\nDef d := b.\nDef a := 3.",
+            "def c := a.\ndef d := b.\ndef a := 3.",
         );
         assert!(second.is_ok());
         let m = &second.value;
@@ -516,7 +516,7 @@ mod tests {
         let mut env = Env::default();
         let file = |src, kind| lowered(SourceId::File("test.snbx".into()), kind, src);
         env.keep(
-            file("Def a := 1.", SANDBOX)
+            file("def a := 1.", SANDBOX)
                 .resolve(&env)
                 .into_result()
                 .expect("no error"),
@@ -524,11 +524,11 @@ mod tests {
         // `a` of the previous module, then a use before its definition
         assert!(file("Eval a.", SANDBOX).resolve(&env).is_ok());
         assert!(
-            !file("Def c := b.\nDef b := a.", SANDBOX)
+            !file("def c := b.\ndef b := a.", SANDBOX)
                 .resolve(&env)
                 .is_ok()
         );
-        let second = file("Def c := b.\nDef b := a.", CODE)
+        let second = file("def c := b.\ndef b := a.", CODE)
             .resolve(&env)
             .into_result()
             .expect("no error");
@@ -542,7 +542,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             source,
-            "(** m *)\n\nDef a := 42.",
+            "(** m *)\n\ndef a := 42.",
         )
         .value;
         assert_eq!(module.name(), "answer");
@@ -574,11 +574,11 @@ mod tests {
             &mut resolver,
             SANDBOX,
             input(0),
-            "Def T := 1.\nType T := nat.",
+            "def T := 1.\nType T := nat.",
         );
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope
-        assert!(!resolve_in(&mut resolver, SANDBOX, input(1), "Def c := x.").is_ok());
+        assert!(!resolve_in(&mut resolver, SANDBOX, input(1), "def c := x.").is_ok());
         let codes = |n, src| {
             let resolved = resolve_in(&mut resolver.clone(), SANDBOX, input(n), src);
             let codes: Vec<_> = (&resolved.errors).into_iter().map(|e| e.code()).collect();
@@ -587,18 +587,18 @@ mod tests {
         // `T` is a type now, `c` was never defined
         assert_eq!(codes(2, "Eval T."), [303]);
         assert_eq!(codes(3, "Eval c."), [301]);
-        assert!(codes(4, "Def x : T := 1.").is_empty());
+        assert!(codes(4, "def x : T := 1.").is_empty());
     }
 
     #[test]
     fn the_project_grows_with_each_file() {
         let mut resolver = Env::default();
         let file = SourceId::File(PathBuf::from("first.snbx"));
-        let first = resolve_in(&mut resolver, SANDBOX, file, "Def a := 1.");
+        let first = resolve_in(&mut resolver, SANDBOX, file, "def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;
-        let second = resolve_in(&mut resolver, SANDBOX, input(1), "Def b := a.");
-        let third = resolve_in(&mut resolver, SANDBOX, input(2), "Def b := 2.\nEval b.");
+        let second = resolve_in(&mut resolver, SANDBOX, input(1), "def b := a.");
+        let third = resolve_in(&mut resolver, SANDBOX, input(2), "def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         // a module per input

@@ -149,7 +149,7 @@ eval #0.1 := #0.0
 
 ```
 $ startlang run --debug codegen,lexing,type-checking ok.snbx
-IDENTIFIER(Def)
+IDENTIFIER(def)
 IDENTIFIER(a)
 OPERATOR(:=)
 NUMBER(1)
@@ -186,7 +186,7 @@ resolution and the type checking print nothing.
 ```
 $ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
 ? 45
-Def a := 1.
+def a := 1.
 Eval b.
 def a := 1
 eval b

@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn constants_and_variables() {
         assert_eq!(
-            type_source("Def a := 3.\nEval a.\nEval 'c'.\nEval true."),
+            type_source("def a := 3.\nEval a.\nEval 'c'.\nEval true."),
             Ok(vec![
                 builtin(BuiltinType::Nat),
                 builtin(BuiltinType::Nat),
@@ -119,7 +119,7 @@ mod tests {
     fn a_use_of_a_type_definition_is_its_type() {
         let char = builtin(BuiltinType::Char);
         assert_eq!(
-            type_source("Type T := char.\nDef c : T := 'x'.\nEval (c : T)."),
+            type_source("Type T := char.\ndef c : T := 'x'.\nEval (c : T)."),
             Ok(vec![char.clone(), char.clone(), char])
         );
     }
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn every_type_error() {
         assert_eq!(
-            type_source("Eval 3 : char.\nDef c : bool := 'x'."),
+            type_source("Eval 3 : char.\ndef c : bool := 'x'."),
             Err(vec![302, 302])
         );
     }
@@ -152,7 +152,7 @@ mod tests {
     fn no_cascade_from_a_broken_definition() {
         // only the original errors: the uses of `a` and `b` fail silently
         assert_eq!(
-            type_source("Def a : char := 1.\nEval a.\nDef b := a.\nTypeOf b.\nEval 2 : bool."),
+            type_source("def a : char := 1.\nEval a.\ndef b := a.\nTypeOf b.\nEval 2 : bool."),
             Err(vec![302, 302])
         );
     }
@@ -160,17 +160,17 @@ mod tests {
     #[test]
     fn input_forgotten_after_an_error() {
         let mut session = Session::default();
-        assert!(session.run("Def a := 1.\nEval 1 : char.").is_err());
+        assert!(session.run("def a := 1.\nEval 1 : char.").is_err());
         // `a` was not kept: the input had an error
         assert_eq!(session.run("Eval a."), Err(vec![301]));
-        assert!(session.run("Def a := 1.").is_ok());
+        assert!(session.run("def a := 1.").is_ok());
         assert_eq!(session.run("Eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
     }
 
     #[test]
     fn documentation_of_the_definitions() {
         let module = Session::default()
-            .typed("(** the answer *) Def a := 42.\nHelp a.")
+            .typed("(** the answer *) def a := 42.\nHelp a.")
             .ok()
             .unwrap();
         let a = &module.exprs()[0];
@@ -186,7 +186,7 @@ mod tests {
     fn definition_as_in_the_kir() {
         let mut session = Session::default();
         let module = session
-            .typed("Type T := nat.\n(** the answer *) Def a : T := 42.")
+            .typed("Type T := nat.\n(** the answer *) def a : T := 42.")
             .ok()
             .unwrap();
         let tir::Command::DefineExpr(id) = &module.commands()[1] else {
@@ -237,12 +237,12 @@ mod tests {
     fn a_forward_use_checked() {
         let nat = tir::Type::Builtin(BuiltinType::Nat);
         assert_eq!(
-            forward("Def a := b.\nDef b := 1."),
+            forward("def a := b.\ndef b := 1."),
             Ok(vec![nat.clone(), nat])
         );
         let char_ = tir::Type::Builtin(BuiltinType::Char);
         assert_eq!(
-            forward("Type A := B.\nType B := char.\nDef c : A := 'x'."),
+            forward("Type A := B.\nType B := char.\ndef c : A := 'x'."),
             Ok(vec![char_])
         );
     }
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn a_cycle_stops_before_the_type_checking() {
         // an error of the resolution: the type checking never sees it
-        assert_eq!(forward("Def a := b.\nDef b := a."), Err(vec![305]));
+        assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![305]));
     }
 
     #[test]
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn a_type_kept_as_given() {
         let module = Session::default()
-            .typed("Type T := nat.\nDef a : T := 1.\nDef b := 2.")
+            .typed("Type T := nat.\ndef a : T := 1.\ndef b := 2.")
             .ok()
             .unwrap();
         let t = module.types()[0].id();
@@ -288,14 +288,14 @@ mod tests {
     fn an_inferred_type_checked() {
         // `a : nat`, inferred, used where a `char` is written
         assert_eq!(
-            type_source("Def a := 1.\nDef b : char := a."),
+            type_source("def a := 1.\ndef b : char := a."),
             Err(vec![302])
         );
     }
 
     #[test]
     fn the_env_unchanged_by_a_module() {
-        let kir = "Type T := bool.\nDef a : T := true."
+        let kir = "Type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
             .into_result()

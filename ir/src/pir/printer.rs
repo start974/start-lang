@@ -3,7 +3,7 @@
 //! annotated with what each piece is (`Ann`); a `Printer` lays it out and
 //! gives each annotation its look.
 
-use crate::pir::command::keyword::*;
+use crate::pir::command::keyword::{self, *};
 use crate::pir::expression::definition::TypedBy;
 use crate::pir::file::EndOfInput;
 use crate::pir::operator::{Colon, Dot, EqDef, LParen, RParen};
@@ -21,7 +21,7 @@ pub use crate::common::{Plain, Pretty, Printer};
 pub enum Ann {
     Keyword,
     Operator,
-    /// the name defined: `a` in `Def a := …`
+    /// the name defined: `a` in `def a := …`
     DefVar,
     /// a use in an expression, the argument of `Help`
     ExprVar,
@@ -112,14 +112,11 @@ fn name(var: &Token<String>, ann: Ann) -> Doc<'_> {
 // Keywords and operators
 // ============================================================================
 
-impl Pretty for DefinitionKeyword {
+impl Pretty for keyword::Definition {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match self {
-            DefinitionKeyword::Def => text("Def", Ann::Keyword),
-            DefinitionKeyword::Definition => text("Definition", Ann::Keyword),
-        }
+        text("def", Ann::Keyword)
     }
 }
 

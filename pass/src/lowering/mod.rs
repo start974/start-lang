@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn command_span_includes_keyword_and_dot() {
-        let file = lower("Def x := 1.\nEval x.");
+        let file = lower("def x := 1.\nEval x.");
         assert_eq!(file.commands[0].span(), span(0..11));
         assert_eq!(file.commands[1].span(), span(12..19));
     }
@@ -179,7 +179,7 @@ mod tests {
     fn definitions_and_help() {
         let cases = [
             (
-                "(** the answer *)\nDef a : nat := 42.",
+                "(** the answer *)\ndef a : nat := 42.",
                 sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
                     doc: doc("the answer"),
                     pattern: var_p("a", 22..23),
@@ -217,7 +217,6 @@ mod tests {
             ("$ 1.", "Eval 1."),
             ("?: 1.", "TypeOf 1."),
             ("? x.", "Help x."),
-            ("Def a := 1.", "Definition a := 1."),
             ("Ty T := nat.", "Type T := nat."),
         ] {
             assert_eq!(printed(short), printed(long), "{short}");
@@ -227,7 +226,7 @@ mod tests {
     #[test]
     fn source_order_kept() {
         // the redefinition and the use before the definition stay as written
-        let src = "Eval a.\nDefinition a := 1.\nDefinition a := 2.";
+        let src = "Eval a.\ndef a := 1.\ndef a := 2.";
         assert_eq!(printed(src), "eval a\ndef a := 1\ndef a := 2");
     }
 
@@ -249,26 +248,26 @@ mod tests {
     fn documentation_of_the_module_or_of_the_definition() {
         let cases = [
             // stuck to the definition
-            ("(** d *)\nDef a := 1.", None, vec![doc("d")]),
+            ("(** d *)\ndef a := 1.", None, vec![doc("d")]),
             // followed by a blank line: the module
-            ("(** m *)\n\nDef a := 1.", doc("m"), vec![None]),
+            ("(** m *)\n\ndef a := 1.", doc("m"), vec![None]),
             (
-                "(** m *)\n\n(** d *)\nDef a := 1.",
+                "(** m *)\n\n(** d *)\ndef a := 1.",
                 doc("m"),
                 vec![doc("d")],
             ),
             // a comment is not documentation
-            ("(* c *)\n\nDef a := 1.", None, vec![None]),
-            ("(* c *)\nDef a := 1.", None, vec![None]),
+            ("(* c *)\n\ndef a := 1.", None, vec![None]),
+            ("(* c *)\ndef a := 1.", None, vec![None]),
             // a file with only its documentation
             ("(** m *)\n\n", doc("m"), vec![]),
             // after the dot of `a`, on its line: attached to nothing (a
             // warning, beta.6)
-            ("Def a := 1. (** x *)\nDef b := 2.", None, vec![None, None]),
+            ("def a := 1. (** x *)\ndef b := 2.", None, vec![None, None]),
             // further down and separated from `b`: attached to nothing (a
             // warning, beta.6)
             (
-                "Def a := 1.\n(** x *)\n\nDef b := 2.",
+                "def a := 1.\n(** x *)\n\ndef b := 2.",
                 None,
                 vec![None, None],
             ),
@@ -302,7 +301,7 @@ mod tests {
 
     #[test]
     fn printed_with_its_documentation() {
-        let src = "(** m *)\n\n(** d *)\nDefinition a := 1.\nEval a.";
+        let src = "(** m *)\n\n(** d *)\ndef a := 1.\nEval a.";
         assert_eq!(printed(src), "(** m *)\n\n(** d *)\ndef a := 1\neval a");
     }
 }

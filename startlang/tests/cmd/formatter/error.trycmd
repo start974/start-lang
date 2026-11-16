@@ -23,11 +23,11 @@ $ startlang format lexer.snbx
 $ startlang format parser.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ parser.snbx:1:14 ]
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ unexpected end of input.
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -65,11 +65,11 @@ $ startlang format --print lexer.snbx
 $ startlang format --print parser.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ parser.snbx:1:14 ]
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ unexpected end of input.
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -106,11 +106,11 @@ $ startlang format --diff lexer.snbx
 $ startlang format --diff parser.snbx
 ? 202
 [202] Error: Parsing error
-   ╭─[ parser.snbx:1:14 ]
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ unexpected end of input.
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 

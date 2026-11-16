@@ -13,7 +13,7 @@ use keyword::*;
 #[derive(Debug)]
 pub enum CommandKind {
     ExpressionDefinition {
-        keyword: Token<DefinitionKeyword>,
+        keyword: Token<keyword::Definition>,
         def: Box<ExpressionDefinition>,
     },
     TypeDefinition {

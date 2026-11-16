@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn documentation_stuck_to_the_definition() {
         assert_eq!(
-            leading("(** doc of a *)\nDef a := 1."),
+            leading("(** doc of a *)\ndef a := 1."),
             vec![DocComment::from(" doc of a ").into()]
         );
     }
@@ -75,7 +75,7 @@ mod tests {
     fn documentation_separated_by_a_blank_line() {
         // the module documentation: the blank line after it is kept
         assert_eq!(
-            leading("(** module *)\n\n(** doc of a *)\nDef a := 1."),
+            leading("(** module *)\n\n(** doc of a *)\ndef a := 1."),
             vec![
                 DocComment::from(" module ").into(),
                 Trivia::BlankLines,
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn blank_line_with_spaces() {
         assert_eq!(
-            leading("(** module *)\n  \t\nDef a := 1."),
+            leading("(** module *)\n  \t\ndef a := 1."),
             vec![DocComment::from(" module ").into(), Trivia::BlankLines]
         );
     }
@@ -103,8 +103,8 @@ mod tests {
 
     #[test]
     fn comments_after_a_dot_on_its_line_are_its_own() {
-        // `Def a := 1 .` then `Def`: the doc documents nothing after the dot
-        let tokens = lex("Def a := 1. (** d *) (* c *)\nDef b := 2.");
+        // `def a := 1 .` then `def`: the doc documents nothing after the dot
+        let tokens = lex("def a := 1. (** d *) (* c *)\ndef b := 2.");
         assert_eq!(
             tokens[4].trailing,
             vec![DocComment::from(" d ").into(), Comment::from(" c ").into()]
@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn comments_after_other_tokens_go_before_the_next() {
         // after `Eval`: before `1`; on the line after the dot: before `Def`
-        let tokens = lex("Eval (* x *) 1.\n(* c *) Def b := 2.");
+        let tokens = lex("Eval (* x *) 1.\n(* c *) def b := 2.");
         assert!(tokens.iter().all(|token| token.trailing.is_empty()));
         assert_eq!(tokens[1].leading, vec![Comment::from(" x ").into()]);
         assert_eq!(tokens[3].leading, vec![Comment::from(" c ").into()]);
@@ -199,19 +199,19 @@ mod tests {
     #[test]
     fn comments_nest() {
         assert_eq!(
-            leading("(* a (* b *) c *) Def"),
+            leading("(* a (* b *) c *) def"),
             vec![Comment::from(" a (* b *) c ").into()]
         );
         assert_eq!(
-            leading("(** a (* b *) *) Def"),
+            leading("(** a (* b *) *) def"),
             vec![DocComment::from(" a (* b *) ").into()]
         );
     }
 
     #[test]
     fn empty_comment() {
-        assert_eq!(leading("(**) Def"), vec![Comment::from("").into()]);
-        assert_eq!(leading("(***) Def"), vec![DocComment::from("").into()]);
+        assert_eq!(leading("(**) def"), vec![Comment::from("").into()]);
+        assert_eq!(leading("(***) def"), vec![DocComment::from("").into()]);
     }
 
     #[test]

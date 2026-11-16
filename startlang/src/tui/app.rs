@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! ┌ input_1 ─────────────────────────┐  ← an input: its name
-//! │   1 │ Def a := 3.                │  ← its code formatted, numbered
+//! │   1 │ def a := 3.                │  ← its code formatted, numbered
 //! │       ┌────────────────────────┐ │
 //! │       │a : nat                   │ │  ← the summary of the command (green)
 //! │       └────────────────────────┘ │
@@ -19,7 +19,7 @@
 //! │       └────────────────────────┘ │
 //! └──────────────────────────────────┘
 //! ┌ input ───────────────────────────┐
-//! │ 1 Def c := 'c'.                  │  ← the input area
+//! │ 1 def c := 'c'.                  │  ← the input area
 //! └──────────────────────────────────┘
 //!  Enter run · Shift+Enter / Alt+Enter new line · ↑ ↓ history · Alt+H help
 //! ```
@@ -285,10 +285,10 @@ mod tests {
     #[test]
     fn an_input_in_a_frame_with_its_name_and_line_numbers() {
         let mut app = app();
-        run(&mut app, "Def a := 3.\nEval a.");
+        run(&mut app, "def a := 3.\nEval a.");
         let lines = screen(&app, 40, 16);
         assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
-        assert!(lines[1].starts_with("│   1 │ Def a := 3."), "{lines:#?}");
+        assert!(lines[1].starts_with("│   1 │ def a := 3."), "{lines:#?}");
         // the summary of each command under it, in a green sub-frame
         assert!(lines[3].contains("│a : nat"), "{lines:#?}");
         assert!(lines[5].starts_with("│   2 │ Eval a."), "{lines:#?}");
@@ -417,9 +417,9 @@ mod tests {
     #[test]
     fn input_line_numbers_with_a_separator() {
         let mut app = app();
-        app.event(Event::Paste("Def a := 1.\nEval a.".to_string()));
+        app.event(Event::Paste("def a := 1.\nEval a.".to_string()));
         let lines = screen(&app, 40, 12);
-        assert!(lines[8].starts_with("│   1 │ Def a := 1."), "{lines:#?}");
+        assert!(lines[8].starts_with("│   1 │ def a := 1."), "{lines:#?}");
         assert!(lines[9].starts_with("│   2 │ Eval a."), "{lines:#?}");
     }
 

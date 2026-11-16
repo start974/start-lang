@@ -178,7 +178,7 @@ mod tests {
         }
     }
 
-    const SOURCE: &str = "Type N := nat.\n(** the answer *)\nDef a : N := 42.\nEval a.\nHelp N.";
+    const SOURCE: &str = "Type N := nat.\n(** the answer *)\ndef a : N := 42.\nEval a.\nHelp N.";
 
     #[test]
     fn the_help_of_each_name() {
@@ -194,14 +194,14 @@ mod tests {
     #[test]
     fn from_the_kir_when_the_checking_fails() {
         // `b : char := a`: a type error, the types still inferred
-        let text = "Def a := 1.\nDef b : char := a.";
+        let text = "def a := 1.\ndef b : char := a.";
         assert_eq!(hover(text, 1, 16).as_deref(), Some("a : nat"));
         assert_eq!(hover(text, 1, 4).as_deref(), Some("b : char"));
     }
 
     #[test]
     fn from_the_kir_with_an_error_of_the_resolution() {
-        let text = "Def a := 1.\nEval a.\nEval nope.";
+        let text = "def a := 1.\nEval a.\nEval nope.";
         assert_eq!(hover(text, 1, 5).as_deref(), Some("a : nat"));
     }
 }

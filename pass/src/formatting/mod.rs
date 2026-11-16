@@ -65,8 +65,8 @@ mod tests {
     fn useless_parentheses_removed() {
         assert_eq!(formatted("Eval ((a))."), "Eval a.");
         assert_eq!(
-            formatted("Def b := (true : bool)."),
-            "Def b := true : bool."
+            formatted("def b := (true : bool)."),
+            "def b := true : bool."
         );
         assert_eq!(formatted("Eval (a) : U."), "Eval a : U.");
     }
@@ -101,17 +101,17 @@ mod tests {
     #[test]
     fn documentation_written_back_as_markdown() {
         assert_eq!(
-            formatted("(**   the  _answer_\n      to __all__ *)\nDef a := 1."),
-            "(** the  *answer*\nto **all** *)\nDef a := 1."
+            formatted("(**   the  _answer_\n      to __all__ *)\ndef a := 1."),
+            "(** the  *answer*\nto **all** *)\ndef a := 1."
         );
-        assert_eq!(formatted("(***)\nDef a := 1."), "(***)\nDef a := 1.");
+        assert_eq!(formatted("(***)\ndef a := 1."), "(***)\ndef a := 1.");
     }
 
     #[test]
     fn comments_trimmed() {
         assert_eq!(
-            formatted("(*   a\n      b   *)\nDef a := 1."),
-            "(* a\nb *)\nDef a := 1."
+            formatted("(*   a\n      b   *)\ndef a := 1."),
+            "(* a\nb *)\ndef a := 1."
         );
     }
 

@@ -66,14 +66,14 @@ mod tests {
 
     #[test]
     fn whole_file() {
-        let parsed = parse("Def a := 1.\nEval a.\n$ (a : nat).");
+        let parsed = parse("def a := 1.\nEval a.\n$ (a : nat).");
         assert!(parsed.is_ok());
         assert_eq!(parsed.value.commands.len(), 3);
     }
 
     #[test]
     fn the_file_with_errors_keeps_the_other_commands() {
-        let parsed = parse("Def := 1.\nEval 2.");
+        let parsed = parse("def := 1.\nEval 2.");
         assert_eq!(parsed.errors.len(), 1);
         assert_eq!(parsed.value.commands.len(), 1);
     }
@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
         let source = SourceId::File("test.scod".into());
-        let file = "Def a := 1."
+        let file = "def a := 1."
             .lex(source.clone(), FileKind::Code)
             .and_then(|tokens| tokens.parse());
         assert_eq!(
@@ -99,8 +99,8 @@ mod tests {
 
     #[test]
     fn every_broken_command_is_reported() {
-        // `d.` and `Def := 2.` are broken; parsing goes on after each one
-        let parsed = parse("Eval 1.\nd.\nEval 2.\nDef := 2.\nEval 3.");
+        // `d.` and `def := 2.` are broken; parsing goes on after each one
+        let parsed = parse("Eval 1.\nd.\nEval 2.\ndef := 2.\nEval 3.");
         assert_eq!(parsed.errors.len(), 2);
         for err in &parsed.errors {
             let recovery = err.recovery().map(|msg| Plain.message(msg, Part::Text));
@@ -171,7 +171,7 @@ mod tests {
     fn every_command_with_each_keyword() {
         use pir::CommandKind;
         let keywords: Vec<_> = commands(
-            "Def a := 1. Definition b := 2. Type T := nat. Ty U := T.
+            "def a := 1. Type T := nat. Ty U := T.
              Eval a. $ a. TypeOf a. ?: a. Help a. ? a.",
         )
         .into_iter()
@@ -186,7 +186,6 @@ mod tests {
         assert_eq!(
             keywords,
             [
-                "Def",
                 "Definition",
                 "Type",
                 "Ty",
@@ -235,7 +234,7 @@ mod tests {
     #[test]
     fn definitions_with_their_types() {
         use pir::{CommandKind, Type};
-        let mut kinds = commands("Def a : bool := true. Type T := char.").into_iter();
+        let mut kinds = commands("def a : bool := true. Type T := char.").into_iter();
         let Some(CommandKind::ExpressionDefinition { def, .. }) = kinds.next() else {
             panic!("not an expression definition")
         };

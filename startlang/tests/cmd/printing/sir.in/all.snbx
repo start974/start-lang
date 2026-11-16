@@ -2,9 +2,9 @@
 
 Type N := nat.
 (** the answer *)
-Definition a : N := 42.
-Def b := (true : bool).
-Def c := 'c'.
+def a : N := 42.
+def b := (true : bool).
+def c := 'c'.
 Eval a.
 TypeOf b.
 Help N.

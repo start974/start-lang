@@ -233,12 +233,12 @@ mod tests {
         assert_eq!(
             parts(
                 &mut session,
-                "Type   N:=nat.\nDef a : N := 3.\n$ a. TypeOf a."
+                "Type   N:=nat.\ndef a : N := 3.\n$ a. TypeOf a."
             ),
             [
                 // a type definition has no summary
                 part("Code", "Type N := nat."),
-                part("Code", "Def a : N := 3."),
+                part("Code", "def a : N := 3."),
                 // the type of `a` is the one `N` stands for
                 part("Summary", "a : nat"),
                 // the command as written (`$`, not `Eval`)
@@ -249,9 +249,9 @@ mod tests {
             ]
         );
         assert_eq!(
-            parts(&mut session, "(** the answer *)\nDef b := 42.\nHelp b."),
+            parts(&mut session, "(** the answer *)\ndef b := 42.\nHelp b."),
             [
-                part("Code", "(** the answer *)\nDef b := 42."),
+                part("Code", "(** the answer *)\ndef b := 42."),
                 part("Summary", "b : nat"),
                 part("Code", "Help b."),
                 part("Summary", "b : nat\n  the answer"),
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn line_numbers_going_on() {
         let mut session = session();
-        let output = session.run("Def a := 1.\nEval a.");
+        let output = session.run("def a := 1.\nEval a.");
         let firsts: Vec<_> = output
             .parts
             .iter()
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn each_input_its_own_source() {
         let mut session = session();
-        assert_eq!(session.run("Def a := 1.").source, SourceId::Tui(1));
+        assert_eq!(session.run("def a := 1.").source, SourceId::Tui(1));
         // a definition of an input is used by the next ones
         let second = session.run("Eval a.");
         assert_eq!(second.source, SourceId::Tui(2));
@@ -293,9 +293,9 @@ mod tests {
     fn errors_with_their_place_in_the_input() {
         let mut session = session();
         session.run("Eval 1.");
-        let parts = parts(&mut session, "Def a := 3.   Eval not_exits.");
+        let parts = parts(&mut session, "def a := 3.   Eval not_exits.");
         // the input as typed, then its errors
-        assert_eq!(parts[0], part("Code", "Def a := 3.   Eval not_exits."));
+        assert_eq!(parts[0], part("Code", "def a := 3.   Eval not_exits."));
         let (kind, report) = &parts[1];
         assert_eq!(*kind, "Error");
         assert!(report.contains("[301] Error: Name not found."), "{report}");
@@ -307,7 +307,7 @@ mod tests {
     #[test]
     fn input_with_an_error_is_forgotten() {
         let mut session = session();
-        session.run("Def a := 3. Eval not_exits.");
+        session.run("def a := 3. Eval not_exits.");
         let parts = parts(&mut session, "Eval a.");
         assert!(parts[1].1.contains("Variable a not found."), "{parts:?}");
     }

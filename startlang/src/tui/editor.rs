@@ -318,12 +318,12 @@ mod tests {
     #[test]
     fn enter_runs_the_whole_input() {
         let mut editor = editor();
-        type_text(&mut editor, "Def a := 1.");
+        type_text(&mut editor, "def a := 1.");
         editor.key(key(KeyCode::Enter, KeyModifiers::SHIFT));
         type_text(&mut editor, "Eval a.");
         assert_eq!(
             editor.key(plain(KeyCode::Enter)),
-            Action::Run("Def a := 1.\nEval a.".to_string())
+            Action::Run("def a := 1.\nEval a.".to_string())
         );
         assert_eq!(editor.input(), "");
         // a blank input does not run
@@ -334,22 +334,22 @@ mod tests {
     #[test]
     fn alt_enter_is_a_new_line_too() {
         let mut editor = editor();
-        type_text(&mut editor, "Def a := 1.");
+        type_text(&mut editor, "def a := 1.");
         editor.key(key(KeyCode::Enter, KeyModifiers::ALT));
         type_text(&mut editor, "Eval a.");
-        assert_eq!(editor.input(), "Def a := 1.\nEval a.");
+        assert_eq!(editor.input(), "def a := 1.\nEval a.");
     }
 
     #[test]
     fn keys_of_a_shell() {
         let mut editor = Editor::from(History::from(vec!["Eval 1.".to_string()]));
         let ctrl = |c| key(KeyCode::Char(c), KeyModifiers::CONTROL);
-        type_text(&mut editor, "Def a := 2.");
+        type_text(&mut editor, "def a := 2.");
         // Ctrl+U deletes to the start of the line, Ctrl+Y pastes it back
         editor.key(ctrl('u'));
         assert_eq!(editor.input(), "");
         editor.key(ctrl('y'));
-        assert_eq!(editor.input(), "Def a := 2.");
+        assert_eq!(editor.input(), "def a := 2.");
         // Ctrl+A / Ctrl+E: start / end of the line
         editor.key(ctrl('a'));
         assert_eq!(editor.textarea().cursor().1, 0);
@@ -363,12 +363,12 @@ mod tests {
         // Ctrl+W deletes the word before (here the `.`: punctuation is a word
         // of its own in the text area)
         editor.key(ctrl('w'));
-        assert_eq!(editor.input(), "Def a := 2");
+        assert_eq!(editor.input(), "def a := 2");
         // Ctrl+P / Ctrl+N: the history
         editor.key(ctrl('p'));
         assert_eq!(editor.input(), "Eval 1.");
         editor.key(ctrl('n'));
-        assert_eq!(editor.input(), "Def a := 2");
+        assert_eq!(editor.input(), "def a := 2");
     }
 
     #[test]
@@ -384,12 +384,12 @@ mod tests {
     fn up_and_down_through_the_history() {
         let mut editor = Editor::from(History::from(vec![
             "Eval 1.".to_string(),
-            "Def a := 2.\nEval a.".to_string(),
+            "def a := 2.\nEval a.".to_string(),
         ]));
         type_text(&mut editor, "Eval 3");
         // the newest input, whole, the cursor on its first line
         editor.key(plain(KeyCode::Up));
-        assert_eq!(editor.input(), "Def a := 2.\nEval a.");
+        assert_eq!(editor.input(), "def a := 2.\nEval a.");
         assert_eq!(editor.textarea().cursor().0, 0);
         editor.key(plain(KeyCode::Up));
         assert_eq!(editor.input(), "Eval 1.");
@@ -398,7 +398,7 @@ mod tests {
         assert_eq!(editor.input(), "Eval 1.");
         // ↓: back to the newest, the cursor on its last line, then the draft
         editor.key(plain(KeyCode::Down));
-        assert_eq!(editor.input(), "Def a := 2.\nEval a.");
+        assert_eq!(editor.input(), "def a := 2.\nEval a.");
         assert_eq!(editor.textarea().cursor().0, 1);
         editor.key(plain(KeyCode::Down));
         assert_eq!(editor.input(), "Eval 3");
@@ -407,7 +407,7 @@ mod tests {
     #[test]
     fn arrows_move_the_cursor_inside_an_input() {
         let mut editor = editor();
-        type_text(&mut editor, "Def a := 1.");
+        type_text(&mut editor, "def a := 1.");
         editor.key(key(KeyCode::Enter, KeyModifiers::SHIFT));
         type_text(&mut editor, "Eval a.");
         editor.key(plain(KeyCode::Enter));
@@ -421,7 +421,7 @@ mod tests {
         // Ctrl+↑ recalls from anywhere
         editor.key(plain(KeyCode::Down));
         editor.key(key(KeyCode::Up, KeyModifiers::CONTROL));
-        assert_eq!(editor.input(), "Def a := 1.\nEval a.");
+        assert_eq!(editor.input(), "def a := 1.\nEval a.");
     }
 
     #[test]
@@ -462,8 +462,8 @@ mod tests {
     #[test]
     fn paste_keeps_the_line_breaks() {
         let mut editor = editor();
-        editor.paste("Def a := 1.\r\nEval a.");
-        assert_eq!(editor.input(), "Def a := 1.\nEval a.");
+        editor.paste("def a := 1.\r\nEval a.");
+        assert_eq!(editor.input(), "def a := 1.\nEval a.");
         assert_eq!(editor.textarea().lines().len(), 2);
     }
 
@@ -480,8 +480,8 @@ mod tests {
     fn history_file_one_input_per_line() {
         for input in [
             "Eval 1.",
-            "Def a := 1.\nEval a.",
-            "Def c := '\\\\'.",
+            "def a := 1.\nEval a.",
+            "def c := '\\\\'.",
             "a\\nb",
         ] {
             assert_eq!(decode(&encode(input)), input);
@@ -492,7 +492,7 @@ mod tests {
         let path = dir.join("history.txt");
         let history = History::from(vec![
             "Eval 1.".to_string(),
-            "Def a := 1.\nEval a.".to_string(),
+            "def a := 1.\nEval a.".to_string(),
         ]);
         history.save(&path).unwrap();
         assert_eq!(History::load(&path), history);

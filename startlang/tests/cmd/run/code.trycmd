@@ -18,7 +18,7 @@ $ startlang run twice.scod
 [304] Error: Name defined twice.
    ╭─[ twice.scod:2:5 ]
    │
- 2 │ Def a := 2.
+ 2 │ def a := 2.
    │     ┬  
    │     ╰── a is already defined in this file.
    │ 
@@ -38,7 +38,7 @@ $ startlang run cycle.scod
 [305] Error: Cycle of definitions.
    ╭─[ cycle.scod:1:5 ]
    │
- 1 │ Def a := b.
+ 1 │ def a := b.
    │     ┬  
    │     ╰── a → b → a: each one uses the next.
    │ 
@@ -55,7 +55,7 @@ $ startlang run kind.scod
 [303] Error: Wrong kind of name.
    ╭─[ kind.scod:2:10 ]
    │
- 2 │ Def a := T.
+ 2 │ def a := T.
    │          ┬  
    │          ╰── T is a type, used as an expression.
    │ 
@@ -75,7 +75,7 @@ $ startlang run unknown.scod
 [301] Error: Name not found.
    ╭─[ unknown.scod:1:10 ]
    │
- 1 │ Def a := x.
+ 1 │ def a := x.
    │          ┬  
    │          ╰── Variable x not found.
    │ 
@@ -95,7 +95,7 @@ $ startlang run typing.scod
 [302] Error: Type mismatch.
    ╭─[ typing.scod:1:17 ]
    │
- 1 │ Def a : bool := 1.
+ 1 │ def a : bool := 1.
    │                 ┬  
    │                 ╰── Found type nat.
    │ 
@@ -117,7 +117,7 @@ $ startlang run parsing.scod
 [202] Error: Parsing error
    ╭─[ parsing.scod:1:10 ]
    │
- 1 │ Def a := .
+ 1 │ def a := .
    │          ┬  
    │          ╰── unexpected token.
    │ 

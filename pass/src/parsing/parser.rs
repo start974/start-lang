@@ -280,16 +280,14 @@ where
 // ===========================================================================
 
 fn kw_def<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::DefinitionKeyword>, Extra<'tokens>>
+-> impl Parser<'tokens, I, Token<pir::command::keyword::Definition>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::DefinitionKeyword;
+    use pir::command::keyword::Definition;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Def" =>
-            token.with_value(DefinitionKeyword::Def),
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Definition" =>
-            token.with_value(DefinitionKeyword::Definition),
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "def" =>
+            token.with_value(Definition),
     }
 }
 

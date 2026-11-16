@@ -125,13 +125,13 @@ mod tests {
     fn a_document_of_code_resolved_as_code() {
         let code = |n| Some(NumberOrString::Number(n));
         let scod = "file:///m.scod";
-        assert_eq!(codes(scod, "Def a := 1.\nEval a."), [code(306)]);
-        assert_eq!(codes(scod, "Def a := 1.\nDef a := 2."), [code(304)]);
+        assert_eq!(codes(scod, "def a := 1.\nEval a."), [code(306)]);
+        assert_eq!(codes(scod, "def a := 1.\ndef a := 2."), [code(304)]);
         // a sandbox has commands, and shadows
         let snbx = "file:///m.snbx";
-        let commands = codes(snbx, "Def a := 1.\nEval a.");
+        let commands = codes(snbx, "def a := 1.\nEval a.");
         assert!(!commands.contains(&code(306)), "{commands:?}");
-        assert!(codes(snbx, "Def a := 1.\nDef a := 2.").is_empty());
+        assert!(codes(snbx, "def a := 1.\ndef a := 2.").is_empty());
     }
 
     #[test]

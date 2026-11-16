@@ -12,7 +12,7 @@ $ startlang run three.snbx
 [201] Error: Lexing error
    ╭─[ three.snbx:1:12 ]
    │
- 1 │ Def a := 1 # 2.
+ 1 │ def a := 1 # 2.
    │            ┬  
    │            ╰── unexpected character.
    │ 
@@ -26,7 +26,7 @@ $ startlang run three.snbx
 [202] Error: Parsing error
    ╭─[ three.snbx:1:14 ]
    │
- 1 │ Def a := 1 # 2.
+ 1 │ def a := 1 # 2.
    │              ┬  
    │              ╰── unexpected token.
    │ 
@@ -40,7 +40,7 @@ $ startlang run three.snbx
 [202] Error: Parsing error
    ╭─[ three.snbx:2:5 ]
    │
- 2 │ Def := 3.
+ 2 │ def := 3.
    │     ─┬  
    │      ╰── unexpected token.
    │ 
@@ -64,7 +64,7 @@ $ startlang run two_typing.snbx
 [302] Error: Type mismatch.
    ╭─[ two_typing.snbx:1:17 ]
    │
- 1 │ Def a : bool := 1.
+ 1 │ def a : bool := 1.
    │                 ┬  
    │                 ╰── Found type nat.
    │ 
@@ -78,7 +78,7 @@ $ startlang run two_typing.snbx
 [302] Error: Type mismatch.
    ╭─[ two_typing.snbx:3:17 ]
    │
- 3 │ Def b : bool := 3.
+ 3 │ def b : bool := 3.
    │                 ┬  
    │                 ╰── Found type nat.
    │ 

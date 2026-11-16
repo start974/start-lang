@@ -2,10 +2,7 @@
 // Definition Keyword
 // ============================================================================
 #[derive(Debug)]
-pub enum DefinitionKeyword {
-    Def,
-    Definition,
-}
+pub struct Definition;
 
 // ============================================================================
 // Type Keyword

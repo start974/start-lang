@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn types_filled_from_the_bodies() {
         assert_eq!(
-            infer("Type T := char.\nDef a := 1.\nDef b := a.\nDef c := ('x' : T).\nDef d := c."),
+            infer("Type T := char.\ndef a := 1.\ndef b := a.\ndef c := ('x' : T).\ndef d := c."),
             "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
              def a@0.0 : nat := 1\ndef b@0.1 : nat := a@0.0\n\
              def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn a_written_type_kept() {
         assert_eq!(
-            infer("Type T := bool.\nDef a : T := true.\nDef b := a."),
+            infer("Type T := bool.\ndef a : T := true.\ndef b := a."),
             "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := bool\n\n(* --- expressions --- *)\n\
              def a@0.0 : T@0.0 := true\ndef b@0.1 : T@0.0 := a@0.0\n\n(* --- commands --- *)\n\
              define T@0.0\ndefine a@0.0\ndefine b@0.1"
@@ -130,9 +130,9 @@ mod tests {
             &mut scope,
             &mut env,
             1,
-            "Type T := bool.\nDef a := (true : T).",
+            "Type T := bool.\ndef a := (true : T).",
         );
-        let module = inferred(&mut scope, &mut env, 2, "Def b := a.");
+        let module = inferred(&mut scope, &mut env, 2, "def b := a.");
         // the type of `a`, as written there
         assert!(module.exprs()[0].ty().is_some());
         assert_eq!(module.exprs()[0].ty(), previous.exprs()[0].ty());
@@ -145,9 +145,9 @@ mod tests {
             &mut scope,
             &mut env,
             1,
-            "Type T := bool.\nDef a : T := true.",
+            "Type T := bool.\ndef a : T := true.",
         );
-        let module = inferred(&mut scope, &mut env, 2, "Def b := a.");
+        let module = inferred(&mut scope, &mut env, 2, "def b := a.");
         // the names of the previous module taken from the env
         let shown = Plain.to_string(&In {
             value: &module,
@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn an_expression_definition_inferred() {
-        let module = resolved("Def a : bool := true.\nDef b := a.");
+        let module = resolved("def a : bool := true.\ndef b := a.");
         let [a, b] = module.exprs() else {
             panic!("two definitions")
         };
@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn a_module_leaves_its_env_unchanged() {
         let env = Env::default();
-        let module = resolved("Def a := true.\nDef b := a.").infer(&env);
+        let module = resolved("def a := true.\ndef b := a.").infer(&env);
         assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
         // its definitions declared in a sub env only
         assert!(
@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn a_sub_env_sees_its_parent() {
-        let module = resolved("Def a : bool := true.\nDef b : char := 'x'.");
+        let module = resolved("def a : bool := true.\ndef b : char := 'x'.");
         let [a, b] = module.exprs() else {
             panic!("two definitions")
         };
@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn a_forward_use_inferred_first() {
         assert_eq!(
-            show(&forward("Def a := b.\nDef b := 1.")),
+            show(&forward("def a := b.\ndef b := 1.")),
             "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : nat := 1\ndef a@0.1 : nat := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
         );
     }
@@ -220,10 +220,10 @@ mod tests {
     fn a_type_left_empty() {
         // a body in error
         assert_eq!(
-            types(&forward("Def a := x.\nDef b := 1.")),
+            types(&forward("def a := x.\ndef b := 1.")),
             [None, Some("nat".into())]
         );
         // a cycle
-        assert_eq!(types(&forward("Def a := b.\nDef b := a.")), [None, None]);
+        assert_eq!(types(&forward("def a := b.\ndef b := a.")), [None, None]);
     }
 }

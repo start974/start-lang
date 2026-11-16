@@ -12,14 +12,14 @@ $ startlang format --print good_comment.snbx
 
 (* comment with lines *)
 (** doc *)
-Definition (* comment1 *)
+def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
 (* comment 6 *)
 .
 Eval (* Eval var a *) a (* Eval last comment *).
 
-Def b : nat := (* many comment
+def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
@@ -44,14 +44,14 @@ $ startlang format --diff good_comment.snbx
    3    3 | 
    4    4 | (* comment with lines *)
    5    5 | (** doc *)
-   6    6 | Definition (* comment1 *)
+   6    6 | def (* comment1 *)
    7    7 |   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
    8    8 |   := (* comment 5 *) 3
    9    9 | (* comment 6 *)
   10   10 | .
   11   11 | Eval (* Eval var a *) a (* Eval last comment *).
   12   12 | 
-  13   13 | Def b : nat := (* many comment
+  13   13 | def b : nat := (* many comment
   14   14 |   bla bla bla
   15   15 |   bla bla bla blaaa
   16   16 |   end of many comment *)

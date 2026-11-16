@@ -1,2 +1,2 @@
-Def a := b.
-Def b := a.
+def a := b.
+def b := a.

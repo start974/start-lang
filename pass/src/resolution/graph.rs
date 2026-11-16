@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn forward_a_use_before_its_definition() {
         let sir = file(
-            "Def a : T := b.\nDef b := 1.\nType T := nat.\nDef c := a.",
+            "def a : T := b.\ndef b := 1.\nType T := nat.\ndef c := a.",
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default());
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn forward_a_cycle_and_itself() {
         let sir = file(
-            "Def a := b.\nDef b := a.\nDef c := (c : nat).",
+            "def a := b.\ndef b := a.\ndef c := (c : nat).",
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default()).value;
@@ -372,24 +372,24 @@ mod tests {
     #[test]
     fn order_after_the_uses_else_in_source_order() {
         let (names, codes) = order(
-            "Def a : T := b.\nEval a.\nDef c := 1.\nDef b := 1.\nType T := nat.",
+            "def a : T := b.\nEval a.\ndef c := 1.\ndef b := 1.\nType T := nat.",
             FileKind::Code,
         );
         assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
         // in `Sandbox`, the source order
-        let (names, _) = order("Def a := 1.\nDef a := a.\nDef b := a.", FileKind::Sandbox);
+        let (names, _) = order("def a := 1.\ndef a := a.\ndef b := a.", FileKind::Sandbox);
         assert_eq!(names, strings(&["a", "a", "b"]));
     }
 
     #[test]
     fn a_cycle_in_source_order_with_its_error() {
-        assert_eq!(order("Def a := b.\nDef b := a.", FileKind::Code).1, [305]);
-        let types = "Def a : T := 1.\nType T := U.\nType U := T.";
+        assert_eq!(order("def a := b.\ndef b := a.", FileKind::Code).1, [305]);
+        let types = "def a : T := 1.\nType T := U.\nType U := T.";
         assert_eq!(order(types, FileKind::Code).1, [305]);
-        let (names, codes) = order("Def a := (a : nat).", FileKind::Code);
+        let (names, codes) = order("def a := (a : nat).", FileKind::Code);
         assert_eq!((names, codes), (strings(&["a"]), vec![305]));
         // the cycle `a → b → a`, reported on `a`, not on `c`
-        let sir = file("Def c := a.\nDef a := b.\nDef b := a.", FileKind::Code);
+        let sir = file("def c := a.\ndef a := b.\ndef b := a.", FileKind::Code);
         let order = Graph::new(&sir, &Env::default()).value.order();
         assert_eq!(order.value, [0, 1, 2]);
         let error = order.errors.into_iter().next().expect("the cycle");
@@ -405,20 +405,20 @@ mod tests {
     #[test]
     fn forward_a_name_defined_once() {
         // the second `a` is not a vertex: every use is of the first one
-        let sir = file("Def a := 1.\nDef a := 2.\nDef c := a.", FileKind::Code);
+        let sir = file("def a := 1.\ndef a := 2.\ndef c := a.", FileKind::Code);
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [304]);
         assert_eq!(edges(&graph.value), [("a", vec![]), ("c", vec!["a"])]);
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(0)));
         // whatever its kind
-        let sir = file("Def a := 1.\nType a := nat.", FileKind::Code);
+        let sir = file("def a := 1.\nType a := nat.", FileKind::Code);
         assert_eq!(codes(&Graph::new(&sir, &Env::default())), [304]);
     }
 
     #[test]
     fn shadowed_the_last_definition_before() {
         // the second `a` uses the first; `b` the second
-        let sir = file("Def a := 1.\nDef a := a.\nDef b := a.", FileKind::Sandbox);
+        let sir = file("def a := 1.\ndef a := a.\ndef b := a.", FileKind::Sandbox);
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), []);
         assert_eq!(
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(target(&graph.value, 21, 22), Some(Target::Vertex(0)));
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(1)));
         // a use before the definition: not found
-        let sir = file("Def a := b.\nDef b := 1.", FileKind::Sandbox);
+        let sir = file("def a := b.\ndef b := 1.", FileKind::Sandbox);
         assert_eq!(codes(&Graph::new(&sir, &Env::default())), [301]);
     }
 
@@ -449,7 +449,7 @@ mod tests {
         let mut env = Env::default();
         env.keep(previous);
         // `p` of the previous module, no edge; `a` of the file in `Code`
-        let mut sir = file("Def c := a.\nDef b := p.\nDef a := 1.", FileKind::Code);
+        let mut sir = file("def c := a.\ndef b := p.\ndef a := 1.", FileKind::Code);
         let graph = Graph::new(&sir, &env);
         assert_eq!(codes(&graph), []);
         assert_eq!(
@@ -468,7 +468,7 @@ mod tests {
     #[test]
     fn errors_of_the_names() {
         let sir = file(
-            "Type T := nat.\nDef a : a := T.\nDef b := x.",
+            "Type T := nat.\ndef a : a := T.\ndef b := x.",
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default());
@@ -482,7 +482,7 @@ mod tests {
 
     #[test]
     fn a_command_only_in_a_sandbox() {
-        let mut sir = file("Def a := 1.\nEval a.\nTypeOf a.\nHelp a.", FileKind::Code);
+        let mut sir = file("def a := 1.\nEval a.\nTypeOf a.\nHelp a.", FileKind::Code);
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [306, 306, 306]);
         // not resolved

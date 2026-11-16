@@ -3,5 +3,5 @@
 Type N := nat.
 
 (* N is type and definition *)
-Definition N : N := 3.
+def N : N := 3.
 ? N.

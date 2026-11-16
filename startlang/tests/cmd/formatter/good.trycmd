@@ -8,13 +8,13 @@ $ startlang format overrite.snbx
 
 ```
 $ startlang format --print good.snbx
-Definition a := 3.
+def a := 3.
 Help a.
 Eval a.
 
 Ty N1 := nat.
 (** b is Natural number *)
-Def b : nat := (a : nat) : N1.
+def b : nat := (a : nat) : N1.
 ```
 
 # Format diff
@@ -22,14 +22,14 @@ Def b : nat := (a : nat) : N1.
 ```
 $ startlang format --diff good.snbx
 ? 1
-   1    1 | Definition a := 3.
+   1    1 | def a := 3.
    2    2 | Help a.
    3    3 | Eval a.
    4    4 | 
    5    5 | Ty N1 := nat.
    6    6 | (** b is Natural number *)
-   7      - Def b : nat := (a : nat) : N1.
-        7 + Def b : nat := (a : nat) : N1.
+   7      - def b : nat := (a : nat) : N1.
+        7 + def b : nat := (a : nat) : N1.
 
 ```
 
@@ -40,8 +40,8 @@ $ startlang format --diff builtin.snbx
    2    2 | Type B1 := bool.
    3    3 | Type C1 := char.
    4    4 | 
-   5    5 | Def true1 : B1 := true.
-   6    6 | Def false1 : B1 := false.
+   5    5 | def true1 : B1 := true.
+   6    6 | def false1 : B1 := false.
    7      - 
 
 ```
