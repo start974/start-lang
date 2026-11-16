@@ -12,6 +12,7 @@ pub fn file(file: &pir::File) -> sir::File {
     };
     sir::File {
         source: file.source.clone(),
+        kind: file.kind,
         module_doc: module_documentation(first),
         commands: file.commands.iter().map(command).collect(),
     }

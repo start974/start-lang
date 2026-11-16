@@ -1,4 +1,4 @@
-use crate::location::SourceId;
+use crate::location::{FileKind, SourceId};
 use crate::sir::{Command, Documentation};
 
 // ============================================================================
@@ -10,6 +10,8 @@ use crate::sir::{Command, Documentation};
 pub struct File {
     /// where the file comes from
     pub source: SourceId,
+    /// what it adds to its module: the scope of its names, its commands
+    pub kind: FileKind,
     /// the first `(** … *)` of the file, followed by a blank line
     pub module_doc: Option<Documentation>,
     pub commands: Vec<Command>,

@@ -4,26 +4,26 @@ mod error;
 mod lexer;
 
 use errors::Partial;
-use ir::location::SourceId;
+use ir::location::{FileKind, SourceId};
 use ir::token::TokenStream;
 
 use lexer::lexer;
 
 type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 
-/// source → tokens: `text.lex(source)`
+/// source → tokens: `text.lex(source, kind)`
 pub trait Lexing {
-    /// lex the whole text of `source`: the tokens it could read, the
-    /// characters in error skipped, and every lexing error
-    fn lex(&self, source: SourceId) -> Partial<TokenStream>;
+    /// lex the whole text of `source`, of `kind`: the tokens it could read,
+    /// the characters in error skipped, and every lexing error
+    fn lex(&self, source: SourceId, kind: FileKind) -> Partial<TokenStream>;
 }
 
 impl Lexing for str {
-    fn lex(&self, source: SourceId) -> Partial<TokenStream> {
+    fn lex(&self, source: SourceId, kind: FileKind) -> Partial<TokenStream> {
         use chumsky::Parser as _;
         let (tokens, errs) = lexer().parse(self).into_output_errors();
         let errors = errs.iter().map(error::error_lexing);
-        Partial::ok(TokenStream::new(source, tokens.unwrap_or_default())).with_errors(errors)
+        Partial::ok(TokenStream::new(source, kind, tokens.unwrap_or_default())).with_errors(errors)
     }
 }
 
@@ -35,7 +35,7 @@ mod tests {
     use ir::token::{Comment, DocComment, Number, Operator, Token, TokenKind, Trivia};
 
     fn tokens(text: &str) -> Vec<TokenKind> {
-        text.lex(SourceId::File("test.snbx".into()))
+        text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
@@ -54,7 +54,7 @@ mod tests {
 
     /// the trivia before the first token of `text`
     fn leading(text: &str) -> Vec<Trivia> {
-        text.lex(SourceId::File("test.snbx".into()))
+        text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
@@ -94,7 +94,7 @@ mod tests {
 
     /// the tokens of `text`, up to `EndOfInput`
     fn lex(text: &str) -> Vec<Token<TokenKind>> {
-        text.lex(SourceId::File("test.snbx".into()))
+        text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .into_iter()
@@ -124,7 +124,7 @@ mod tests {
     #[test]
     fn tokens_keep_their_source() {
         let tokens = "Eval 1."
-            .lex(SourceId::File("test.snbx".into()))
+            .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .ok()
             .unwrap();
@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn spans_are_positions_in_the_source() {
         let tokens = "  Eval 1."
-            .lex(SourceId::File("test.snbx".into()))
+            .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .ok()
             .unwrap();
@@ -146,7 +146,7 @@ mod tests {
         let Partial {
             value: tokens,
             errors,
-        } = text.lex(SourceId::File("test.snbx".into()));
+        } = text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox);
         assert_eq!(errors.len(), 1, "{text}");
         let err = errors.into_iter().next().unwrap();
         let printer = Plain;
@@ -332,7 +332,9 @@ mod tests {
 
     /// the text, expected and found of the first error of `text`
     fn text_and_found(text: &str) -> [Option<String>; 3] {
-        let errors = text.lex(SourceId::File("test.snbx".into())).errors;
+        let errors = text
+            .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
+            .errors;
         let err = errors.into_iter().next().unwrap();
         let printer = Plain;
         [err.text(), err.expected(), err.found()]
@@ -368,11 +370,11 @@ mod tests {
         let Partial {
             value: tokens,
             errors,
-        } = "Eval 1 # 2.\nEval 3 ~ 4.".lex(SourceId::File("test.snbx".into()));
+        } = "Eval 1 # 2.\nEval 3 ~ 4.".lex(SourceId::File("test.snbx".into()), FileKind::Sandbox);
         assert_eq!(errors.len(), 2);
         assert!(
             !"Eval 1 # 2."
-                .lex(SourceId::File("test.snbx".into()))
+                .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
                 .is_ok()
         );
         // each error says how it was corrected

@@ -6,6 +6,7 @@ use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
 use errors::Errors;
+use ir::location::FileKind;
 use ir::location::SourceId;
 use ir::pir::printer::Printer as _;
 use ir::tir::printer::{Ann, Doc, Pretty as _};
@@ -16,7 +17,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{self, Mode, Resolving as _};
+use pass::resolution::{self, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use ratatui::text::Text;
 
@@ -43,7 +44,7 @@ impl Passes {
     fn compile(&mut self, source: SourceId, text: &str) -> Result<(pir::File, Compiled), Errors> {
         let pir = text
             // content
-            .lex(source)
+            .lex(source, FileKind::Sandbox)
             // tokens
             .and_then(|tokens| tokens.parse())
             .into_result()?;
@@ -51,7 +52,7 @@ impl Passes {
         let tir = pir
             .lower()
             // sir
-            .resolve(Mode::Shadowed, &self.resolver)
+            .resolve(&self.resolver)
             .into_result()
             // kir
             .map(|kir| kir.infer(&self.inference))

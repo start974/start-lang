@@ -30,14 +30,14 @@ mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use crate::parsing::Parsing as _;
-    use ir::location::{SourceId, Span, Spanned as _};
+    use ir::location::{FileKind, SourceId, Span, Spanned as _};
     use ir::sir::printer::{Plain, Printer};
     use sir::ty::BuiltinType;
     use std::ops::Range;
 
     /// `src` lexed, parsed and lowered
     fn lower(src: &str) -> sir::File {
-        src.lex(SourceId::File("test.snbx".into()))
+        src.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
@@ -283,11 +283,17 @@ mod tests {
         // parsed up to its end, or not (no `end`)
         let parsed = lower("");
         let unparsed = pir::File {
-            source: SourceId::File("test.snbx".into()),
+            source: SourceId::File("test.scod".into()),
+            kind: FileKind::Code,
             commands: Vec::new(),
             end: None,
         }
         .lower();
+        // its kind kept
+        assert_eq!(
+            (parsed.kind, unparsed.kind),
+            (FileKind::Sandbox, FileKind::Code)
+        );
         for file in [parsed, unparsed] {
             assert_eq!(file.module_doc, None);
             assert!(file.commands.is_empty());

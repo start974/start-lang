@@ -3,7 +3,7 @@
 //! its line. The lexer makes `Token<TokenKind>`s, pir keeps a
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
-use crate::location::{SourceId, Span, Spanned};
+use crate::location::{FileKind, SourceId, Span, Spanned};
 use num_bigint::BigUint;
 
 pub mod printer;
@@ -199,18 +199,29 @@ impl std::fmt::Display for TokenKind {
 pub struct TokenStream {
     /// the source they were lexed from
     source: SourceId,
+    /// the kind of the source
+    kind: FileKind,
     tokens: Vec<Token<TokenKind>>,
 }
 
 impl TokenStream {
-    /// the `tokens` of `source`, in order
-    pub fn new(source: SourceId, tokens: Vec<Token<TokenKind>>) -> Self {
-        Self { source, tokens }
+    /// the `tokens` of `source`, of `kind`, in order
+    pub fn new(source: SourceId, kind: FileKind, tokens: Vec<Token<TokenKind>>) -> Self {
+        Self {
+            source,
+            kind,
+            tokens,
+        }
     }
 
     /// the source they were lexed from
     pub fn source(&self) -> &SourceId {
         &self.source
+    }
+
+    /// the kind of the source
+    pub fn kind(&self) -> FileKind {
+        self.kind
     }
 
     /// span of the last token, empty at 0 if there is none

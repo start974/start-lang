@@ -1,6 +1,6 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
-use ir::location::SourceId;
+use ir::location::{FileKind, SourceId};
 use ir::token::{Operator, Token, TokenKind};
 
 use ir::pir;
@@ -424,7 +424,10 @@ where
 /// ```ebnf
 /// file := command* EOI
 /// ```
-pub fn file<'tokens, I>(source: SourceId) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
+pub fn file<'tokens, I>(
+    source: SourceId,
+    kind: FileKind,
+) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
@@ -444,6 +447,7 @@ where
         .then(end_of_input())
         .map(move |(commands, end)| pir::File {
             source: source.clone(),
+            kind,
             commands: commands.into_iter().flatten().collect(),
             end: Some(end),
         })

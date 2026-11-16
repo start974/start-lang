@@ -9,7 +9,7 @@ use ir::sir;
 // what is done with an error (`recovered`)
 /// a name that resolves to nothing
 pub(super) const REPLACED: &str = "the name is replaced by an error, not checked further";
-/// a definition whose name is already defined (`Forward`)
+/// a definition whose name is already defined (`Code`)
 pub(super) const LEFT_OUT_DEF: &str = "the definition is left out, its uses are not checked";
 /// a `help` of no definition
 pub(super) const LEFT_OUT_COMMAND: &str = "the command is left out";
@@ -70,7 +70,7 @@ fn wrong_kind(name: &str, found: &str, expected: &str, span: Span) -> Error {
 }
 
 /// `name`, at `span`, is defined a second time in a file where a name is
-/// defined once (`Forward`)
+/// defined once (`Code`)
 pub fn defined_twice(name: &str, span: Span) -> Error {
     Error::new(304, Message::text("Name defined twice."))
         .with_span(span)
@@ -96,5 +96,15 @@ pub fn cycle(names: Vec<&sir::Node<String>>) -> Error {
         )
         .with_help(Message::text(
             "a definition cannot use itself, even through others",
+        ))
+}
+
+/// a command (`eval`, `typeof`, `help`), at `span`, in a file of code
+pub fn command_outside_a_sandbox(span: Span) -> Error {
+    Error::new(306, Message::text("Command outside a sandbox."))
+        .with_span(span)
+        .with_text(Message::text("A file of code (`.scod`) has no command."))
+        .with_help(Message::text(
+            "write the commands (`eval`, `typeof`, `help`) in a `.snbx`, or in the TUI",
         ))
 }

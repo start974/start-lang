@@ -72,7 +72,7 @@ action (`pass::lexing`, `pass::parsing`, `pass::lowering`, `pass::expand`,
 `pass::resolution`, `pass::type_checking`, `pass::codegen`, and `pass::execution` until
 Cranelift). Each pass is a trait on the representation it reads, taking a
 whole file and returning the next representation or all its errors
-(`text.lex(source)`, `tokens.parse()`, `pir.lower()`,
+(`text.lex(source, kind)`, `tokens.parse()`, `pir.lower()`,
 `sir.resolve::<Ordered>(program)`, `kir.type_check(&env)`,
 `tir.generate(&mut codegen)`, `lir.execute(&mut vm)`); a tool chains them (`and_then`), so a pass
 only runs if the one before had no error. The envs of the passes, the codegen and the vm

@@ -5,6 +5,7 @@ use crate::error;
 use crate::printer::Printer;
 use errors::Errors;
 use ir::kir;
+use ir::location::FileKind;
 use ir::location::SourceId;
 use pass::codegen::Generating as _;
 use pass::execution::{Executing as _, Vm};
@@ -12,7 +13,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{self, Mode, Resolving as _};
+use pass::resolution::{self, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use std::path::Path;
 
@@ -108,7 +109,7 @@ impl Compiler {
         let tir = self
             .content()
             // content
-            .lex(self.source.clone())
+            .lex(self.source.clone(), FileKind::Sandbox)
             // tokens
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
             .and_then(|tokens| tokens.parse())
@@ -119,7 +120,7 @@ impl Compiler {
             // sir
             .inspect(|sir| self.printer.debug_ir(self.debug_lowering, sir))
             .and_then(|sir| {
-                sir.resolve(Mode::Shadowed, &resolution::Env::default())
+                sir.resolve(&resolution::Env::default())
                     // even with errors: the uses that could be resolved
                     .inspect(|kir| {
                         let dependencies = kir::Dependencies(kir);

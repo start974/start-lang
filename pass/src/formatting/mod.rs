@@ -30,7 +30,7 @@ mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use crate::parsing::Parsing as _;
-    use ir::location::SourceId;
+    use ir::location::{FileKind, SourceId};
     use ir::pir::printer::{Ann, Printer};
     use ir::pir::{self, CommandKind, Expression};
     use std::fmt;
@@ -50,7 +50,7 @@ mod tests {
 
     /// `src` parsed
     fn parse(src: &str) -> pir::File {
-        src.lex(SourceId::File("test.st".into()))
+        src.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))

@@ -5,7 +5,7 @@
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
-use ir::location::{Spanned as _, SpannedSet as _};
+use ir::location::{FileKind, Spanned as _, SpannedSet as _};
 use ir::sir;
 
 /// the scope of a use: the module being built, and the modules of the env
@@ -28,8 +28,8 @@ impl kir::Scope<kir::TypeId> for Scope<'_> {
 
 /// the module of `file`, the next one of `env`: the vertices of `graph`
 /// declared in `order`, then the commands of `file`; a use without target
-/// (its error reported) is an error node, a definition not a vertex (304)
-/// and a `Help` without target are left out
+/// (its error reported) is an error node, a definition not a vertex (304),
+/// a `Help` without target and a command of a `Code` file (306) are left out
 pub(super) fn module(
     file: &sir::File,
     graph: &Graph<'_>,
@@ -45,7 +45,12 @@ pub(super) fn module(
     for v in order {
         ids[v] = Some(declare(graph.vertices()[v].def, &mut module));
     }
-    let builder = Builder { graph, ids, env };
+    let builder = Builder {
+        kind: file.kind,
+        graph,
+        ids,
+        env,
+    };
     for (command, cmd) in file.commands.iter().enumerate() {
         builder.command(command, cmd, &mut module);
     }
@@ -81,6 +86,7 @@ fn def_name(def: &sir::ExpressionDefinition) -> &sir::Node<String> {
 
 /// the graph of a file, and the id of each of its vertices
 struct Builder<'a, 'g> {
+    kind: FileKind,
     graph: &'g Graph<'a>,
     ids: Vec<Option<kir::DefId>>,
     env: &'g Env,
@@ -104,6 +110,10 @@ impl Builder<'_, '_> {
     fn command(&self, command: usize, cmd: &sir::Command, module: &mut kir::Module) {
         let vertex = self.graph.vertex(command);
         let built = match (&cmd.kind, vertex.map(|v| self.id(v))) {
+            (
+                sir::CommandKind::Eval(_) | sir::CommandKind::TypeOf(_) | sir::CommandKind::Help(_),
+                _,
+            ) if self.kind == FileKind::Code => kir::Command::left_out(cmd.clone()),
             (sir::CommandKind::ExpressionDefinition(def), Some(kir::DefId::Expr(id))) => {
                 module.command(kir::Command::define_expr(module, id));
                 if let Some(ty) = &def.ty {

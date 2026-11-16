@@ -1,7 +1,7 @@
 //! `sir` → `kir`, for every file of a project (files, TUI inputs): each file
 //! makes a module. First the dependency graph of the file on its `sir`
 //! (`Graph`): a vertex per definition, the target of each use of a name, in
-//! the scope of the mode (`Mode`); then its order, each definition after the
+//! the scope of the kind of the file (`FileKind`); then its order, each definition after the
 //! ones it uses; then the `kir` built from both, its definitions declared in
 //! that order: the order of their ids.
 
@@ -10,22 +10,22 @@ mod env;
 mod error;
 mod graph;
 pub use env::Env;
-pub use graph::{Def, Graph, Mode, Target, Vertex};
+pub use graph::{Def, Graph, Target, Vertex};
 
 use errors::Partial;
 use ir::{kir, sir};
 
-/// `sir` → `kir`: `file.resolve(mode, &env)`; `env` is unchanged, keeping the
+/// `sir` → `kir`: `file.resolve(&env)`; `env` is unchanged, keeping the
 /// module for the next files is up to the caller (`Env::keep`)
 pub trait Resolving {
     /// the module of `self`, the next one of `env`, its names in the scope
-    /// of `mode`; even with errors, every error
-    fn resolve(&self, mode: Mode, env: &Env) -> Partial<kir::Module>;
+    /// of its kind; even with errors, every error
+    fn resolve(&self, env: &Env) -> Partial<kir::Module>;
 }
 
 impl Resolving for sir::File {
-    fn resolve(&self, mode: Mode, env: &Env) -> Partial<kir::Module> {
-        Graph::new(self, mode, env).and_then(|graph| {
+    fn resolve(&self, env: &Env) -> Partial<kir::Module> {
+        Graph::new(self, env).and_then(|graph| {
             (graph.order()).map(|order| building::module(self, &graph, order, env))
         })
     }
@@ -39,7 +39,7 @@ mod tests {
     use crate::parsing::Parsing as _;
     use errors::Errors;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
-    use ir::location::{SourceId, Span, Spanned as _};
+    use ir::location::{FileKind, SourceId, Span, Spanned as _};
     use std::ops::Range;
     use std::path::PathBuf;
 
@@ -55,24 +55,24 @@ mod tests {
         }
     }
 
-    const SHADOWED: Mode = Mode::Shadowed;
-    const FORWARD: Mode = Mode::Forward;
+    const SANDBOX: FileKind = FileKind::Sandbox;
+    const CODE: FileKind = FileKind::Code;
 
-    /// lex, parse, lower and resolve `src`, a file of `source`, in `mode`,
+    /// lex, parse, lower and resolve `src`, a file of `source`, of `kind`,
     /// after the modules of `env`; `env` keeps the new module only
     /// without error
-    fn resolve_in(env: &mut Env, mode: Mode, source: SourceId, src: &str) -> Resolved {
-        let file = lowered(source, src);
-        let Partial { value, errors } = file.resolve(mode, env);
+    fn resolve_in(env: &mut Env, kind: FileKind, source: SourceId, src: &str) -> Resolved {
+        let file = lowered(source, kind, src);
+        let Partial { value, errors } = file.resolve(env);
         if errors.is_empty() {
             env.keep(value.clone());
         }
         Resolved { value, errors }
     }
 
-    /// `src`, a file of `source`, lexed, parsed and lowered
-    fn lowered(source: SourceId, src: &str) -> sir::File {
-        src.lex(source)
+    /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
+    fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
+        src.lex(source, kind)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
@@ -82,8 +82,8 @@ mod tests {
     #[test]
     fn the_file_resolved_in_a_new_module_kept_by_the_caller() {
         let mut env = Env::default();
-        let module = lowered(SourceId::File("a.snbx".into()), "Def a := 1.")
-            .resolve(Mode::Shadowed, &env)
+        let module = lowered(SourceId::File("a.snbx".into()), SANDBOX, "Def a := 1.")
+            .resolve(&env)
             .into_result()
             .expect("no error");
         // `resolve` reads `env` only
@@ -91,8 +91,8 @@ mod tests {
         env.keep(module);
         assert_eq!(env.count(), 1);
         // the next file sees `a`, in a new module
-        let next = lowered(SourceId::File("b.snbx".into()), "Eval a.")
-            .resolve(Mode::Shadowed, &env)
+        let next = lowered(SourceId::File("b.snbx".into()), SANDBOX, "Eval a.")
+            .resolve(&env)
             .into_result()
             .expect("no error");
         assert_eq!(next.id(), kir::ModuleId(1));
@@ -102,7 +102,7 @@ mod tests {
     fn resolve(src: &str) -> kir::Module {
         let resolved = resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             src,
         );
@@ -118,7 +118,7 @@ mod tests {
     fn forward(src: &str) -> (kir::Module, Vec<i32>) {
         let resolved = resolve_in(
             &mut Env::default(),
-            FORWARD,
+            CODE,
             SourceId::File("test.snbx".into()),
             src,
         );
@@ -133,7 +133,7 @@ mod tests {
     fn errors(src: &str) -> Errors {
         resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             src,
         )
@@ -329,7 +329,7 @@ mod tests {
         // `a` is no type: the error is given, the type of `b` is an error node
         let resolved = resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b : a := 2.",
         );
@@ -363,7 +363,7 @@ mod tests {
     fn a_name_in_error_replaced_without_cascade() {
         let resolved = resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             "Def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
         );
@@ -404,17 +404,18 @@ mod tests {
     #[test]
     fn forward_references() {
         // a use before its definition, of an expression and of a type
-        let (m, codes) = forward("Eval a.\nDef a := b.\nDef b : T := 1.\nType T := nat.");
+        let (m, codes) = forward("Def c := a.\nDef a := b.\nDef b : T := 1.\nType T := nat.");
         assert_eq!(codes, []);
-        // the ids in the order of the graph: `b`, then `a`, then the `Eval`
-        assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 1, 5..6)));
-        assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 17..18));
-        assert_eq!(m[expr_id(&m, 0)].ty(), Some(&var_t(&m, 0, 28..29)));
+        // the ids in the order of the graph: `b`, then `a`, then `c`
+        assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 1, 9..10));
+        assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 21..22));
+        assert_eq!(m[expr_id(&m, 0)].ty(), Some(&var_t(&m, 0, 32..33)));
         // the definitions placed in source order
-        let defines: Vec<_> = m.commands()[1..].iter().map(kir::Command::kind).collect();
+        let defines: Vec<_> = m.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
             defines,
             [
+                &kir::CommandKind::DefineExpr(expr_id(&m, 2)),
                 &kir::CommandKind::DefineExpr(expr_id(&m, 1)),
                 &kir::CommandKind::DefineExpr(expr_id(&m, 0)),
                 &kir::CommandKind::DefineType(type_id(&m, 0)),
@@ -426,16 +427,16 @@ mod tests {
     fn forward_name_defined_once() {
         // every use refers to the first; the second is not declared, its
         // command left out
-        let (m, codes) = forward("Eval a.\nDef a := 1.\nDef a := 2.\nEval a.");
+        let (m, codes) = forward("Def c := a.\nDef a := 1.\nDef a := 2.\nDef d := a.");
         assert_eq!(codes, [304]);
         assert_eq!(m.commands().len(), 4);
-        assert_eq!(evaluated(&m, 0), Some(&var_e(&m, 0, 5..6)));
+        assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 9..10));
         let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
             panic!("the second definition left out");
         };
-        assert_eq!(left_out.span, Span::new(20, 31));
-        assert_eq!(evaluated(&m, 3), Some(&var_e(&m, 0, 37..38)));
-        // `a` and the two `Eval`s
+        assert_eq!(left_out.span, Span::new(24, 35));
+        assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 0, 45..46));
+        // `a`, `c` and `d`
         assert_eq!(m.exprs().len(), 3);
         // whatever its kind
         let (m, codes) = forward("Def a := 1.\nType a := nat.\nType T := a.");
@@ -450,7 +451,7 @@ mod tests {
     fn a_help_of_no_definition_left_out() {
         let resolved = resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             "Help x.\nEval 1.",
         );
@@ -464,11 +465,23 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_command_of_a_file_of_code_left_out() {
+        let (m, codes) = forward("Def a := 1.\nEval a.");
+        assert_eq!(codes, [306]);
+        assert!(matches!(
+            m.commands()[1].kind(),
+            kir::CommandKind::LeftOut(_)
+        ));
+        // the `Eval` declares nothing
+        assert_eq!(m.exprs().len(), 1);
+    }
+
     /// the errors of `src` resolved alone in forward
     fn forward_errors(src: &str) -> Errors {
         resolve_in(
             &mut Env::default(),
-            FORWARD,
+            CODE,
             SourceId::File("test.snbx".into()),
             src,
         )
@@ -480,43 +493,43 @@ mod tests {
         let mut resolver = Env::default();
         let first = resolve_in(
             &mut resolver,
-            SHADOWED,
+            SANDBOX,
             SourceId::File("test.snbx".into()),
             "Def a := 1.\nDef b := 2.",
         )
         .value;
         let second = resolve_in(
             &mut resolver,
-            FORWARD,
+            CODE,
             SourceId::Url("input 1".into()),
-            "Eval a.\nEval b.\nDef a := 3.",
+            "Def c := a.\nDef d := b.\nDef a := 3.",
         );
         assert!(second.is_ok());
         let m = &second.value;
         // `a` of this file, even before it; `b` of the previous module
-        assert_eq!(evaluated(m, 0), Some(&var_e(m, 0, 5..6)));
-        assert_eq!(evaluated(m, 1), Some(&var(expr_id(&first, 1), 13..14)));
+        assert_eq!(m[expr_id(m, 1)].body(), &var_e(m, 0, 9..10));
+        assert_eq!(m[expr_id(m, 2)].body(), &var(expr_id(&first, 1), 21..22));
     }
 
     #[test]
     fn resolve_forward_or_shadowed_over_the_same_scope() {
         let mut env = Env::default();
-        let file = |src| lowered(SourceId::File("test.snbx".into()), src);
+        let file = |src, kind| lowered(SourceId::File("test.snbx".into()), kind, src);
         env.keep(
-            file("Def a := 1.")
-                .resolve(Mode::Shadowed, &env)
+            file("Def a := 1.", SANDBOX)
+                .resolve(&env)
                 .into_result()
                 .expect("no error"),
         );
         // `a` of the previous module, then a use before its definition
-        assert!(file("Eval a.").resolve(Mode::Shadowed, &env).is_ok());
+        assert!(file("Eval a.", SANDBOX).resolve(&env).is_ok());
         assert!(
-            !file("Eval b.\nDef b := a.")
-                .resolve(Mode::Shadowed, &env)
+            !file("Def c := b.\nDef b := a.", SANDBOX)
+                .resolve(&env)
                 .is_ok()
         );
-        let second = file("Eval b.\nDef b := a.")
-            .resolve(Mode::Forward, &env)
+        let second = file("Def c := b.\nDef b := a.", CODE)
+            .resolve(&env)
             .into_result()
             .expect("no error");
         assert_eq!(second.id(), kir::ModuleId(1));
@@ -527,7 +540,7 @@ mod tests {
         let source = SourceId::File(PathBuf::from("dir/answer.st"));
         let module = resolve_in(
             &mut Env::default(),
-            SHADOWED,
+            SANDBOX,
             source,
             "(** m *)\n\nDef a := 42.",
         )
@@ -541,7 +554,7 @@ mod tests {
         let resolved = |src| {
             resolve_in(
                 &mut Env::default(),
-                SHADOWED,
+                SANDBOX,
                 SourceId::File("test.snbx".into()),
                 src,
             )
@@ -559,15 +572,15 @@ mod tests {
         let input = SourceId::Tui;
         let first = resolve_in(
             &mut resolver,
-            SHADOWED,
+            SANDBOX,
             input(0),
             "Def T := 1.\nType T := nat.",
         );
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope
-        assert!(!resolve_in(&mut resolver, SHADOWED, input(1), "Def c := x.").is_ok());
+        assert!(!resolve_in(&mut resolver, SANDBOX, input(1), "Def c := x.").is_ok());
         let codes = |n, src| {
-            let resolved = resolve_in(&mut resolver.clone(), SHADOWED, input(n), src);
+            let resolved = resolve_in(&mut resolver.clone(), SANDBOX, input(n), src);
             let codes: Vec<_> = (&resolved.errors).into_iter().map(|e| e.code()).collect();
             codes
         };
@@ -581,11 +594,11 @@ mod tests {
     fn the_project_grows_with_each_file() {
         let mut resolver = Env::default();
         let file = SourceId::File(PathBuf::from("first.st"));
-        let first = resolve_in(&mut resolver, SHADOWED, file, "Def a := 1.");
+        let first = resolve_in(&mut resolver, SANDBOX, file, "Def a := 1.");
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;
-        let second = resolve_in(&mut resolver, SHADOWED, input(1), "Def b := a.");
-        let third = resolve_in(&mut resolver, SHADOWED, input(2), "Def b := 2.\nEval b.");
+        let second = resolve_in(&mut resolver, SANDBOX, input(1), "Def b := a.");
+        let third = resolve_in(&mut resolver, SANDBOX, input(2), "Def b := 2.\nEval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         // a module per input

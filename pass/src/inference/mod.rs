@@ -27,14 +27,15 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{self, Mode, Resolving as _};
+    use crate::resolution::{self, Resolving as _};
     use ir::kir;
     use ir::kir::printer::{In, Plain, Printer};
+    use ir::location::FileKind;
     use ir::location::SourceId;
 
-    /// `src`, a file of `source`, lexed, parsed and lowered
-    fn lowered(source: SourceId, src: &str) -> ir::sir::File {
-        src.lex(source)
+    /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
+    fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
+        src.lex(source, kind)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
@@ -53,8 +54,8 @@ mod tests {
     /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
     /// kept in both
     fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> kir::Module {
-        let module = lowered(SourceId::Tui(n), src)
-            .resolve(Mode::Shadowed, scope)
+        let module = lowered(SourceId::Tui(n), FileKind::Sandbox, src)
+            .resolve(scope)
             .into_result()
             .expect("no resolution error")
             .infer(env);
@@ -73,14 +74,14 @@ mod tests {
         ))
     }
 
-    /// `src`, a `Forward` file, resolved (with its errors), not inferred
+    /// `src`, a `.scod` file, resolved (with its errors), not inferred
     fn resolved(src: &str) -> kir::Module {
-        lowered(SourceId::File("m.scod".into()), src)
-            .resolve(Mode::Forward, &resolution::Env::default())
+        lowered(SourceId::File("m.scod".into()), FileKind::Code, src)
+            .resolve(&resolution::Env::default())
             .value
     }
 
-    /// `src`, a `Forward` file, resolved (with its errors) and inferred
+    /// `src`, a `.scod` file, resolved (with its errors) and inferred
     fn forward(src: &str) -> kir::Module {
         resolved(src).infer(&Env::default())
     }

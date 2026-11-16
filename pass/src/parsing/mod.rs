@@ -35,12 +35,13 @@ impl Parsing for TokenStream {
             .collect::<Vec<_>>();
         let input = tokens.map(eoi, |(token, span)| (token, span));
 
-        let (file, errs) = file(self.source().clone())
+        let (file, errs) = file(self.source().clone(), self.kind())
             .parse(input)
             .into_output_errors();
         // chumsky gives no file only with an error
         let file = file.unwrap_or_else(|| pir::File {
             source: self.source().clone(),
+            kind: self.kind(),
             commands: Vec::new(),
             end: None,
         });
@@ -53,11 +54,11 @@ mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use errors::printer::{ErrorPrinter as _, Part, Plain};
-    use ir::location::SourceId;
+    use ir::location::{FileKind, SourceId};
 
     /// the commands of `text` parsed, and every parsing error
     fn parse(text: &str) -> Partial<pir::File> {
-        text.lex(SourceId::File("test.snbx".into()))
+        text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .parse()
@@ -78,12 +79,15 @@ mod tests {
     }
 
     #[test]
-    fn the_file_keeps_the_source_of_its_tokens() {
-        let source = SourceId::File("test.snbx".into());
-        let file = "Eval 1."
-            .lex(source.clone())
+    fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
+        let source = SourceId::File("test.scod".into());
+        let file = "Def a := 1."
+            .lex(source.clone(), FileKind::Code)
             .and_then(|tokens| tokens.parse());
-        assert_eq!(file.value.source, source);
+        assert_eq!(
+            (file.value.source, file.value.kind),
+            (source, FileKind::Code)
+        );
     }
 
     #[test]

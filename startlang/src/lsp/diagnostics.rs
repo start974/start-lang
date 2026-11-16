@@ -6,6 +6,7 @@ use super::{backend::Backend, document::Document, position_memo::PositionMemo};
 use crate::compile::{CommandOutput, evaluate, outputs};
 use errors::printer::{ErrorPrinter as _, Part, Plain};
 use errors::{Error, Errors};
+use ir::location::FileKind;
 use ir::location::{SourceId, Span, Spanned};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use pass::execution::Vm;
@@ -13,7 +14,7 @@ use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
-use pass::resolution::{self, Mode, Resolving as _};
+use pass::resolution::{self, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
@@ -28,15 +29,12 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     };
     let (pir, parsing) = content
         // content
-        .lex(SourceId::Url(url.to_string()))
+        .lex(SourceId::Url(url.to_string()), FileKind::Sandbox)
         // tokens
         .and_then(|tokens| tokens.parse())
         .into_pair();
     // pir, sir; kir even with errors, for the hovers
-    let (kir, resolving) = pir
-        .lower()
-        .resolve(Mode::Shadowed, &resolution::Env::default())
-        .into_pair();
+    let (kir, resolving) = pir.lower().resolve(&resolution::Env::default()).into_pair();
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade
     let errs = if parsing.is_empty() {

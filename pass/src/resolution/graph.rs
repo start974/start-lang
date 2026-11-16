@@ -6,21 +6,9 @@ use super::env::Env;
 use super::error::{self, Expected, LEFT_OUT_COMMAND, LEFT_OUT_DEF, REPLACED};
 use errors::{Error, Message, Partial};
 use ir::kir;
-use ir::location::Span;
+use ir::location::{FileKind, Span};
 use ir::sir;
 use std::collections::HashMap;
-
-/// the scope of a name of the file
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    /// the definition of the file of that name, wherever it is, else the
-    /// last one of a previous module; a name is defined once in the file
-    /// (`.scod`)
-    Forward,
-    /// the last definition of that name before the use, in the file or a
-    /// previous module (`.snbx`, the TUI)
-    Shadowed,
-}
 
 /// a definition of the file
 #[derive(Debug, Clone, Copy)]
@@ -61,7 +49,7 @@ pub enum Target {
 /// the dependency graph of a file
 #[derive(Debug)]
 pub struct Graph<'a> {
-    /// the definitions, in source order; a second one of a name (`Forward`)
+    /// the definitions, in source order; a second one of a name (`Code`)
     /// is not one
     vertices: Vec<Vertex<'a>>,
     /// the target of each use, by the span of its name; a use without
@@ -75,10 +63,11 @@ pub struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
-    /// the graph of `file`, its names in the scope of `mode`, after the
+    /// the graph of `file`, its names in the scope of its kind, after the
     /// modules of `env`; with the errors of the names: not found (301), of
-    /// the wrong kind (303), defined twice (304, `Forward`)
-    pub fn new(file: &'a sir::File, mode: Mode, env: &Env) -> Partial<Self> {
+    /// the wrong kind (303), defined twice (304, `Code`)
+    pub fn new(file: &'a sir::File, env: &Env) -> Partial<Self> {
+        let kind = file.kind;
         let mut builder = Builder {
             env,
             graph: Graph {
@@ -90,9 +79,9 @@ impl<'a> Graph<'a> {
             scope: HashMap::new(),
             errors: Vec::new(),
         };
-        builder.vertices(file, mode);
+        builder.vertices(file, kind);
         for (command, cmd) in file.commands.iter().enumerate() {
-            builder.command(command, cmd, mode);
+            builder.command(command, cmd, kind);
         }
         Partial::ok(builder.graph).with_errors(builder.errors)
     }
@@ -167,9 +156,9 @@ struct Builder<'a, 'e> {
 }
 
 impl<'a> Builder<'a, '_> {
-    /// a vertex per definition of `file`; in `Forward`, each name in scope
+    /// a vertex per definition of `file`; in `Code`, each name in scope
     /// now, a second one of a name an error and no vertex
-    fn vertices(&mut self, file: &'a sir::File, mode: Mode) {
+    fn vertices(&mut self, file: &'a sir::File, kind: FileKind) {
         for (command, cmd) in file.commands.iter().enumerate() {
             self.graph.vertex_of.push(None);
             let def = match &cmd.kind {
@@ -178,7 +167,7 @@ impl<'a> Builder<'a, '_> {
                 _ => continue,
             };
             let name = def.name();
-            if mode == Mode::Forward && self.scope.contains_key(name.value.as_str()) {
+            if kind == FileKind::Code && self.scope.contains_key(name.value.as_str()) {
                 let err = error::defined_twice(&name.value, name.span);
                 self.errors.push(recovered(err, LEFT_OUT_DEF));
                 continue;
@@ -187,17 +176,24 @@ impl<'a> Builder<'a, '_> {
             self.graph.vertex_of[command] = Some(v);
             self.graph.vertices.push(Vertex { command, def });
             self.graph.edges.push(Vec::new());
-            if mode == Mode::Forward {
+            if kind == FileKind::Code {
                 self.scope.insert(&name.value, v);
             }
         }
     }
 
     /// the uses of the command `command`, as the vertex it is or not; in
-    /// `Shadowed`, its name in scope after them
-    fn command(&mut self, command: usize, cmd: &'a sir::Command, mode: Mode) {
+    /// `Sandbox`, its name in scope after them; in `Code`, a command other
+    /// than a definition is an error (306), its uses not resolved
+    fn command(&mut self, command: usize, cmd: &'a sir::Command, kind: FileKind) {
         let vertex = self.graph.vertex_of[command];
         match &cmd.kind {
+            sir::CommandKind::Eval(_) | sir::CommandKind::TypeOf(_) | sir::CommandKind::Help(_)
+                if kind == FileKind::Code =>
+            {
+                let err = error::command_outside_a_sandbox(cmd.span);
+                self.errors.push(recovered(err, LEFT_OUT_COMMAND));
+            }
             sir::CommandKind::ExpressionDefinition(def) => {
                 if let Some(v) = vertex {
                     if let Some(ty) = &def.ty {
@@ -222,7 +218,7 @@ impl<'a> Builder<'a, '_> {
                 }
             },
         }
-        if let (Mode::Shadowed, Some(v)) = (mode, vertex) {
+        if let (FileKind::Sandbox, Some(v)) = (kind, vertex) {
             let name = self.graph.vertices[v].def.name();
             self.scope.insert(&name.value, v);
         }
@@ -298,9 +294,9 @@ mod tests {
     use ir::kir::{ExprStore as _, TypeStore as _};
     use ir::location::{SourceId, Spanned as _};
 
-    /// `src` lexed, parsed and lowered
-    fn file(src: &str) -> sir::File {
-        src.lex(SourceId::File("m.st".into()))
+    /// `src`, a file of `kind`, lexed, parsed and lowered
+    fn file(src: &str, kind: FileKind) -> sir::File {
+        src.lex(SourceId::File("m.snbx".into()), kind)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
@@ -327,24 +323,35 @@ mod tests {
 
     #[test]
     fn forward_a_use_before_its_definition() {
-        let sir = file("Def a : T := b.\nDef b := 1.\nType T := nat.\nEval a.");
-        let graph = Graph::new(&sir, Mode::Forward, &Env::default());
+        let sir = file(
+            "Def a : T := b.\nDef b := 1.\nType T := nat.\nDef c := a.",
+            FileKind::Code,
+        );
+        let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), []);
         let graph = graph.value;
         assert_eq!(
             edges(&graph),
-            [("a", vec!["T", "b"]), ("b", vec![]), ("T", vec![])]
+            [
+                ("a", vec!["T", "b"]),
+                ("b", vec![]),
+                ("T", vec![]),
+                ("c", vec!["a"])
+            ]
         );
-        // `b` in `a`, `a` in the `Eval`: not a vertex, no edge
+        // `b` in `a`, `a` in `c`
         assert_eq!(target(&graph, 13, 14), Some(Target::Vertex(1)));
-        assert_eq!(target(&graph, 48, 49), Some(Target::Vertex(0)));
+        assert_eq!(target(&graph, 52, 53), Some(Target::Vertex(0)));
         assert_eq!(graph.vertices()[2].command, 2);
     }
 
     #[test]
     fn forward_a_cycle_and_itself() {
-        let sir = file("Def a := b.\nDef b := a.\nDef c := (c : nat).");
-        let graph = Graph::new(&sir, Mode::Forward, &Env::default()).value;
+        let sir = file(
+            "Def a := b.\nDef b := a.\nDef c := (c : nat).",
+            FileKind::Code,
+        );
+        let graph = Graph::new(&sir, &Env::default()).value;
         assert_eq!(
             edges(&graph),
             [("a", vec!["b"]), ("b", vec!["a"]), ("c", vec!["c"])]
@@ -352,9 +359,9 @@ mod tests {
     }
 
     /// the names of the vertices of `src` in order, with the error codes
-    fn order(src: &str, mode: Mode) -> (Vec<String>, Vec<i32>) {
-        let sir = file(src);
-        let graph = Graph::new(&sir, mode, &Env::default()).value;
+    fn order(src: &str, kind: FileKind) -> (Vec<String>, Vec<i32>) {
+        let sir = file(src, kind);
+        let graph = Graph::new(&sir, &Env::default()).value;
         let order = graph.order();
         let names = (order.value.iter())
             .map(|&v| graph.vertices()[v].def.name().value.clone())
@@ -366,26 +373,24 @@ mod tests {
     fn order_after_the_uses_else_in_source_order() {
         let (names, codes) = order(
             "Def a : T := b.\nEval a.\nDef c := 1.\nDef b := 1.\nType T := nat.",
-            Mode::Forward,
+            FileKind::Code,
         );
         assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
-        // in `Shadowed`, the source order
-        let (names, _) = order("Def a := 1.\nDef a := a.\nDef b := a.", Mode::Shadowed);
+        // in `Sandbox`, the source order
+        let (names, _) = order("Def a := 1.\nDef a := a.\nDef b := a.", FileKind::Sandbox);
         assert_eq!(names, strings(&["a", "a", "b"]));
     }
 
     #[test]
     fn a_cycle_in_source_order_with_its_error() {
-        assert_eq!(order("Def a := b.\nDef b := a.", Mode::Forward).1, [305]);
+        assert_eq!(order("Def a := b.\nDef b := a.", FileKind::Code).1, [305]);
         let types = "Def a : T := 1.\nType T := U.\nType U := T.";
-        assert_eq!(order(types, Mode::Forward).1, [305]);
-        let (names, codes) = order("Def a := (a : nat).", Mode::Forward);
+        assert_eq!(order(types, FileKind::Code).1, [305]);
+        let (names, codes) = order("Def a := (a : nat).", FileKind::Code);
         assert_eq!((names, codes), (strings(&["a"]), vec![305]));
         // the cycle `a → b → a`, reported on `a`, not on `c`
-        let sir = file("Def c := a.\nDef a := b.\nDef b := a.");
-        let order = Graph::new(&sir, Mode::Forward, &Env::default())
-            .value
-            .order();
+        let sir = file("Def c := a.\nDef a := b.\nDef b := a.", FileKind::Code);
+        let order = Graph::new(&sir, &Env::default()).value.order();
         assert_eq!(order.value, [0, 1, 2]);
         let error = order.errors.into_iter().next().expect("the cycle");
         assert_eq!(error.span(), Span::new(16, 17));
@@ -400,24 +405,21 @@ mod tests {
     #[test]
     fn forward_a_name_defined_once() {
         // the second `a` is not a vertex: every use is of the first one
-        let sir = file("Def a := 1.\nDef a := 2.\nEval a.");
-        let graph = Graph::new(&sir, Mode::Forward, &Env::default());
+        let sir = file("Def a := 1.\nDef a := 2.\nDef c := a.", FileKind::Code);
+        let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [304]);
-        assert_eq!(edges(&graph.value), [("a", vec![])]);
-        assert_eq!(target(&graph.value, 29, 30), Some(Target::Vertex(0)));
+        assert_eq!(edges(&graph.value), [("a", vec![]), ("c", vec!["a"])]);
+        assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(0)));
         // whatever its kind
-        let sir = file("Def a := 1.\nType a := nat.");
-        assert_eq!(
-            codes(&Graph::new(&sir, Mode::Forward, &Env::default())),
-            [304]
-        );
+        let sir = file("Def a := 1.\nType a := nat.", FileKind::Code);
+        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [304]);
     }
 
     #[test]
     fn shadowed_the_last_definition_before() {
         // the second `a` uses the first; `b` the second
-        let sir = file("Def a := 1.\nDef a := a.\nDef b := a.");
-        let graph = Graph::new(&sir, Mode::Shadowed, &Env::default());
+        let sir = file("Def a := 1.\nDef a := a.\nDef b := a.", FileKind::Sandbox);
+        let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), []);
         assert_eq!(
             edges(&graph.value),
@@ -426,11 +428,8 @@ mod tests {
         assert_eq!(target(&graph.value, 21, 22), Some(Target::Vertex(0)));
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(1)));
         // a use before the definition: not found
-        let sir = file("Def a := b.\nDef b := 1.");
-        assert_eq!(
-            codes(&Graph::new(&sir, Mode::Shadowed, &Env::default())),
-            [301]
-        );
+        let sir = file("Def a := b.\nDef b := 1.", FileKind::Sandbox);
+        assert_eq!(codes(&Graph::new(&sir, &Env::default())), [301]);
     }
 
     #[test]
@@ -449,25 +448,49 @@ mod tests {
         previous.define();
         let mut env = Env::default();
         env.keep(previous);
-        // `p` of the previous module, no edge; `a` of the file in `Forward`
-        let sir = file("Eval a.\nDef b := p.\nDef a := 1.");
-        let graph = Graph::new(&sir, Mode::Forward, &env);
+        // `p` of the previous module, no edge; `a` of the file in `Code`
+        let mut sir = file("Def c := a.\nDef b := p.\nDef a := 1.", FileKind::Code);
+        let graph = Graph::new(&sir, &env);
         assert_eq!(codes(&graph), []);
-        assert_eq!(edges(&graph.value), [("b", vec![]), ("a", vec![])]);
+        assert_eq!(
+            edges(&graph.value),
+            [("c", vec!["a"]), ("b", vec![]), ("a", vec![])]
+        );
         let p = kir::DefId::Expr(p);
-        assert_eq!(target(&graph.value, 17, 18), Some(Target::Previous(p)));
-        // the type `a` of the previous module in `Shadowed`: a wrong kind
-        let graph = Graph::new(&sir, Mode::Shadowed, &env);
+        assert_eq!(target(&graph.value, 21, 22), Some(Target::Previous(p)));
+        // the type `a` of the previous module in `Sandbox`: a wrong kind
+        sir.kind = FileKind::Sandbox;
+        let graph = Graph::new(&sir, &env);
         assert_eq!(codes(&graph), [303]);
-        assert_eq!(target(&graph.value, 5, 6), None);
+        assert_eq!(target(&graph.value, 9, 10), None);
     }
 
     #[test]
     fn errors_of_the_names() {
-        let sir = file("Type T := nat.\nDef a : a := T.\nEval x.\nHelp y.\nHelp T.");
-        let graph = Graph::new(&sir, Mode::Forward, &Env::default());
-        assert_eq!(codes(&graph), [303, 303, 301, 301]);
+        let sir = file(
+            "Type T := nat.\nDef a : a := T.\nDef b := x.",
+            FileKind::Code,
+        );
+        let graph = Graph::new(&sir, &Env::default());
+        assert_eq!(codes(&graph), [303, 303, 301]);
         // a help of either kind
-        assert_eq!(target(&graph.value, 52, 53), Some(Target::Vertex(0)));
+        let sir = file("Type T := nat.\nHelp y.\nHelp T.", FileKind::Sandbox);
+        let graph = Graph::new(&sir, &Env::default());
+        assert_eq!(codes(&graph), [301]);
+        assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));
+    }
+
+    #[test]
+    fn a_command_only_in_a_sandbox() {
+        let mut sir = file("Def a := 1.\nEval a.\nTypeOf a.\nHelp a.", FileKind::Code);
+        let graph = Graph::new(&sir, &Env::default());
+        assert_eq!(codes(&graph), [306, 306, 306]);
+        // not resolved
+        assert_eq!(target(&graph.value, 17, 18), None);
+        let text = format!("{:?}", graph.errors);
+        assert!(text.contains("Command outside a sandbox"), "{text}");
+        sir.kind = FileKind::Sandbox;
+        let graph = Graph::new(&sir, &Env::default());
+        assert_eq!(codes(&graph), []);
     }
 }

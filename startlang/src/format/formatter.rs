@@ -4,7 +4,7 @@ use crate::printer::Printer;
 use ariadne::Source;
 use errors::Error;
 use errors::printer::ErrorPrinter as _;
-use ir::location::SourceId;
+use ir::location::{FileKind, SourceId};
 use ir::pir::{
     self,
     printer::{Plain, Printer as _},
@@ -58,7 +58,7 @@ impl Formatter {
         let parsed = self
             .content
             // content
-            .lex(self.source_id())
+            .lex(self.source_id(), FileKind::Sandbox)
             // tokens
             .and_then(|tokens| tokens.parse())
             .into_result();

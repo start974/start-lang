@@ -31,9 +31,10 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use crate::resolution::{self, Mode, Resolving as _};
+    use crate::resolution::{self, Resolving as _};
     use errors::printer::{ErrorPrinter as _, Part, Plain};
     use ir::kir::{Documented as _, Named as _};
+    use ir::location::FileKind;
     use ir::location::{SourceId, Spanned as _};
     use ir::tir;
     use ir::tir::Typed as _;
@@ -80,11 +81,11 @@ mod tests {
         fn typed(&mut self, src: &str) -> Result<tir::Module> {
             // a module per input, named as in the TUI
             self.inputs += 1;
-            src.lex(SourceId::Tui(self.inputs))
+            src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
                 .and_then(|tokens| tokens.parse())
                 .into_result()
                 .map(|pir| pir.lower())
-                .and_then(|sir| sir.resolve(Mode::Shadowed, &self.resolver).into_result())
+                .and_then(|sir| sir.resolve(&self.resolver).into_result())
                 .map(|kir| kir.infer(&self.inference))
                 .inspect(|kir| self.inference.keep(kir))
                 .inspect(|kir| self.resolver.keep(kir.clone()))
@@ -218,17 +219,14 @@ mod tests {
         );
     }
 
-    /// `src`, a `Forward` file, resolved, inferred and checked: the type of
+    /// `src`, a `.scod` file, resolved, inferred and checked: the type of
     /// each expression definition, or the error codes
     fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
-        src.lex(SourceId::File("m.scod".into()))
+        src.lex(SourceId::File("m.scod".into()), FileKind::Code)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
-            .and_then(|sir| {
-                sir.resolve(Mode::Forward, &resolution::Env::default())
-                    .into_result()
-            })
+            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .and_then(|kir| kir.type_check(&Env::default()))
             .map(|tir| tir.exprs().iter().map(|def| def.ty().clone()).collect())
@@ -258,14 +256,11 @@ mod tests {
     #[test]
     fn a_forward_type_kept() {
         let tir = "Type A := B.\nType B := char."
-            .lex(SourceId::File("m.scod".into()))
+            .lex(SourceId::File("m.scod".into()), FileKind::Code)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
-            .and_then(|sir| {
-                sir.resolve(Mode::Forward, &resolution::Env::default())
-                    .into_result()
-            })
+            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .and_then(|kir| kir.type_check(&Env::default()))
             .ok()
@@ -301,14 +296,11 @@ mod tests {
     #[test]
     fn the_env_unchanged_by_a_module() {
         let kir = "Type T := bool.\nDef a : T := true."
-            .lex(SourceId::Tui(1))
+            .lex(SourceId::Tui(1), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
             .into_result()
             .map(|pir| pir.lower())
-            .and_then(|sir| {
-                sir.resolve(Mode::Shadowed, &resolution::Env::default())
-                    .into_result()
-            })
+            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .ok()
             .unwrap();
