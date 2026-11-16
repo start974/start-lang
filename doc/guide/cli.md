@@ -24,6 +24,12 @@ startlang <COMMAND>
 | `--print` | Prints the formatted file |
 | `--diff` | Prints a diff with the formatted file; non-zero exit code if it differs |
 
+The formatter keeps the comments and changes only the layout and a few
+details: the parentheses that change nothing are removed, a number is
+grouped again in its base (`0XFF_FF` → `0xffff`, `1000000` → `1_000_000`),
+a comment is trimmed, and a documentation `(** … *)` is written back as
+markdown.
+
 ## Errors
 
 Errors print a code, the source excerpt and labels:
@@ -44,23 +50,61 @@ representation it built, before the outputs of the file:
 
 | Phase | Prints |
 |-------|--------|
-| `lexing` | the tokens, one per line |
-| `parsing` | `pir`: the file as written |
-| `lowering` | `sir`: one node per construct, no name resolved |
-| `resolution` | `kir`: every name resolved, shown `name@id` |
-| `type-checking` | `tir`: every definition with its type |
-| `codegen` | `lir`: a global per definition (`global #2 a@7 : ℕ := 1`), an `eval` per `Eval` |
+| `lexing` | the tokens, one per line: `IDENTIFIER(a)`, `NUMBER(0x2A)` as written, `CHAR('c')`, the comments |
+| `parsing` | `pir`: the file as written (keywords, parentheses, comments, numbers) |
+| `lowering` | `sir`: the commands in source order, no name resolved (`def a : N := 42`, `eval a`) |
+| `resolution` | `kir`: the module, every use shown `name@id` |
+| `dependencies` | the dependency graph of the module, in `dot` |
+| `inference` | `kir` with the types filled |
+| `type-checking` | `tir`: each definition with its type as given |
+| `codegen` | `lir`: the globals (`global #0.0 (* a *) := 42`), then `main` (`eval #0.1 := #0.0`) |
+
+The representations after `lexing` and `parsing` have a format of their
+own, not the syntax of the source: keywords in lowercase, no final `.`, a
+documentation on the line before its definition. A module (`kir`, `tir`)
+is printed as its header (`module name@id`, its documentation), then its
+sections: its type definitions, its expression definitions (the fresh ones,
+of an `Eval` or a `TypeOf`, named `_`), its commands.
 
 The phases print in pipeline order, whatever the order given. A phase with
-errors prints nothing, and the phases after it do not run:
+errors prints nothing, and the phases after it do not run; `dependencies`
+prints the graph even with errors:
 
 ```
-$ startlang run --debug resolution,type-checking file.st
-Definition a@7 := 1.
-Eval a@7.
-Definition a@7 : ℕ := 1.
-Eval a@7.
-1
+$ startlang run --debug resolution,inference file.st
+module file@0
+
+(* --- types --- *)
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : nat := 42
+def _@0.1 := a@0.0
+
+(* --- commands --- *)
+define a@0.0
+eval _@0.1
+module file@0
+
+(* --- types --- *)
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : nat := 42
+def _@0.1 : nat := a@0.0
+
+(* --- commands --- *)
+define a@0.0
+eval _@0.1
+42
+```
+
+with `file.st`:
+
+```
+(** the answer *)
+Def a : nat := 42.
+Eval a.
 ```
 
 The `Set` / `Unset` debug commands of v0.1 are removed.
