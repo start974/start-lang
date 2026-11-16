@@ -5,6 +5,8 @@
 //!   or right inside other parentheses; kept around the typed expression of
 //!   a typed expression (`(e : A) : B`);
 //! - parentheses with a comment before one of them kept: no comment is lost;
+//! - a comment and a documentation trimmed: its non-empty lines, trimmed,
+//!   one space after `(*` and before `*)`;
 //! - a number in its base, the prefix and the digits in lowercase, the `_`
 //!   written again: by 3 in decimal and octal, by 4 in hexadecimal and binary
 //!   (`0XA_b` → `0xab`, `1000000` → `1_000_000`).

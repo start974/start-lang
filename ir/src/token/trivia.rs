@@ -2,14 +2,21 @@
 // Comment
 // ============================================================================
 
-/// a comment, `(* … *)`
+/// a comment, `(* … *)`: its text as written between the delimiters
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Comment(pub Vec<String>);
+pub struct Comment(pub String);
 
-/// the comment of `text`: its non-empty lines, trimmed
+/// the comment of `text`, as written
 impl From<&str> for Comment {
     fn from(text: &str) -> Self {
-        Self(lines(text))
+        Self(text.to_string())
+    }
+}
+
+impl Comment {
+    /// its non-empty lines, trimmed
+    pub fn lines(&self) -> Vec<String> {
+        lines(&self.0)
     }
 }
 
@@ -17,14 +24,22 @@ impl From<&str> for Comment {
 // DocComment
 // ============================================================================
 
-/// a documentation comment, `(** … *)`, of the definition after it
+/// a documentation comment, `(** … *)`, of the definition after it: its text
+/// as written between the delimiters
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DocComment(pub Vec<String>);
+pub struct DocComment(pub String);
 
-/// the documentation of `text`: its non-empty lines, trimmed
+/// the documentation of `text`, as written
 impl From<&str> for DocComment {
     fn from(text: &str) -> Self {
-        Self(lines(text))
+        Self(text.to_string())
+    }
+}
+
+impl DocComment {
+    /// its non-empty lines, trimmed
+    pub fn lines(&self) -> Vec<String> {
+        lines(&self.0)
     }
 }
 

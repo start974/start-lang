@@ -67,7 +67,7 @@ mod tests {
     fn documentation_stuck_to_the_definition() {
         assert_eq!(
             leading("(** doc of a *)\nDef a := 1."),
-            vec![DocComment::from("doc of a").into()]
+            vec![DocComment::from(" doc of a ").into()]
         );
     }
 
@@ -77,9 +77,9 @@ mod tests {
         assert_eq!(
             leading("(** module *)\n\n(** doc of a *)\nDef a := 1."),
             vec![
-                DocComment::from("module").into(),
+                DocComment::from(" module ").into(),
                 Trivia::BlankLines,
-                DocComment::from("doc of a").into(),
+                DocComment::from(" doc of a ").into(),
             ]
         );
     }
@@ -88,7 +88,7 @@ mod tests {
     fn blank_line_with_spaces() {
         assert_eq!(
             leading("(** module *)\n  \t\nDef a := 1."),
-            vec![DocComment::from("module").into(), Trivia::BlankLines]
+            vec![DocComment::from(" module ").into(), Trivia::BlankLines]
         );
     }
 
@@ -107,7 +107,7 @@ mod tests {
         let tokens = lex("Def a := 1. (** d *) (* c *)\nDef b := 2.");
         assert_eq!(
             tokens[4].trailing,
-            vec![DocComment::from("d").into(), Comment::from("c").into()]
+            vec![DocComment::from(" d ").into(), Comment::from(" c ").into()]
         );
         assert!(tokens[5].leading.is_empty());
     }
@@ -117,8 +117,8 @@ mod tests {
         // after `Eval`: before `1`; on the line after the dot: before `Def`
         let tokens = lex("Eval (* x *) 1.\n(* c *) Def b := 2.");
         assert!(tokens.iter().all(|token| token.trailing.is_empty()));
-        assert_eq!(tokens[1].leading, vec![Comment::from("x").into()]);
-        assert_eq!(tokens[3].leading, vec![Comment::from("c").into()]);
+        assert_eq!(tokens[1].leading, vec![Comment::from(" x ").into()]);
+        assert_eq!(tokens[3].leading, vec![Comment::from(" c ").into()]);
     }
 
     #[test]

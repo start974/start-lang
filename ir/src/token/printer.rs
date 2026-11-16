@@ -42,20 +42,15 @@ pub(crate) fn character(c: char) -> String {
     }
 }
 
-/// `open` the lines `*)`, annotated by `ann`
-fn comment<'a>(open: &'static str, lines: &'a [String], ann: Ann) -> Doc<'a> {
+/// `open` the text as written `close`, annotated by `ann`; a line of the text
+/// on a line of its own
+fn comment<'a>(open: &'static str, content: &'a str, ann: Ann) -> Doc<'a> {
     text(open, ann)
-        .append(Doc::space())
-        .append(
-            Doc::intersperse(
-                lines.iter().map(|line| text(line.as_str(), ann)),
-                Doc::hardline(),
-            )
-            .group(),
-        )
-        .append(Doc::space())
+        .append(Doc::intersperse(
+            content.split('\n').map(|line| text(line, ann)),
+            Doc::hardline(),
+        ))
         .append(text("*)", ann))
-        .group()
 }
 
 impl Pretty for Comment {
@@ -177,7 +172,7 @@ mod tests {
     #[test]
     fn a_documentation_before_its_token() {
         let token = Token::builder(TokenKind::Identifier("a".into()), Span::default())
-            .item(DocComment::from("doc").into())
+            .item(DocComment::from(" doc ").into())
             .build();
         assert_eq!(
             Printer::from(Plain).to_string(&token),

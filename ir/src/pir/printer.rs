@@ -48,20 +48,15 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
     Doc::text(text).annotate(ann)
 }
 
-/// `open` the lines `*)`, annotated by `ann`
-fn comment<'a>(open: &'static str, lines: &'a [String], ann: Ann) -> Doc<'a> {
+/// `open` the text as written `close`, annotated by `ann`; a line of the text
+/// on a line of its own
+fn comment<'a>(open: &'static str, content: &'a str, ann: Ann) -> Doc<'a> {
     text(open, ann)
-        .append(Doc::space())
-        .append(
-            Doc::intersperse(
-                lines.iter().map(|line| text(line.as_str(), ann)),
-                Doc::hardline(),
-            )
-            .group(),
-        )
-        .append(Doc::space())
+        .append(Doc::intersperse(
+            content.split('\n').map(|line| text(line, ann)),
+            Doc::hardline(),
+        ))
         .append(text("*)", ann))
-        .group()
 }
 
 /// a comment or a documentation comment; blank lines are nothing

@@ -1,43 +1,107 @@
-//! The implementation of `Formatting`, node by node.
+//! The implementation of `Formatting`, node by node: every token has its
+//! comments formatted.
 
 use super::Formatting;
+use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
-use ir::pir::{self, Command, CommandKind, Constant, Expression};
-use ir::token::Number;
+use ir::pir::{
+    self, Command, CommandKind, Constant, Expression, ExpressionDefinition, Pattern, Type,
+    TypeDefinition,
+};
+use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
 impl Formatting for pir::File {
     fn format(self) -> Self {
         pir::File {
             commands: self.commands.into_iter().map(Formatting::format).collect(),
+            end: self.end.map(Formatting::format),
             ..self
         }
     }
 }
 
-/// the expression of a command formatted
 impl Formatting for Command {
     fn format(self) -> Self {
-        let kind = match self.kind {
+        Command {
+            kind: self.kind.format(),
+            dot: self.dot.format(),
+        }
+    }
+}
+
+impl Formatting for CommandKind {
+    fn format(self) -> Self {
+        match self {
             CommandKind::ExpressionDefinition { keyword, def } => {
                 CommandKind::ExpressionDefinition {
-                    keyword,
-                    def: Box::new(pir::ExpressionDefinition {
-                        body: def.body.format(),
-                        ..*def
-                    }),
+                    keyword: keyword.format(),
+                    def: Box::new(def.format()),
                 }
             }
+            CommandKind::TypeDefinition { keyword, def } => CommandKind::TypeDefinition {
+                keyword: keyword.format(),
+                def: def.format(),
+            },
             CommandKind::Eval { keyword, expr } => CommandKind::Eval {
-                keyword,
+                keyword: keyword.format(),
                 expr: expr.format(),
             },
             CommandKind::TypeOf { keyword, expr } => CommandKind::TypeOf {
-                keyword,
+                keyword: keyword.format(),
                 expr: expr.format(),
             },
-            kind @ (CommandKind::TypeDefinition { .. } | CommandKind::Help { .. }) => kind,
-        };
-        Command { kind, ..self }
+            CommandKind::Help { keyword, var } => CommandKind::Help {
+                keyword: keyword.format(),
+                var: var.format(),
+            },
+        }
+    }
+}
+
+impl Formatting for ExpressionDefinition {
+    fn format(self) -> Self {
+        ExpressionDefinition {
+            pattern: self.pattern.format(),
+            typed_by: self.typed_by.map(Formatting::format),
+            eq_def: self.eq_def.format(),
+            body: self.body.format(),
+        }
+    }
+}
+
+impl Formatting for TypedBy {
+    fn format(self) -> Self {
+        TypedBy {
+            colon: self.colon.format(),
+            ty: self.ty.format(),
+        }
+    }
+}
+
+impl Formatting for TypeDefinition {
+    fn format(self) -> Self {
+        TypeDefinition {
+            name: self.name.format(),
+            eq_def: self.eq_def.format(),
+            ty: self.ty.format(),
+        }
+    }
+}
+
+impl Formatting for Pattern {
+    fn format(self) -> Self {
+        match self {
+            Pattern::Variable(var) => Pattern::Variable(var.format()),
+        }
+    }
+}
+
+impl Formatting for Type {
+    fn format(self) -> Self {
+        match self {
+            Type::Builtin(builtin) => Type::Builtin(builtin.format()),
+            Type::Variable(var) => Type::Variable(var.format()),
+        }
     }
 }
 
@@ -45,6 +109,8 @@ impl Formatting for Command {
 impl Formatting for Expression {
     fn format(self) -> Self {
         match self {
+            Expression::Variable(var) => Expression::Variable(var.format()),
+            Expression::Constant(constant) => Expression::Constant(constant.format()),
             Expression::Paren(paren) => parenthesized(paren, false),
             Expression::Typed { expr, colon, ty } => Expression::Typed {
                 // a typed expression keeps its parentheses here: `(e : A) : B`
@@ -52,16 +118,9 @@ impl Formatting for Expression {
                     Expression::Paren(paren) => parenthesized(paren, true),
                     expr => expr.format(),
                 }),
-                colon,
-                ty,
+                colon: colon.format(),
+                ty: ty.format(),
             },
-            Expression::Constant(Constant::Number(n)) => {
-                Expression::Constant(Constant::Number(n.map(|n| Number {
-                    text: number(&n.text),
-                    ..n
-                })))
-            }
-            expr @ (Expression::Variable(_) | Expression::Constant(_)) => expr,
         }
     }
 }
@@ -69,13 +128,62 @@ impl Formatting for Expression {
 /// `paren` with its content formatted, kept if a comment is written before one
 /// of them or if `typed_kept` and its content is a typed expression; its
 /// content alone otherwise
-fn parenthesized(mut paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression {
-    paren.inner = Box::new(paren.inner.format());
-    let needed = typed_kept && matches!(*paren.inner, Expression::Typed { .. });
+fn parenthesized(paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression {
+    let inner = paren.inner.format();
+    let needed = typed_kept && matches!(inner, Expression::Typed { .. });
     if needed || paren.l_paren.has_comment() || paren.r_paren.has_comment() {
-        Expression::Paren(paren)
+        Expression::Paren(Paren {
+            l_paren: paren.l_paren.format(),
+            inner: Box::new(inner),
+            r_paren: paren.r_paren.format(),
+        })
     } else {
-        *paren.inner
+        inner
+    }
+}
+
+/// a number in its base, grouped again
+impl Formatting for Constant {
+    fn format(self) -> Self {
+        match self {
+            Constant::Number(n) => Constant::Number(n.format().map(|n| Number {
+                text: number(&n.text),
+                ..n
+            })),
+            Constant::Bool(b) => Constant::Bool(b.format()),
+            Constant::Character(c) => Constant::Character(c.format()),
+        }
+    }
+}
+
+/// the comments before and after formatted
+impl<T> Formatting for Token<T> {
+    fn format(self) -> Self {
+        Token {
+            leading: self.leading.into_iter().map(Formatting::format).collect(),
+            trailing: self.trailing.into_iter().map(Formatting::format).collect(),
+            ..self
+        }
+    }
+}
+
+impl Formatting for Trivia {
+    fn format(self) -> Self {
+        match self {
+            Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
+            Trivia::DocComment(doc) => Trivia::DocComment(DocComment(text(doc.lines()))),
+            Trivia::BlankLines => Trivia::BlankLines,
+        }
+    }
+}
+
+/// the text of a comment made of `lines`: one space after the opening and
+/// before the closing; nothing for no line
+fn text(lines: Vec<String>) -> String {
+    if lines.is_empty() {
+        String::new()
+    } else {
+        format!(" {} ", lines.join("\n"))
     }
 }
 
