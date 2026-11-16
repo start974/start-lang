@@ -169,7 +169,7 @@ impl Compiler {
     /// print the `sir` if `--debug lowering`
     #[inline]
     fn debug_lowering(&self, sir: &sir::File) {
-        self.printer.debug(self.debug_lowering, sir);
+        self.printer.debug_sir(self.debug_lowering, sir);
     }
 
     /// print the module if `--debug resolution`

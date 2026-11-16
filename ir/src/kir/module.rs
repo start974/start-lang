@@ -188,7 +188,11 @@ impl Module {
     ) -> Doc<'a> {
         let (doc, keyword, body) = match cmd.kind() {
             CommandKind::LeftOut(cmd) => {
-                return Doc::text("(* left out *) ").append(cmd.pretty(theme));
+                // shortcut: `sir` printed without its look, inside `kir` still
+                // printed by `pp`; its own document once `kir` has a printer
+                return Doc::text("(* left out *) ").append(Doc::text(
+                    crate::sir::printer::Printer::from(crate::sir::printer::Plain).to_string(cmd),
+                ));
             }
             CommandKind::DefineExpr(id) => {
                 let def = &self[*id];

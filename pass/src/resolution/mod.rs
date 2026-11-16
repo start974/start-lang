@@ -460,7 +460,7 @@ mod tests {
         let shown = kir::In { value: m, names: m };
         assert_eq!(
             pp::Pretty::make_string(&shown, &pp::Theme::default()),
-            "(* left out *) Help x.\nEval 1."
+            "(* left out *) help x\nEval 1."
         );
     }
 

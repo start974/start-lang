@@ -1,7 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::sir::Node;
 use num_bigint::BigUint;
-use pp::pretty::*;
 
 // ============================================================================
 // Constant
@@ -12,16 +11,6 @@ pub enum Constant {
     Bool(Node<bool>),
     Number(Node<BigUint>),
     Character(Node<char>),
-}
-
-impl Pretty for Constant {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            Constant::Bool(b) => theme.boolean(b.value),
-            Constant::Number(n) => theme.number(&n.value),
-            Constant::Character(c) => theme.character(c.value),
-        }
-    }
 }
 
 impl Spanned for Constant {

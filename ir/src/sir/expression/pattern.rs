@@ -1,6 +1,5 @@
 use crate::location::{Span, Spanned};
 use crate::sir::Node;
-use pp::pretty::*;
 
 // ============================================================================
 // Pattern
@@ -9,14 +8,6 @@ use pp::pretty::*;
 pub enum Pattern {
     /// the name defined
     Variable(Node<String>),
-}
-
-impl Pretty for Pattern {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            Pattern::Variable(var) => theme.def_var(&var.value),
-        }
-    }
 }
 
 impl Spanned for Pattern {

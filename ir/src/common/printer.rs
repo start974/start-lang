@@ -23,6 +23,34 @@ pub trait Theme<A> {
     fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
 }
 
+/// no look, at a width of 80: each piece written as is, whatever its
+/// annotation
+pub struct Plain;
+
+impl<A> Theme<A> for Plain {
+    fn width(&self) -> usize {
+        80
+    }
+
+    fn write(&self, _: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        out.write_str(text)
+    }
+}
+
+/// an item of an IR: its documentation on the line before, if it has one,
+/// then its keyword and its content
+pub fn item<'a, A>(
+    doc: Option<RcDoc<'a, A>>,
+    keyword: RcDoc<'a, A>,
+    content: RcDoc<'a, A>,
+) -> RcDoc<'a, A> {
+    let line = keyword.append(RcDoc::space()).append(content).group();
+    match doc {
+        Some(doc) => doc.append(RcDoc::hardline()).append(line),
+        None => line,
+    }
+}
+
 /// a theme borrowed renders as the theme
 impl<A, T> Theme<A> for &T
 where
@@ -197,6 +225,31 @@ mod tests {
     #[test]
     fn pieces_written_by_the_theme() {
         assert_eq!(printer(80).to_string(&Eval), "[kw|Eval][kw| ][name|x].");
+    }
+
+    /// `doc`, `keyword` and `content` as an item, printed
+    fn printed_item(
+        doc: Option<&'static str>,
+        keyword: &'static str,
+        content: &'static str,
+    ) -> String {
+        let doc = item(
+            doc.map(|doc| RcDoc::text(doc).annotate(Ann::Name)),
+            RcDoc::text(keyword).annotate(Ann::Keyword),
+            RcDoc::text(content),
+        );
+        let mut out = String::new();
+        printer(80).render(&doc, &mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn an_item_with_its_documentation_before() {
+        assert_eq!(printed_item(None, "eval", "a"), "[kw|eval] a");
+        assert_eq!(
+            printed_item(Some("(** d *)"), "def", "a := 1"),
+            "[name|(** d *)]\n[kw|def] a := 1"
+        );
     }
 
     #[test]

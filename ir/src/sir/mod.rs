@@ -12,6 +12,7 @@ pub mod command;
 pub mod documentation;
 pub mod expression;
 pub mod file;
+pub mod printer;
 pub mod ty;
 
 pub use crate::common::Node;

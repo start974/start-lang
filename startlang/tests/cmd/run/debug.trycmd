@@ -4,14 +4,14 @@
 
 ```
 $ startlang run --debug lowering sir.st
-Type N := nat.
+type N := nat
 (** the answer *)
-Definition a : N := (42 : nat).
-Definition b := true.
-Definition c := 'c'.
-Eval a.
-TypeOf b.
-Help a.
+def a : N := (42 : nat)
+def b := true
+def c := 'c'
+eval a
+typeof b
+help a
 42
 bool
 a : N
@@ -147,8 +147,8 @@ $ startlang run --debug parsing,lowering,resolution,type-checking error.st
 ? 45
 Def a := 1.
 Eval b.
-Definition a := 1.
-Eval b.
+def a := 1
+eval b
 [301] Error: Name not found.
    ╭─[ error.st:2:6 ]
    │

@@ -31,7 +31,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::parsing::Parsing as _;
     use ir::location::{SourceId, Span, Spanned as _};
-    use pp::pretty::{Pretty as _, Theme};
+    use ir::sir::printer::{Plain, Printer};
     use sir::ty::BuiltinType;
     use std::ops::Range;
 
@@ -46,7 +46,7 @@ mod tests {
 
     /// `src` lowered, then printed
     fn printed(src: &str) -> String {
-        lower(src).make_string(&Theme::default())
+        Printer::from(Plain).to_string(&lower(src))
     }
 
     /// the last command of `src`
@@ -228,7 +228,7 @@ mod tests {
     fn source_order_kept() {
         // the redefinition and the use before the definition stay as written
         let src = "Eval a.\nDefinition a := 1.\nDefinition a := 2.";
-        assert_eq!(printed(src), src);
+        assert_eq!(printed(src), "eval a\ndef a := 1\ndef a := 2");
     }
 
     /// the documentation of the module and of each definition of `src`
@@ -292,6 +292,6 @@ mod tests {
     #[test]
     fn printed_with_its_documentation() {
         let src = "(** m *)\n\n(** d *)\nDefinition a := 1.\nEval a.";
-        assert_eq!(printed(src), src);
+        assert_eq!(printed(src), "(** m *)\n\n(** d *)\ndef a := 1\neval a");
     }
 }
