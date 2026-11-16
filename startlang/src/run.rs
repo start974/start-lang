@@ -157,7 +157,7 @@ impl Compiler {
     /// print the tokens if `--debug lexing`
     #[inline]
     fn debug_lexing(&self, tokens: &TokenStream) {
-        self.printer.debug(self.debug_lexing, tokens);
+        self.printer.debug_tokens(self.debug_lexing, tokens);
     }
 
     /// print the `pir` if `--debug parsing`

@@ -7,6 +7,7 @@ use crate::location::{SourceId, Span, Spanned};
 use num_bigint::BigUint;
 use pp::pretty::*;
 
+pub mod printer;
 mod trivia;
 
 pub use trivia::{Comment, DocComment, Trivia};
@@ -244,12 +245,6 @@ impl std::fmt::Display for Operator {
     }
 }
 
-impl Pretty for Operator {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        theme.operator(&self.to_string())
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
     Identifier(String),
@@ -270,34 +265,6 @@ impl std::fmt::Display for TokenKind {
         }
     }
 }
-impl Pretty for TokenKind {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            TokenKind::Identifier(s) => Doc::nil()
-                .append(Doc::text("IDENTIFIER("))
-                .append(Doc::text(s))
-                .append(Doc::text(")"))
-                .group(),
-            TokenKind::Number(n) => Doc::nil()
-                .append(Doc::text("NUMBER("))
-                .append(theme.number(n))
-                .append(Doc::text(")"))
-                .group(),
-            TokenKind::Character(c) => Doc::nil()
-                .append(Doc::text("CHAR('"))
-                .append(theme.character(*c))
-                .append(Doc::text("')"))
-                .group(),
-            TokenKind::Operator(op) => Doc::nil()
-                .append(Doc::text("OPERATOR("))
-                .append(op.pretty(theme))
-                .append(Doc::text(")"))
-                .group(),
-            TokenKind::EndOfInput => Doc::nil().append(Doc::text("END_OF_INPUT")).group(),
-        }
-    }
-}
-
 /// the tokens of a source, in order
 #[derive(Default)]
 pub struct TokenStream {
@@ -339,12 +306,6 @@ impl IntoIterator for TokenStream {
 
     fn into_iter(self) -> Self::IntoIter {
         self.tokens.into_iter()
-    }
-}
-
-impl Pretty for TokenStream {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::intersperse(self.tokens.iter().map(|t| t.pretty(theme)), Doc::hardline()).group()
     }
 }
 
