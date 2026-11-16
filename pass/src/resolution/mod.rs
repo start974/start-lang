@@ -208,7 +208,7 @@ mod tests {
         type Evaluated = fn(&kir::Module) -> kir::Expression;
         let cases: [(&str, Evaluated); 2] = [
             ("def x := 1.\nEval x.", |m| var_e(m, 0, 17..18)),
-            ("Type T := nat.\ndef x := 1.\nEval x : T.", |m| {
+            ("type T := nat.\ndef x := 1.\nEval x : T.", |m| {
                 kir::Expression::typed(var_e(m, 0, 32..33), var_t(m, 0, 36..37))
             }),
         ];
@@ -223,7 +223,7 @@ mod tests {
             ("def x := 1.\nHelp x.", |m| {
                 kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
             }),
-            ("Type T := nat.\nHelp T.", |m| {
+            ("type T := nat.\nHelp T.", |m| {
                 kir::CommandKind::HelpType(reference(type_id(m, 0), 20..21))
             }),
         ];
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn ids_per_kind() {
-        let module = resolve("Type T := nat.\ndef x := 1.\nType U := nat.\ndef y := 2.");
+        let module = resolve("type T := nat.\ndef x := 1.\ntype U := nat.\ndef y := 2.");
         let m = &module;
         let names = [
             module.name_of(type_id(m, 0)),
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn definitions_with_their_documentation() {
         let module = resolve(
-            "(** the answer *)\ndef a := 42.\n(* not a doc *)\nType T := nat.\n(** a type *)\nType U := nat.",
+            "(** the answer *)\ndef a := 42.\n(* not a doc *)\ntype T := nat.\n(** a type *)\ntype U := nat.",
         );
         let a = &module[expr_id(&module, 0)];
         assert_eq!((a.name(), a.span()), ("a", span(22..23)));
@@ -304,11 +304,11 @@ mod tests {
             // a use before its definition
             ("Eval a.\ndef a := 1.", &[301]),
             // one namespace: a name of the wrong kind
-            ("Type T := nat.\nEval T.", &[303]),
+            ("type T := nat.\nEval T.", &[303]),
             ("def a := 1.\ndef b : a := 1.", &[303]),
             // the last definition of `N` is an expression
-            ("Type N := nat.\ndef N := 1.\ndef x : N := 2.", &[303]),
-            ("def a := 1.\nType a := nat.\nEval a.", &[303]),
+            ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[303]),
+            ("def a := 1.\ntype a := nat.\nEval a.", &[303]),
         ];
         for (src, codes) in cases {
             let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
@@ -318,7 +318,7 @@ mod tests {
 
     #[test]
     fn wrong_kind_says_what_the_name_is() {
-        let text = format!("{:?}", errors("Type T := nat.\nEval T."));
+        let text = format!("{:?}", errors("type T := nat.\nEval T."));
         assert!(text.contains("is a type, used as an expression"), "{text}");
         let text = format!("{:?}", errors("def a := 1.\ndef b : a := 1."));
         assert!(text.contains("is an expression, used as a type"), "{text}");
@@ -349,7 +349,7 @@ mod tests {
         let replaced = "the name is replaced by an error, not checked further";
         let cases = [
             ("def a := x.", replaced),
-            ("Type T := U.", replaced),
+            ("type T := U.", replaced),
             ("Eval x.", replaced),
             ("Help x.", "the command is left out"),
         ];
@@ -365,7 +365,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "def a := x.\nType T := U.\nEval a.\nEval 1 : T.",
+            "def a := x.\ntype T := U.\nEval a.\nEval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
         // the broken definitions keep their id, their place, and their body
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn shadowed_help_shows_the_definition_in_force() {
-        let module = resolve("def a := 1.\nHelp a.\nType a := nat.\nHelp a.");
+        let module = resolve("def a := 1.\nHelp a.\ntype a := nat.\nHelp a.");
         let kinds: Vec<_> = module.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
             kinds[1],
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn forward_references() {
         // a use before its definition, of an expression and of a type
-        let (m, codes) = forward("def c := a.\ndef a := b.\ndef b : T := 1.\nType T := nat.");
+        let (m, codes) = forward("def c := a.\ndef a := b.\ndef b : T := 1.\ntype T := nat.");
         assert_eq!(codes, []);
         // the ids in the order of the graph: `b`, then `a`, then `c`
         assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 1, 9..10));
@@ -439,7 +439,7 @@ mod tests {
         // `a`, `c` and `d`
         assert_eq!(m.exprs().len(), 3);
         // whatever its kind
-        let (m, codes) = forward("def a := 1.\nType a := nat.\nType T := a.");
+        let (m, codes) = forward("def a := 1.\ntype a := nat.\ntype T := a.");
         assert_eq!(codes, [304, 303]);
         assert_eq!(m.types().len(), 1);
         assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
@@ -574,7 +574,7 @@ mod tests {
             &mut resolver,
             SANDBOX,
             input(0),
-            "def T := 1.\nType T := nat.",
+            "def T := 1.\ntype T := nat.",
         );
         assert!(first.is_ok());
         // with errors: not defined, its names not in scope

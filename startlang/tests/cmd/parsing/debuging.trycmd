@@ -2,9 +2,9 @@
 
 ```
 $ startlang run --debug parsing debuging.snbx
-Type N1 := nat.
+type N1 := nat.
 
-Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
+type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
     N1.
 
 def long_number : N1 :=

@@ -3,7 +3,7 @@
 $ startlang format --print bad.snbx
 def a := 3.
 
-Ty N1 := nat.
+type N1 := nat.
 def b : N1 := 42.
 
 Eval a.
@@ -18,10 +18,10 @@ $ startlang format --diff bad.snbx
    2      -   3.
         1 + def a := 3.
    3    2 | 
-   4      - Ty N1:= nat.
+   4      - type N1:= nat.
    5      - def b:N1 :=
    6      -   42.
-        3 + Ty N1 := nat.
+        3 + type N1 := nat.
         4 + def b : N1 := 42.
    7    5 | 
    8    6 | Eval a.

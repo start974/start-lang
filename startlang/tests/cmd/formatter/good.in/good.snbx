@@ -2,6 +2,6 @@ def a := 3.
 Help a.
 Eval a.
 
-Ty N1 := nat.
+type N1 := nat.
 (** b is Natural number *)
 def b : nat := (a : nat) : N1.

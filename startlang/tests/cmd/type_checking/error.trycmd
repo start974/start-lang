@@ -46,7 +46,7 @@ $ startlang run def_type_not_found.snbx
 [301] Error: Name not found.
    ╭─[ def_type_not_found.snbx:1:11 ]
    │
- 1 │ Type T := Not_definied.
+ 1 │ type T := Not_definied.
    │           ──────┬─────  
    │                 ╰─────── Type Not_definied not found.
    │ 

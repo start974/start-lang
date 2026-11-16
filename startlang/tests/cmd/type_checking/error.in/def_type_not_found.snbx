@@ -1,1 +1,1 @@
-Type T := Not_definied.
+type T := Not_definied.

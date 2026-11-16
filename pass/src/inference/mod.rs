@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn types_filled_from_the_bodies() {
         assert_eq!(
-            infer("Type T := char.\ndef a := 1.\ndef b := a.\ndef c := ('x' : T).\ndef d := c."),
+            infer("type T := char.\ndef a := 1.\ndef b := a.\ndef c := ('x' : T).\ndef d := c."),
             "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
              def a@0.0 : nat := 1\ndef b@0.1 : nat := a@0.0\n\
              def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn a_written_type_kept() {
         assert_eq!(
-            infer("Type T := bool.\ndef a : T := true.\ndef b := a."),
+            infer("type T := bool.\ndef a : T := true.\ndef b := a."),
             "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := bool\n\n(* --- expressions --- *)\n\
              def a@0.0 : T@0.0 := true\ndef b@0.1 : T@0.0 := a@0.0\n\n(* --- commands --- *)\n\
              define T@0.0\ndefine a@0.0\ndefine b@0.1"
@@ -130,7 +130,7 @@ mod tests {
             &mut scope,
             &mut env,
             1,
-            "Type T := bool.\ndef a := (true : T).",
+            "type T := bool.\ndef a := (true : T).",
         );
         let module = inferred(&mut scope, &mut env, 2, "def b := a.");
         // the type of `a`, as written there
@@ -145,7 +145,7 @@ mod tests {
             &mut scope,
             &mut env,
             1,
-            "Type T := bool.\ndef a : T := true.",
+            "type T := bool.\ndef a : T := true.",
         );
         let module = inferred(&mut scope, &mut env, 2, "def b := a.");
         // the names of the previous module taken from the env

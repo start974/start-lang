@@ -5,7 +5,7 @@ def b : nat := a.
 
 TypeOf b.
 
-Type N1 := nat.
+type N1 := nat.
 
 def c : N1 := b.
 TypeOf c.

@@ -119,7 +119,7 @@ mod tests {
     fn a_use_of_a_type_definition_is_its_type() {
         let char = builtin(BuiltinType::Char);
         assert_eq!(
-            type_source("Type T := char.\ndef c : T := 'x'.\nEval (c : T)."),
+            type_source("type T := char.\ndef c : T := 'x'.\nEval (c : T)."),
             Ok(vec![char.clone(), char.clone(), char])
         );
     }
@@ -128,7 +128,7 @@ mod tests {
     fn restriction_unfolds_the_type_and_leaves_the_expression() {
         let mut session = Session::default();
         let module = session
-            .typed("Type T := char.\nEval ('x' : T).")
+            .typed("type T := char.\nEval ('x' : T).")
             .ok()
             .unwrap();
         let tir::Command::Eval(id) = &module.commands()[1] else {
@@ -186,7 +186,7 @@ mod tests {
     fn definition_as_in_the_kir() {
         let mut session = Session::default();
         let module = session
-            .typed("Type T := nat.\n(** the answer *) def a : T := 42.")
+            .typed("type T := nat.\n(** the answer *) def a : T := 42.")
             .ok()
             .unwrap();
         let tir::Command::DefineExpr(id) = &module.commands()[1] else {
@@ -242,7 +242,7 @@ mod tests {
         );
         let char_ = tir::Type::Builtin(BuiltinType::Char);
         assert_eq!(
-            forward("Type A := B.\nType B := char.\ndef c : A := 'x'."),
+            forward("type A := B.\ntype B := char.\ndef c : A := 'x'."),
             Ok(vec![char_])
         );
     }
@@ -255,7 +255,7 @@ mod tests {
 
     #[test]
     fn a_forward_type_kept() {
-        let tir = "Type A := B.\nType B := char."
+        let tir = "type A := B.\ntype B := char."
             .lex(SourceId::File("m.scod".into()), FileKind::Code)
             .and_then(|tokens| tokens.parse())
             .into_result()
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn a_type_kept_as_given() {
         let module = Session::default()
-            .typed("Type T := nat.\ndef a : T := 1.\ndef b := 2.")
+            .typed("type T := nat.\ndef a : T := 1.\ndef b := 2.")
             .ok()
             .unwrap();
         let t = module.types()[0].id();
@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn the_env_unchanged_by_a_module() {
-        let kir = "Type T := bool.\ndef a : T := true."
+        let kir = "type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
             .into_result()

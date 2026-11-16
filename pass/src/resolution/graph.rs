@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn forward_a_use_before_its_definition() {
         let sir = file(
-            "def a : T := b.\ndef b := 1.\nType T := nat.\ndef c := a.",
+            "def a : T := b.\ndef b := 1.\ntype T := nat.\ndef c := a.",
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default());
@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn order_after_the_uses_else_in_source_order() {
         let (names, codes) = order(
-            "def a : T := b.\nEval a.\ndef c := 1.\ndef b := 1.\nType T := nat.",
+            "def a : T := b.\nEval a.\ndef c := 1.\ndef b := 1.\ntype T := nat.",
             FileKind::Code,
         );
         assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn a_cycle_in_source_order_with_its_error() {
         assert_eq!(order("def a := b.\ndef b := a.", FileKind::Code).1, [305]);
-        let types = "def a : T := 1.\nType T := U.\nType U := T.";
+        let types = "def a : T := 1.\ntype T := U.\ntype U := T.";
         assert_eq!(order(types, FileKind::Code).1, [305]);
         let (names, codes) = order("def a := (a : nat).", FileKind::Code);
         assert_eq!((names, codes), (strings(&["a"]), vec![305]));
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(edges(&graph.value), [("a", vec![]), ("c", vec!["a"])]);
         assert_eq!(target(&graph.value, 33, 34), Some(Target::Vertex(0)));
         // whatever its kind
-        let sir = file("def a := 1.\nType a := nat.", FileKind::Code);
+        let sir = file("def a := 1.\ntype a := nat.", FileKind::Code);
         assert_eq!(codes(&Graph::new(&sir, &Env::default())), [304]);
     }
 
@@ -468,13 +468,13 @@ mod tests {
     #[test]
     fn errors_of_the_names() {
         let sir = file(
-            "Type T := nat.\ndef a : a := T.\ndef b := x.",
+            "type T := nat.\ndef a : a := T.\ndef b := x.",
             FileKind::Code,
         );
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [303, 303, 301]);
         // a help of either kind
-        let sir = file("Type T := nat.\nHelp y.\nHelp T.", FileKind::Sandbox);
+        let sir = file("type T := nat.\nHelp y.\nHelp T.", FileKind::Sandbox);
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [301]);
         assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));

@@ -120,14 +120,11 @@ impl Pretty for keyword::Definition {
     }
 }
 
-impl Pretty for TypeKeyword {
+impl Pretty for keyword::Type {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match self {
-            TypeKeyword::Type => text("Type", Ann::Keyword),
-            TypeKeyword::Ty => text("Ty", Ann::Keyword),
-        }
+        text("type", Ann::Keyword)
     }
 }
 

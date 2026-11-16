@@ -16,7 +16,7 @@ def b : nat := (* many comment
   end of many comment *)
   a.
 (** doc type *)
-Type (* comment 1 *)
+type (* comment 1 *)
   N1 (* comment 2 *)
   := (* comment 3 *) nat
 (* comment 4 *)

@@ -178,7 +178,7 @@ mod tests {
         }
     }
 
-    const SOURCE: &str = "Type N := nat.\n(** the answer *)\ndef a : N := 42.\nEval a.\nHelp N.";
+    const SOURCE: &str = "type N := nat.\n(** the answer *)\ndef a : N := 42.\nEval a.\nHelp N.";
 
     #[test]
     fn the_help_of_each_name() {

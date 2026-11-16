@@ -6,7 +6,7 @@ def c : nat := b.
 
 def c' : bool := (a : bool).
 
-Type N1 := nat.
+type N1 := nat.
 
 def d : N1 := c.
 

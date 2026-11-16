@@ -334,16 +334,13 @@ where
 }
 
 fn kw_type<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::TypeKeyword>, Extra<'tokens>>
+-> impl Parser<'tokens, I, Token<pir::command::keyword::Type>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::TypeKeyword;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Type" =>
-            token.with_value(TypeKeyword::Type),
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Ty" =>
-            token.with_value(TypeKeyword::Ty),
+        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "type" =>
+            token.with_value(pir::command::keyword::Type),
     }
 }
 

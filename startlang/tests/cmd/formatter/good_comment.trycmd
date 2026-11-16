@@ -25,7 +25,7 @@ def b : nat := (* many comment
   end of many comment *)
   a.
 (** doc type *)
-Type (* comment 1 *)
+type (* comment 1 *)
   N1 (* comment 2 *)
   := (* comment 3 *) nat
 (* comment 4 *)
@@ -57,7 +57,7 @@ $ startlang format --diff good_comment.snbx
   16   16 |   end of many comment *)
   17   17 |   a.
   18   18 | (** doc type *)
-  19   19 | Type (* comment 1 *)
+  19   19 | type (* comment 1 *)
   20   20 |   N1 (* comment 2 *)
   21   21 |   := (* comment 3 *) nat
   22   22 | (* comment 4 *)

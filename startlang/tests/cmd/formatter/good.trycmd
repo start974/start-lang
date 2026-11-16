@@ -12,7 +12,7 @@ def a := 3.
 Help a.
 Eval a.
 
-Ty N1 := nat.
+type N1 := nat.
 (** b is Natural number *)
 def b : nat := (a : nat) : N1.
 ```
@@ -26,7 +26,7 @@ $ startlang format --diff good.snbx
    2    2 | Help a.
    3    3 | Eval a.
    4    4 | 
-   5    5 | Ty N1 := nat.
+   5    5 | type N1 := nat.
    6    6 | (** b is Natural number *)
    7      - def b : nat := (a : nat) : N1.
         7 + def b : nat := (a : nat) : N1.
@@ -36,9 +36,9 @@ $ startlang format --diff good.snbx
 ```
 $ startlang format --diff builtin.snbx
 ? 1
-   1    1 | Type N1 := nat.
-   2    2 | Type B1 := bool.
-   3    3 | Type C1 := char.
+   1    1 | type N1 := nat.
+   2    2 | type B1 := bool.
+   3    3 | type C1 := char.
    4    4 | 
    5    5 | def true1 : B1 := true.
    6    6 | def false1 : B1 := false.

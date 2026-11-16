@@ -188,7 +188,7 @@ mod tests {
                 })),
             ),
             (
-                "Type T := nat.",
+                "type T := nat.",
                 sir::CommandKind::TypeDefinition(sir::TypeDefinition {
                     doc: None,
                     name: node("T".into(), 5..6),
@@ -196,7 +196,7 @@ mod tests {
                 }),
             ),
             (
-                "(** t *)\nType T := nat.",
+                "(** t *)\ntype T := nat.",
                 sir::CommandKind::TypeDefinition(sir::TypeDefinition {
                     doc: doc("t"),
                     name: node("T".into(), 14..15),
@@ -217,7 +217,6 @@ mod tests {
             ("$ 1.", "Eval 1."),
             ("?: 1.", "TypeOf 1."),
             ("? x.", "Help x."),
-            ("Ty T := nat.", "Type T := nat."),
         ] {
             assert_eq!(printed(short), printed(long), "{short}");
         }

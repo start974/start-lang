@@ -1,18 +1,18 @@
-Type N0 := nat.
+type N0 := nat.
 Help N0.
 
 (** document of a N*)
-Type N1 := N0.
+type N1 := N0.
 Help N1.
 
 (** document of a N with many lines:
   lines 1
   lines 2
 *)
-Type N2 := nat.
+type N2 := nat.
 ? N2.
 
 
 (* not a documentation *)
-Type N3 := N1.
+type N3 := N1.
 ? N3.

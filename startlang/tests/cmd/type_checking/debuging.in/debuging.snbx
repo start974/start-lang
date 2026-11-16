@@ -1,5 +1,5 @@
 
-Type N1 := nat.
+type N1 := nat.
 
 def long_number
     : N1 :=
@@ -9,7 +9,7 @@ def a := (3 : nat).
 def n := 3 : nat.
 def n := ((a : nat)).
 
-Type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
+type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
   N1.
 
 def c

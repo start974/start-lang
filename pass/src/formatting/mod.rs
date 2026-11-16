@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn other_commands_unchanged() {
-        assert_eq!(formatted("Type T := nat."), "Type T := nat.");
+        assert_eq!(formatted("type T := nat."), "type T := nat.");
         assert_eq!(formatted("Help (* c *) a."), "Help (* c *) a.");
     }
 }

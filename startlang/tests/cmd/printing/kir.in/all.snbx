@@ -1,6 +1,6 @@
 (** a module *)
 
-Type N := nat.
+type N := nat.
 (** the answer *)
 def a : N := 42.
 def b := (true : bool).

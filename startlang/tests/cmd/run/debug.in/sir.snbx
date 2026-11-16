@@ -1,4 +1,4 @@
-Type N := nat.
+type N := nat.
 (** the answer *)
 def a : N := (42 : nat).
 def b := true.

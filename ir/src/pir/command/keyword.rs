@@ -8,10 +8,7 @@ pub struct Definition;
 // Type Keyword
 // ============================================================================
 #[derive(Debug)]
-pub enum TypeKeyword {
-    Type,
-    Ty,
-}
+pub struct Type;
 
 // ============================================================================
 // Eval Keyword

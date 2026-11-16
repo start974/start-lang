@@ -171,7 +171,7 @@ mod tests {
     fn every_command_with_each_keyword() {
         use pir::CommandKind;
         let keywords: Vec<_> = commands(
-            "def a := 1. Type T := nat. Ty U := T.
+            "def a := 1. type T := nat.
              Eval a. $ a. TypeOf a. ?: a. Help a. ? a.",
         )
         .into_iter()
@@ -188,7 +188,6 @@ mod tests {
             [
                 "Definition",
                 "Type",
-                "Ty",
                 "Eval",
                 "EvalOp",
                 "TypeOf",
@@ -234,7 +233,7 @@ mod tests {
     #[test]
     fn definitions_with_their_types() {
         use pir::{CommandKind, Type};
-        let mut kinds = commands("def a : bool := true. Type T := char.").into_iter();
+        let mut kinds = commands("def a : bool := true. type T := char.").into_iter();
         let Some(CommandKind::ExpressionDefinition { def, .. }) = kinds.next() else {
             panic!("not an expression definition")
         };

@@ -1,6 +1,6 @@
-Type N1 := nat.
-Type B1 := bool.
-Type C1 := char.
+type N1 := nat.
+type B1 := bool.
+type C1 := char.
 
 def true1 : B1 := true.
 def false1 : B1 := false.
