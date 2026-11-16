@@ -122,12 +122,10 @@ impl Module {
     }
 
     /// a command: a definition after its documentation
-    fn pretty_command<'a>(
-        &'a self,
-        cmd: &'a Command,
-        names: &'a dyn Names,
-        theme: &Theme,
-    ) -> Doc<'a> {
+    fn pretty_command<'a, N>(&'a self, cmd: &'a Command, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         let (doc, keyword, body) = match cmd {
             Command::DefineExpr(id) => {
                 let def = &self[*id];
@@ -167,7 +165,10 @@ impl Module {
 
 /// the commands; the uses are named from `names`
 impl PrettyIn for Module {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         Doc::intersperse(
             self.commands
                 .iter()

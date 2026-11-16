@@ -29,8 +29,8 @@ pub enum CommandOutput<'a> {
     Value(&'a Value, Span),
     Type(&'a tir::Type, Span),
     /// the definition asked for, at the span of its name in the `Help`
-    HelpExpr(tir::ExprHelp<'a>, Span),
-    HelpType(tir::TypeHelp<'a>, Span),
+    HelpExpr(tir::ExprHelp<'a, tir::Module>, Span),
+    HelpType(tir::TypeHelp<'a, tir::Module>, Span),
 }
 
 /// outputs of the commands of `compiled`, in order; a `Help` is of a

@@ -29,8 +29,8 @@ mod tests {
     use crate::parsing::Parsing as _;
     use crate::resolution::{self, Mode, Resolving as _};
     use ir::kir;
+    use ir::kir::printer::{In, Plain, Printer};
     use ir::location::SourceId;
-    use pp::pretty::{Pretty as _, Theme};
 
     /// `src`, a file of `source`, lexed, parsed and lowered
     fn lowered(source: SourceId, src: &str) -> ir::sir::File {
@@ -43,11 +43,11 @@ mod tests {
 
     /// `module` printed
     fn show(module: &kir::Module) -> String {
-        let shown = kir::In {
+        let shown = In {
             value: module,
             names: module,
         };
-        shown.make_string(&Theme::default())
+        Printer::from(Plain).to_string(&shown)
     }
 
     /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
@@ -87,11 +87,11 @@ mod tests {
 
     /// `ty`, a type of `module`, printed
     fn shown(module: &kir::Module, ty: &kir::Type) -> String {
-        let shown = kir::In {
+        let shown = In {
             value: ty,
             names: module,
         };
-        shown.make_string(&Theme::default())
+        Printer::from(Plain).to_string(&shown)
     }
 
     /// the types of the expression definitions of `module`, printed
@@ -105,9 +105,10 @@ mod tests {
     fn types_filled_from_the_bodies() {
         assert_eq!(
             infer("Type T := char.\nDef a := 1.\nDef b := a.\nDef c := ('x' : T).\nDef d := c."),
-            "Type T@0.0 := char.\nDefinition a@0.0 : nat := 1.\n\
-             Definition b@0.1 : nat := a@0.0.\nDefinition c@0.2 : T@0.0 := ('x' : T@0.0).\n\
-             Definition d@0.3 : T@0.0 := c@0.2."
+            "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
+             def a@0.0 : nat := 1\ndef b@0.1 : nat := a@0.0\n\
+             def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
+             define T@0.0\ndefine a@0.0\ndefine b@0.1\ndefine c@0.2\ndefine d@0.3"
         );
     }
 
@@ -115,8 +116,9 @@ mod tests {
     fn a_written_type_kept() {
         assert_eq!(
             infer("Type T := bool.\nDef a : T := true.\nDef b := a."),
-            "Type T@0.0 := bool.\nDefinition a@0.0 : T@0.0 := true.\n\
-             Definition b@0.1 : T@0.0 := a@0.0."
+            "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := bool\n\n(* --- expressions --- *)\n\
+             def a@0.0 : T@0.0 := true\ndef b@0.1 : T@0.0 := a@0.0\n\n(* --- commands --- *)\n\
+             define T@0.0\ndefine a@0.0\ndefine b@0.1"
         );
     }
 
@@ -191,7 +193,7 @@ mod tests {
     fn a_forward_use_inferred_first() {
         assert_eq!(
             show(&forward("Def a := b.\nDef b := 1.")),
-            "Definition a@0.1 : nat := b@0.0.\nDefinition b@0.0 : nat := 1."
+            "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : nat := 1\ndef a@0.1 : nat := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
         );
     }
 

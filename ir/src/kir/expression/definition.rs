@@ -1,7 +1,6 @@
 use crate::kir::ty::definition::{help_doc, help_ty};
 use crate::kir::{
-    Documentation, Documented, Expression, ModuleId, Name, Named, Names, PrettyIn, State, Type,
-    reference,
+    Documentation, Documented, Expression, ModuleId, Name, Named, Names, State, Type,
 };
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
@@ -91,28 +90,6 @@ impl ExprDef {
     }
 }
 
-/// `name@id [: ty] := body`
-impl PrettyIn for ExprDef {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        let ty = match &self.ty {
-            Some(ty) => Doc::line()
-                .append(theme.operator(&":"))
-                .append(Doc::space())
-                .append(ty.pretty_in(names, theme))
-                .nest(4)
-                .group(),
-            None => Doc::nil(),
-        };
-        let body = self.body().pretty_in(names, theme).group();
-        theme
-            .def_var(&reference(names, self.id))
-            .append(ty)
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::line().append(body).nest(2))
-    }
-}
-
 impl Documented for ExprDef {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -126,12 +103,18 @@ impl Documented for ExprDef {
 /// the answer of a `Help` on an expression definition: `name : ty`, its
 /// type as written or inferred, its uses named from `names`; then its
 /// documentation
-pub struct ExprHelp<'a> {
+pub struct ExprHelp<'a, N>
+where
+    N: ?Sized,
+{
     pub def: &'a ExprDef,
-    pub names: &'a dyn Names,
+    pub names: &'a N,
 }
 
-impl Pretty for ExprHelp<'_> {
+impl<N> Pretty for ExprHelp<'_, N>
+where
+    N: Names + ?Sized,
+{
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         theme
             .expr_var(&self.def.name())
@@ -181,7 +164,8 @@ pub trait ExprStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, In, Module, Node};
+    use crate::kir::printer::{In, Plain, Printer};
+    use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, Module, Node};
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
@@ -219,8 +203,8 @@ mod tests {
             names: &module,
         };
         assert_eq!(
-            shown.make_string(&Theme::default()),
-            "(** d *)\nDefinition a@0.0 : nat := 3."
+            Printer::from(Plain).to_string(&shown),
+            "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\n\n(* --- commands --- *)\ndefine a@0.0"
         );
     }
 
@@ -254,6 +238,6 @@ mod tests {
             value: &module[b],
             names: &module,
         };
-        assert_eq!(shown.make_string(&Theme::default()), "b@0.1 :=\n  a@0.0");
+        assert_eq!(Printer::from(Plain).to_string(&shown), "def b@0.1 := a@0.0");
     }
 }

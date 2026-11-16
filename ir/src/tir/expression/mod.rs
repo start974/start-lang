@@ -39,7 +39,10 @@ impl Typed for Expression {
 }
 
 impl PrettyIn for Expression {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         match self {
             Expression::Constant(c) => c.pretty(theme),
             Expression::Variable(var, _) => theme.expr_var(&reference(names, var.value)),

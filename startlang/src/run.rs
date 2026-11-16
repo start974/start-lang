@@ -175,11 +175,7 @@ impl Compiler {
     /// print the module if `--debug resolution`
     #[inline]
     fn debug_resolution(&self, module: &kir::Module) {
-        let module = kir::In {
-            value: module,
-            names: module,
-        };
-        self.printer.debug(self.debug_resolution, &module);
+        self.printer.debug_kir(self.debug_resolution, module);
     }
 
     /// print the dependency graph of the module, in dot, if `--debug
@@ -193,11 +189,7 @@ impl Compiler {
     /// print the module if `--debug inference`
     #[inline]
     fn debug_inference(&self, module: &kir::Module) {
-        let module = kir::In {
-            value: module,
-            names: module,
-        };
-        self.printer.debug(self.debug_inference, &module);
+        self.printer.debug_kir(self.debug_inference, module);
     }
 
     /// print the `tir` if `--debug type-checking`

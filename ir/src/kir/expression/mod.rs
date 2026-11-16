@@ -1,6 +1,5 @@
-use crate::kir::{Constant, ExprId, Names, Node, PrettyIn, Scope, Type, reference};
+use crate::kir::{Constant, ExprId, Node, Scope, Type};
 use crate::location::{Span, Spanned};
-use pp::pretty::*;
 
 pub mod constant;
 pub mod definition;
@@ -67,25 +66,6 @@ impl Expression {
     }
 }
 
-impl PrettyIn for Expression {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        match self.kind() {
-            ExpressionKind::Variable(var) => theme.expr_var(&reference(names, var.value)),
-            ExpressionKind::Constant(c) => c.pretty(theme),
-            // always in parentheses: no precedence to know when they can go
-            ExpressionKind::Typed { expr, ty } => theme
-                .operator(&"(")
-                .append(expr.pretty_in(names, theme))
-                .append(Doc::space())
-                .append(theme.operator(&":"))
-                .append(Doc::space())
-                .append(ty.pretty_in(names, theme))
-                .append(theme.operator(&")")),
-            ExpressionKind::Error(_) => Doc::text("<error>"),
-        }
-    }
-}
-
 impl Spanned for Expression {
     fn span(&self) -> Span {
         match self.kind() {
@@ -101,7 +81,8 @@ impl Spanned for Expression {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{AnyScope, ExprStore, In, Module, ModuleId};
+    use crate::kir::printer::{In, Plain, Printer};
+    use crate::kir::{AnyScope, ExprStore, Module, ModuleId};
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
@@ -122,7 +103,7 @@ mod tests {
     }
 
     fn shown(expr: &Expression, names: &Module) -> String {
-        In { value: expr, names }.make_string(&Theme::default())
+        Printer::from(Plain).to_string(&In { value: expr, names })
     }
 
     #[test]

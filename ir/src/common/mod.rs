@@ -8,4 +8,4 @@ mod printer;
 
 pub use builtin::BuiltinType;
 pub use node::Node;
-pub use printer::{Plain, Pretty, Printer, Theme, item};
+pub use printer::{Plain, Pretty, Printer, Theme, item, section};

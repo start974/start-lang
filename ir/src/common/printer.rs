@@ -51,6 +51,17 @@ pub fn item<'a, A>(
     }
 }
 
+/// a section of a module: its title, then its items, one per line; its title
+/// alone when it has none
+pub fn section<'a, A>(
+    title: RcDoc<'a, A>,
+    items: impl IntoIterator<Item = RcDoc<'a, A>>,
+) -> RcDoc<'a, A> {
+    items.into_iter().fold(title, |doc, item| {
+        doc.append(RcDoc::hardline()).append(item)
+    })
+}
+
 /// a theme borrowed renders as the theme
 impl<A, T> Theme<A> for &T
 where
@@ -80,9 +91,10 @@ impl<T> From<T> for Printer<T> {
 
 impl<T> Printer<T> {
     /// write `doc` to `out`
-    pub fn render<A: Copy>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
+    pub fn render<A>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
     where
         T: Theme<A>,
+        A: Copy,
     {
         doc.render_raw(
             self.theme.width(),
@@ -95,30 +107,36 @@ impl<T> Printer<T> {
     }
 
     /// `x` rendered, for `format!`, `println!`, …: written to their formatter
-    pub fn display<'p, P: Pretty>(&'p self, x: &'p P) -> Display<'p, T, P> {
+    pub fn display<'p, P>(&'p self, x: &'p P) -> Display<'p, T, P>
+    where
+        P: Pretty,
+    {
         Display { printer: self, x }
     }
 
     /// the text of `x`
-    pub fn to_string<P: Pretty>(&self, x: &P) -> String
+    pub fn to_string<P>(&self, x: &P) -> String
     where
         T: Theme<P::Ann>,
+        P: Pretty,
     {
         self.display(x).to_string()
     }
 
     /// `x` on stdout, then a newline
-    pub fn println<P: Pretty>(&self, x: &P)
+    pub fn println<P>(&self, x: &P)
     where
         T: Theme<P::Ann>,
+        P: Pretty,
     {
         println!("{}", self.display(x));
     }
 
     /// `x` on stderr, then a newline
-    pub fn eprintln<P: Pretty>(&self, x: &P)
+    pub fn eprintln<P>(&self, x: &P)
     where
         T: Theme<P::Ann>,
+        P: Pretty,
     {
         eprintln!("{}", self.display(x));
     }
@@ -130,7 +148,11 @@ pub struct Display<'p, T, P> {
     x: &'p P,
 }
 
-impl<T: Theme<P::Ann>, P: Pretty> fmt::Display for Display<'_, T, P> {
+impl<T, P> fmt::Display for Display<'_, T, P>
+where
+    T: Theme<P::Ann>,
+    P: Pretty,
+{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.printer.render(&self.x.pretty(), f)
     }
@@ -145,7 +167,11 @@ struct Stream<'p, T, A, W> {
     anns: Vec<A>,
 }
 
-impl<T: Theme<A>, A, W: fmt::Write> Render for Stream<'_, T, A, W> {
+impl<T, A, W> Render for Stream<'_, T, A, W>
+where
+    T: Theme<A>,
+    W: fmt::Write,
+{
     type Error = fmt::Error;
 
     fn write_str(&mut self, s: &str) -> Result<usize, Self::Error> {
@@ -164,7 +190,12 @@ impl<T: Theme<A>, A, W: fmt::Write> Render for Stream<'_, T, A, W> {
     }
 }
 
-impl<T: Theme<A>, A: Copy, W: fmt::Write> RenderAnnotated<'_, A> for Stream<'_, T, A, W> {
+impl<T, A, W> RenderAnnotated<'_, A> for Stream<'_, T, A, W>
+where
+    T: Theme<A>,
+    A: Copy,
+    W: fmt::Write,
+{
     fn push_annotation(&mut self, ann: &A) -> Result<(), Self::Error> {
         self.anns.push(*ann);
         Ok(())
@@ -250,6 +281,21 @@ mod tests {
             printed_item(Some("(** d *)"), "def", "a := 1"),
             "[name|(** d *)]\n[kw|def] a := 1"
         );
+    }
+
+    #[test]
+    fn a_section_its_title_then_its_items() {
+        let printed = |items: Vec<&'static str>| {
+            let doc = section(
+                RcDoc::text("(* t *)").annotate(Ann::Keyword),
+                items.into_iter().map(RcDoc::text),
+            );
+            let mut out = String::new();
+            printer(80).render(&doc, &mut out).unwrap();
+            out
+        };
+        assert_eq!(printed(vec!["a", "b"]), "[kw|(* t *)]\na\nb");
+        assert_eq!(printed(vec![]), "[kw|(* t *)]");
     }
 
     #[test]

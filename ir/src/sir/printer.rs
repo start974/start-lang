@@ -40,21 +40,28 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
 }
 
 /// `(** markdown *)`, a line of the markdown on a line of its own; `(***)`
-/// when empty
+/// when empty; annotated by `ann` (shared with `kir`)
+pub(crate) fn documentation<'a, A>(doc: &'a Documentation, ann: A) -> pretty::RcDoc<'a, A>
+where
+    A: Copy,
+{
+    if doc.is_empty() {
+        return pretty::RcDoc::text("(***)").annotate(ann);
+    }
+    pretty::RcDoc::text("(** ")
+        .append(pretty::RcDoc::intersperse(
+            doc.lines().into_iter().map(pretty::RcDoc::text),
+            pretty::RcDoc::hardline(),
+        ))
+        .append(pretty::RcDoc::text(" *)"))
+        .annotate(ann)
+}
+
 impl Pretty for Documentation {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        if self.is_empty() {
-            return text("(***)", Ann::Documentation);
-        }
-        Doc::text("(** ")
-            .append(Doc::intersperse(
-                self.lines().into_iter().map(Doc::text),
-                Doc::hardline(),
-            ))
-            .append(Doc::text(" *)"))
-            .annotate(Ann::Documentation)
+        documentation(self, Ann::Documentation)
     }
 }
 

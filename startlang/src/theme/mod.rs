@@ -2,6 +2,7 @@
 
 use colored::{Color, ColoredString, Colorize as _};
 
+pub mod kir;
 pub mod pir;
 pub mod sir;
 pub mod token;
@@ -26,6 +27,10 @@ impl Style {
     /// in the color `#rrggbb`
     fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self::color(Color::TrueColor { r, g, b })
+    }
+
+    fn bold(self) -> Self {
+        Self { bold: true, ..self }
     }
 
     fn italic(self) -> Self {

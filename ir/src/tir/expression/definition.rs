@@ -102,7 +102,10 @@ impl Typed for ExprDef {
 
 /// `name@id : ty := body`
 impl PrettyIn for ExprDef {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         theme
             .def_var(&reference(names, self.id))
             .append(
@@ -125,12 +128,18 @@ impl PrettyIn for ExprDef {
 
 /// the answer of a `Help` on an expression definition: `name : ty`, its
 /// type as given, its uses named from `names`; then its documentation
-pub struct ExprHelp<'a> {
+pub struct ExprHelp<'a, N>
+where
+    N: ?Sized,
+{
     pub def: &'a ExprDef,
-    pub names: &'a dyn Names,
+    pub names: &'a N,
 }
 
-impl Pretty for ExprHelp<'_> {
+impl<N> Pretty for ExprHelp<'_, N>
+where
+    N: Names + ?Sized,
+{
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         theme
             .expr_var(&self.def.name())

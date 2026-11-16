@@ -11,6 +11,7 @@ pub mod dependencies;
 pub mod expression;
 pub mod module;
 pub mod name;
+pub mod printer;
 mod state;
 pub mod ty;
 
@@ -104,18 +105,24 @@ where
 /// printed with `names`: a use only has the id of its definition, its name
 /// is there
 pub trait PrettyIn {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a>;
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized;
 }
 
 /// `value`, to print with `names`
-pub struct In<'a, T> {
+pub struct In<'a, T, N>
+where
+    N: ?Sized,
+{
     pub value: &'a T,
-    pub names: &'a dyn Names,
+    pub names: &'a N,
 }
 
-impl<T> Pretty for In<'_, T>
+impl<T, N> Pretty for In<'_, T, N>
 where
     T: PrettyIn,
+    N: Names + ?Sized,
 {
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         self.value.pretty_in(self.names, theme)

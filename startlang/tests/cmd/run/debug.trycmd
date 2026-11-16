@@ -23,14 +23,27 @@ a : N
 
 ```
 $ startlang run --debug resolution sir.st
-Type N@0.0 := nat.
+module sir@0
+
+(* --- types --- *)
+type N@0.0 := nat
+
+(* --- expressions --- *)
 (** the answer *)
-Definition a@0.0 : N@0.0 := (42 : nat).
-Definition b@0.1 := true.
-Definition c@0.2 := 'c'.
-Eval a@0.0.
-TypeOf b@0.1.
-Help a@0.0.
+def a@0.0 : N@0.0 := (42 : nat)
+def b@0.1 := true
+def c@0.2 := 'c'
+def _@0.3 := a@0.0
+def _@0.4 := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help expr a@0.0
 42
 bool
 a : N
@@ -91,14 +104,27 @@ digraph "error" {
 
 ```
 $ startlang run --debug inference sir.st
-Type N@0.0 := nat.
+module sir@0
+
+(* --- types --- *)
+type N@0.0 := nat
+
+(* --- expressions --- *)
 (** the answer *)
-Definition a@0.0 : N@0.0 := (42 : nat).
-Definition b@0.1 : bool := true.
-Definition c@0.2 : char := 'c'.
-Eval a@0.0.
-TypeOf b@0.1.
-Help a@0.0.
+def a@0.0 : N@0.0 := (42 : nat)
+def b@0.1 : bool := true
+def c@0.2 : char := 'c'
+def _@0.3 : N@0.0 := a@0.0
+def _@0.4 : bool := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help expr a@0.0
 42
 bool
 a : N

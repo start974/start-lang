@@ -1,6 +1,5 @@
-use crate::kir::{Names, Node, PrettyIn, Scope, TypeId, reference};
+use crate::kir::{Node, Scope, TypeId};
 use crate::location::{Span, Spanned};
-use pp::pretty::*;
 
 pub mod definition;
 
@@ -57,16 +56,6 @@ impl Type {
     }
 }
 
-impl PrettyIn for Type {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        match self.kind() {
-            TypeKind::Builtin(builtin) => builtin.value.pretty(theme),
-            TypeKind::Variable(var) => theme.ty_var(&reference(names, var.value)),
-            TypeKind::Error(_) => Doc::text("<error>"),
-        }
-    }
-}
-
 impl Spanned for Type {
     fn span(&self) -> Span {
         match self.kind() {
@@ -80,7 +69,8 @@ impl Spanned for Type {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{In, Module, ModuleId, TypeStore};
+    use crate::kir::printer::{In, Plain, Printer};
+    use crate::kir::{Module, ModuleId, TypeStore};
     use crate::location::SourceId;
 
     /// a scope of one type definition
@@ -116,7 +106,7 @@ mod tests {
             value: &nat,
             names: &module,
         };
-        assert_eq!(shown.make_string(&Theme::default()), "nat");
+        assert_eq!(Printer::from(Plain).to_string(&shown), "nat");
         assert_eq!(nat.span(), Span::new(3, 6));
     }
 
@@ -130,7 +120,7 @@ mod tests {
             value: &var,
             names: &module,
         };
-        assert_eq!(shown.make_string(&Theme::default()), "N@0.0");
+        assert_eq!(Printer::from(Plain).to_string(&shown), "N@0.0");
         assert_eq!(var.span(), Span::new(10, 11));
     }
 
@@ -144,7 +134,7 @@ mod tests {
             value: &error,
             names: &module,
         };
-        assert_eq!(shown.make_string(&Theme::default()), "<error>");
+        assert_eq!(Printer::from(Plain).to_string(&shown), "<error>");
     }
 
     #[test]

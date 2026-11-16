@@ -83,7 +83,10 @@ impl Spanned for TypeAnnotation {
 }
 
 impl PrettyIn for TypeAnnotation {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         match self {
             TypeAnnotation::Builtin(builtin) => builtin.value.pretty(theme),
             TypeAnnotation::Variable(var) => theme.ty_var(&reference(names, var.value)),

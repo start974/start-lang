@@ -45,7 +45,10 @@ impl TypeDef {
 
 /// `name@id := ty`
 impl PrettyIn for TypeDef {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+    fn pretty_in<'a, N>(&'a self, names: &'a N, theme: &Theme) -> Doc<'a>
+    where
+        N: Names + ?Sized,
+    {
         theme
             .ty_var(&reference(names, self.id))
             .append(Doc::space())
@@ -60,12 +63,18 @@ impl PrettyIn for TypeDef {
 
 /// the answer of a `Help` on a type definition: `name := ty`, as given, its
 /// uses named from `names`; then its documentation
-pub struct TypeHelp<'a> {
+pub struct TypeHelp<'a, N>
+where
+    N: ?Sized,
+{
     pub def: &'a TypeDef,
-    pub names: &'a dyn Names,
+    pub names: &'a N,
 }
 
-impl Pretty for TypeHelp<'_> {
+impl<N> Pretty for TypeHelp<'_, N>
+where
+    N: Names + ?Sized,
+{
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         theme
             .ty_var(&self.def.name())
@@ -79,7 +88,10 @@ impl Pretty for TypeHelp<'_> {
 
 /// the type of a definition in the answer of a `Help`, as given: its uses
 /// named from `names`, without their id
-pub(crate) fn help_ty<'a>(ty: &'a TypeAnnotation, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+pub(crate) fn help_ty<'a, N>(ty: &'a TypeAnnotation, names: &'a N, theme: &Theme) -> Doc<'a>
+where
+    N: Names + ?Sized,
+{
     match ty {
         TypeAnnotation::Builtin(builtin) => builtin.value.pretty(theme),
         TypeAnnotation::Variable(var) => {

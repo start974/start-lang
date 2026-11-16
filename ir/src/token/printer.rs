@@ -45,7 +45,10 @@ pub(crate) fn character(c: char) -> String {
 
 /// `open` the text as written `*)`, annotated by `ann`; a line of the text on
 /// a line of its own (shared with `pir`)
-pub(crate) fn comment<'a, A: Copy>(open: &'static str, content: &'a str, ann: A) -> RcDoc<'a, A> {
+pub(crate) fn comment<'a, A>(open: &'static str, content: &'a str, ann: A) -> RcDoc<'a, A>
+where
+    A: Copy,
+{
     RcDoc::text(open)
         .append(RcDoc::intersperse(
             content.split('\n').map(RcDoc::text),
@@ -57,7 +60,10 @@ pub(crate) fn comment<'a, A: Copy>(open: &'static str, content: &'a str, ann: A)
 
 /// a documentation: as written, or its markdown with a space after `(**` and
 /// before `*)` (`(***)` when empty); annotated by `ann` (shared with `pir`)
-pub(crate) fn documentation<A: Copy>(doc: &DocComment, ann: A) -> RcDoc<'_, A> {
+pub(crate) fn documentation<A>(doc: &DocComment, ann: A) -> RcDoc<'_, A>
+where
+    A: Copy,
+{
     match doc {
         DocComment::Raw(content) => comment("(**", content, ann),
         DocComment::Markdown(md) if md.is_empty() => RcDoc::text("(***)").annotate(ann),

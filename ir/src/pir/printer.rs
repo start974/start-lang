@@ -96,7 +96,10 @@ fn token<'a, T>(token: &'a Token<T>, value: Doc<'a>, end_line: bool) -> Doc<'a> 
 }
 
 /// a token whose value is a node of `pir`
-fn node<T: Pretty<Ann = Ann>>(t: &Token<T>) -> Doc<'_> {
+fn node<T>(t: &Token<T>) -> Doc<'_>
+where
+    T: Pretty<Ann = Ann>,
+{
     token(t, t.value.pretty(), true)
 }
 

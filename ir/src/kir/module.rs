@@ -1,7 +1,7 @@
 use crate::kir::{
-    Command, CommandKind, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId,
-    ExprStore, Expression, ExpressionKind, Name, Named, NamedStore, Names, PrettyIn, Scope, Type,
-    TypeDef, TypeId, TypeKind, TypeStore, reference,
+    Command, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
+    Expression, ExpressionKind, Name, Named, NamedStore, Scope, Type, TypeDef, TypeId, TypeKind,
+    TypeStore,
 };
 use crate::location::SourceId;
 use pp::pretty::*;
@@ -178,56 +178,6 @@ impl Module {
             TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
         }
     }
-
-    /// a command: a definition after its documentation
-    fn pretty_command<'a>(
-        &'a self,
-        cmd: &'a Command,
-        names: &'a dyn Names,
-        theme: &Theme,
-    ) -> Doc<'a> {
-        let (doc, keyword, body) = match cmd.kind() {
-            CommandKind::LeftOut(cmd) => {
-                // shortcut: `sir` printed without its look, inside `kir` still
-                // printed by `pp`; its own document once `kir` has a printer
-                return Doc::text("(* left out *) ").append(Doc::text(
-                    crate::sir::printer::Printer::from(crate::sir::printer::Plain).to_string(cmd),
-                ));
-            }
-            CommandKind::DefineExpr(id) => {
-                let def = &self[*id];
-                let doc = documentation(def.doc(), theme);
-                (doc, "Definition", def.pretty_in(names, theme))
-            }
-            CommandKind::DefineType(id) => {
-                let def = &self[*id];
-                let doc = documentation(def.doc(), theme);
-                (doc, "Type", def.pretty_in(names, theme))
-            }
-            CommandKind::Eval(id) => (Doc::nil(), "Eval", self[*id].body().pretty_in(names, theme)),
-            CommandKind::TypeOf(id) => (
-                Doc::nil(),
-                "TypeOf",
-                self[*id].body().pretty_in(names, theme),
-            ),
-            CommandKind::HelpType(var) => {
-                let name = theme.ty_var(&reference(names, var.value));
-                (Doc::nil(), "Help", name)
-            }
-            CommandKind::HelpExpr(var) => {
-                let name = theme.expr_var(&reference(names, var.value));
-                (Doc::nil(), "Help", name)
-            }
-        };
-        doc.append(
-            theme
-                .keyword(&keyword)
-                .append(Doc::space())
-                .append(body)
-                .append(theme.operator(&"."))
-                .group(),
-        )
-    }
 }
 
 /// `(** doc *)` and a new line, if `doc` is not empty
@@ -242,18 +192,6 @@ pub(crate) fn documentation<'a>(doc: &'a Documentation, theme: &Theme) -> Doc<'a
         .append(Doc::space())
         .append(theme.documentation(&"*)"))
         .append(Doc::hardline())
-}
-
-/// the commands; the uses are named from `names`
-impl PrettyIn for Module {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        Doc::intersperse(
-            self.commands
-                .iter()
-                .map(|cmd| self.pretty_command(cmd, names, theme)),
-            Doc::hardline(),
-        )
-    }
 }
 
 /// its expression definitions, in the order of their declarations
@@ -405,9 +343,10 @@ impl NamedStore<TypeId> for Module {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kir::{AnyScope, In, Node};
+    use crate::kir::CommandKind;
+    use crate::kir::printer::{Ann, In, Printer, Theme};
+    use crate::kir::{AnyScope, Node};
     use crate::location::Span;
-    use pp::StreamColored;
 
     fn node<T>(value: T) -> Node<T> {
         Node {
@@ -425,13 +364,6 @@ mod tests {
         let id = module.declare_type(node(name.to_string()));
         module.define_type(id, Type::error(Span::default()));
         id
-    }
-
-    fn colored(doc: Doc<'_>) -> String {
-        let mut text = String::new();
-        doc.render_raw(80, &mut StreamColored::new(&mut text))
-            .expect("writing to a String cannot fail");
-        text
     }
 
     /// the expression `name`, declared
@@ -483,20 +415,36 @@ mod tests {
 
     #[test]
     fn help_on_a_type_shows_a_type() {
+        /// the pieces annotated as a type between brackets
+        struct Types;
+
+        impl Theme<Ann> for Types {
+            fn width(&self) -> usize {
+                80
+            }
+
+            fn write(
+                &self,
+                ann: &Ann,
+                text: &str,
+                out: &mut impl std::fmt::Write,
+            ) -> std::fmt::Result {
+                match ann {
+                    Ann::TyVar => write!(out, "[{text}]"),
+                    _ => out.write_str(text),
+                }
+            }
+        }
+
         let mut m = module(0);
         let t = error_type(&mut m, "T");
         m.command(Command::help_type(&AnyScope, node(t)));
         m.define();
-        let theme = Theme::colored();
-        let shown = In {
+        let shown = Printer::from(Types).to_string(&In {
             value: &m,
             names: &m,
-        };
-        assert!(
-            shown
-                .make_string(&theme)
-                .contains(&colored(theme.ty_var(&"T@0.0")))
-        );
+        });
+        assert!(shown.contains("help type [T@0.0]"), "{shown}");
     }
 
     #[test]

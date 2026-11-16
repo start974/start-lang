@@ -1,6 +1,5 @@
 use crate::kir::{
-    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, PrettyIn, State, Type,
-    TypeKind, reference,
+    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, State, Type, TypeKind,
 };
 use crate::location::{Span, Spanned};
 use pp::pretty::*;
@@ -72,26 +71,20 @@ impl TypeDef {
     }
 }
 
-/// `name@id := ty`
-impl PrettyIn for TypeDef {
-    fn pretty_in<'a>(&'a self, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
-        let ty = self.ty().pretty_in(names, theme).group();
-        theme
-            .ty_var(&reference(names, self.id))
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::softline().append(ty).nest(2))
-    }
-}
-
 /// the answer of a `Help` on a type definition: `name := ty`, as written,
 /// its uses named from `names`; then its documentation
-pub struct TypeHelp<'a> {
+pub struct TypeHelp<'a, N>
+where
+    N: ?Sized,
+{
     pub def: &'a TypeDef,
-    pub names: &'a dyn Names,
+    pub names: &'a N,
 }
 
-impl Pretty for TypeHelp<'_> {
+impl<N> Pretty for TypeHelp<'_, N>
+where
+    N: Names + ?Sized,
+{
     fn pretty(&self, theme: &Theme) -> Doc<'_> {
         theme
             .ty_var(&self.def.name())
@@ -105,7 +98,10 @@ impl Pretty for TypeHelp<'_> {
 
 /// the type of a definition in the answer of a `Help`, as written: its uses
 /// named from `names`, without their id
-pub(crate) fn help_ty<'a>(ty: Option<&'a Type>, names: &'a dyn Names, theme: &Theme) -> Doc<'a> {
+pub(crate) fn help_ty<'a, N>(ty: Option<&'a Type>, names: &'a N, theme: &Theme) -> Doc<'a>
+where
+    N: Names + ?Sized,
+{
     match ty.map(Type::kind) {
         Some(TypeKind::Builtin(builtin)) => builtin.value.pretty(theme),
         Some(TypeKind::Variable(var)) => {
@@ -170,7 +166,8 @@ pub trait TypeStore {
 mod tests {
     use super::*;
     use crate::common::BuiltinType;
-    use crate::kir::{Command, DocumentedStore, In, Module, Node, TypeStore};
+    use crate::kir::printer::{In, Plain, Printer};
+    use crate::kir::{Command, DocumentedStore, Module, Node, TypeStore};
     use crate::location::SourceId;
 
     fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
@@ -206,8 +203,8 @@ mod tests {
             names: &module,
         };
         assert_eq!(
-            shown.make_string(&Theme::default()),
-            "(** d *)\nType N@0.0 := nat."
+            Printer::from(Plain).to_string(&shown),
+            "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := nat\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
         );
     }
 
