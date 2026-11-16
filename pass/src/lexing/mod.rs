@@ -30,9 +30,9 @@ impl Lexing for str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use errors::printer::{ErrorPrinter as _, Part, Plain};
     use ir::location::Spanned as _;
     use ir::token::{Comment, DocComment, Number, Operator, Token, TokenKind, Trivia};
-    use pp::MessageTheme;
 
     fn tokens(text: &str) -> Vec<TokenKind> {
         text.lex(SourceId::File("test.snbx".into()))
@@ -149,8 +149,8 @@ mod tests {
         } = text.lex(SourceId::File("test.snbx".into()));
         assert_eq!(errors.len(), 1, "{text}");
         let err = errors.into_iter().next().unwrap();
-        let theme = MessageTheme::default();
-        let show = |msg: Option<&errors::Message>| msg.map(|msg| msg.make_string(&theme));
+        let printer = Plain;
+        let show = |msg: Option<&errors::Message>| msg.map(|msg| printer.message(msg, Part::Text));
         (
             [show(err.text()), show(err.recovery()), show(err.help())],
             tokens.into_iter().collect(),
@@ -334,8 +334,9 @@ mod tests {
     fn text_and_found(text: &str) -> [Option<String>; 3] {
         let errors = text.lex(SourceId::File("test.snbx".into())).errors;
         let err = errors.into_iter().next().unwrap();
-        let theme = MessageTheme::default();
-        [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
+        let printer = Plain;
+        [err.text(), err.expected(), err.found()]
+            .map(|msg| msg.map(|msg| printer.message(msg, Part::Text)))
     }
 
     #[test]
@@ -376,9 +377,7 @@ mod tests {
         );
         // each error says how it was corrected
         for err in &errors {
-            let recovery = err
-                .recovery()
-                .map(|msg| msg.make_string(&MessageTheme::default()));
+            let recovery = err.recovery().map(|msg| Plain.message(msg, Part::Text));
             assert_eq!(recovery.as_deref(), Some("the character is skipped"));
         }
         // the tokens around the errors are kept

@@ -1,7 +1,9 @@
 use super::{Mode, diff::print_diff};
 use crate::error;
+use crate::printer::Printer;
 use ariadne::Source;
 use errors::Error;
+use errors::printer::ErrorPrinter as _;
 use ir::location::SourceId;
 use ir::pir::{
     self,
@@ -11,14 +13,14 @@ use pass::formatting::Formatting as _;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
 
-use pp::theme::Theme;
 use std::path::{Path, PathBuf};
 
 pub struct Formatter {
     path: PathBuf,
     content: String,
     pub err_code: i32,
-    theme: Theme,
+    /// printer of the errors
+    printer: Printer,
 }
 
 impl Formatter {
@@ -28,7 +30,7 @@ impl Formatter {
             path: path.to_path_buf(),
             content: String::new(),
             err_code: 0,
-            theme: Theme::colored(),
+            printer: Printer::new(SourceId::File(path.to_path_buf())),
         };
         match std::fs::read_to_string(path) {
             Ok(content) => {
@@ -47,7 +49,7 @@ impl Formatter {
     /// fail with error
     pub fn fail(&mut self, error: Error) {
         let mut cache = (self.source_id(), Source::from(&self.content));
-        error.eprint(&self.source_id(), &self.theme, &mut cache);
+        self.printer.eprint(&error, &self.source_id(), &mut cache);
         self.err_code = if self.err_code == 0 { error.code() } else { 1 };
     }
 

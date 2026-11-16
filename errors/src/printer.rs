@@ -1,0 +1,218 @@
+//! Printing of the errors: each piece of a message
+//! annotated with the part of the error it is in and whether it is
+//! important (`Ann`); an `ErrorPrinter` gives each annotation its look, and
+//! the label under the code its color.
+
+use crate::message::MessageKind;
+use crate::{Error, Message};
+use ariadne::{Cache, Config, IndexType, Label, ReportKind};
+use ir::location::{Location, Report, SourceId, Spanned as _};
+use std::fmt::{self, Write as _};
+
+/// the part of an error a message is in
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// the header: `Type mismatch.`
+    Head,
+    /// the text, on the label under the code
+    Text,
+    /// the expected, found, recovery and help
+    Note,
+}
+
+/// what a piece of a message is
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ann {
+    pub part: Part,
+    /// `Message::important`: a name, a type, a token
+    pub important: bool,
+}
+
+/// writes the errors: the look of each piece of their messages, and the
+/// color of their label
+pub trait ErrorPrinter {
+    /// write `text` with the look of `ann`
+    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
+
+    /// the color of the label under the code; `None`: the one of `ariadne`
+    fn label(&self) -> Option<ariadne::Color>;
+
+    /// the text of `msg`, in `part`
+    fn message(&self, msg: &Message, part: Part) -> String {
+        let ann = |important| Ann { part, important };
+        let mut text = String::new();
+        for kind in &msg.0 {
+            match kind {
+                MessageKind::Normal(piece) => self.write(&ann(false), piece, &mut text),
+                MessageKind::Important(piece) => self.write(&ann(true), piece, &mut text),
+                MessageKind::NewLine => text.write_char('\n'),
+            }
+            .expect("writing to a string does not fail");
+        }
+        text
+    }
+
+    /// the text of `err`, with its place in the source `id`, read in `cache`
+    fn render_error(&self, err: &Error, id: &SourceId, cache: impl Cache<SourceId>) -> String {
+        let mut text = Vec::new();
+        report(self, err, id)
+            .write(cache, &mut text)
+            .expect("writing to memory does not fail");
+        String::from_utf8(text).expect("ariadne writes UTF-8")
+    }
+
+    /// `err` on stderr, with its place in the source `id`
+    fn eprint(&self, err: &Error, id: &SourceId, cache: &mut impl Cache<SourceId>) {
+        eprint!("{}", self.render_error(err, id, cache));
+    }
+}
+
+/// no look: each piece written as is, the label in the color of `ariadne`
+pub struct Plain;
+
+impl ErrorPrinter for Plain {
+    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        out.write_str(text)
+    }
+
+    fn label(&self) -> Option<ariadne::Color> {
+        None
+    }
+}
+
+/// a printer borrowed prints as the printer
+impl<T> ErrorPrinter for &T
+where
+    T: ErrorPrinter,
+{
+    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        (*self).write(ann, text, out)
+    }
+
+    fn label(&self) -> Option<ariadne::Color> {
+        (*self).label()
+    }
+}
+
+/// the report of `err` in the source `id`; ariadne only names `Note` and
+/// `Help`: the expected, found and recovery are in its note
+fn report<'a, 'id, T>(printer: &T, err: &Error, id: &'a SourceId) -> Report<'a, 'id>
+where
+    T: ErrorPrinter + ?Sized,
+{
+    let config = Config::default().with_index_type(IndexType::Byte);
+    let loc = Location::new(id, err.span());
+    let mut report_builder = Report::build(ReportKind::Error, loc)
+        .with_config(config)
+        .with_code(err.code())
+        .with_message(printer.message(err.header(), Part::Head));
+    if let Some(text) = err.text() {
+        let mut label = Label::new(loc).with_message(printer.message(text, Part::Text));
+        if let Some(color) = printer.label() {
+            label = label.with_color(color);
+        }
+        report_builder.add_label(label)
+    }
+    // one note, so that ariadne does not number it
+    if let Some(note) = note(printer, err) {
+        report_builder.add_note(note);
+    }
+    if let Some(help) = err.help() {
+        report_builder.add_help(printer.message(help, Part::Note));
+    }
+    report_builder.finish()
+}
+
+/// the expected, found and recovery of `err`, one per line, their names
+/// aligned
+fn note<T>(printer: &T, err: &Error) -> Option<String>
+where
+    T: ErrorPrinter + ?Sized,
+{
+    let named = err.named();
+    let width = named.iter().map(|(name, _)| name.len()).max()? + 2;
+    let lines: Vec<String> = named
+        .iter()
+        .flat_map(|(name, msg)| {
+            let text = printer.message(msg, Part::Note);
+            let name = format!("{name}:");
+            text.lines()
+                .enumerate()
+                .map(|(i, line)| match i {
+                    0 => format!("{name:<width$}{line}"),
+                    _ => format!("{:width$}{line}", ""),
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    // `Note:` alone on its line, the named messages under it
+    Some(format!("\n{}", lines.join("\n")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ir::location::Span;
+
+    /// writes each piece as `[part|text]`, `!` when important
+    struct Brackets;
+
+    impl ErrorPrinter for Brackets {
+        fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+            let mark = if ann.important { "!" } else { "" };
+            write!(out, "[{:?}{mark}|{text}]", ann.part)
+        }
+
+        fn label(&self) -> Option<ariadne::Color> {
+            None
+        }
+    }
+
+    #[test]
+    fn pieces_annotated_with_their_part() {
+        let m = Message::text("Found ")
+            .append(Message::text("nat").important())
+            .with_text(".");
+        assert_eq!(
+            Brackets.message(&m, Part::Note),
+            "[Note|Found ][Note!|nat][Note|.]"
+        );
+    }
+
+    #[test]
+    fn rendered_expected_found_recovery_aligned_in_the_note() {
+        let error = Error::new(202, Message::text("Parsing error"))
+            .with_span(Span::new(5, 6))
+            .with_text(Message::text("unexpected token."))
+            .with_expected_found(Message::text("\":\", \".\""), Message::text("\"2\""))
+            .with_recovery(Message::text("the command is skipped"))
+            .with_help(Message::text("fix it"));
+        let source = SourceId::Unknown;
+        let cache = (source.clone(), ariadne::Source::from("Eval 2."));
+        let rendered = Plain.render_error(&error, &source, cache);
+        let tail: Vec<_> = rendered.lines().rev().take(5).collect();
+        assert_eq!(
+            tail,
+            [
+                "───╯",
+                "   │       Recovery: the command is skipped",
+                "   │       Found:    \"2\"",
+                "   │       Expected: \":\", \".\"",
+                "   │ Note: ",
+            ],
+            "{rendered}"
+        );
+        assert!(rendered.contains("Help: fix it"), "{rendered}");
+    }
+
+    #[test]
+    fn report_generation() {
+        let error = Error::new(1002, Message::text("Another error"))
+            .with_span(Span::new(10, 20))
+            .with_text(Message::text("Detailed error description."));
+        let report = report(&Plain, &error, &SourceId::Unknown);
+        let dbg_str = format!("{report:?}");
+        assert!(dbg_str.contains("Another error"));
+        assert!(dbg_str.contains("1002"));
+    }
+}

@@ -165,7 +165,7 @@ impl Session {
     /// the input as typed (it may not parse), then its errors in source
     /// order, with their place in it
     fn failure(&self, source: &SourceId, input: &str, errors: Errors) -> Vec<Part> {
-        let mut printer = Printer::new(source.clone()).with_theme(self.theme.clone());
+        let mut printer = Printer::new(source.clone());
         printer.set_content(input);
         let report: String = errors
             .sorted()

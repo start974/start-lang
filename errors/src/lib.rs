@@ -1,6 +1,7 @@
 mod error;
 mod message;
 mod partial;
+pub mod printer;
 mod result_errors;
 
 pub use error::{Error, Errors};

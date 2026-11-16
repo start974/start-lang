@@ -1,16 +1,14 @@
 use std::fmt::Display;
 
-use pp::{Doc, MessageTheme, Pretty, StreamColored, Theme};
-
 #[derive(Debug, Clone)]
-enum MessageKind {
+pub(crate) enum MessageKind {
     Normal(String),
     Important(String),
     NewLine,
 }
 
 #[derive(Debug, Clone)]
-pub struct Message(Vec<MessageKind>);
+pub struct Message(pub(crate) Vec<MessageKind>);
 impl Message {
     /// empty message
     pub fn nil() -> Self {
@@ -101,16 +99,6 @@ impl Message {
         self.append(Self::line())
     }
 
-    /// add message from pretty
-    pub fn of_pretty(p: &impl Pretty) -> Self {
-        Self::text(p.make_string(&Theme::default()))
-    }
-
-    /// with pretty
-    pub fn with_pretty(self, p: &impl Pretty) -> Self {
-        self.append(Self::of_pretty(p))
-    }
-
     /// make every part normal
     pub fn normal(self) -> Self {
         Self(
@@ -141,24 +129,6 @@ impl Message {
         )
     }
 
-    pub fn pretty(&self, theme: &MessageTheme) -> Doc<'_> {
-        Doc::intersperse(
-            self.0.iter().map(|kind| match kind {
-                MessageKind::Normal(text) => theme.normal(text),
-                MessageKind::Important(text) => theme.important(text),
-                MessageKind::NewLine => Doc::hardline(),
-            }),
-            Doc::nil(),
-        )
-    }
-
-    pub fn make_string(&self, theme: &MessageTheme) -> String {
-        let mut buffer = String::new();
-        let mut stream = StreamColored::new(&mut buffer);
-        let _ = self.pretty(theme).render_raw(theme.width, &mut stream);
-        buffer
-    }
-
     pub fn is_nil(&self) -> bool {
         self.0.is_empty()
     }
@@ -179,6 +149,7 @@ impl From<Option<Message>> for Message {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::printer::{ErrorPrinter as _, Part, Plain};
 
     #[test]
     fn nil() {
@@ -213,7 +184,7 @@ mod test {
             .with_text(" End.");
 
         let expected = "Hello\"World\"\nImportant Message End.";
-        let result = m.make_string(&MessageTheme::default());
+        let result = Plain.message(&m, Part::Text);
         assert_eq!(result, expected);
     }
 
@@ -228,28 +199,7 @@ mod test {
         let m = Message::intersperse(msgs, sep);
 
         let expected = "One, Two, Three";
-        let result = m.make_string(&MessageTheme::default());
-        assert_eq!(result, expected);
-    }
-
-    #[test]
-    fn pretty() {
-        struct TestPretty;
-        impl Pretty for TestPretty {
-            fn pretty(&self, _theme: &Theme) -> Doc<'_> {
-                Doc::text("PrettyContent")
-            }
-        }
-
-        let p = TestPretty;
-        let m = Message::of_pretty(&p)
-            .with_line()
-            .important()
-            .with_text("Important Pretty:")
-            .with_pretty(&p);
-
-        let expected = "PrettyContent\nImportant Pretty:PrettyContent";
-        let result = m.make_string(&MessageTheme::default());
+        let result = Plain.message(&m, Part::Text);
         assert_eq!(result, expected);
     }
 
@@ -259,7 +209,7 @@ mod test {
             .append(Message::text(" Middle").normal())
             .append(Message::text(" End").important());
         let expected = "Start Middle End";
-        let result = msg.make_string(&MessageTheme::default());
+        let result = Plain.message(&msg, Part::Text);
         assert_eq!(result, expected);
     }
 }

@@ -52,8 +52,8 @@ impl Parsing for TokenStream {
 mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
+    use errors::printer::{ErrorPrinter as _, Part, Plain};
     use ir::location::SourceId;
-    use pp::MessageTheme;
 
     /// the commands of `text` parsed, and every parsing error
     fn parse(text: &str) -> Partial<pir::File> {
@@ -99,9 +99,7 @@ mod tests {
         let parsed = parse("Eval 1.\nd.\nEval 2.\nDef := 2.\nEval 3.");
         assert_eq!(parsed.errors.len(), 2);
         for err in &parsed.errors {
-            let recovery = err
-                .recovery()
-                .map(|msg| msg.make_string(&MessageTheme::default()));
+            let recovery = err.recovery().map(|msg| Plain.message(msg, Part::Text));
             assert_eq!(
                 recovery.as_deref(),
                 Some("the command is skipped up to the next \".\"")
@@ -120,8 +118,9 @@ mod tests {
         let parsed = parse(text);
         assert_eq!(parsed.errors.len(), 1, "{text}");
         let err = parsed.errors.into_iter().next().unwrap();
-        let theme = MessageTheme::default();
-        [err.text(), err.expected(), err.found()].map(|msg| msg.map(|msg| msg.make_string(&theme)))
+        let printer = Plain;
+        [err.text(), err.expected(), err.found()]
+            .map(|msg| msg.map(|msg| printer.message(msg, Part::Text)))
     }
 
     #[test]

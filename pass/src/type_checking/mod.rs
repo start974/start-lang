@@ -32,6 +32,7 @@ mod tests {
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
     use crate::resolution::{self, Mode, Resolving as _};
+    use errors::printer::{ErrorPrinter as _, Part, Plain};
     use ir::kir::{Documented as _, Named as _};
     use ir::location::{SourceId, Spanned as _};
     use ir::tir;
@@ -212,7 +213,7 @@ mod tests {
         assert_eq!(errors.len(), 1);
         let recovery = (&errors).into_iter().next().and_then(|err| err.recovery());
         assert_eq!(
-            recovery.map(|msg| msg.make_string(&pp::MessageTheme::default())),
+            recovery.map(|msg| Plain.message(msg, Part::Text)),
             Some("the command is left out".to_string())
         );
     }

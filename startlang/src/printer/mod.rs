@@ -6,6 +6,7 @@ pub mod theme;
 
 use crate::compile::CommandOutput;
 use ariadne::Source;
+use errors::printer::ErrorPrinter;
 use errors::{Error, Errors};
 use ir::location::SourceId;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
@@ -32,6 +33,8 @@ pub struct Printer {
     tir_theme: theme::tir::Theme,
     /// look of `lir`
     lir_theme: theme::lir::Theme,
+    /// look of the errors
+    error_theme: theme::error::Theme,
     /// exit code so far: the code of the only error, `1` for several
     code: i32,
 }
@@ -49,14 +52,9 @@ impl Printer {
             kir_theme: theme::kir::Theme::colored(),
             tir_theme: theme::tir::Theme::colored(),
             lir_theme: theme::lir::Theme::colored(),
+            error_theme: theme::error::Theme::colored(),
             code: 0,
         }
-    }
-
-    /// colors of the outputs and errors
-    pub fn with_theme(mut self, theme: Theme) -> Self {
-        self.theme = theme;
-        self
     }
 
     /// whole text of the source
@@ -116,7 +114,7 @@ impl Printer {
     /// text of an error, with its place in the source
     pub fn render_error(&self, err: &Error) -> String {
         let cache = (self.source.clone(), Source::from(&self.content));
-        err.render(&self.source, &self.theme, cache)
+        ErrorPrinter::render_error(self, err, &self.source, cache)
     }
 
     /// print every error
@@ -129,7 +127,7 @@ impl Printer {
     /// print the error and update the exit code
     pub fn fail(&mut self, err: &Error) {
         let mut cache = (self.source.clone(), Source::from(&self.content));
-        err.eprint(&self.source, &self.theme, &mut cache);
+        self.eprint(err, &self.source, &mut cache);
         self.code = if self.code == 0 { err.code() } else { 1 };
     }
 }
@@ -202,5 +200,21 @@ impl IrPrinter<lir::printer::Ann> for Printer {
 
     fn write(&self, ann: &lir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         self.lir_theme.write(ann, text, out)
+    }
+}
+
+/// the errors in the look of their theme
+impl ErrorPrinter for Printer {
+    fn write(
+        &self,
+        ann: &errors::printer::Ann,
+        text: &str,
+        out: &mut impl fmt::Write,
+    ) -> fmt::Result {
+        self.error_theme.write(ann, text, out)
+    }
+
+    fn label(&self) -> Option<ariadne::Color> {
+        self.error_theme.label()
     }
 }

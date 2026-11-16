@@ -5,6 +5,5 @@ edition = "2024"
 
 [dependencies]
 ir = { path = "../ir" }
-pp = { path = "../pp" }
 
 ariadne = { version = "0.6.0", features = ["auto-color"] }

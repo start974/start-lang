@@ -4,6 +4,7 @@
 
 use super::{backend::Backend, document::Document, position_memo::PositionMemo};
 use crate::compile::{CommandOutput, evaluate, outputs};
+use errors::printer::{ErrorPrinter as _, Part, Plain};
 use errors::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use pass::execution::Vm;
@@ -13,7 +14,7 @@ use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, Mode, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
-use pp::{MessageTheme, Pretty, Theme};
+use pp::{Pretty, Theme};
 use tower_lsp::lsp_types::{
     Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
 };
@@ -76,18 +77,15 @@ fn info(position_memo: &mut PositionMemo, span: Span, doc: &impl Pretty) -> Diag
 }
 
 fn error(position_memo: &mut PositionMemo, url: &Url, err: &Error) -> Diagnostic {
-    let theme = MessageTheme::default();
+    let printer = Plain;
     let range = position_memo.range(&err.span());
-    let message = err
-        .text()
-        .unwrap_or_else(|| err.header())
-        .make_string(&theme);
+    let message = printer.message(err.text().unwrap_or_else(|| err.header()), Part::Text);
     let named = err
         .named()
         .into_iter()
-        .map(|(name, message)| format!("{name}: {}", message.make_string(&theme)));
+        .map(|(name, message)| format!("{name}: {}", printer.message(message, Part::Note)));
     let related_information: Vec<_> = named
-        .chain(err.help().map(|help| help.make_string(&theme)))
+        .chain(err.help().map(|help| printer.message(help, Part::Note)))
         .map(|message| DiagnosticRelatedInformation {
             location: Location {
                 uri: url.clone(),

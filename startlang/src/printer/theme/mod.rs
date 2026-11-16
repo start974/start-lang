@@ -2,6 +2,7 @@
 
 use colored::{Color, ColoredString, Colorize as _};
 
+pub mod error;
 pub mod kir;
 pub mod lir;
 pub mod pir;

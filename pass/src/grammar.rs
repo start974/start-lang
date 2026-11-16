@@ -34,7 +34,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pp::MessageTheme;
+    use errors::printer::{ErrorPrinter as _, Part, Plain};
 
     #[test]
     fn each_pattern_with_its_grammar_name() {
@@ -46,7 +46,7 @@ mod tests {
             RichPattern::EndOfInput,
         ];
         assert_eq!(
-            expected(&patterns).make_string(&MessageTheme::default()),
+            Plain.message(&expected(&patterns), Part::Text),
             r#"expression, ":", "def", <ANY>, EOI"#
         );
     }
