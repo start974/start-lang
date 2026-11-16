@@ -26,7 +26,7 @@ v0.2.1--fix-lsp-hover
 |-------|----------|
 | `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location`, re-exported; `common` (shared by several, the printer: `Pretty`, `Printer`) |
 | `pass` | every pass, one module each: `lexing`, `parsing`, `lowering`, `resolution`, `inference`, `type_checking`, `codegen`, `execution`; each tool of `startlang` builds the ones it needs |
-| `location` | where the code comes from: `SourceId`, `Span`, `Spanned`; no dependency |
+| `location` | where the code comes from: `SourceId`, `FileKind`, `Span`, `Spanned`; no dependency |
 | `errors` | diagnostics: `Error`, `Errors`, `Message`; their printer, `ErrorPrinter` |
 | `startlang` | the binary: `run`, `tui`, `format`, `lsp` |
 

@@ -92,7 +92,7 @@ resolution.
 
 | # | Phase | Input → output | Errors | Module of `pass` |
 |---|-------|----------------|--------|-------|
-| 0 | Load | path / REPL input → `Source` (id, content; `FileKind` in v0.2.0-beta.3) | unreadable file, unknown extension | `ir::location` |
+| 0 | Load | path / REPL input → `Source` (id, content; its `FileKind`, from the id, in v0.2.0-beta.3) | unreadable file, unknown extension | `ir::location` |
 | 1 | Lex | `Source` → all tokens, up to `EndOfInput` | bad characters, unclosed comments / literals; lexing continues after an error | `lexing` |
 | 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parsing` |
 | 3 | Lower | `pir::File` → `sir::File` | none: structural only | `lowering` |

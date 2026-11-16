@@ -20,17 +20,11 @@ Each file kind is named after what it adds to a module.
   extension is an error listing the expected ones, with a dedicated message
   for `.st`.
 
-## Source
+## Kind of a source
 
-`SourceId` keeps describing where the code comes from; a `Source` adds its
-kind:
-
-```rust
-pub struct Source {
-    pub id: SourceId,
-    pub kind: FileKind,
-}
-```
+`SourceId` keeps describing where the code comes from; its kind is derived
+from it on demand, `FileKind::of(&SourceId)`: TUI input is a `Sandbox`, a
+file or a URL is of the kind of its extension, `None` for another extension.
 
 - REPL input is always of kind `Sandbox`.
 - A file outside a project (no `projet.toml`) is always a sandbox and needs
