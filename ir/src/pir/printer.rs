@@ -13,7 +13,6 @@ use crate::pir::{
 };
 use crate::token::printer::character;
 use crate::token::{Token, Trivia};
-use num_bigint::BigUint;
 
 pub use crate::common::{Pretty, Printer, Theme};
 
@@ -120,21 +119,6 @@ fn node<T: Pretty<Ann = Ann>>(t: &Token<T>) -> Doc<'_> {
 /// a name written `name`, annotated by `ann`
 fn name(var: &Token<String>, ann: Ann) -> Doc<'_> {
     token(var, text(var.value.as_str(), ann), true)
-}
-
-/// `n`, its digits by three: `42_000`
-// shortcut: a formatting decision of the printer; the written text once the
-// number keeps it
-fn number(n: &BigUint) -> String {
-    let digits = n.to_string();
-    let mut grouped = String::new();
-    for (i, c) in digits.chars().rev().enumerate() {
-        if i > 0 && i % 3 == 0 {
-            grouped.push('_');
-        }
-        grouped.push(c);
-    }
-    grouped.chars().rev().collect()
 }
 
 // ============================================================================
@@ -253,7 +237,7 @@ impl Pretty for Constant {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Constant::Number(n) => token(n, text(number(&n.value), Ann::Number), true),
+            Constant::Number(n) => token(n, text(n.value.text.as_str(), Ann::Number), true),
             Constant::Character(c) => token(c, text(character(c.value), Ann::Character), true),
             Constant::Bool(b) => token(b, text(b.value.to_string(), Ann::Boolean), true),
         }

@@ -94,7 +94,10 @@ fn ty(ty: &pir::Type) -> sir::Type {
 fn constant(constant: &pir::Constant) -> sir::Constant {
     match constant {
         pir::Constant::Bool(b) => sir::Constant::Bool(b.into()),
-        pir::Constant::Number(n) => sir::Constant::Number(n.into()),
+        pir::Constant::Number(n) => sir::Constant::Number(sir::Node {
+            value: n.value.value.clone(),
+            span: n.span,
+        }),
         pir::Constant::Character(c) => sir::Constant::Character(c.into()),
     }
 }

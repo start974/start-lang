@@ -1,6 +1,5 @@
 use crate::location::{Span, Spanned};
-use crate::token::Token;
-use num_bigint::BigUint;
+use crate::token::{Number, Token};
 
 // ============================================================================
 // Constant
@@ -10,7 +9,8 @@ use num_bigint::BigUint;
 pub enum Constant {
     /// `true`, `false`
     Bool(Token<bool>),
-    Number(Token<BigUint>),
+    /// as written: its value and its text
+    Number(Token<Number>),
     Character(Token<char>),
 }
 
@@ -20,8 +20,8 @@ impl From<Token<bool>> for Constant {
     }
 }
 
-impl From<Token<BigUint>> for Constant {
-    fn from(value: Token<BigUint>) -> Self {
+impl From<Token<Number>> for Constant {
+    fn from(value: Token<Number>) -> Self {
         Constant::Number(value)
     }
 }

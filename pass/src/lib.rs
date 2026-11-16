@@ -13,10 +13,13 @@
 //! (no error). The resolution, inference and type checking envs and the vm
 //! keep their state between modules (a file, an input of the TUI); each
 //! tool (`startlang/src/run.rs`, the TUI, the LSP) chains the passes on a
-//! text, and prints the representations `--debug` asks for.
+//! text, and prints the representations `--debug` asks for. The formatter
+//! alone chains `lexing`, `parsing` and `formatting` (`pir` → `pir`), then
+//! prints `pir`.
 
 pub mod codegen;
 pub mod execution;
+pub mod formatting;
 mod grammar;
 pub mod inference;
 pub mod lexing;

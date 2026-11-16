@@ -59,7 +59,7 @@ impl<T> Token<T> {
     }
 
     /// a comment is written before
-    pub(crate) fn has_comment(&self) -> bool {
+    pub fn has_comment(&self) -> bool {
         self.leading
             .iter()
             .any(|item| !matches!(item, Trivia::BlankLines))

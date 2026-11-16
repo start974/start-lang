@@ -4,6 +4,7 @@ use ariadne::Source;
 use errors::Error;
 use ir::location::SourceId;
 use ir::pir;
+use pass::formatting::Formatting as _;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
 
@@ -75,8 +76,8 @@ impl Formatter {
         let Some(pir_file) = self.parse_content() else {
             return;
         };
-        let formatted =
-            pir::printer::Printer::from(crate::theme::pir::Theme::default()).to_string(&pir_file);
+        let formatted = pir::printer::Printer::from(crate::theme::pir::Theme::default())
+            .to_string(&pir_file.format());
 
         match mode {
             Mode::Overwrite if std::fs::write(&self.path, &formatted).is_err() => {
