@@ -1,0 +1,186 @@
+//! Printing shared by every IR: a node builds a document annotated with what
+//! each piece is (`Pretty`), the `Printer` lays it out, and its `Theme` writes
+//! each annotated piece. Each IR has its own annotations.
+
+use pretty::{RcDoc, Render, RenderAnnotated};
+use std::fmt;
+
+/// builds the annotated document of a part of an IR
+pub trait Pretty {
+    /// the annotations of the IR
+    type Ann;
+
+    fn pretty(&self) -> RcDoc<'_, Self::Ann>;
+}
+
+/// renders the annotations `A`, at its width
+pub trait Theme<A> {
+    /// the width the document is laid out at
+    fn width(&self) -> usize;
+
+    /// write `text` with the look of `ann`
+    fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
+}
+
+/// a theme borrowed renders as the theme
+impl<A, T> Theme<A> for &T
+where
+    T: Theme<A>,
+{
+    fn width(&self) -> usize {
+        (*self).width()
+    }
+
+    fn write(&self, ann: &A, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        (*self).write(ann, text, out)
+    }
+}
+
+/// renders a document: laid out at the width of its theme, each annotated
+/// piece written by the theme
+pub struct Printer<T> {
+    theme: T,
+}
+
+/// a printer rendering with the theme
+impl<T> From<T> for Printer<T> {
+    fn from(theme: T) -> Self {
+        Self { theme }
+    }
+}
+
+impl<T> Printer<T> {
+    /// write `doc` to `out`
+    pub fn render<A: Clone>(&self, doc: &RcDoc<'_, A>, out: &mut impl fmt::Write) -> fmt::Result
+    where
+        T: Theme<A>,
+    {
+        doc.render_raw(
+            self.theme.width(),
+            &mut Stream {
+                theme: &self.theme,
+                out,
+                anns: Vec::new(),
+            },
+        )
+    }
+
+    /// the text of `x`
+    pub fn to_string<P: Pretty>(&self, x: &P) -> String
+    where
+        P::Ann: Clone,
+        T: Theme<P::Ann>,
+    {
+        let mut out = String::new();
+        self.render(&x.pretty(), &mut out)
+            .expect("writing to a String cannot fail");
+        out
+    }
+}
+
+/// `out` as the `pretty` crate writes to it: a piece is written by the theme
+/// with its innermost annotation, as is without one
+struct Stream<'p, T, A, W> {
+    theme: &'p T,
+    out: &'p mut W,
+    /// the annotations open, the innermost last
+    anns: Vec<A>,
+}
+
+impl<T: Theme<A>, A, W: fmt::Write> Render for Stream<'_, T, A, W> {
+    type Error = fmt::Error;
+
+    fn write_str(&mut self, s: &str) -> Result<usize, Self::Error> {
+        self.write_str_all(s).map(|()| s.len())
+    }
+
+    fn write_str_all(&mut self, s: &str) -> Result<(), Self::Error> {
+        match self.anns.last() {
+            Some(ann) => self.theme.write(ann, s, self.out),
+            None => self.out.write_str(s),
+        }
+    }
+
+    fn fail_doc(&self) -> Self::Error {
+        fmt::Error
+    }
+}
+
+impl<T: Theme<A>, A: Clone, W: fmt::Write> RenderAnnotated<'_, A> for Stream<'_, T, A, W> {
+    fn push_annotation(&mut self, ann: &A) -> Result<(), Self::Error> {
+        self.anns.push(ann.clone());
+        Ok(())
+    }
+
+    fn pop_annotation(&mut self) -> Result<(), Self::Error> {
+        self.anns.pop().map(|_| ()).ok_or(fmt::Error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// annotations of a test IR
+    #[derive(Clone)]
+    enum Ann {
+        Keyword,
+        Name,
+    }
+
+    /// writes each piece as `[ann|text]`, at its width
+    struct Brackets(usize);
+
+    impl Theme<Ann> for Brackets {
+        fn width(&self) -> usize {
+            self.0
+        }
+
+        fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+            let ann = match ann {
+                Ann::Keyword => "kw",
+                Ann::Name => "name",
+            };
+            write!(out, "[{ann}|{text}]")
+        }
+    }
+
+    /// `Eval x`, `x` a name in the keyword
+    struct Eval;
+
+    impl Pretty for Eval {
+        type Ann = Ann;
+
+        fn pretty(&self) -> RcDoc<'_, Ann> {
+            RcDoc::text("Eval")
+                .append(RcDoc::text(" "))
+                .append(RcDoc::text("x").annotate(Ann::Name))
+                .annotate(Ann::Keyword)
+                .append(RcDoc::text("."))
+        }
+    }
+
+    fn printer(width: usize) -> Printer<Brackets> {
+        Printer::from(Brackets(width))
+    }
+
+    #[test]
+    fn pieces_written_by_the_theme() {
+        assert_eq!(printer(80).to_string(&Eval), "[kw|Eval][kw| ][name|x].");
+    }
+
+    #[test]
+    fn laid_out_at_the_width() {
+        let doc: RcDoc<'_, Ann> = RcDoc::text("a")
+            .append(RcDoc::line())
+            .append(RcDoc::text("b"))
+            .group();
+        let printed = |width| {
+            let mut out = String::new();
+            printer(width).render(&doc, &mut out).unwrap();
+            out
+        };
+        assert_eq!(printed(80), "a b");
+        assert_eq!(printed(2), "a\nb");
+    }
+}

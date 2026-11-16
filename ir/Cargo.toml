@@ -8,3 +8,4 @@ pp = { path = "../pp" }
 
 ariadne = { version = "0.6.0" }
 num-bigint = "0.4.6"
+pretty = "0.12.5"

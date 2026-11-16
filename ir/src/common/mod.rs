@@ -5,7 +5,9 @@
 mod builtin;
 mod documentation;
 mod node;
+mod printer;
 
 pub use builtin::BuiltinType;
 pub use documentation::Documentation;
 pub use node::Node;
+pub use printer::{Pretty, Printer, Theme};
