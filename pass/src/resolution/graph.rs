@@ -6,7 +6,7 @@ use super::env::Env;
 use super::error::{self, Expected, LEFT_OUT_COMMAND, LEFT_OUT_DEF, REPLACED};
 use errors::{Error, Message, Partial};
 use ir::kir;
-use ir::location::{FileKind, Span};
+use ir::location::Span;
 use ir::sir;
 use std::collections::HashMap;
 
@@ -18,6 +18,14 @@ pub enum Def<'a> {
 }
 
 impl<'a> Def<'a> {
+    /// the definition `def`
+    pub fn of(def: &'a sir::Definition) -> Self {
+        match def {
+            sir::Definition::Expression(def) => Def::Expr(def),
+            sir::Definition::Type(def) => Def::Type(def),
+        }
+    }
+
     /// the name it defines
     pub fn name(&self) -> &'a sir::Node<String> {
         match self {
@@ -67,7 +75,6 @@ impl<'a> Graph<'a> {
     /// modules of `env`; with the errors of the names: not found (301), of
     /// the wrong kind (303), defined twice (304, `Code`)
     pub fn new(file: &'a sir::File, env: &Env) -> Partial<Self> {
-        let kind = file.kind;
         let mut builder = Builder {
             env,
             graph: Graph {
@@ -79,9 +86,9 @@ impl<'a> Graph<'a> {
             scope: HashMap::new(),
             errors: Vec::new(),
         };
-        builder.vertices(file, kind);
-        for (command, cmd) in file.commands.iter().enumerate() {
-            builder.command(command, cmd, kind);
+        match &file.content {
+            sir::Content::Code(defs) => builder.code(defs),
+            sir::Content::Sandbox(cmds) => builder.sandbox(cmds),
         }
         Partial::ok(builder.graph).with_errors(builder.errors)
     }
@@ -156,59 +163,80 @@ struct Builder<'a, 'e> {
 }
 
 impl<'a> Builder<'a, '_> {
-    /// a vertex per definition of `file`; in `Code`, each name in scope
-    /// now, a second one of a name an error and no vertex
-    fn vertices(&mut self, file: &'a sir::File, kind: FileKind) {
-        for (command, cmd) in file.commands.iter().enumerate() {
-            self.graph.vertex_of.push(None);
-            let def = match &cmd.kind {
-                sir::CommandKind::ExpressionDefinition(def) => Def::Expr(def),
-                sir::CommandKind::TypeDefinition(def) => Def::Type(def),
-                _ => continue,
-            };
-            let name = def.name();
-            if kind == FileKind::Code && self.scope.contains_key(name.value.as_str()) {
+    /// a file of code: every name in scope before the uses, a second one of
+    /// a name an error and no vertex
+    fn code(&mut self, defs: &'a [sir::Definition]) {
+        for (command, def) in defs.iter().enumerate() {
+            let name = Def::of(def).name();
+            if self.scope.contains_key(name.value.as_str()) {
                 let err = error::defined_twice(&name.value, name.span);
                 self.errors.push(recovered(err, LEFT_OUT_DEF));
+                self.graph.vertex_of.push(None);
                 continue;
             }
-            let v = self.graph.vertices.len();
-            self.graph.vertex_of[command] = Some(v);
-            self.graph.vertices.push(Vertex { command, def });
-            self.graph.edges.push(Vec::new());
-            if kind == FileKind::Code {
+            let v = self.vertex(command, def);
+            self.scope.insert(&name.value, v);
+        }
+        for (command, def) in defs.iter().enumerate() {
+            self.definition(command, def);
+        }
+    }
+
+    /// a sandbox: each name in scope after the uses of its definition, a
+    /// second one shadowing the first
+    fn sandbox(&mut self, cmds: &'a [sir::Command]) {
+        for (command, cmd) in cmds.iter().enumerate() {
+            match cmd {
+                sir::Command::Definition(def) => {
+                    self.vertex(command, def);
+                }
+                _ => self.graph.vertex_of.push(None),
+            }
+        }
+        for (command, cmd) in cmds.iter().enumerate() {
+            self.command(command, cmd);
+            if let Some(v) = self.graph.vertex_of[command] {
+                let name = self.graph.vertices[v].def.name();
                 self.scope.insert(&name.value, v);
             }
         }
     }
 
-    /// the uses of the command `command`, as the vertex it is or not; in
-    /// `Sandbox`, its name in scope after them; in `Code`, a command other
-    /// than a definition is an error (306), its uses not resolved
-    fn command(&mut self, command: usize, cmd: &'a sir::Command, kind: FileKind) {
-        let vertex = self.graph.vertex_of[command];
-        match &cmd.kind {
-            sir::CommandKind::Eval(_) | sir::CommandKind::TypeOf(_) | sir::CommandKind::Help(_)
-                if kind == FileKind::Code =>
-            {
-                let err = error::command_outside_a_sandbox(cmd.span);
-                self.errors.push(recovered(err, LEFT_OUT_COMMAND));
-            }
-            sir::CommandKind::ExpressionDefinition(def) => {
-                if let Some(v) = vertex {
-                    if let Some(ty) = &def.ty {
-                        self.ty(ty, Some(v));
-                    }
-                    self.expr(&def.body, Some(v));
+    /// a new vertex for `def`, the command `command`
+    fn vertex(&mut self, command: usize, def: &'a sir::Definition) -> usize {
+        let v = self.graph.vertices.len();
+        self.graph.vertex_of.push(Some(v));
+        self.graph.vertices.push(Vertex {
+            command,
+            def: Def::of(def),
+        });
+        self.graph.edges.push(Vec::new());
+        v
+    }
+
+    /// the uses of the definition `def`, the command `command`, edges of its
+    /// vertex; none if it is not one
+    fn definition(&mut self, command: usize, def: &'a sir::Definition) {
+        let Some(v) = self.graph.vertex_of[command] else {
+            return;
+        };
+        match def {
+            sir::Definition::Expression(def) => {
+                if let Some(ty) = &def.ty {
+                    self.ty(ty, Some(v));
                 }
+                self.expr(&def.body, Some(v));
             }
-            sir::CommandKind::TypeDefinition(def) => {
-                if let Some(v) = vertex {
-                    self.ty(&def.ty, Some(v));
-                }
-            }
-            sir::CommandKind::Eval(expr) | sir::CommandKind::TypeOf(expr) => self.expr(expr, None),
-            sir::CommandKind::Help(var) => match self.lookup(&var.value) {
+            sir::Definition::Type(def) => self.ty(&def.ty, Some(v)),
+        }
+    }
+
+    /// the uses of the command `command`, `cmd`, of a sandbox
+    fn command(&mut self, command: usize, cmd: &'a sir::Command) {
+        match cmd {
+            sir::Command::Definition(def) => self.definition(command, def),
+            sir::Command::Eval(expr) | sir::Command::TypeOf(expr) => self.expr(expr, None),
+            sir::Command::Help(var) => match self.lookup(&var.value) {
                 Some(target) => {
                     self.graph.uses.insert(var.span, target);
                 }
@@ -217,10 +245,6 @@ impl<'a> Builder<'a, '_> {
                     self.errors.push(recovered(err, LEFT_OUT_COMMAND));
                 }
             },
-        }
-        if let (FileKind::Sandbox, Some(v)) = (kind, vertex) {
-            let name = self.graph.vertices[v].def.name();
-            self.scope.insert(&name.value, v);
         }
     }
 
@@ -292,14 +316,14 @@ mod tests {
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
     use ir::kir::{ExprStore as _, TypeStore as _};
-    use ir::location::{SourceId, Spanned as _};
+    use ir::location::{FileKind, SourceId, Spanned as _};
 
     /// `src`, a file of `kind`, lexed, parsed and lowered
     fn file(src: &str, kind: FileKind) -> sir::File {
         src.lex(SourceId::File("m.snbx".into()), kind)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
 
@@ -372,7 +396,7 @@ mod tests {
     #[test]
     fn order_after_the_uses_else_in_source_order() {
         let (names, codes) = order(
-            "def a : T := b.\nEval a.\ndef c := 1.\ndef b := 1.\ntype T := nat.",
+            "def a : T := b.\ndef c := 1.\ndef b := 1.\ntype T := nat.",
             FileKind::Code,
         );
         assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
@@ -449,7 +473,8 @@ mod tests {
         let mut env = Env::default();
         env.keep(previous);
         // `p` of the previous module, no edge; `a` of the file in `Code`
-        let mut sir = file("def c := a.\ndef b := p.\ndef a := 1.", FileKind::Code);
+        let src = "def c := a.\ndef b := p.\ndef a := 1.";
+        let sir = file(src, FileKind::Code);
         let graph = Graph::new(&sir, &env);
         assert_eq!(codes(&graph), []);
         assert_eq!(
@@ -459,7 +484,7 @@ mod tests {
         let p = kir::DefId::Expr(p);
         assert_eq!(target(&graph.value, 21, 22), Some(Target::Previous(p)));
         // the type `a` of the previous module in `Sandbox`: a wrong kind
-        sir.kind = FileKind::Sandbox;
+        let sir = file(src, FileKind::Sandbox);
         let graph = Graph::new(&sir, &env);
         assert_eq!(codes(&graph), [303]);
         assert_eq!(target(&graph.value, 9, 10), None);
@@ -478,19 +503,5 @@ mod tests {
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [301]);
         assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));
-    }
-
-    #[test]
-    fn a_command_only_in_a_sandbox() {
-        let mut sir = file("def a := 1.\nEval a.\nTypeOf a.\nHelp a.", FileKind::Code);
-        let graph = Graph::new(&sir, &Env::default());
-        assert_eq!(codes(&graph), [306, 306, 306]);
-        // not resolved
-        assert_eq!(target(&graph.value, 17, 18), None);
-        let text = format!("{:?}", graph.errors);
-        assert!(text.contains("Command outside a sandbox"), "{text}");
-        sir.kind = FileKind::Sandbox;
-        let graph = Graph::new(&sir, &Env::default());
-        assert_eq!(codes(&graph), []);
     }
 }

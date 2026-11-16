@@ -6,8 +6,8 @@
 
 use crate::sir::expression::ExpressionKind;
 use crate::sir::{
-    Command, CommandKind, Constant, Documentation, Expression, ExpressionDefinition, File, Pattern,
-    Type, TypeDefinition,
+    Command, Constant, Content, Definition, Documentation, Expression, ExpressionDefinition, File,
+    Pattern, Type, TypeDefinition,
 };
 use crate::token::printer::character;
 
@@ -164,18 +164,14 @@ impl Pretty for TypeDefinition {
 // Commands and file
 // ============================================================================
 
-/// an item: the documentation of a definition before it, then its keyword
-/// and its content
-impl Pretty for Command {
+/// an item: its documentation before it, then its keyword and its content
+impl Pretty for Definition {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        let (doc, keyword, content) = match &self.kind {
-            CommandKind::ExpressionDefinition(def) => (def.doc.as_ref(), "def", def.pretty()),
-            CommandKind::TypeDefinition(def) => (def.doc.as_ref(), "type", def.pretty()),
-            CommandKind::Eval(expr) => (None, "eval", expr.pretty()),
-            CommandKind::TypeOf(expr) => (None, "typeof", expr.pretty()),
-            CommandKind::Help(var) => (None, "help", text(var.value.as_str(), Ann::ExprVar)),
+        let (doc, keyword, content) = match self {
+            Definition::Expression(def) => (def.doc.as_ref(), "def", def.pretty()),
+            Definition::Type(def) => (def.doc.as_ref(), "type", def.pretty()),
         };
         item(
             doc.map(Pretty::pretty),
@@ -185,8 +181,23 @@ impl Pretty for Command {
     }
 }
 
-/// the module documentation and a blank line, then the commands, one per
-/// line
+/// an item: its keyword and its content
+impl Pretty for Command {
+    type Ann = Ann;
+
+    fn pretty(&self) -> Doc<'_> {
+        let (keyword, content) = match self {
+            Command::Definition(def) => return def.pretty(),
+            Command::Eval(expr) => ("eval", expr.pretty()),
+            Command::TypeOf(expr) => ("typeof", expr.pretty()),
+            Command::Help(var) => ("help", text(var.value.as_str(), Ann::ExprVar)),
+        };
+        item(None, text(keyword, Ann::Keyword), content)
+    }
+}
+
+/// the module documentation and a blank line, then its definitions or its
+/// commands, one per line
 impl Pretty for File {
     type Ann = Ann;
 
@@ -195,9 +206,14 @@ impl Pretty for File {
             Some(doc) => doc.pretty().append(Doc::hardline()).append(Doc::hardline()),
             None => Doc::nil(),
         };
-        module_doc.append(Doc::intersperse(
-            self.commands.iter().map(Pretty::pretty),
-            Doc::hardline(),
-        ))
+        let items = match &self.content {
+            Content::Code(defs) => {
+                Doc::intersperse(defs.iter().map(Pretty::pretty), Doc::hardline())
+            }
+            Content::Sandbox(cmds) => {
+                Doc::intersperse(cmds.iter().map(Pretty::pretty), Doc::hardline())
+            }
+        };
+        module_doc.append(items)
     }
 }

@@ -74,8 +74,8 @@ mod tests {
     fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
         src.lex(source, kind)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
 
@@ -434,7 +434,10 @@ mod tests {
         let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
             panic!("the second definition left out");
         };
-        assert_eq!(left_out.span, Span::new(24, 35));
+        let sir::Command::Definition(sir::Definition::Expression(def)) = left_out else {
+            panic!("an expression definition");
+        };
+        assert_eq!(def.pattern.span(), Span::new(28, 29));
         assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 0, 45..46));
         // `a`, `c` and `d`
         assert_eq!(m.exprs().len(), 3);
@@ -463,18 +466,6 @@ mod tests {
             kir::printer::Printer::to_string(&kir::printer::Plain, &shown),
             "module test@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef _@0.0 := 1\n\n(* --- commands --- *)\n(* left out *) help x\neval _@0.0"
         );
-    }
-
-    #[test]
-    fn a_command_of_a_file_of_code_left_out() {
-        let (m, codes) = forward("def a := 1.\nEval a.");
-        assert_eq!(codes, [306]);
-        assert!(matches!(
-            m.commands()[1].kind(),
-            kir::CommandKind::LeftOut(_)
-        ));
-        // the `Eval` declares nothing
-        assert_eq!(m.exprs().len(), 1);
     }
 
     /// the errors of `src` resolved alone in forward

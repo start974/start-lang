@@ -7,20 +7,25 @@
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
-//! Structural only: no error.
+//! A file of code holds definitions only: a command there is an error (203),
+//! left out.
 
+mod error;
 mod lowerer;
 
+use errors::Partial;
 use ir::{pir, sir};
 
 /// `pir` → `sir`: `pir.lower()`
 pub trait Lowering {
-    /// lower every command of the file; structural: no error
-    fn lower(&self) -> sir::File;
+    /// lower every command of the file: the definitions of a file of code,
+    /// every command of a sandbox; a command in a file of code left out, with
+    /// its error
+    fn lower(&self) -> Partial<sir::File>;
 }
 
 impl Lowering for pir::File {
-    fn lower(&self) -> sir::File {
+    fn lower(&self) -> Partial<sir::File> {
         lowerer::file(self)
     }
 }
@@ -35,13 +40,26 @@ mod tests {
     use sir::ty::BuiltinType;
     use std::ops::Range;
 
-    /// `src` lexed, parsed and lowered
-    fn lower(src: &str) -> sir::File {
-        src.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
+    /// `src`, of `kind`, lexed, parsed and lowered, with every error
+    fn lowered(kind: FileKind, src: &str) -> Partial<sir::File> {
+        src.lex(SourceId::File("test".into()), kind)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
+    }
+
+    /// `src`, a sandbox, lexed, parsed and lowered
+    fn lower(src: &str) -> sir::File {
+        lowered(FileKind::Sandbox, src)
             .into_result()
-            .map(|pir| pir.lower())
-            .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
+            .unwrap_or_else(|_| panic!("an error in {src}"))
+    }
+
+    /// the commands of a sandbox
+    fn commands(file: sir::File) -> Vec<sir::Command> {
+        match file.content {
+            sir::Content::Sandbox(cmds) => cmds,
+            sir::Content::Code(_) => panic!("a sandbox"),
+        }
     }
 
     /// `src` lowered, then printed
@@ -50,8 +68,8 @@ mod tests {
     }
 
     /// the last command of `src`
-    fn last(src: &str) -> sir::CommandKind {
-        lower(src).commands.pop().expect("a command").kind
+    fn last(src: &str) -> sir::Command {
+        commands(lower(src)).pop().expect("a command")
     }
 
     /// the span `range`
@@ -124,10 +142,18 @@ mod tests {
     }
 
     #[test]
-    fn command_span_includes_keyword_and_dot() {
-        let file = lower("def x := 1.\nEval x.");
-        assert_eq!(file.commands[0].span(), span(0..11));
-        assert_eq!(file.commands[1].span(), span(12..19));
+    fn a_command_in_a_file_of_code_left_out() {
+        let (file, errors) = lowered(FileKind::Code, "def x := 1.\nEval x.\nHelp x.").into_pair();
+        let codes: Vec<_> = (&errors)
+            .into_iter()
+            .map(|err| (err.code(), err.span()))
+            .collect();
+        // the whole command, keyword and dot
+        assert_eq!(codes, [(203, span(12..19)), (203, span(20..27))]);
+        let sir::Content::Code(defs) = file.content else {
+            panic!("a file of code");
+        };
+        assert!(matches!(defs[..], [sir::Definition::Expression(_)]));
     }
 
     #[test]
@@ -171,7 +197,7 @@ mod tests {
             ("Eval (* one *) 1 (* still one *).", number(1, 15..16)),
         ];
         for (src, expected) in cases {
-            assert_eq!(last(src), sir::CommandKind::Eval(expected), "{src}");
+            assert_eq!(last(src), sir::Command::Eval(expected), "{src}");
         }
     }
 
@@ -180,30 +206,32 @@ mod tests {
         let cases = [
             (
                 "(** the answer *)\ndef a : nat := 42.",
-                sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
-                    doc: doc("the answer"),
-                    pattern: var_p("a", 22..23),
-                    ty: Some(builtin_t(BuiltinType::Nat, 26..29)),
-                    body: number(42, 33..35),
-                })),
+                sir::Command::Definition(sir::Definition::Expression(Box::new(
+                    sir::ExpressionDefinition {
+                        doc: doc("the answer"),
+                        pattern: var_p("a", 22..23),
+                        ty: Some(builtin_t(BuiltinType::Nat, 26..29)),
+                        body: number(42, 33..35),
+                    },
+                ))),
             ),
             (
                 "type T := nat.",
-                sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+                sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
                     doc: None,
                     name: node("T".into(), 5..6),
                     ty: builtin_t(BuiltinType::Nat, 10..13),
-                }),
+                })),
             ),
             (
                 "(** t *)\ntype T := nat.",
-                sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+                sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
                     doc: doc("t"),
                     name: node("T".into(), 14..15),
                     ty: builtin_t(BuiltinType::Nat, 19..22),
-                }),
+                })),
             ),
-            ("Help y.", sir::CommandKind::Help(node("y".into(), 5..6))),
+            ("Help y.", sir::Command::Help(node("y".into(), 5..6))),
         ];
         for (src, expected) in cases {
             assert_eq!(last(src), expected, "{src}");
@@ -232,15 +260,15 @@ mod tests {
     /// the documentation of the module and of each definition of `src`
     fn docs(src: &str) -> (Option<sir::Documentation>, Vec<Option<sir::Documentation>>) {
         let file = lower(src);
-        let defs = file
-            .commands
-            .iter()
-            .filter_map(|cmd| match &cmd.kind {
-                sir::CommandKind::ExpressionDefinition(def) => Some(def.doc.clone()),
+        let module_doc = file.module_doc.clone();
+        let defs = commands(file)
+            .into_iter()
+            .filter_map(|cmd| match cmd {
+                sir::Command::Definition(sir::Definition::Expression(def)) => Some(def.doc),
                 _ => None,
             })
             .collect();
-        (file.module_doc, defs)
+        (module_doc, defs)
     }
 
     #[test]
@@ -286,15 +314,13 @@ mod tests {
             commands: Vec::new(),
             end: None,
         }
-        .lower();
+        .lower()
+        .value;
         // its kind kept
-        assert_eq!(
-            (parsed.kind, unparsed.kind),
-            (FileKind::Sandbox, FileKind::Code)
-        );
+        assert_eq!(parsed.content, sir::Content::Sandbox(Vec::new()));
+        assert_eq!(unparsed.content, sir::Content::Code(Vec::new()));
         for file in [parsed, unparsed] {
             assert_eq!(file.module_doc, None);
-            assert!(file.commands.is_empty());
         }
     }
 

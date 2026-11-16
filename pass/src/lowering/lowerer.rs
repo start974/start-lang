@@ -1,20 +1,44 @@
+use super::error;
 use crate::markdown;
-use ir::location::Spanned;
+use errors::{Error, Partial};
+use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
 
-/// `file` lowered: its documentation and every command, in source order
-pub fn file(file: &pir::File) -> sir::File {
+/// `file` lowered: its documentation and every command, in source order; in
+/// a file of code, a command other than a definition is an error (203), left
+/// out
+pub fn file(file: &pir::File) -> Partial<sir::File> {
     let first = match (file.commands.first(), &file.end) {
         (Some(cmd), _) => leading(&cmd.kind),
         (None, Some(end)) => &end.leading,
         (None, None) => &[][..],
     };
-    sir::File {
+    let mut errors = Vec::new();
+    let content = match file.kind {
+        FileKind::Code => sir::Content::Code(
+            (file.commands.iter())
+                .filter_map(|cmd| definition(cmd, &mut errors))
+                .collect(),
+        ),
+        FileKind::Sandbox => sir::Content::Sandbox(file.commands.iter().map(command).collect()),
+    };
+    Partial::ok(sir::File {
         source: file.source.clone(),
-        kind: file.kind,
         module_doc: module_documentation(first),
-        commands: file.commands.iter().map(command).collect(),
+        content,
+    })
+    .with_errors(errors)
+}
+
+/// `cmd` lowered if it is a definition; otherwise its error in `errors`
+fn definition(cmd: &pir::Command, errors: &mut Vec<Error>) -> Option<sir::Definition> {
+    match command(cmd) {
+        sir::Command::Definition(def) => Some(def),
+        _ => {
+            errors.push(error::command_outside_a_sandbox(cmd.span()));
+            None
+        }
     }
 }
 
@@ -49,31 +73,27 @@ fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
 }
 
 /// `cmd` lowered: the keyword variant dropped, the documentation of a
-/// definition kept, the span of the whole command
+/// definition kept
 fn command(cmd: &pir::Command) -> sir::Command {
-    let kind = match &cmd.kind {
-        pir::CommandKind::ExpressionDefinition { keyword, def } => {
-            sir::CommandKind::ExpressionDefinition(Box::new(sir::ExpressionDefinition {
+    match &cmd.kind {
+        pir::CommandKind::ExpressionDefinition { keyword, def } => sir::Command::Definition(
+            sir::Definition::Expression(Box::new(sir::ExpressionDefinition {
                 doc: documentation(keyword),
                 pattern: pattern(&def.pattern),
                 ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
                 body: expression(&def.body),
-            }))
-        }
+            })),
+        ),
         pir::CommandKind::TypeDefinition { keyword, def } => {
-            sir::CommandKind::TypeDefinition(sir::TypeDefinition {
+            sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
                 doc: documentation(keyword),
                 name: (&def.name).into(),
                 ty: ty(&def.ty),
-            })
+            }))
         }
-        pir::CommandKind::Eval { expr, .. } => sir::CommandKind::Eval(expression(expr)),
-        pir::CommandKind::TypeOf { expr, .. } => sir::CommandKind::TypeOf(expression(expr)),
-        pir::CommandKind::Help { var, .. } => sir::CommandKind::Help(var.into()),
-    };
-    sir::Command {
-        kind,
-        span: cmd.span(),
+        pir::CommandKind::Eval { expr, .. } => sir::Command::Eval(expression(expr)),
+        pir::CommandKind::TypeOf { expr, .. } => sir::Command::TypeOf(expression(expr)),
+        pir::CommandKind::Help { var, .. } => sir::Command::Help(var.into()),
     }
 }
 

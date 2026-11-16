@@ -37,8 +37,8 @@ mod tests {
     fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
         src.lex(source, kind)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
 

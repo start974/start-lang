@@ -17,8 +17,8 @@ the error, modulo 256.
 
 ```
 $ startlang run command.scod
-? 50
-[306] Error: Command outside a sandbox.
+? 203
+[203] Error: Command outside a sandbox.
    ╭─[ command.scod:2:1 ]
    │
  2 │ Eval a.

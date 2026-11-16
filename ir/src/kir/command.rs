@@ -147,10 +147,7 @@ mod tests {
 
     /// `Help x.`, lowered
     fn help() -> sir::Command {
-        sir::Command {
-            kind: sir::CommandKind::Help(node("x".to_string())),
-            span: Span::new(0, 7),
-        }
+        sir::Command::Help(node("x".to_string()))
     }
 
     #[test]

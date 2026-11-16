@@ -37,14 +37,14 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         .and_then(|tokens| tokens.parse())
         .into_pair();
     // pir, sir; kir even with errors, for the hovers
-    let (kir, resolving) = pir.lower().resolve(&resolution::Env::default()).into_pair();
+    let (sir, lowering) = pir.lower().into_pair();
+    let (kir, resolving) = sir.resolve(&resolution::Env::default()).into_pair();
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade
-    let errs = if parsing.is_empty() {
-        resolving
-    } else {
-        parsing
-    };
+    let errs = [parsing, lowering, resolving]
+        .into_iter()
+        .find(|errs| !errs.is_empty())
+        .unwrap_or_default();
     if !errs.is_empty() {
         return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
     }
@@ -125,12 +125,12 @@ mod tests {
     fn a_document_of_code_resolved_as_code() {
         let code = |n| Some(NumberOrString::Number(n));
         let scod = "file:///m.scod";
-        assert_eq!(codes(scod, "def a := 1.\nEval a."), [code(306)]);
+        assert_eq!(codes(scod, "def a := 1.\nEval a."), [code(203)]);
         assert_eq!(codes(scod, "def a := 1.\ndef a := 2."), [code(304)]);
         // a sandbox has commands, and shadows
         let snbx = "file:///m.snbx";
         let commands = codes(snbx, "def a := 1.\nEval a.");
-        assert!(!commands.contains(&code(306)), "{commands:?}");
+        assert!(!commands.contains(&code(203)), "{commands:?}");
         assert!(codes(snbx, "def a := 1.\ndef a := 2.").is_empty());
     }
 

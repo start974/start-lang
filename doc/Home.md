@@ -27,6 +27,7 @@ The formal definition of the language.
 | [Grammar](./reference/grammar.md) | Lexer and parser, in EBNF |
 | [Typing](./reference/typing.md) | Typing rules |
 | [Semantics](./reference/semantics.md) | Evaluation rules |
+| [Errors](./reference/errors.md) | Each error code, why it happens, an example |
 
 ## Project
 

@@ -83,8 +83,8 @@ mod tests {
             self.inputs += 1;
             src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
                 .and_then(|tokens| tokens.parse())
+                .and_then(|pir| pir.lower())
                 .into_result()
-                .map(|pir| pir.lower())
                 .and_then(|sir| sir.resolve(&self.resolver).into_result())
                 .map(|kir| kir.infer(&self.inference))
                 .inspect(|kir| self.inference.keep(kir))
@@ -224,8 +224,8 @@ mod tests {
     fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
         src.lex(SourceId::File("m.scod".into()), FileKind::Code)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .and_then(|kir| kir.type_check(&Env::default()))
@@ -258,8 +258,8 @@ mod tests {
         let tir = "type A := B.\ntype B := char."
             .lex(SourceId::File("m.scod".into()), FileKind::Code)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .and_then(|kir| kir.type_check(&Env::default()))
@@ -298,8 +298,8 @@ mod tests {
         let kir = "type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
             .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .map(|pir| pir.lower())
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .ok()

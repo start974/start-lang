@@ -51,9 +51,9 @@ impl Passes {
         // kept to format the commands
         let tir = pir
             .lower()
-            // sir
-            .resolve(&self.resolver)
             .into_result()
+            // sir
+            .and_then(|sir| sir.resolve(&self.resolver).into_result())
             // kir
             .map(|kir| kir.infer(&self.inference))
             .inspect(|kir| self.inference.keep(kir))

@@ -8,7 +8,7 @@
 //!
 //! Each pass is a trait on its input, giving the next representation or
 //! every error, so a tool chains them: `text.lex(source, kind)`, `tokens.parse()`,
-//! `pir.lower()` (no error), `sir.resolve(&env)`, `kir.infer(&env)`,
+//! `pir.lower()`, `sir.resolve(&env)`, `kir.infer(&env)`,
 //! `kir.type_check(&env)`, `tir.generate()` (no error), `lir.execute(&mut vm)`
 //! (no error). The resolution, inference and type checking envs and the vm
 //! keep their state between modules (a file, an input of the TUI); each

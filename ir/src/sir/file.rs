@@ -1,18 +1,26 @@
-use crate::location::{FileKind, SourceId};
-use crate::sir::{Command, Documentation};
+use crate::location::SourceId;
+use crate::sir::{Command, Definition, Documentation};
 
 // ============================================================================
 // File
 // ============================================================================
 
-/// commands of a file, in source order, and its module documentation
+/// what a file holds, by its kind
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Content {
+    /// a `.scod`: definitions only
+    Code(Vec<Definition>),
+    /// a `.snbx`, an input of the TUI: definitions and commands, in source
+    /// order
+    Sandbox(Vec<Command>),
+}
+
+/// the content of a file, and its module documentation
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
     /// where the file comes from
     pub source: SourceId,
-    /// what it adds to its module: the scope of its names, its commands
-    pub kind: FileKind,
     /// the first `(** … *)` of the file, followed by a blank line
     pub module_doc: Option<Documentation>,
-    pub commands: Vec<Command>,
+    pub content: Content,
 }

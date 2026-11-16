@@ -11,6 +11,7 @@
 - [Grammar](./reference/grammar.md)
 - [Typing](./reference/typing.md)
 - [Semantics](./reference/semantics.md)
+- [Errors](./reference/errors.md)
 
 **Project**
 - [Roadmap](./roadmap/roadmap.md)
