@@ -37,18 +37,14 @@ pub trait ErrorPrinter {
     /// the color of the label under the code; `None`: no color at all
     fn label(&self) -> Option<ariadne::Color>;
 
+    /// the bullet of an item at each depth, again from the first after the
+    /// last
+    fn bullets(&self) -> &[char];
+
     /// the text of `msg`, in `part`
     fn message(&self, msg: &Message, part: Part) -> String {
-        let ann = |important| Ann { part, important };
         let mut text = String::new();
-        for kind in &msg.0 {
-            match kind {
-                MessageKind::Normal(piece) => self.write(&ann(false), piece, &mut text),
-                MessageKind::Important(piece) => self.write(&ann(true), piece, &mut text),
-                MessageKind::NewLine => text.write_char('\n'),
-            }
-            .expect("writing to a string does not fail");
-        }
+        write_message(self, msg, part, 0, &mut text).expect("writing to a string does not fail");
         text
     }
 
@@ -96,6 +92,10 @@ impl ErrorPrinter for Plain {
     fn label(&self) -> Option<ariadne::Color> {
         None
     }
+
+    fn bullets(&self) -> &[char] {
+        &['-', '*', '+']
+    }
 }
 
 /// a printer borrowed prints as the printer
@@ -110,6 +110,42 @@ where
     fn label(&self) -> Option<ariadne::Color> {
         (*self).label()
     }
+
+    fn bullets(&self) -> &[char] {
+        (*self).bullets()
+    }
+}
+
+/// `msg`, in `part`, its items at `depth` (two spaces more each level)
+fn write_message<T>(
+    printer: &T,
+    msg: &Message,
+    part: Part,
+    depth: usize,
+    out: &mut String,
+) -> fmt::Result
+where
+    T: ErrorPrinter + ?Sized,
+{
+    let ann = |important| Ann { part, important };
+    for kind in &msg.0 {
+        match kind {
+            MessageKind::Normal(piece) => printer.write(&ann(false), piece, out)?,
+            MessageKind::Important(piece) => printer.write(&ann(true), piece, out)?,
+            MessageKind::NewLine => out.write_char('\n')?,
+            MessageKind::Item { text, nested } => {
+                if !out.is_empty() && !out.ends_with('\n') {
+                    out.write_char('\n')?;
+                }
+                let bullets = printer.bullets();
+                let bullet = bullets[depth % bullets.len()];
+                write!(out, "{:indent$}{bullet} ", "", indent = 2 * depth)?;
+                write_message(printer, text, part, depth + 1, out)?;
+                write_message(printer, nested, part, depth + 1, out)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// a place in a source, as `ariadne` reads it
@@ -207,12 +243,15 @@ where
                 true => format!("{}:", name.fg(NOTE_COLOR)),
                 false => format!("{name}:"),
             };
-            text.lines()
-                .enumerate()
-                .map(|(i, line)| match i {
-                    0 => format!("{name}{pad}{line}"),
-                    _ => format!("{:width$}{line}", ""),
-                })
+            // a list goes under its name, from the next line
+            let list = msg.starts_with_item();
+            let lines = text.lines().enumerate().map(|(i, line)| match i {
+                0 if !list => format!("{name}{pad}{line}"),
+                _ => format!("{:width$}{line}", ""),
+            });
+            list.then(|| name.clone())
+                .into_iter()
+                .chain(lines)
                 .collect::<Vec<_>>()
         })
         .collect();
@@ -277,6 +316,31 @@ mod tests {
             "{rendered}"
         );
         assert!(rendered.contains("Help: fix it"), "{rendered}");
+    }
+
+    #[test]
+    fn a_list_under_its_name_from_the_next_line() {
+        let error = Error::new(301, Message::text("Parsing error"))
+            .with_span(Span::new(5, 6))
+            .with_text(Message::text("unexpected token."))
+            .with_expected(Message::items(["\":\"", "\":=\""]))
+            .with_found(Message::items(["\"2\""]));
+        let source = SourceId::Unknown;
+        let cache = (source.clone(), ariadne::Source::from("def a 2."));
+        let rendered = Plain.render_error(&error, &source, cache);
+        let lines: Vec<_> = rendered.lines().collect();
+        let at = lines.iter().position(|line| line.ends_with("Expected:"));
+        let at = at.expect(&rendered);
+        assert_eq!(
+            lines[at..at + 4],
+            [
+                "   │       Expected:",
+                "   │                 - \":\"",
+                "   │                 - \":=\"",
+                "   │       Found:    \"2\"",
+            ],
+            "{rendered}"
+        );
     }
 
     #[test]

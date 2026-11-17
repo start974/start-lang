@@ -132,24 +132,18 @@ impl Custom {
             Custom::WithoutDigit(base) | Custom::InvalidDigit(base) => base.digits(),
             Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
             Custom::UnknownCommand => {
-                return Message::intersperse(
-                    token::Command::ALL.map(|command| Message::quoted(command).important()),
-                    Message::text(", "),
-                );
+                return Message::items(token::Command::ALL.map(|command| format!("\"{command}\"")));
             }
             Custom::EmptyCharacter => return Message::nil(),
         };
-        Message::intersperse(
-            items.iter().map(|item| Message::text(*item).important()),
-            Message::text(", "),
-        )
+        Message::items(items)
     }
 
     /// what was found instead, the text of the error: only for a digit,
     /// the others say it in their message
     fn found(self, text: &str) -> Message {
         match self {
-            Custom::InvalidDigit(_) => Message::quoted(text).important(),
+            Custom::InvalidDigit(_) => Message::items([format!("\"{text}\"")]),
             _ => Message::nil(),
         }
     }

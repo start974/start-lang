@@ -17,6 +17,7 @@ pub struct Theme {
     note: Style,
     note_important: Style,
     label: Option<ariadne::Color>,
+    bullets: Vec<char>,
 }
 
 impl Theme {
@@ -30,6 +31,7 @@ impl Theme {
             note: Style::color(Color::Yellow),
             note_important: Style::color(Color::Yellow).bold(),
             label: Some(ariadne::Color::Red),
+            bullets: vec!['-', '*', '+'],
         }
     }
 
@@ -49,5 +51,9 @@ impl Theme {
     /// the color of the label under the code; `None`: no color at all
     pub fn label(&self) -> Option<ariadne::Color> {
         self.label
+    }
+
+    pub fn bullets(&self) -> &[char] {
+        &self.bullets
     }
 }

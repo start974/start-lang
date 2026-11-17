@@ -143,7 +143,7 @@ mod tests {
             only_error("#eval 1 2."),
             [
                 Some("unexpected token.".into()),
-                Some("\":\", \".\"".into()),
+                Some("- \":\"\n- \".\"".into()),
                 Some("NUMBER \"2\"".into()),
             ]
         );
@@ -151,7 +151,7 @@ mod tests {
             only_error("#eval 1"),
             [
                 Some("unexpected end of input.".into()),
-                Some("\":\", \".\"".into()),
+                Some("- \":\"\n- \".\"".into()),
                 Some("EOI".into()),
             ]
         );

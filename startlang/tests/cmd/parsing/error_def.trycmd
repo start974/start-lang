@@ -31,7 +31,9 @@ $ startlang run stop_ident.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ":="
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
    │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -71,7 +73,9 @@ $ startlang run no_eq_def.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ":="
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
    │       Found:    NUMBER "1"
    │       Recovery: the command is skipped up to the next "."
 ───╯

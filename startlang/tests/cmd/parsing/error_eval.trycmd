@@ -13,7 +13,10 @@ $ startlang run no_space.snbx
    │ Help: write one of the commands of the note
    │ 
    │ Note: 
-   │       Expected: "#eval", "#check", "#help"
+   │       Expected:
+   │                 - "#eval"
+   │                 - "#check"
+   │                 - "#help"
    │       Recovery: the command is skipped
 ───╯
 [301] Error: Parsing error
@@ -48,7 +51,9 @@ $ startlang run parent_unclosed1.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ")"
+   │       Expected:
+   │                 - ":"
+   │                 - ")"
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -69,7 +74,9 @@ $ startlang run parent_unclosed2.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ")"
+   │       Expected:
+   │                 - ":"
+   │                 - ")"
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -123,7 +130,9 @@ $ startlang run not_end.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", "."
+   │       Expected:
+   │                 - ":"
+   │                 - "."
    │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯

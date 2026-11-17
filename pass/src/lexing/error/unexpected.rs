@@ -83,8 +83,7 @@ fn expected(err: &ErrorChumsky<'_>) -> Message {
 
 /// the character found, or `EOI`
 fn found(err: &ErrorChumsky<'_>) -> Message {
-    err.found()
-        .map_or(Message::text(grammar::EOI).important(), |found| {
-            Message::quoted(found.to_string().escape_default()).important()
-        })
+    err.found().map_or(Message::items([grammar::EOI]), |found| {
+        Message::items([format!("\"{}\"", found.to_string().escape_default())])
+    })
 }

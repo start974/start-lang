@@ -171,10 +171,18 @@ mod tests {
             let [_, expected, _] = text_and_found(text);
             assert_eq!(
                 expected.as_deref(),
-                Some(concat!(
-                    r#""\\", "\"", "\'", "\n", "\r", "\t", "\" DIGIT{3}, "#,
-                    r#""\x" DIGIT_HEX{2}, "\o" DIGIT_OCT{3}, "\u{" DIGIT_HEX+ "}""#
-                ))
+                Some(
+                    r#"- "\\"
+- "\""
+- "\'"
+- "\n"
+- "\r"
+- "\t"
+- "\" DIGIT{3}
+- "\x" DIGIT_HEX{2}
+- "\o" DIGIT_OCT{3}
+- "\u{" DIGIT_HEX+ "}""#
+                )
             );
             let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
             assert_eq!(
@@ -244,9 +252,13 @@ mod tests {
     #[test]
     fn base_prefix_without_digit_is_read_as_zero() {
         for (text, base, digits) in [
-            ("0x", "hexadecimal", r#""0"…"9", "a"…"f", "A"…"F""#),
+            (
+                "0x",
+                "hexadecimal",
+                "- \"0\"…\"9\"\n- \"a\"…\"f\"\n- \"A\"…\"F\"",
+            ),
             ("0o", "octal", r#""0"…"7""#),
-            ("0b", "binary", r#""0", "1""#),
+            ("0b", "binary", "- \"0\"\n- \"1\""),
         ] {
             let (messages, tokens) = only_error(text);
             // the digits of its base, in the note
@@ -385,7 +397,10 @@ mod tests {
         );
         // the commands available, in the note
         let [_, expected, _] = text_and_found("#evl 1.");
-        assert_eq!(expected.as_deref(), Some(r##""#eval", "#check", "#help""##));
+        assert_eq!(
+            expected.as_deref(),
+            Some("- \"#eval\"\n- \"#check\"\n- \"#help\"")
+        );
         // its comment goes to the next token
         let one = Number {
             value: 1u8.into(),
@@ -494,7 +509,7 @@ mod tests {
             text_and_found("'"),
             [
                 Some("unexpected end of input.".into()),
-                Some("CHAR_LIT, \"'\"".into()),
+                Some("- CHAR_LIT\n- \"'\"".into()),
                 Some("EOI".into())
             ]
         );

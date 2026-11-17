@@ -33,7 +33,9 @@ $ startlang run three.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", "."
+   │       Expected:
+   │                 - ":"
+   │                 - "."
    │       Found:    NUMBER "2"
    │       Recovery: the command is skipped up to the next "."
 ───╯

@@ -4,6 +4,12 @@ use std::fmt::Display;
 pub(crate) enum MessageKind {
     Normal(String),
     Important(String),
+    /// an entry of a list, on a line of its own after a bullet: its text,
+    /// and the items nested under it
+    Item {
+        text: Message,
+        nested: Message,
+    },
     NewLine,
 }
 
@@ -68,6 +74,44 @@ impl Message {
         doc
     }
 
+    /// one item: an element named by the grammar or the code (`"*)"`,
+    /// `DIGIT_HEX`, `IDENTIFIER "x"`), its text as written, quotes included
+    /// for a literal
+    pub fn item(text: impl Display) -> Self {
+        Self(vec![MessageKind::Item {
+            text: Self::text(text).important(),
+            nested: Self::nil(),
+        }])
+    }
+
+    /// one item for each of `texts`, in order; a list of one is no list:
+    /// its text alone, important
+    pub fn items<I>(texts: I) -> Self
+    where
+        I: IntoIterator,
+        I::Item: Display,
+    {
+        let mut texts: Vec<_> = texts.into_iter().collect();
+        match texts.len() {
+            1 => Self::text(texts.remove(0)).important(),
+            _ => Self(
+                texts
+                    .into_iter()
+                    .flat_map(|text| Self::item(text).0)
+                    .collect(),
+            ),
+        }
+    }
+
+    /// `items` nested under the last item of the message
+    pub fn with_nested(mut self, items: Self) -> Self {
+        match self.0.last_mut() {
+            Some(MessageKind::Item { nested, .. }) => nested.0.extend(items.0),
+            _ => self.0.extend(items.0),
+        }
+        self
+    }
+
     /// text message by default is normal
     pub fn text(text: impl Display) -> Self {
         Self(vec![MessageKind::Normal(text.to_string())])
@@ -108,7 +152,7 @@ impl Message {
                     MessageKind::Normal(text) | MessageKind::Important(text) => {
                         MessageKind::Normal(text)
                     }
-                    MessageKind::NewLine => MessageKind::NewLine,
+                    kind @ (MessageKind::Item { .. } | MessageKind::NewLine) => kind,
                 })
                 .collect(),
         )
@@ -123,10 +167,15 @@ impl Message {
                     MessageKind::Normal(text) | MessageKind::Important(text) => {
                         MessageKind::Important(text)
                     }
-                    MessageKind::NewLine => MessageKind::NewLine,
+                    kind @ (MessageKind::Item { .. } | MessageKind::NewLine) => kind,
                 })
                 .collect(),
         )
+    }
+
+    /// a list right from its start: its first part an item
+    pub(crate) fn starts_with_item(&self) -> bool {
+        matches!(self.0.first(), Some(MessageKind::Item { .. }))
     }
 
     pub fn is_nil(&self) -> bool {
@@ -186,6 +235,30 @@ mod test {
         let expected = "Hello\"World\"\nImportant Message End.";
         let result = Plain.message(&m, Part::Text);
         assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn items_one_per_line_after_a_bullet() {
+        let m = Message::items(["\"*)\"", "DIGIT"]);
+        assert_eq!(Plain.message(&m, Part::Note), "- \"*)\"\n- DIGIT");
+    }
+
+    #[test]
+    fn a_list_of_one_is_its_text_alone() {
+        let m = Message::items(["\"*)\""]);
+        assert_eq!(Plain.message(&m, Part::Note), "\"*)\"");
+    }
+
+    #[test]
+    fn nested_items_each_level_its_bullet_and_indent() {
+        let d = Message::item("d");
+        let c = Message::item("c").with_nested(d);
+        let b = Message::item("b").with_nested(c);
+        let m = Message::item("a").with_nested(b);
+        assert_eq!(
+            Plain.message(&m, Part::Note),
+            "- a\n  * b\n    + c\n      - d"
+        );
     }
 
     #[test]

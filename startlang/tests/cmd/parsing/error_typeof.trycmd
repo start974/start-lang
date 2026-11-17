@@ -13,7 +13,10 @@ $ startlang run no_space.snbx
    │ Help: write one of the commands of the note
    │ 
    │ Note: 
-   │       Expected: "#eval", "#check", "#help"
+   │       Expected:
+   │                 - "#eval"
+   │                 - "#check"
+   │                 - "#help"
    │       Recovery: the command is skipped
 ───╯
 [301] Error: Parsing error

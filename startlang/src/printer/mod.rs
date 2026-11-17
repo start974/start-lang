@@ -194,4 +194,8 @@ impl ErrorPrinter for Printer {
     fn label(&self) -> Option<ariadne::Color> {
         self.error_theme.label()
     }
+
+    fn bullets(&self) -> &[char] {
+        self.error_theme.bullets()
+    }
 }

@@ -26,19 +26,14 @@ pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
 
 /// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `EOI`
 fn found(found: Option<&TokenKind>) -> Message {
-    let named = |name: &str, token: &TokenKind| {
-        Message::text(name)
-            .important()
-            .with_text(" ")
-            .append(Message::quoted(token).important())
-    };
+    let named = |name: &str, token: &TokenKind| Message::items([format!("{name} \"{token}\"")]);
     match found {
-        None | Some(TokenKind::EndOfInput) => Message::text(grammar::EOI).important(),
+        None | Some(TokenKind::EndOfInput) => Message::items([grammar::EOI]),
         Some(token @ TokenKind::Identifier(_)) => named("IDENTIFIER", token),
         Some(token @ TokenKind::Keyword(_)) => named("KEYWORD", token),
         Some(token @ TokenKind::Command(_)) => named("COMMAND", token),
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
-        Some(token @ TokenKind::Operator(_)) => Message::quoted(token).important(),
+        Some(token @ TokenKind::Operator(_)) => Message::items([format!("\"{token}\"")]),
     }
 }

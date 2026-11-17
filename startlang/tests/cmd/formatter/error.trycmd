@@ -32,7 +32,9 @@ $ startlang format parser.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ":="
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
    │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -74,7 +76,9 @@ $ startlang format --print parser.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ":="
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
    │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯
@@ -115,7 +119,9 @@ $ startlang format --diff parser.snbx
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Expected: ":", ":="
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
    │       Found:    EOI
    │       Recovery: the command is skipped up to the next "."
 ───╯

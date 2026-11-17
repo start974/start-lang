@@ -17,18 +17,14 @@ where
     T: Display + 'src,
     'src: 'a,
 {
-    let expected: Vec<_> = patterns
-        .into_iter()
-        .map(|pattern| match pattern {
-            RichPattern::Label(label) => Message::text(label).important(),
-            RichPattern::EndOfInput => Message::text(EOI).important(),
-            RichPattern::Token(token) => Message::quoted(&**token).important(),
-            RichPattern::Identifier(text) => Message::quoted(text).important(),
-            RichPattern::Any | RichPattern::SomethingElse => Message::text("<ANY>").important(),
-            pattern => Message::quoted(pattern.to_string()).important(),
-        })
-        .collect();
-    Message::intersperse(expected, Message::text(", "))
+    Message::items(patterns.into_iter().map(|pattern| match pattern {
+        RichPattern::Label(label) => label.to_string(),
+        RichPattern::EndOfInput => EOI.to_string(),
+        RichPattern::Token(token) => format!("\"{}\"", **token),
+        RichPattern::Identifier(text) => format!("\"{text}\""),
+        RichPattern::Any | RichPattern::SomethingElse => "<ANY>".to_string(),
+        pattern => format!("\"{pattern}\""),
+    }))
 }
 
 #[cfg(test)]
@@ -47,7 +43,7 @@ mod tests {
         ];
         assert_eq!(
             Plain.message(&expected(&patterns), Part::Text),
-            r#"expression, ":", "def", <ANY>, EOI"#
+            "- expression\n- \":\"\n- \"def\"\n- <ANY>\n- EOI"
         );
     }
 }
