@@ -1,4 +1,4 @@
-use crate::location::{Span, Spanned};
+use crate::location::Spanned;
 use crate::pir::Variable;
 use crate::token::Token;
 
@@ -14,17 +14,8 @@ pub use crate::common::BuiltinType;
 // ============================================================================
 // Type
 // ============================================================================
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Spanned)]
 pub enum Type {
     Builtin(Token<BuiltinType>),
     Variable(Variable),
-}
-
-impl Spanned for Type {
-    fn span(&self) -> Span {
-        match self {
-            Type::Variable(var) => var.span(),
-            Type::Builtin(builtin) => builtin.span(),
-        }
-    }
 }

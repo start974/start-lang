@@ -1,11 +1,11 @@
-use crate::location::{Span, Spanned};
+use crate::location::Spanned;
 use crate::pir::Variable;
 
 // ============================================================================
 // Pattern
 // ============================================================================
 
-#[derive(Debug)]
+#[derive(Debug, Spanned)]
 pub enum Pattern {
     Variable(Variable),
 }
@@ -13,13 +13,5 @@ pub enum Pattern {
 impl From<Variable> for Pattern {
     fn from(variable: Variable) -> Self {
         Pattern::Variable(variable)
-    }
-}
-
-impl Spanned for Pattern {
-    fn span(&self) -> Span {
-        match self {
-            Pattern::Variable(var) => var.span(),
-        }
     }
 }

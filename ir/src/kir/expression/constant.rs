@@ -1,6 +1,6 @@
 use crate::common::BuiltinType;
 use crate::kir::Node;
-use crate::location::{Span, Spanned};
+use crate::location::Spanned;
 use num_bigint::BigUint;
 
 // ============================================================================
@@ -8,7 +8,7 @@ use num_bigint::BigUint;
 // ============================================================================
 
 /// constant, with its span; `tir` keeps it as it is
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Spanned)]
 pub enum Constant {
     /// `true`, `false`
     Bool(Node<bool>),
@@ -27,20 +27,11 @@ impl Constant {
     }
 }
 
-impl Spanned for Constant {
-    fn span(&self) -> Span {
-        match self {
-            Constant::Number(n) => n.span(),
-            Constant::Character(c) => c.span(),
-            Constant::Bool(b) => b.span(),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::kir::printer::{Plain, Printer as _};
+    use crate::location::Span;
 
     fn node<T>(value: T) -> Node<T> {
         Node {

@@ -11,10 +11,11 @@ pub use unexpected::Unexpected;
 use crate::lexing::ErrorChumsky;
 use chumsky::error::RichReason;
 use errors::Diagnostic;
+use location::Spanned;
 
 /// an error of the lexing: each kind a `Diagnostic` of its own, the
 /// variant at hand giving each part
-#[derive(Debug, Clone, Diagnostic)]
+#[derive(Debug, Clone, Spanned, Diagnostic)]
 pub enum Error {
     /// reported by the lexer itself (202–208)
     Custom(CustomError),

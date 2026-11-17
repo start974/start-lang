@@ -1,11 +1,11 @@
-use crate::location::{Span, Spanned};
+use crate::location::Spanned;
 use crate::token::{Number, Token};
 
 // ============================================================================
 // Constant
 // ============================================================================
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Spanned)]
 pub enum Constant {
     /// `true`, `false`
     Bool(Token<bool>),
@@ -29,15 +29,5 @@ impl From<Token<Number>> for Constant {
 impl From<Token<char>> for Constant {
     fn from(value: Token<char>) -> Self {
         Constant::Character(value)
-    }
-}
-
-impl Spanned for Constant {
-    fn span(&self) -> Span {
-        match self {
-            Constant::Number(n) => n.span(),
-            Constant::Character(c) => c.span(),
-            Constant::Bool(b) => b.span(),
-        }
     }
 }

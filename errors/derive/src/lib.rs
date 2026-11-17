@@ -1,6 +1,5 @@
 //! `#[derive(Diagnostic)]` for an enum whose variants each hold one
-//! `Diagnostic`: `Spanned` and every method of `Diagnostic` delegated to the
-//! variant at hand.
+//! `Diagnostic`: each method called on the variant at hand.
 
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
@@ -10,17 +9,16 @@ use syn::{Data, DeriveInput, Fields, Ident, parse_macro_input};
 #[proc_macro_derive(Diagnostic)]
 pub fn derive_diagnostic(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
-    derive(&input)
+    diagnostic(&input)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }
 
-/// the impls of `Spanned` and `Diagnostic` for `input`, or why it has none
-fn derive(input: &DeriveInput) -> syn::Result<Tokens> {
+/// the impl of `Diagnostic` for `input`, or why it has none
+fn diagnostic(input: &DeriveInput) -> syn::Result<Tokens> {
     let variants = variants(input)?;
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
-    let span = call(&variants, quote! { ::errors::__private::Spanned::span });
     let code = call(&variants, quote! { ::errors::Diagnostic::code });
     let title = call(&variants, quote! { ::errors::Diagnostic::title });
     let text = call(&variants, quote! { ::errors::Diagnostic::text });
@@ -29,10 +27,6 @@ fn derive(input: &DeriveInput) -> syn::Result<Tokens> {
     let recovery = call(&variants, quote! { ::errors::Diagnostic::recovery });
     let help = call(&variants, quote! { ::errors::Diagnostic::help });
     Ok(quote! {
-        impl #impl_generics ::errors::__private::Spanned for #name #ty_generics #where_clause {
-            fn span(&self) -> ::errors::__private::Span { #span }
-        }
-
         impl #impl_generics ::errors::Diagnostic for #name #ty_generics #where_clause {
             fn code(&self) -> i32 { #code }
             fn title(&self) -> ::errors::Message { #title }

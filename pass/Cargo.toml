@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 errors = { path = "../errors" }
 ir = { path = "../ir" }
+location = { path = "../location" }
 pretty = "0.12.5"
 
 chumsky = "0.12.0"

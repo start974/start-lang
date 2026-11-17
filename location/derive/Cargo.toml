@@ -1,0 +1,12 @@
+[package]
+name = "location_derive"
+version = "0.2.0-beta.2"
+edition = "2024"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = "2"

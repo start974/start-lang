@@ -88,7 +88,7 @@ mod tests {
     }
 
     /// either one: each part from the variant at hand
-    #[derive(Diagnostic)]
+    #[derive(Spanned, Diagnostic)]
     enum Either {
         Bare(Bare),
         Noted(Noted),

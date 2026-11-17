@@ -59,6 +59,28 @@ pub trait SpannedSet: Sized {
 mod tests {
     use super::*;
 
+    /// a place of its own
+    struct At(Span);
+
+    impl Spanned for At {
+        fn span(&self) -> Span {
+            self.0
+        }
+    }
+
+    /// one of two places: the span of the variant at hand
+    #[derive(location_derive::Spanned)]
+    enum Either {
+        Here(At),
+        There(At),
+    }
+
+    #[test]
+    fn a_derived_enum_gives_the_span_of_its_variant() {
+        assert_eq!(Either::Here(At(Span::new(0, 1))).span(), Span::new(0, 1));
+        assert_eq!(Either::There(At(Span::new(4, 6))).span(), Span::new(4, 6));
+    }
+
     #[derive(Default)]
     struct TestSpanned(Span);
 

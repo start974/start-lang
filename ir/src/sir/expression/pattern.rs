@@ -1,19 +1,11 @@
-use crate::location::{Span, Spanned};
+use crate::location::Spanned;
 use crate::sir::Node;
 
 // ============================================================================
 // Pattern
 // ============================================================================
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Spanned)]
 pub enum Pattern {
     /// the name defined
     Variable(Node<String>),
-}
-
-impl Spanned for Pattern {
-    fn span(&self) -> Span {
-        match self {
-            Pattern::Variable(var) => var.span(),
-        }
-    }
 }
