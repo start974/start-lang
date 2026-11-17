@@ -43,6 +43,7 @@ mod tests {
     /// `src`, of `kind`, lexed, parsed and lowered, with every error
     fn lowered(kind: FileKind, src: &str) -> Partial<sir::File> {
         src.lex(SourceId::File("test".into()), kind)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
     }

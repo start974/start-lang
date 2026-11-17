@@ -45,6 +45,18 @@ impl<T, E> Partial<T, E> {
         }
     }
 
+    /// change each error, keep the value: an error of a pass turned into
+    /// the one of the next
+    pub fn map_errors<D, F>(self, f: F) -> Partial<T, D>
+    where
+        F: FnMut(E) -> D,
+    {
+        Partial {
+            value: self.value,
+            errors: self.errors.into_iter().map(f).collect(),
+        }
+    }
+
     /// go on with the value, even if it has errors: the errors of both, the
     /// first ones first
     pub fn and_then<U, F>(self, f: F) -> Partial<U, E>

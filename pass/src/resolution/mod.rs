@@ -76,6 +76,7 @@ mod tests {
     /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
     fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
         src.lex(source, kind)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
             .into_result()

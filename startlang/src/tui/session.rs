@@ -45,6 +45,7 @@ impl Passes {
         let pir = text
             // content
             .lex(source, FileKind::Sandbox)
+            .map_errors(|err| errors::Error::of(&err))
             // tokens
             .and_then(|tokens| tokens.parse())
             .into_result()?;

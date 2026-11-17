@@ -321,6 +321,7 @@ mod tests {
     /// `src`, a file of `kind`, lexed, parsed and lowered
     fn file(src: &str, kind: FileKind) -> sir::File {
         src.lex(SourceId::File("m.snbx".into()), kind)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
             .into_result()

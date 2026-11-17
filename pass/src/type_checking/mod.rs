@@ -82,6 +82,7 @@ mod tests {
             // a module per input, named as in the TUI
             self.inputs += 1;
             src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
+                .map_errors(|err| errors::Error::of(&err))
                 .and_then(|tokens| tokens.parse())
                 .and_then(|pir| pir.lower())
                 .into_result()
@@ -223,6 +224,7 @@ mod tests {
     /// each expression definition, or the error codes
     fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
         src.lex(SourceId::File("m.scod".into()), FileKind::Code)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
             .into_result()
@@ -257,6 +259,7 @@ mod tests {
     fn a_forward_type_kept() {
         let tir = "type A := B.\ntype B := char."
             .lex(SourceId::File("m.scod".into()), FileKind::Code)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
             .into_result()
@@ -297,6 +300,7 @@ mod tests {
     fn the_env_unchanged_by_a_module() {
         let kir = "type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse())
             .and_then(|pir| pir.lower())
             .into_result()

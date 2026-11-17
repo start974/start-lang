@@ -61,6 +61,7 @@ impl Formatter {
             .content
             // content
             .lex(self.source_id(), self.kind)
+            .map_errors(|err| errors::Error::of(&err))
             // tokens
             .and_then(|tokens| tokens.parse())
             .into_result();

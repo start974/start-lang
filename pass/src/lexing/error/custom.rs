@@ -1,14 +1,15 @@
-use crate::grammar;
+//! The errors the lexer reports itself (202–208).
+
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
-use chumsky::error::{RichPattern, RichReason};
-use errors::{Error, Message};
+use errors::{Diagnostic, Message};
+use ir::location::{Span, Spanned};
 use ir::token;
 
 /// the errors `lexing` reports itself (`Rich::custom`, which only carries
 /// its message): each says how the lexer went on
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Custom {
+pub(in crate::lexing) enum Custom {
     /// the character is replaced by `REPLACEMENT_CHARACTER`
     InvalidEscape,
     /// the comment ends at the end of the file
@@ -69,7 +70,7 @@ impl Custom {
         }
     }
 
-    pub(super) fn message(self) -> String {
+    pub(in crate::lexing) fn message(self) -> String {
         match self {
             Custom::InvalidEscape => "invalid escape character".into(),
             Custom::CommentNotClosed => "comment not closed".into(),
@@ -162,56 +163,58 @@ impl Custom {
     }
 }
 
-/// `err`, an error of the lexing of `source`
-pub fn error_lexing(err: &ErrorChumsky<'_>, source: &str) -> Error {
-    let span = err.span();
-    let error = |code, title| {
-        Error::new(code, Message::text(title)).with_span(crate::chumsky_span::span(*span))
-    };
-    match err.reason() {
-        RichReason::Custom(msg) => {
-            let custom = Custom::of(msg);
-            error(custom.code(), custom.title())
-                .with_text(Message::text(msg).with_text("."))
-                .with_expected(custom.expected())
-                .with_found(custom.found(&source[span.start..span.end]))
-                .with_recovery(Message::text(custom.recovery()))
-                .with_help(custom.help())
-        }
-        // the character is underlined: the text only says what is wrong
-        RichReason::ExpectedFound { .. } => {
-            let text = match err.found() {
-                Some(_) => "unexpected character.",
-                None => "unexpected end of input.",
-            };
-            error(201, "Unexpected character")
-                .with_text(Message::text(text))
-                .with_expected(expected(err))
-                .with_found(found(err))
-                .with_recovery(Message::text("the character is skipped"))
-                .with_help(Message::text("remove or replace this character"))
+/// an error the lexer reports itself (202–208), with the text it covers
+#[derive(Debug, Clone)]
+pub struct CustomError {
+    custom: Custom,
+    span: Span,
+    text: String,
+}
+
+impl CustomError {
+    /// `err`, an error of chumsky made from the message of a `Custom`, in
+    /// the lexing of `source`
+    pub(super) fn of(err: &ErrorChumsky<'_>, message: &str, source: &str) -> Self {
+        CustomError {
+            custom: Custom::of(message),
+            span: crate::chumsky_span::span(*err.span()),
+            text: source[err.span().start..err.span().end].to_string(),
         }
     }
 }
 
-/// the label of a whole token, in `lexing`
-pub(super) const TOKEN: &str = "TOKEN";
-
-/// every token expected; before a character that starts no token, the
-/// spaces and comments that could come first are no help: only `TOKEN`
-fn expected(err: &ErrorChumsky<'_>) -> Message {
-    let token = RichPattern::Label(TOKEN.into());
-    if err.expected().any(|expected| *expected == token) {
-        grammar::expected([&token])
-    } else {
-        grammar::expected(err.expected())
+impl Spanned for CustomError {
+    fn span(&self) -> Span {
+        self.span
     }
 }
 
-/// the character found, or `EOI`
-fn found(err: &ErrorChumsky<'_>) -> Message {
-    err.found()
-        .map_or(Message::text(grammar::EOI).important(), |found| {
-            Message::quoted(found.to_string().escape_default()).important()
-        })
+impl Diagnostic for CustomError {
+    fn code(&self) -> i32 {
+        self.custom.code()
+    }
+
+    fn title(&self) -> Message {
+        Message::text(self.custom.title())
+    }
+
+    fn text(&self) -> Message {
+        Message::text(self.custom.message()).with_text(".")
+    }
+
+    fn expected(&self) -> Message {
+        self.custom.expected()
+    }
+
+    fn found(&self) -> Message {
+        self.custom.found(&self.text)
+    }
+
+    fn recovery(&self) -> Message {
+        Message::text(self.custom.recovery())
+    }
+
+    fn help(&self) -> Message {
+        self.custom.help()
+    }
 }

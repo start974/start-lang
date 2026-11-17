@@ -33,6 +33,7 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let (pir, parsing) = content
         // content
         .lex(SourceId::Url(url.to_string()), kind)
+        .map_errors(|err| errors::Error::of(&err))
         // tokens
         .and_then(|tokens| tokens.parse())
         .into_pair();

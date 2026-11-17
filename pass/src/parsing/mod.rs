@@ -59,6 +59,7 @@ mod tests {
     /// the commands of `text` parsed, and every parsing error
     fn parse(text: &str) -> Partial<pir::File> {
         text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
+            .map_errors(|err| errors::Error::of(&err))
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .parse()
@@ -83,6 +84,7 @@ mod tests {
         let source = SourceId::File("test.scod".into());
         let file = "def a := 1."
             .lex(source.clone(), FileKind::Code)
+            .map_errors(|err| errors::Error::of(&err))
             .and_then(|tokens| tokens.parse());
         assert_eq!(
             (file.value.source, file.value.kind),
