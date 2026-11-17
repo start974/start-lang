@@ -52,6 +52,7 @@ impl Passes {
         // kept to format the commands
         let tir = pir
             .lower()
+            .map_errors(|err| diagnostic::Error::of(&err))
             .into_result()
             // sir
             .and_then(|sir| sir.resolve(&self.resolver).into_result())

@@ -323,7 +323,7 @@ mod tests {
         src.lex(SourceId::File("m.snbx".into()), kind)
             .map_errors(|err| diagnostic::Error::of(&err))
             .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower())
+            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }

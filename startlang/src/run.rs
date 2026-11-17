@@ -115,7 +115,11 @@ impl Compiler {
             .into_result()
             // pir
             .inspect(|pir| self.printer.debug_ir(self.debug_parsing, pir))
-            .and_then(|pir| pir.lower().into_result())
+            .and_then(|pir| {
+                pir.lower()
+                    .map_errors(|err| diagnostic::Error::of(&err))
+                    .into_result()
+            })
             // sir
             .inspect(|sir| self.printer.debug_ir(self.debug_lowering, sir))
             .and_then(|sir| {

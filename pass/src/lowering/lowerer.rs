@@ -1,6 +1,6 @@
-use super::error;
+use super::Error;
 use crate::markdown;
-use diagnostic::{Error, Partial};
+use diagnostic::Partial;
 use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
@@ -8,7 +8,7 @@ use ir::{pir, sir};
 /// `file` lowered: its documentation and every command, in source order; in
 /// a file of code, a command other than a definition is an error (401), left
 /// out
-pub fn file(file: &pir::File) -> Partial<sir::File> {
+pub fn file(file: &pir::File) -> Partial<sir::File, Error> {
     let first = match (file.commands.first(), &file.end) {
         (Some(cmd), _) => leading(&cmd.kind),
         (None, Some(end)) => end.leading(),
@@ -36,7 +36,7 @@ fn definition(cmd: &pir::Command, errors: &mut Vec<Error>) -> Option<sir::Defini
     match command(cmd) {
         sir::Command::Definition(def) => Some(def),
         _ => {
-            errors.push(error::command_outside_a_sandbox(cmd.span()));
+            errors.push(Error::command_outside_a_sandbox(cmd.span()));
             None
         }
     }

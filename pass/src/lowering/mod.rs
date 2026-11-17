@@ -13,6 +13,8 @@
 mod error;
 mod lowerer;
 
+pub use error::Error;
+
 use diagnostic::Partial;
 use ir::{pir, sir};
 
@@ -21,11 +23,11 @@ pub trait Lowering {
     /// lower every command of the file: the definitions of a file of code,
     /// every command of a sandbox; a command in a file of code left out, with
     /// its error
-    fn lower(&self) -> Partial<sir::File>;
+    fn lower(&self) -> Partial<sir::File, Error>;
 }
 
 impl Lowering for pir::File {
-    fn lower(&self) -> Partial<sir::File> {
+    fn lower(&self) -> Partial<sir::File, Error> {
         lowerer::file(self)
     }
 }
@@ -45,7 +47,7 @@ mod tests {
         src.lex(SourceId::File("test".into()), kind)
             .map_errors(|err| diagnostic::Error::of(&err))
             .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower())
+            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
     }
 
     /// `src`, a sandbox, lexed, parsed and lowered

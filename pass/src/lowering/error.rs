@@ -1,13 +1,46 @@
-use diagnostic::{Error, Message};
-use ir::location::Span;
+//! A command in a file of code (401).
 
-/// a command (`#eval`, `#check`, `#help`), at `span`, in a file of code
-pub fn command_outside_a_sandbox(span: Span) -> Error {
-    Error::new(401, Message::text("Command outside a sandbox."))
-        .with_span(span)
-        .with_text(Message::text("A file of code (`.scod`) has no command."))
-        .with_recovery(Message::text("the command is left out"))
-        .with_help(Message::text(
-            "write the commands (`#eval`, `#check`, `#help`) in a `.snbx`, or in the TUI",
-        ))
+use diagnostic::{Diagnostic, Message};
+use ir::location::{Span, Spanned};
+
+/// an error of the lowering: a command (`#eval`, `#check`, `#help`) in a
+/// file of code (401)
+#[derive(Debug, Clone)]
+pub struct Error {
+    span: Span,
+}
+
+impl Error {
+    /// the command at `span`, in a file of code
+    pub(super) fn command_outside_a_sandbox(span: Span) -> Self {
+        Error { span }
+    }
+}
+
+impl Spanned for Error {
+    fn span(&self) -> Span {
+        self.span
+    }
+}
+
+impl Diagnostic for Error {
+    fn code(&self) -> i32 {
+        401
+    }
+
+    fn title(&self) -> Message {
+        Message::text("Command outside a sandbox.")
+    }
+
+    fn text(&self) -> Message {
+        Message::text("A file of code (`.scod`) has no command.")
+    }
+
+    fn recovery(&self) -> Message {
+        Message::text("the command is left out")
+    }
+
+    fn help(&self) -> Message {
+        Message::text("write the commands (`#eval`, `#check`, `#help`) in a `.snbx`, or in the TUI")
+    }
 }

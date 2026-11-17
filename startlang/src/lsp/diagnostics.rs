@@ -38,7 +38,10 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
         .into_pair();
     // pir, sir; kir even with errors, for the hovers
-    let (sir, lowering) = pir.lower().into_pair();
+    let (sir, lowering) = pir
+        .lower()
+        .map_errors(|err| diagnostic::Error::of(&err))
+        .into_pair();
     let (kir, resolving) = sir.resolve(&resolution::Env::default()).into_pair();
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade
