@@ -10,11 +10,11 @@ pub use unexpected::Unexpected;
 
 use crate::lexing::ErrorChumsky;
 use chumsky::error::RichReason;
-use errors::{Diagnostic, Message};
-use ir::location::{Span, Spanned};
+use errors::Diagnostic;
 
-/// an error of the lexing: each kind a `Diagnostic` of its own
-#[derive(Debug, Clone)]
+/// an error of the lexing: each kind a `Diagnostic` of its own, the
+/// variant at hand giving each part
+#[derive(Debug, Clone, Diagnostic)]
 pub enum Error {
     /// reported by the lexer itself (202–208)
     Custom(CustomError),
@@ -28,66 +28,6 @@ impl Error {
         match err.reason() {
             RichReason::Custom(msg) => Error::Custom(CustomError::of(err, msg, source)),
             RichReason::ExpectedFound { .. } => Error::Unexpected(Unexpected::of(err)),
-        }
-    }
-}
-
-impl Spanned for Error {
-    fn span(&self) -> Span {
-        match self {
-            Error::Custom(error) => error.span(),
-            Error::Unexpected(error) => error.span(),
-        }
-    }
-}
-
-impl Diagnostic for Error {
-    fn code(&self) -> i32 {
-        match self {
-            Error::Custom(error) => error.code(),
-            Error::Unexpected(error) => error.code(),
-        }
-    }
-
-    fn title(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.title(),
-            Error::Unexpected(error) => error.title(),
-        }
-    }
-
-    fn text(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.text(),
-            Error::Unexpected(error) => error.text(),
-        }
-    }
-
-    fn expected(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.expected(),
-            Error::Unexpected(error) => error.expected(),
-        }
-    }
-
-    fn found(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.found(),
-            Error::Unexpected(error) => error.found(),
-        }
-    }
-
-    fn recovery(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.recovery(),
-            Error::Unexpected(error) => error.recovery(),
-        }
-    }
-
-    fn help(&self) -> Message {
-        match self {
-            Error::Custom(error) => error.help(),
-            Error::Unexpected(error) => error.help(),
         }
     }
 }
