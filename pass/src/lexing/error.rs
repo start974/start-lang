@@ -1,5 +1,6 @@
 use crate::grammar;
 use crate::lexing::ErrorChumsky;
+use crate::lexing::base::Base;
 use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
 use ir::location::Span;
@@ -26,46 +27,6 @@ pub(super) enum Custom {
     UnknownCommand,
 }
 
-/// the base of a number: decimal, or written with a prefix
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Base {
-    Hex,
-    Oct,
-    Bin,
-    Dec,
-}
-
-impl Base {
-    /// its digits
-    pub(super) fn radix(self) -> u32 {
-        match self {
-            Base::Hex => 16,
-            Base::Oct => 8,
-            Base::Bin => 2,
-            Base::Dec => 10,
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Base::Hex => "hexadecimal",
-            Base::Oct => "octal",
-            Base::Bin => "binary",
-            Base::Dec => "decimal",
-        }
-    }
-
-    /// its digits, for the note
-    fn digits(self) -> &'static [&'static str] {
-        match self {
-            Base::Hex => &[r#""0"…"9""#, r#""a"…"f""#, r#""A"…"F""#],
-            Base::Oct => &[r#""0"…"7""#],
-            Base::Bin => &[r#""0""#, r#""1""#],
-            Base::Dec => &[r#""0"…"9""#],
-        }
-    }
-}
-
 impl Custom {
     const ALL: [Custom; 12] = [
         Custom::InvalidEscape,
@@ -81,6 +42,33 @@ impl Custom {
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
     ];
+
+    /// its code: one per kind of error, in the order of the lexer (201, a
+    /// character that starts no token, is not a `Custom`)
+    fn code(self) -> i32 {
+        match self {
+            Custom::UnknownCommand => 202,
+            Custom::CommentNotClosed => 203,
+            Custom::WithoutDigit(_) => 204,
+            Custom::InvalidDigit(_) => 205,
+            Custom::InvalidEscape => 206,
+            Custom::UnescapedCharacter => 207,
+            Custom::EmptyCharacter => 208,
+        }
+    }
+
+    /// its title, the header of the error
+    fn title(self) -> &'static str {
+        match self {
+            Custom::UnknownCommand => "Unknown command",
+            Custom::CommentNotClosed => "Comment not closed",
+            Custom::WithoutDigit(_) => "Number without digit",
+            Custom::InvalidDigit(_) => "Invalid digit",
+            Custom::InvalidEscape => "Invalid escape",
+            Custom::UnescapedCharacter => "Unescaped character",
+            Custom::EmptyCharacter => "Empty character",
+        }
+    }
 
     pub(super) fn message(self) -> String {
         match self {
@@ -178,12 +166,13 @@ impl Custom {
 /// `err`, an error of the lexing of `source`
 pub fn error_lexing(err: &ErrorChumsky<'_>, source: &str) -> Error {
     let span = err.span();
-    let error =
-        Error::new(201, Message::text("Lexing error")).with_span(Span::new(span.start, span.end));
+    let error = |code, title| {
+        Error::new(code, Message::text(title)).with_span(Span::new(span.start, span.end))
+    };
     match err.reason() {
         RichReason::Custom(msg) => {
             let custom = Custom::of(msg);
-            error
+            error(custom.code(), custom.title())
                 .with_text(Message::text(msg).with_text("."))
                 .with_expected(custom.expected())
                 .with_found(custom.found(&source[span.start..span.end]))
@@ -196,7 +185,7 @@ pub fn error_lexing(err: &ErrorChumsky<'_>, source: &str) -> Error {
                 Some(_) => "unexpected character.",
                 None => "unexpected end of input.",
             };
-            error
+            error(201, "Unexpected character")
                 .with_text(Message::text(text))
                 .with_expected(expected(err))
                 .with_found(found(err))

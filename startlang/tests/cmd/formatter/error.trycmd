@@ -2,7 +2,7 @@
 ```
 $ startlang format lexer.snbx
 ? 201
-[201] Error: Lexing error
+[201] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
  1 │ #eval '1.
@@ -44,7 +44,7 @@ $ startlang format parser.snbx
 ```
 $ startlang format --print lexer.snbx
 ? 201
-[201] Error: Lexing error
+[201] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
  1 │ #eval '1.
@@ -85,7 +85,7 @@ $ startlang format --print parser.snbx
 ```
 $ startlang format --diff lexer.snbx
 ? 201
-[201] Error: Lexing error
+[201] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
  1 │ #eval '1.

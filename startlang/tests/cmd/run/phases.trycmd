@@ -9,7 +9,7 @@ leaves `1 2`, a parsing error too), not the typing one; nothing runs.
 ```
 $ startlang run three.snbx
 ? 1
-[201] Error: Lexing error
+[201] Error: Unexpected character
    ╭─[ three.snbx:1:12 ]
    │
  1 │ def a := 1 ~ 2.

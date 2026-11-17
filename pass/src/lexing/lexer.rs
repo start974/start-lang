@@ -1,5 +1,6 @@
 use crate::lexing::ErrorChumsky;
-use crate::lexing::error::{Base, Custom, TOKEN};
+use crate::lexing::base::Base;
+use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};

@@ -59,7 +59,14 @@ The text cut into tokens.
 
 | Code | Error | Why |
 |------|-------|-----|
-| [201](./errors/201.md) | Lexing error | A character that starts no token, a command unknown (`#evl`, `#` alone), a digit not of the base of its number (`0b12`), a number without digit (`0x`), a comment not closed, a character literal empty, of several characters, or with a bad escape. |
+| [201](./errors/201.md) | Unexpected character | A character that starts no token: neither a name, a number, a character literal, a command, an operator nor a comment. |
+| [202](./errors/202.md) | Unknown command | A `#` followed by a name that is no command, or by no name at all. |
+| [203](./errors/203.md) | Comment not closed | A `(*` without its `*)`: the comment runs to the end of the file. |
+| [204](./errors/204.md) | Number without digit | A base prefix (`0x`, `0o`, `0b`) with no digit after it. |
+| [205](./errors/205.md) | Invalid digit | A character in a number that is not a digit of its base, or a `_` that is not between two digits. |
+| [206](./errors/206.md) | Invalid escape | A `\` in a character literal followed by no escape: an unknown letter, a number above 255, or a unicode value that is no character. |
+| [207](./errors/207.md) | Unescaped character | A quote, a line break or a tab written as is in a character literal: they are written as an escape. |
+| [208](./errors/208.md) | Empty character | A character literal with nothing between its quotes. |
 
 ## 3xx — Parsing
 
