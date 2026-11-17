@@ -63,7 +63,7 @@ impl Formatter {
             .lex(self.source_id(), self.kind)
             .map_errors(|err| errors::Error::of(&err))
             // tokens
-            .and_then(|tokens| tokens.parse())
+            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
             .into_result();
         match parsed {
             Ok(file) => Some(file),

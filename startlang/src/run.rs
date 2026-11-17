@@ -111,7 +111,7 @@ impl Compiler {
             .map_errors(|err| errors::Error::of(&err))
             // tokens
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
-            .and_then(|tokens| tokens.parse())
+            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
             .into_result()
             // pir
             .inspect(|pir| self.printer.debug_ir(self.debug_parsing, pir))

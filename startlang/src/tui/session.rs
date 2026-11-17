@@ -47,7 +47,7 @@ impl Passes {
             .lex(source, FileKind::Sandbox)
             .map_errors(|err| errors::Error::of(&err))
             // tokens
-            .and_then(|tokens| tokens.parse())
+            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
             .into_result()?;
         // kept to format the commands
         let tir = pir

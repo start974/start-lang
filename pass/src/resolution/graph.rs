@@ -322,7 +322,7 @@ mod tests {
     fn file(src: &str, kind: FileKind) -> sir::File {
         src.lex(SourceId::File("m.snbx".into()), kind)
             .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse())
+            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))

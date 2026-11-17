@@ -1,27 +1,77 @@
+//! A token that does not fit the grammar, or the end of input (301).
+
 use crate::grammar;
 use crate::parsing::ErrorChumsky;
-use errors::{Error, Message};
+use errors::{Diagnostic, Message};
+use ir::location::{Span, Spanned};
 use ir::token::TokenKind;
 
-/// the token is underlined: the text only says what is wrong, the blocks give
-/// what was expected and what was found
-pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
-    // the end of input is a token too, shown as nothing found
-    let found = err
-        .found()
-        .map(|token| &token.value)
-        .filter(|kind| !matches!(kind, TokenKind::EndOfInput));
-    let text = found.map_or("unexpected end of input.", |_| "unexpected token.");
-    let span = err.span();
-    Error::new(301, Message::text("Parsing error"))
-        .with_span(crate::chumsky_span::span(*span))
-        .with_text(Message::text(text))
-        .with_expected(grammar::expected(err.expected()))
-        .with_found(self::found(found))
-        .with_recovery(Message::text("the command is skipped up to the next \".\""))
-        .with_help(Message::text(
-            "write one of the expected tokens here, or end the command before with \".\"",
-        ))
+/// an error of the parsing: a token that does not fit the grammar (301), or
+/// the end of input
+#[derive(Debug, Clone)]
+pub struct Error {
+    span: Span,
+    expected: Message,
+    found: Message,
+    end_of_input: bool,
+}
+
+impl Error {
+    /// `err`, an error of chumsky in the parsing
+    pub(super) fn of(err: &ErrorChumsky<'_>) -> Self {
+        // the end of input is a token too, shown as nothing found
+        let found = err
+            .found()
+            .map(|token| &token.value)
+            .filter(|kind| !matches!(kind, TokenKind::EndOfInput));
+        Error {
+            span: crate::chumsky_span::span(*err.span()),
+            expected: grammar::expected(err.expected()),
+            found: self::found(found),
+            end_of_input: found.is_none(),
+        }
+    }
+}
+
+impl Spanned for Error {
+    fn span(&self) -> Span {
+        self.span
+    }
+}
+
+impl Diagnostic for Error {
+    fn code(&self) -> i32 {
+        301
+    }
+
+    fn title(&self) -> Message {
+        Message::text("Parsing error")
+    }
+
+    /// the token is underlined: the text only says what is wrong, the
+    /// blocks give what was expected and what was found
+    fn text(&self) -> Message {
+        match self.end_of_input {
+            false => Message::text("unexpected token."),
+            true => Message::text("unexpected end of input."),
+        }
+    }
+
+    fn expected(&self) -> Message {
+        self.expected.clone()
+    }
+
+    fn found(&self) -> Message {
+        self.found.clone()
+    }
+
+    fn recovery(&self) -> Message {
+        Message::text("the command is skipped up to the next \".\"")
+    }
+
+    fn help(&self) -> Message {
+        Message::text("write one of the expected tokens here, or end the command before with \".\"")
+    }
 }
 
 /// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `EOI`

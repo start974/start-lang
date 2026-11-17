@@ -278,6 +278,10 @@ mod tests {
         fn label(&self) -> Option<ariadne::Color> {
             None
         }
+
+        fn bullets(&self) -> &[char] {
+            &['-']
+        }
     }
 
     #[test]

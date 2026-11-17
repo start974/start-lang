@@ -3,6 +3,8 @@
 mod error;
 mod parser;
 
+pub use error::Error;
+
 use errors::Partial;
 use ir::location::Spanned;
 use ir::pir;
@@ -17,11 +19,11 @@ pub trait Parsing {
     /// parse the whole token stream: its commands, in a file of its source,
     /// the ones in error skipped (an empty file if nothing could be parsed),
     /// and every parsing error
-    fn parse(&self) -> Partial<pir::File>;
+    fn parse(&self) -> Partial<pir::File, Error>;
 }
 
 impl Parsing for TokenStream {
-    fn parse(&self) -> Partial<pir::File> {
+    fn parse(&self) -> Partial<pir::File, Error> {
         use chumsky::prelude::*;
 
         let last = self.last_span();
@@ -45,7 +47,7 @@ impl Parsing for TokenStream {
             commands: Vec::new(),
             end: None,
         });
-        Partial::ok(file).with_errors(errs.iter().map(error::error_parsing))
+        Partial::ok(file).with_errors(errs.iter().map(Error::of))
     }
 }
 
@@ -54,10 +56,11 @@ mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use errors::printer::{ErrorPrinter as _, Part, Plain};
+    use errors::{Diagnostic as _, Message};
     use ir::location::{FileKind, SourceId};
 
     /// the commands of `text` parsed, and every parsing error
-    fn parse(text: &str) -> Partial<pir::File> {
+    fn parse(text: &str) -> Partial<pir::File, Error> {
         text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .map_errors(|err| errors::Error::of(&err))
             .into_result()
@@ -85,7 +88,7 @@ mod tests {
         let file = "def a := 1."
             .lex(source.clone(), FileKind::Code)
             .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse());
+            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)));
         assert_eq!(
             (file.value.source, file.value.kind),
             (source, FileKind::Code)
@@ -105,7 +108,7 @@ mod tests {
         let parsed = parse("#eval 1.\nd.\n#eval 2.\ndef := 2.\n#eval 3.");
         assert_eq!(parsed.errors.len(), 2);
         for err in &parsed.errors {
-            let recovery = err.recovery().map(|msg| Plain.message(msg, Part::Text));
+            let recovery = shown(err.recovery());
             assert_eq!(
                 recovery.as_deref(),
                 Some("the command is skipped up to the next \".\"")
@@ -119,14 +122,17 @@ mod tests {
         assert_eq!(parsed.errors.len(), 1);
     }
 
+    /// `msg` as written, none if it says nothing
+    fn shown(msg: Message) -> Option<String> {
+        (!msg.is_nil()).then(|| Plain.message(&msg, Part::Text))
+    }
+
     /// the text, expected and found of the only error of `text`
     fn only_error(text: &str) -> [Option<String>; 3] {
         let parsed = parse(text);
         assert_eq!(parsed.errors.len(), 1, "{text}");
         let err = parsed.errors.into_iter().next().unwrap();
-        let printer = Plain;
-        [err.text(), err.expected(), err.found()]
-            .map(|msg| msg.map(|msg| printer.message(msg, Part::Text)))
+        [err.text(), err.expected(), err.found()].map(shown)
     }
 
     #[test]
