@@ -353,7 +353,6 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
 /// lex operators
 pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<ErrorChumsky<'src>>> {
     choice((
-        just("?").to(token::Operator::Help),
         just(":=").to(token::Operator::EqDef),
         just(':').to(token::Operator::Colon),
         just('(').to(token::Operator::LParen),

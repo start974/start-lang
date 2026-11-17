@@ -28,11 +28,11 @@ N3 := N1
 $ startlang run builtin.snbx
 ? 245
 [501] Error: Name not found.
-   ╭─[ builtin.snbx:2:3 ]
+   ╭─[ builtin.snbx:2:7 ]
    │
- 2 │ ? nat.
-   │   ─┬─  
-   │    ╰─── Name nat not found.
+ 2 │ #help nat.
+   │       ─┬─  
+   │        ╰─── Name nat not found.
    │ 
    │ Help: define nat before this use, or check its spelling
    │ 
@@ -46,11 +46,11 @@ $ startlang run builtin.snbx
 $ startlang run error.snbx
 ? 245
 [501] Error: Name not found.
-   ╭─[ error.snbx:1:3 ]
+   ╭─[ error.snbx:1:7 ]
    │
- 1 │ ? Not_exists.
-   │   ─────┬────  
-   │        ╰────── Name Not_exists not found.
+ 1 │ #help Not_exists.
+   │       ─────┬────  
+   │            ╰────── Name Not_exists not found.
    │ 
    │ Help: define Not_exists before this use, or check its spelling
    │ 

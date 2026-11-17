@@ -2,9 +2,23 @@ use super::{Expression, ExpressionDefinition, TypeDefinition, Variable, operator
 use crate::location::{Span, Spanned};
 use crate::token::Token;
 
-pub mod keyword;
+// ============================================================================
+// Keyword
+// ============================================================================
+#[derive(Debug)]
+pub struct Definition;
 
-use keyword::*;
+#[derive(Debug)]
+pub struct Type;
+
+#[derive(Debug)]
+pub struct Eval;
+
+#[derive(Debug)]
+pub struct Check;
+
+#[derive(Debug)]
+pub struct Help;
 
 // ============================================================================
 // Command Kind
@@ -13,23 +27,23 @@ use keyword::*;
 #[derive(Debug)]
 pub enum CommandKind {
     ExpressionDefinition {
-        keyword: Token<keyword::Definition>,
+        keyword: Token<Definition>,
         def: Box<ExpressionDefinition>,
     },
     TypeDefinition {
-        keyword: Token<keyword::Type>,
+        keyword: Token<Type>,
         def: TypeDefinition,
     },
     Eval {
-        keyword: Token<keyword::Eval>,
+        keyword: Token<Eval>,
         expr: Expression,
     },
     TypeOf {
-        keyword: Token<keyword::Check>,
+        keyword: Token<Check>,
         expr: Expression,
     },
     Help {
-        keyword: Token<HelpKeyword>,
+        keyword: Token<Help>,
         var: Variable,
     },
 }

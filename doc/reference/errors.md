@@ -82,7 +82,7 @@ The commands checked against the kind of the file.
 
 | Code | Error | Why |
 |------|-------|-----|
-| [401](./errors/401.md) | Command outside a sandbox | A command (`#eval`, `#check`, `Help`) in a file of code: a `.scod` holds definitions only. |
+| [401](./errors/401.md) | Command outside a sandbox | A command (`#eval`, `#check`, `#help`) in a file of code: a `.scod` holds definitions only. |
 
 ## 5xx — Resolution
 

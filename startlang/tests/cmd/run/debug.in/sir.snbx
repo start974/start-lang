@@ -5,4 +5,4 @@ def b := true.
 def c := 'c'.
 #eval a.
 #check b.
-Help a.
+#help a.

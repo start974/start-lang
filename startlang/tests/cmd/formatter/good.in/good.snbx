@@ -1,5 +1,5 @@
 def a := 3.
-Help a.
+#help a.
 #eval a.
 
 type N1 := nat.

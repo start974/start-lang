@@ -1,7 +1,7 @@
-? Not_exists.
+#help Not_exists.
 
 type N := nat.
 
 (* N is type and definition *)
 def N : N := 3.
-? N.
+#help N.

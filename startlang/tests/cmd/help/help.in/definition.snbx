@@ -1,18 +1,18 @@
 def test0 := 0.
-Help test0.
+#help test0.
 
 (** document of a test*)
 def test1 := 1.
-Help test1.
+#help test1.
 
 (** document of a test with many lines:
   lines 1
   lines 2
 *)
 def test2 := 2.
-? test2.
+#help test2.
 
 
 (* not a documentation *)
 def test3 := 3.
-? test3.
+#help test3.

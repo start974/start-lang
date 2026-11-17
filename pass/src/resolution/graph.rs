@@ -499,9 +499,9 @@ mod tests {
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [503, 503, 501]);
         // a help of either kind
-        let sir = file("type T := nat.\nHelp y.\nHelp T.", FileKind::Sandbox);
+        let sir = file("type T := nat.\n#help y.\n#help T.", FileKind::Sandbox);
         let graph = Graph::new(&sir, &Env::default());
         assert_eq!(codes(&graph), [501]);
-        assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));
+        assert_eq!(target(&graph.value, 30, 31), Some(Target::Vertex(0)));
     }
 }

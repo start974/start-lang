@@ -4,7 +4,7 @@ def a := 3.
 type N1 := nat.
 (** definition of is nat *)
 def b : nat := ((a : nat) : N1).
-? b.
+#help b.
 #check b.
 #eval b.
 

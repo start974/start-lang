@@ -7,5 +7,5 @@ def b := (true : bool).
 def c := 'c'.
 #eval a.
 #check b.
-Help N.
-Help a.
+#help N.
+#help a.

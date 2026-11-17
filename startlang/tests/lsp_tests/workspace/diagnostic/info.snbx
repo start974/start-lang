@@ -6,5 +6,5 @@ type N := nat.
 def a : N := 1.
 
 #eval a.
-Help a.
+#help a.
 #check a.

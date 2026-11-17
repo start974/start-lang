@@ -249,18 +249,18 @@ mod tests {
             ]
         );
         assert_eq!(
-            parts(&mut session, "(** the answer *)\ndef b := 42.\nHelp b."),
+            parts(&mut session, "(** the answer *)\ndef b := 42.\n#help b."),
             [
                 part("Code", "(** the answer *)\ndef b := 42."),
                 part("Summary", "b : nat"),
-                part("Code", "Help b."),
+                part("Code", "#help b."),
                 part("Summary", "b : nat\n  the answer"),
             ]
         );
         // the type of a previous input, as written
         assert_eq!(
-            parts(&mut session, "Help a."),
-            [part("Code", "Help a."), part("Summary", "a : N")]
+            parts(&mut session, "#help a."),
+            [part("Code", "#help a."), part("Summary", "a : N")]
         );
     }
 

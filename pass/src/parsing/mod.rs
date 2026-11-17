@@ -172,7 +172,7 @@ mod tests {
         use pir::CommandKind;
         let keywords: Vec<_> = commands(
             "def a := 1. type T := nat.
-             #eval a. #check a. Help a. ? a.",
+             #eval a. #check a. #help a.",
         )
         .into_iter()
         .map(|kind| match kind {
@@ -183,10 +183,7 @@ mod tests {
             CommandKind::Help { keyword, var } => format!("{:?} {}", keyword.value, var.value),
         })
         .collect();
-        assert_eq!(
-            keywords,
-            ["Definition", "Type", "Eval", "Check", "Help a", "HelpOp a"]
-        );
+        assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
     }
 
     #[test]

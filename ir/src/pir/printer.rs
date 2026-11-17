@@ -3,7 +3,7 @@
 //! annotated with what each piece is (`Ann`); a `Printer` lays it out and
 //! gives each annotation its look.
 
-use crate::pir::command::keyword::{self, *};
+use crate::pir::command;
 use crate::pir::expression::definition::TypedBy;
 use crate::pir::file::EndOfInput;
 use crate::pir::operator::{Colon, Dot, EqDef, LParen, RParen};
@@ -112,7 +112,7 @@ fn name(var: &Token<String>, ann: Ann) -> Doc<'_> {
 // Keywords and operators
 // ============================================================================
 
-impl Pretty for keyword::Definition {
+impl Pretty for command::Definition {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
@@ -120,7 +120,7 @@ impl Pretty for keyword::Definition {
     }
 }
 
-impl Pretty for keyword::Type {
+impl Pretty for command::Type {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
@@ -128,7 +128,7 @@ impl Pretty for keyword::Type {
     }
 }
 
-impl Pretty for keyword::Eval {
+impl Pretty for command::Eval {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
@@ -136,7 +136,7 @@ impl Pretty for keyword::Eval {
     }
 }
 
-impl Pretty for keyword::Check {
+impl Pretty for command::Check {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
@@ -144,14 +144,11 @@ impl Pretty for keyword::Check {
     }
 }
 
-impl Pretty for HelpKeyword {
+impl Pretty for command::Help {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match self {
-            HelpKeyword::Help => text("Help", Ann::Keyword),
-            HelpKeyword::HelpOp => text("?", Ann::Operator),
-        }
+        text(crate::token::Command::Help.to_string(), Ann::Keyword)
     }
 }
 

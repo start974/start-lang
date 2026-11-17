@@ -170,14 +170,14 @@ mod tests {
     #[test]
     fn documentation_of_the_definitions() {
         let module = Session::default()
-            .typed("(** the answer *) def a := 42.\nHelp a.")
+            .typed("(** the answer *) def a := 42.\n#help a.")
             .ok()
             .unwrap();
         let a = &module.exprs()[0];
         assert_eq!(a.name(), "a");
         assert_eq!(a.doc().lines(), ["the answer".to_string()]);
         let tir::Command::HelpExpr(var) = &module.commands()[1] else {
-            panic!("a Help");
+            panic!("a #help");
         };
         assert_eq!(&module[var.value], a);
     }

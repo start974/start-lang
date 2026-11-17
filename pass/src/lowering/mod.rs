@@ -143,13 +143,13 @@ mod tests {
 
     #[test]
     fn a_command_in_a_file_of_code_left_out() {
-        let (file, errors) = lowered(FileKind::Code, "def x := 1.\n#eval x.\nHelp x.").into_pair();
+        let (file, errors) = lowered(FileKind::Code, "def x := 1.\n#eval x.\n#help x.").into_pair();
         let codes: Vec<_> = (&errors)
             .into_iter()
             .map(|err| (err.code(), err.span()))
             .collect();
         // the whole command, keyword and dot
-        assert_eq!(codes, [(401, span(12..20)), (401, span(21..28))]);
+        assert_eq!(codes, [(401, span(12..20)), (401, span(21..29))]);
         let sir::Content::Code(defs) = file.content else {
             panic!("a file of code");
         };
@@ -231,17 +231,11 @@ mod tests {
                     ty: builtin_t(BuiltinType::Nat, 19..22),
                 })),
             ),
-            ("Help y.", sir::Command::Help(node("y".into(), 5..6))),
+            ("#help y.", sir::Command::Help(node("y".into(), 6..7))),
         ];
         for (src, expected) in cases {
             assert_eq!(last(src), expected, "{src}");
         }
-    }
-
-    #[test]
-    fn keywords_merged() {
-        // each variant lowered to the same node, printed with the long keyword
-        assert_eq!(printed("? x."), printed("Help x."));
     }
 
     #[test]

@@ -389,7 +389,7 @@ mod tests {
         );
         // the commands available, in the note
         let [_, expected, _] = text_and_found("#evl 1.");
-        assert_eq!(expected.as_deref(), Some(r##""#eval", "#check""##));
+        assert_eq!(expected.as_deref(), Some(r##""#eval", "#check", "#help""##));
         // its comment goes to the next token
         let one = Number {
             value: 1u8.into(),

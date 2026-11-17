@@ -220,11 +220,11 @@ mod tests {
         type Expected = fn(&kir::Module) -> kir::CommandKind;
         let cases: [(&str, Expected); 2] = [
             // `help` takes both kinds
-            ("def x := 1.\nHelp x.", |m| {
-                kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
+            ("def x := 1.\n#help x.", |m| {
+                kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 18..19))
             }),
-            ("type T := nat.\nHelp T.", |m| {
-                kir::CommandKind::HelpType(reference(type_id(m, 0), 20..21))
+            ("type T := nat.\n#help T.", |m| {
+                kir::CommandKind::HelpType(reference(type_id(m, 0), 21..22))
             }),
         ];
         for (src, expected) in cases {
@@ -299,7 +299,7 @@ mod tests {
         let cases: [(&str, &[i32]); 8] = [
             // unknown
             ("#eval x.", &[501]),
-            ("Help y.", &[501]),
+            ("#help y.", &[501]),
             ("def a : U := 1 : V.", &[501, 501]),
             // a use before its definition
             ("#eval a.\ndef a := 1.", &[501]),
@@ -351,7 +351,7 @@ mod tests {
             ("def a := x.", replaced),
             ("type T := U.", replaced),
             ("#eval x.", replaced),
-            ("Help x.", "the command is left out"),
+            ("#help x.", "the command is left out"),
         ];
         for (src, recovery) in cases {
             let text = format!("{:?}", errors(src));
@@ -389,15 +389,15 @@ mod tests {
 
     #[test]
     fn shadowed_help_shows_the_definition_in_force() {
-        let module = resolve("def a := 1.\nHelp a.\ntype a := nat.\nHelp a.");
+        let module = resolve("def a := 1.\n#help a.\ntype a := nat.\n#help a.");
         let kinds: Vec<_> = module.commands().iter().map(kir::Command::kind).collect();
         assert_eq!(
             kinds[1],
-            &kir::CommandKind::HelpExpr(reference(expr_id(&module, 0), 17..18))
+            &kir::CommandKind::HelpExpr(reference(expr_id(&module, 0), 18..19))
         );
         assert_eq!(
             kinds[3],
-            &kir::CommandKind::HelpType(reference(type_id(&module, 0), 40..41))
+            &kir::CommandKind::HelpType(reference(type_id(&module, 0), 42..43))
         );
     }
 
@@ -456,7 +456,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "Help x.\n#eval 1.",
+            "#help x.\n#eval 1.",
         );
         assert_eq!(resolved.errors.len(), 1);
         let m = &resolved.value;

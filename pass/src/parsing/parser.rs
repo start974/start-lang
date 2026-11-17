@@ -279,62 +279,54 @@ where
 // Command
 // ===========================================================================
 
-fn kw_def<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::Definition>, Extra<'tokens>>
+fn kw_def<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Definition>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::Definition;
+    use pir::command::Definition;
     select! {
         token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "def" =>
             token.with_value(Definition),
     }
 }
 
-fn kw_eval<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::Eval>, Extra<'tokens>>
+fn kw_eval<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Eval>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Command(ir::token::Command::Eval), ..} =>
-            token.with_value(pir::command::keyword::Eval),
+            token.with_value(pir::command::Eval),
     }
 }
 
-fn kw_typeof<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::Check>, Extra<'tokens>>
+fn kw_typeof<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Check>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Command(ir::token::Command::Check), ..} =>
-            token.with_value(pir::command::keyword::Check),
+            token.with_value(pir::command::Check),
     }
 }
 
-fn kw_help<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::HelpKeyword>, Extra<'tokens>>
+fn kw_help<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Help>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::HelpKeyword;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Help" =>
-            token.with_value(HelpKeyword::Help),
-        token @ &Token {value: TokenKind::Operator(Operator::Help), ..} =>
-            token.with_value(HelpKeyword::HelpOp),
+        token @ &Token {value: TokenKind::Command(ir::token::Command::Help), ..} =>
+            token.with_value(pir::command::Help),
     }
 }
 
-fn kw_type<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::Type>, Extra<'tokens>>
+fn kw_type<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Type>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "type" =>
-            token.with_value(pir::command::keyword::Type),
+            token.with_value(pir::command::Type),
     }
 }
 
