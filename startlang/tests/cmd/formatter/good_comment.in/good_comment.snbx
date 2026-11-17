@@ -22,5 +22,5 @@ type (* comment 1 *)
 (* comment 4 *)
 .
 
-TypeOf (* type of a *)
+#check (* type of a *)
   a.

@@ -73,7 +73,7 @@ mod tests {
 
     #[test]
     fn parentheses_of_a_typed_expression_typed_kept() {
-        assert_eq!(formatted("TypeOf (a : T) : U."), "TypeOf (a : T) : U.");
+        assert_eq!(formatted("#check (a : T) : U."), "#check (a : T) : U.");
         assert_eq!(formatted("#eval ((a : T)) : U."), "#eval (a : T) : U.");
     }
 

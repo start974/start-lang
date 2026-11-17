@@ -1,13 +1,13 @@
-TypeOf true.
-TypeOf false.
+#check true.
+#check false.
 
 def a := true.
 def b : bool := a.
 
-TypeOf a.
+#check a.
 
 type B1 := bool.
 
 def c : B1 := b.
-TypeOf c.
+#check c.
 

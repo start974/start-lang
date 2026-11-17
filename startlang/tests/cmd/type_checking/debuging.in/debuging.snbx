@@ -22,4 +22,4 @@ def b := true.
 def c := '\\'.
 def t := true.
 
-?: b.
+#check b.

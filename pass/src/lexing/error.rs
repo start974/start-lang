@@ -13,8 +13,8 @@ pub(super) enum Custom {
     InvalidEscape,
     /// the comment ends at the end of the file
     CommentNotClosed,
-    /// the number is read as 0
-    NumberWithoutDigit,
+    /// a number of `Base` without digit: the number is read as 0
+    WithoutDigit(Base),
     /// the character is kept
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
@@ -23,11 +23,21 @@ pub(super) enum Custom {
     UnknownCommand,
 }
 
+/// the base of a number written with a prefix
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Base {
+    Hex,
+    Oct,
+    Bin,
+}
+
 impl Custom {
-    const ALL: [Custom; 6] = [
+    const ALL: [Custom; 8] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
-        Custom::NumberWithoutDigit,
+        Custom::WithoutDigit(Base::Hex),
+        Custom::WithoutDigit(Base::Oct),
+        Custom::WithoutDigit(Base::Bin),
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
@@ -37,7 +47,9 @@ impl Custom {
         match self {
             Custom::InvalidEscape => "invalid escape character",
             Custom::CommentNotClosed => "comment not closed",
-            Custom::NumberWithoutDigit => "number without digit",
+            Custom::WithoutDigit(Base::Hex) => "hexadecimal number without digit",
+            Custom::WithoutDigit(Base::Oct) => "octal number without digit",
+            Custom::WithoutDigit(Base::Bin) => "binary number without digit",
             Custom::UnescapedCharacter => "unescaped character",
             Custom::EmptyCharacter => "empty character",
             Custom::UnknownCommand => "unknown command",
@@ -48,7 +60,7 @@ impl Custom {
         match self {
             Custom::InvalidEscape => "the escape is replaced by '\u{FFFD}'",
             Custom::CommentNotClosed => "the comment ends at the end of the file",
-            Custom::NumberWithoutDigit => "the number is read as 0",
+            Custom::WithoutDigit(_) => "the number is read as 0",
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
             Custom::UnknownCommand => "the command is skipped",
@@ -57,22 +69,52 @@ impl Custom {
 
     fn help(self) -> Message {
         match self {
-            Custom::InvalidEscape => Message::text("write a valid escape"),
-            Custom::CommentNotClosed => {
-                Message::text("close it with ").append(Message::quoted("*)"))
-            }
-            Custom::NumberWithoutDigit => {
+            Custom::InvalidEscape => Message::text("write one of the escapes of the note"),
+            Custom::CommentNotClosed => Message::text("close the comment"),
+            Custom::WithoutDigit(_) => {
                 Message::text("write at least one digit of its base after the prefix")
             }
-            Custom::UnescapedCharacter => Message::text(r"write it as an escape: \', \n, \r or \t"),
+            Custom::UnescapedCharacter => {
+                Message::text("write it as one of the escapes of the note")
+            }
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
+            Custom::UnknownCommand => Message::text("write one of the commands of the note"),
+        }
+    }
+
+    /// what was expected instead, for the note: in the names of the grammar,
+    /// a fixed text in quotes; empty if nothing is said
+    fn expected(self) -> Message {
+        let items: &[&str] = match self {
+            Custom::InvalidEscape => &[
+                r#""\\""#,
+                r#""\"""#,
+                r#""\'""#,
+                r#""\n""#,
+                r#""\r""#,
+                r#""\t""#,
+                r#""\" DIGIT{3}"#,
+                r#""\x" DIGIT_HEX{2}"#,
+                r#""\o" DIGIT_OCT{3}"#,
+                r#""\u{" DIGIT_HEX+ "}""#,
+            ],
+            Custom::CommentNotClosed => &[r#""*)""#],
+            Custom::WithoutDigit(Base::Hex) => &[r#""0"…"9""#, r#""a"…"f""#, r#""A"…"F""#],
+            Custom::WithoutDigit(Base::Oct) => &[r#""0"…"7""#],
+            Custom::WithoutDigit(Base::Bin) => &[r#""0""#, r#""1""#],
+            Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
             Custom::UnknownCommand => {
-                Message::text("write one of the commands: ").append(Message::intersperse(
+                return Message::intersperse(
                     token::Command::ALL.map(|command| Message::quoted(command).important()),
                     Message::text(", "),
-                ))
+                );
             }
-        }
+            Custom::EmptyCharacter => return Message::nil(),
+        };
+        Message::intersperse(
+            items.iter().map(|item| Message::text(*item).important()),
+            Message::text(", "),
+        )
     }
 
     /// the error `message` was made from
@@ -93,6 +135,7 @@ pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
             let custom = Custom::of(msg);
             error
                 .with_text(Message::text(msg).with_text("."))
+                .with_expected_found(custom.expected(), Message::nil())
                 .with_recovery(Message::text(custom.recovery()))
                 .with_help(custom.help())
         }

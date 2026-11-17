@@ -303,16 +303,13 @@ where
 }
 
 fn kw_typeof<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::TypeOfKeyword>, Extra<'tokens>>
+-> impl Parser<'tokens, I, Token<pir::command::keyword::Check>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::TypeOfKeyword;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "TypeOf" =>
-            token.with_value(TypeOfKeyword::TypeOf),
-        token @ &Token {value: TokenKind::Operator(Operator::TypeOf), ..} =>
-            token.with_value(TypeOfKeyword::TypeOfOp),
+        token @ &Token {value: TokenKind::Command(ir::token::Command::Check), ..} =>
+            token.with_value(pir::command::keyword::Check),
     }
 }
 

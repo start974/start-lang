@@ -241,9 +241,7 @@ mod tests {
     #[test]
     fn keywords_merged() {
         // each variant lowered to the same node, printed with the long keyword
-        for (short, long) in [("?: 1.", "TypeOf 1."), ("? x.", "Help x.")] {
-            assert_eq!(printed(short), printed(long), "{short}");
-        }
+        assert_eq!(printed("? x."), printed("Help x."));
     }
 
     #[test]

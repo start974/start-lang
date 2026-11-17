@@ -17,13 +17,10 @@ pub struct Type;
 pub struct Eval;
 
 // ============================================================================
-// TypeOf Keyword
+// Check Keyword
 // ============================================================================
 #[derive(Debug)]
-pub enum TypeOfKeyword {
-    TypeOf,
-    TypeOfOp,
-}
+pub struct Check;
 
 // ============================================================================
 // Help Keyword

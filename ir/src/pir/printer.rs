@@ -136,14 +136,11 @@ impl Pretty for keyword::Eval {
     }
 }
 
-impl Pretty for TypeOfKeyword {
+impl Pretty for keyword::Check {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match self {
-            TypeOfKeyword::TypeOf => text("TypeOf", Ann::Keyword),
-            TypeOfKeyword::TypeOfOp => text("?:", Ann::Operator),
-        }
+        text(crate::token::Command::Check.to_string(), Ann::Keyword)
     }
 }
 

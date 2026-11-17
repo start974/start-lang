@@ -1,5 +1,5 @@
 use crate::lexing::ErrorChumsky;
-use crate::lexing::error::{Custom, TOKEN};
+use crate::lexing::error::{Base, Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
@@ -198,19 +198,20 @@ fn number_f<'src>(
         })
 }
 
-/// lex number with a base
+/// lex number with a base; without a digit, the error `without_digit`
 fn number_base_prefixed<'src>(
     prefix_lower: char,
     prefix_upper: char,
     radix: u32,
     digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
+    without_digit: Custom,
 ) -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
     let prefix = just("0").then(just(prefix_lower).or(just(prefix_upper)));
     prefix
         .ignore_then(number_f(radix, digit).or_not())
-        .validate(|number, e, emitter| {
+        .validate(move |number, e, emitter| {
             number.unwrap_or_else(|| {
-                emitter.emit(Rich::custom(e.span(), Custom::NumberWithoutDigit.message()));
+                emitter.emit(Rich::custom(e.span(), without_digit.message()));
                 BigUint::default()
             })
         })
@@ -222,21 +223,24 @@ fn number_dec<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<
 }
 /// lex hexadecimal number `"0" ("x" | "X") digit_hex ( digit_hex | _)*`
 pub fn number_hex<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('x', 'X', 16, digit_hex()).labelled("NUMBER_HEX")
+    number_base_prefixed('x', 'X', 16, digit_hex(), Custom::WithoutDigit(Base::Hex))
+        .labelled("NUMBER_HEX")
 }
 
 /// lex octal number `"0" ("o" | "O") digit_oct ( digit_oct | _)*`
 pub fn number_oct<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('o', 'O', 8, digit_oct()).labelled("NUMBER_OCT")
+    number_base_prefixed('o', 'O', 8, digit_oct(), Custom::WithoutDigit(Base::Oct))
+        .labelled("NUMBER_OCT")
 }
 
 /// lex binary number `"0" ("b" | "B") digit_bin ( digit_bin | _)*`
 pub fn number_bin<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('b', 'B', 2, digit_bin()).labelled("NUMBER_BIT")
+    number_base_prefixed('b', 'B', 2, digit_bin(), Custom::WithoutDigit(Base::Bin))
+        .labelled("NUMBER_BIT")
 }
 
 /// lex number
-/// in error (`Custom::NumberWithoutDigit`), lexed as 0: a base prefix without
+/// in error (`Custom::WithoutDigit`, with its `Base`), lexed as 0: a base prefix without
 /// a digit of its base after it
 /// ```ebnf
 /// NUMBER_WITHOUT_DIGIT := "0" ("x" | "X" | "o" | "O" | "b" | "B")
@@ -365,7 +369,6 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
 /// lex operators
 pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<ErrorChumsky<'src>>> {
     choice((
-        just("?:").to(token::Operator::TypeOf),
         just("?").to(token::Operator::Help),
         just(":=").to(token::Operator::EqDef),
         just(':').to(token::Operator::Colon),

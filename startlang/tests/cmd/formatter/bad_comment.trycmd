@@ -26,7 +26,7 @@ type (* comment 1 *)
 (* comment 4 *)
 .
 
-TypeOf (* type of a *)
+#check (* type of a *)
   a.
 
 ```
@@ -76,9 +76,9 @@ $ startlang format --diff bad_comment.snbx
   25      - (* comment 3 *) nat (* comment 4*).
   26      - 
   27      - 
-  28      - TypeOf (* type of a *) a.
+  28      - #check (* type of a *) a.
   29      - 
-       25 + TypeOf (* type of a *)
+       25 + #check (* type of a *)
        26 +   a.
 
 ```

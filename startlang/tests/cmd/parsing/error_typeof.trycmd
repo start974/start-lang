@@ -26,7 +26,7 @@ $ startlang run just_keyword.snbx
 [301] Error: Parsing error
    ╭─[ just_keyword.snbx:1:7 ]
    │
- 1 │ TypeOf.
+ 1 │ #check.
    │       ┬  
    │       ╰── unexpected token.
    │ 
@@ -38,11 +38,11 @@ $ startlang run just_keyword.snbx
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [301] Error: Parsing error
-   ╭─[ just_keyword.snbx:2:3 ]
+   ╭─[ just_keyword.snbx:2:7 ]
    │
- 2 │ ?:.
-   │   ┬  
-   │   ╰── unexpected token.
+ 2 │ #check.
+   │       ┬  
+   │       ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 

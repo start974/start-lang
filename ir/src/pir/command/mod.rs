@@ -25,7 +25,7 @@ pub enum CommandKind {
         expr: Expression,
     },
     TypeOf {
-        keyword: Token<TypeOfKeyword>,
+        keyword: Token<keyword::Check>,
         expr: Expression,
     },
     Help {

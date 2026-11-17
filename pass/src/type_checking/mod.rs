@@ -152,7 +152,7 @@ mod tests {
     fn no_cascade_from_a_broken_definition() {
         // only the original errors: the uses of `a` and `b` fail silently
         assert_eq!(
-            type_source("def a : char := 1.\n#eval a.\ndef b := a.\nTypeOf b.\n#eval 2 : bool."),
+            type_source("def a : char := 1.\n#eval a.\ndef b := a.\n#check b.\n#eval 2 : bool."),
             Err(vec![701, 701])
         );
     }
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let errors = Session::default()
-            .typed("#eval 1.\n#eval 1 : char.\nTypeOf 'c'.")
+            .typed("#eval 1.\n#eval 1 : char.\n#check 'c'.")
             .err()
             .unwrap_or_default();
         assert_eq!(errors.len(), 1);

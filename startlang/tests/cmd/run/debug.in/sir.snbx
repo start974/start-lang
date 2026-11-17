@@ -4,5 +4,5 @@ def a : N := (42 : nat).
 def b := true.
 def c := 'c'.
 #eval a.
-TypeOf b.
+#check b.
 Help a.

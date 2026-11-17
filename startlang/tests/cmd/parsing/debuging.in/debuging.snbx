@@ -18,7 +18,7 @@ def c
 
 #eval long_number.
 
-TypeOf n.
+#check n.
 
 def b := true.
 

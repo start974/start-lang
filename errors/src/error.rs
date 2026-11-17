@@ -7,8 +7,10 @@ pub struct Error {
     header: Message,
     span: Span,
     text: Option<Message>,
-    /// what the pass expected here, and what it found instead
-    expected_found: Option<(Message, Message)>,
+    /// what the pass expected here
+    expected: Option<Message>,
+    /// what it found instead
+    found: Option<Message>,
     /// how the pass corrected the error to go on
     recovery: Option<Message>,
     /// how the user can fix the error
@@ -23,7 +25,8 @@ impl Error {
             header,
             span: Span::default(),
             text: None,
-            expected_found: None,
+            expected: None,
+            found: None,
             recovery: None,
             help: None,
         }
@@ -42,11 +45,11 @@ impl Error {
     }
 
     pub fn expected(&self) -> Option<&Message> {
-        self.expected_found.as_ref().map(|(expected, _)| expected)
+        self.expected.as_ref()
     }
 
     pub fn found(&self) -> Option<&Message> {
-        self.expected_found.as_ref().map(|(_, found)| found)
+        self.found.as_ref()
     }
 
     pub fn recovery(&self) -> Option<&Message> {
@@ -62,7 +65,6 @@ impl Error {
         ]
         .into_iter()
         .filter_map(|(name, message)| Some((name, message?)))
-        .filter(|(_, message)| !message.is_nil())
         .collect()
     }
 
@@ -78,9 +80,11 @@ impl Error {
         self
     }
 
-    /// what the pass expected here, and what it found instead
+    /// what the pass expected here, and what it found instead; each one
+    /// `None` if it is empty
     pub fn with_expected_found(mut self, expected: Message, found: Message) -> Self {
-        self.expected_found = Some((expected, found));
+        self.expected = Some(expected).filter(|expected| !expected.is_nil());
+        self.found = Some(found).filter(|found| !found.is_nil());
         self
     }
 
@@ -240,6 +244,8 @@ mod tests {
             "This is a help."
         );
         assert_eq!(error.span(), Span::new(0, 5));
+        // nothing found: none
+        assert!(error.found().is_none());
     }
 
     #[test]

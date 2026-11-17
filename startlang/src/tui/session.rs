@@ -233,7 +233,7 @@ mod tests {
         assert_eq!(
             parts(
                 &mut session,
-                "type   N:=nat.\ndef a : N := 3.\n#eval a. TypeOf a."
+                "type   N:=nat.\ndef a : N := 3.\n#eval a. #check a."
             ),
             [
                 // a type definition has no summary
@@ -241,10 +241,10 @@ mod tests {
                 part("Code", "def a : N := 3."),
                 // the type of `a` is the one `N` stands for
                 part("Summary", "a : nat"),
-                // the command as written (`?:`, not `TypeOf`)
+                // each command, then its summary
                 part("Code", "#eval a."),
                 part("Summary", "3 : nat"),
-                part("Code", "TypeOf a."),
+                part("Code", "#check a."),
                 part("Summary", "nat"),
             ]
         );

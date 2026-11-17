@@ -31,7 +31,7 @@ type (* comment 1 *)
 (* comment 4 *)
 .
 
-TypeOf (* type of a *)
+#check (* type of a *)
   a.
 ```
 
@@ -63,7 +63,7 @@ $ startlang format --diff good_comment.snbx
   22   22 | (* comment 4 *)
   23   23 | .
   24   24 | 
-  25   25 | TypeOf (* type of a *)
+  25   25 | #check (* type of a *)
   26   26 |   a.
 
 ```

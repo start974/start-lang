@@ -146,7 +146,6 @@ pub enum Operator {
     EqDef,
     LParen,
     RParen,
-    TypeOf,
     Help,
     Dot,
 }
@@ -158,7 +157,6 @@ impl std::fmt::Display for Operator {
             Operator::EqDef => write!(f, ":="),
             Operator::LParen => write!(f, "("),
             Operator::RParen => write!(f, ")"),
-            Operator::TypeOf => write!(f, "?:"),
             Operator::Help => write!(f, "?"),
             Operator::Dot => write!(f, "."),
         }
@@ -177,21 +175,27 @@ pub struct Number {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     Eval,
+    Check,
 }
 
 impl Command {
-    pub const ALL: [Command; 1] = [Command::Eval];
+    pub const ALL: [Command; 2] = [Command::Eval, Command::Check];
 
     /// its name, without the `#`
     pub fn name(self) -> &'static str {
         match self {
             Command::Eval => "eval",
+            Command::Check => "check",
         }
     }
 
     /// the command named `name`, without the `#`
     pub fn of(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|command| command.name() == name)
+        match name {
+            "eval" => Some(Command::Eval),
+            "check" => Some(Command::Check),
+            _ => None,
+        }
     }
 }
 

@@ -166,8 +166,16 @@ mod tests {
                 [
                     Some("invalid escape character.".into()),
                     Some("the escape is replaced by '\u{FFFD}'".into()),
-                    Some("write a valid escape".into()),
+                    Some("write one of the escapes of the note".into()),
                 ]
+            );
+            let [_, expected, _] = text_and_found(text);
+            assert_eq!(
+                expected.as_deref(),
+                Some(concat!(
+                    r#""\\", "\"", "\'", "\n", "\r", "\t", "\" DIGIT{3}, "#,
+                    r#""\x" DIGIT_HEX{2}, "\o" DIGIT_OCT{3}, "\u{" DIGIT_HEX+ "}""#
+                ))
             );
             let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
             assert_eq!(
@@ -188,9 +196,11 @@ mod tests {
             [
                 Some("comment not closed.".into()),
                 Some("the comment ends at the end of the file".into()),
-                Some("close it with \"*)\"".into()),
+                Some("close the comment".into()),
             ]
         );
+        let [_, expected, _] = text_and_found("(* abc");
+        assert_eq!(expected.as_deref(), Some(r#""*)""#));
         let end = tokens.last().unwrap();
         assert_eq!(end.value, TokenKind::EndOfInput);
         assert_eq!(end.leading, vec![Comment::from(" abc").into()]);
@@ -226,12 +236,19 @@ mod tests {
 
     #[test]
     fn base_prefix_without_digit_is_read_as_zero() {
-        for (text, rest) in [("0x", None), ("0o9", Some(9u8)), ("0b2", Some(2))] {
+        for (text, rest, base, digits) in [
+            ("0x", None, "hexadecimal", r#""0"…"9", "a"…"f", "A"…"F""#),
+            ("0o9", Some(9u8), "octal", r#""0"…"7""#),
+            ("0b2", Some(2), "binary", r#""0", "1""#),
+        ] {
             let (messages, tokens) = only_error(text);
+            // the digits of its base, in the note
+            let [_, expected, _] = text_and_found(text);
+            assert_eq!(expected.as_deref(), Some(digits), "{text}");
             assert_eq!(
                 messages,
                 [
-                    Some("number without digit.".into()),
+                    Some(format!("{base} number without digit.")),
                     Some("the number is read as 0".into()),
                     Some("write at least one digit of its base after the prefix".into()),
                 ],
@@ -256,7 +273,7 @@ mod tests {
         let unescaped = [
             "unescaped character.",
             "the character is kept",
-            r"write it as an escape: \', \n, \r or \t",
+            "write it as one of the escapes of the note",
         ];
         let empty = [
             "empty character.",
@@ -266,7 +283,7 @@ mod tests {
         let invalid = [
             "invalid escape character.",
             "the escape is replaced by '\u{FFFD}'",
-            "write a valid escape",
+            "write one of the escapes of the note",
         ];
         let replaced = char::REPLACEMENT_CHARACTER;
         for (text, messages, kept) in [
@@ -310,9 +327,12 @@ mod tests {
             [
                 Some("unknown command.".into()),
                 Some("the command is skipped".into()),
-                Some(r##"write one of the commands: "#eval""##.into()),
+                Some("write one of the commands of the note".into()),
             ]
         );
+        // the commands available, in the note
+        let [_, expected, _] = text_and_found("#evl 1.");
+        assert_eq!(expected.as_deref(), Some(r##""#eval", "#check""##));
         // its comment goes to the next token
         let one = Number {
             value: 1u8.into(),

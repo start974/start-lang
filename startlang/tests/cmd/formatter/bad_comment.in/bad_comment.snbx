@@ -25,5 +25,5 @@ type (* comment 1 *) N1 (* comment 2 *) :=
 (* comment 3 *) nat (* comment 4*).
 
 
-TypeOf (* type of a *) a.
+#check (* type of a *) a.
 
