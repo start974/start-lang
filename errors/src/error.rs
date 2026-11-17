@@ -1,6 +1,9 @@
+#![allow(deprecated)] // the definitions themselves: only their uses warn
+
 use crate::message::Message;
 use location::{Span, Spanned, SpannedSet};
 
+#[deprecated(note = "an error of a pass implements `Diagnostic`; the printer will print it")]
 #[derive(Debug)]
 pub struct Error {
     code: i32,
@@ -140,6 +143,7 @@ impl SpannedSet for Error {
 
 /// the errors of a source, its source given when they are printed; none
 /// by default
+#[deprecated(note = "the errors of a source will be an iterator of `Diagnostic`")]
 #[derive(Debug, Default)]
 pub struct Errors {
     errs: Vec<Error>,
