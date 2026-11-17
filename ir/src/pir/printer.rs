@@ -128,14 +128,11 @@ impl Pretty for keyword::Type {
     }
 }
 
-impl Pretty for EvalKeyword {
+impl Pretty for keyword::Eval {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match self {
-            EvalKeyword::Eval => text("Eval", Ann::Keyword),
-            EvalKeyword::EvalOp => text("$", Ann::Operator),
-        }
+        text(crate::token::Command::Eval.to_string(), Ann::Keyword)
     }
 }
 

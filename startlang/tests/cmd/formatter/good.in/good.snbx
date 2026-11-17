@@ -1,6 +1,6 @@
 def a := 3.
 Help a.
-Eval a.
+#eval a.
 
 type N1 := nat.
 (** b is Natural number *)

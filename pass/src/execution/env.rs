@@ -36,7 +36,7 @@ pub struct Values(HashMap<ExprId, Value>);
 impl Values {
     /// the value of the `Eval` `id`; panics if the module has no such `Eval`
     pub fn get(&self, id: ExprId) -> &Value {
-        self.0.get(&id).expect("a value per Eval")
+        self.0.get(&id).expect("a value per #eval")
     }
 }
 

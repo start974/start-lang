@@ -10,7 +10,7 @@ $ startlang format overrite.snbx
 $ startlang format --print good.snbx
 def a := 3.
 Help a.
-Eval a.
+#eval a.
 
 type N1 := nat.
 (** b is Natural number *)
@@ -24,7 +24,7 @@ $ startlang format --diff good.snbx
 ? 1
    1    1 | def a := 3.
    2    2 | Help a.
-   3    3 | Eval a.
+   3    3 | #eval a.
    4    4 | 
    5    5 | type N1 := nat.
    6    6 | (** b is Natural number *)

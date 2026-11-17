@@ -146,7 +146,6 @@ pub enum Operator {
     EqDef,
     LParen,
     RParen,
-    Eval,
     TypeOf,
     Help,
     Dot,
@@ -159,7 +158,6 @@ impl std::fmt::Display for Operator {
             Operator::EqDef => write!(f, ":="),
             Operator::LParen => write!(f, "("),
             Operator::RParen => write!(f, ")"),
-            Operator::Eval => write!(f, "$"),
             Operator::TypeOf => write!(f, "?:"),
             Operator::Help => write!(f, "?"),
             Operator::Dot => write!(f, "."),
@@ -175,9 +173,38 @@ pub struct Number {
     pub text: String,
 }
 
+/// a command of a sandbox: `#` then its name, one token
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    Eval,
+}
+
+impl Command {
+    pub const ALL: [Command; 1] = [Command::Eval];
+
+    /// its name, without the `#`
+    pub fn name(self) -> &'static str {
+        match self {
+            Command::Eval => "eval",
+        }
+    }
+
+    /// the command named `name`, without the `#`
+    pub fn of(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|command| command.name() == name)
+    }
+}
+
+impl std::fmt::Display for Command {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "#{}", self.name())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
     Identifier(String),
+    Command(Command),
     Number(Number),
     Character(char),
     Operator(Operator),
@@ -188,6 +215,7 @@ impl std::fmt::Display for TokenKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             TokenKind::Identifier(s) => write!(f, "{s}"),
+            TokenKind::Command(command) => write!(f, "{command}"),
             TokenKind::Number(n) => write!(f, "{}", n.text),
             TokenKind::Character(c) => write!(f, "'{c}'"),
             TokenKind::Operator(op) => write!(f, "{op}"),

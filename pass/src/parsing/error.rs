@@ -35,6 +35,7 @@ fn found(found: Option<&TokenKind>) -> Message {
     match found {
         None | Some(TokenKind::EndOfInput) => Message::text(grammar::EOI).important(),
         Some(token @ TokenKind::Identifier(_)) => named("IDENTIFIER", token),
+        Some(token @ TokenKind::Command(_)) => named("COMMAND", token),
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
         Some(token @ TokenKind::Operator(_)) => Message::quoted(token).important(),

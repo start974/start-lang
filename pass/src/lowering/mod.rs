@@ -143,13 +143,13 @@ mod tests {
 
     #[test]
     fn a_command_in_a_file_of_code_left_out() {
-        let (file, errors) = lowered(FileKind::Code, "def x := 1.\nEval x.\nHelp x.").into_pair();
+        let (file, errors) = lowered(FileKind::Code, "def x := 1.\n#eval x.\nHelp x.").into_pair();
         let codes: Vec<_> = (&errors)
             .into_iter()
             .map(|err| (err.code(), err.span()))
             .collect();
         // the whole command, keyword and dot
-        assert_eq!(codes, [(401, span(12..19)), (401, span(20..27))]);
+        assert_eq!(codes, [(401, span(12..20)), (401, span(21..28))]);
         let sir::Content::Code(defs) = file.content else {
             panic!("a file of code");
         };
@@ -160,41 +160,41 @@ mod tests {
     fn expressions() {
         let cases = [
             // an unknown name is no error here: nothing is resolved
-            ("Eval x.", var_e("x", 5..6)),
-            ("Eval 42.", number(42, 5..7)),
-            ("Eval true.", boolean(true, 5..9)),
-            ("Eval false.", boolean(false, 5..10)),
-            ("Eval 'c'.", character('c', 5..8)),
+            ("#eval x.", var_e("x", 6..7)),
+            ("#eval 42.", number(42, 6..8)),
+            ("#eval true.", boolean(true, 6..10)),
+            ("#eval false.", boolean(false, 6..11)),
+            ("#eval 'c'.", character('c', 6..9)),
             // the parentheses only widen the span
             (
-                "Eval ((x)).",
+                "#eval ((x)).",
                 sir::Expression {
-                    span: span(5..10),
-                    ..var_e("x", 7..8)
+                    span: span(6..11),
+                    ..var_e("x", 8..9)
                 },
             ),
             (
-                "Eval x : T.",
-                expr(
-                    sir::ExpressionKind::Typed {
-                        expr: Box::new(var_e("x", 5..6)),
-                        ty: var_t("T", 9..10),
-                    },
-                    5..10,
-                ),
-            ),
-            // a typed expression in parentheses: the span of the parentheses
-            (
-                "Eval (x : T).",
+                "#eval x : T.",
                 expr(
                     sir::ExpressionKind::Typed {
                         expr: Box::new(var_e("x", 6..7)),
                         ty: var_t("T", 10..11),
                     },
-                    5..12,
+                    6..11,
                 ),
             ),
-            ("Eval (* one *) 1 (* still one *).", number(1, 15..16)),
+            // a typed expression in parentheses: the span of the parentheses
+            (
+                "#eval (x : T).",
+                expr(
+                    sir::ExpressionKind::Typed {
+                        expr: Box::new(var_e("x", 7..8)),
+                        ty: var_t("T", 11..12),
+                    },
+                    6..13,
+                ),
+            ),
+            ("#eval (* one *) 1 (* still one *).", number(1, 16..17)),
         ];
         for (src, expected) in cases {
             assert_eq!(last(src), sir::Command::Eval(expected), "{src}");
@@ -241,11 +241,7 @@ mod tests {
     #[test]
     fn keywords_merged() {
         // each variant lowered to the same node, printed with the long keyword
-        for (short, long) in [
-            ("$ 1.", "Eval 1."),
-            ("?: 1.", "TypeOf 1."),
-            ("? x.", "Help x."),
-        ] {
+        for (short, long) in [("?: 1.", "TypeOf 1."), ("? x.", "Help x.")] {
             assert_eq!(printed(short), printed(long), "{short}");
         }
     }
@@ -253,7 +249,7 @@ mod tests {
     #[test]
     fn source_order_kept() {
         // the redefinition and the use before the definition stay as written
-        let src = "Eval a.\ndef a := 1.\ndef a := 2.";
+        let src = "#eval a.\ndef a := 1.\ndef a := 2.";
         assert_eq!(printed(src), "eval a\ndef a := 1\ndef a := 2");
     }
 
@@ -326,7 +322,7 @@ mod tests {
 
     #[test]
     fn printed_with_its_documentation() {
-        let src = "(** m *)\n\n(** d *)\ndef a := 1.\nEval a.";
+        let src = "(** m *)\n\n(** d *)\ndef a := 1.\n#eval a.";
         assert_eq!(printed(src), "(** m *)\n\n(** d *)\ndef a := 1\neval a");
     }
 }

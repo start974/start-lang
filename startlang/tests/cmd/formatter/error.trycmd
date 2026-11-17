@@ -3,11 +3,11 @@
 $ startlang format lexer.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ lexer.snbx:1:8 ]
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── unexpected character.
+ 1 │ #eval '1.
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
@@ -45,11 +45,11 @@ $ startlang format parser.snbx
 $ startlang format --print lexer.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ lexer.snbx:1:8 ]
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── unexpected character.
+ 1 │ #eval '1.
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
@@ -86,11 +86,11 @@ $ startlang format --print parser.snbx
 $ startlang format --diff lexer.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ lexer.snbx:1:8 ]
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── unexpected character.
+ 1 │ #eval '1.
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 

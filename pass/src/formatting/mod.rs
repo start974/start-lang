@@ -63,24 +63,24 @@ mod tests {
 
     #[test]
     fn useless_parentheses_removed() {
-        assert_eq!(formatted("Eval ((a))."), "Eval a.");
+        assert_eq!(formatted("#eval ((a))."), "#eval a.");
         assert_eq!(
             formatted("def b := (true : bool)."),
             "def b := true : bool."
         );
-        assert_eq!(formatted("Eval (a) : U."), "Eval a : U.");
+        assert_eq!(formatted("#eval (a) : U."), "#eval a : U.");
     }
 
     #[test]
     fn parentheses_of_a_typed_expression_typed_kept() {
         assert_eq!(formatted("TypeOf (a : T) : U."), "TypeOf (a : T) : U.");
-        assert_eq!(formatted("Eval ((a : T)) : U."), "Eval (a : T) : U.");
+        assert_eq!(formatted("#eval ((a : T)) : U."), "#eval (a : T) : U.");
     }
 
     #[test]
     fn parentheses_with_a_comment_kept() {
-        assert_eq!(formatted("Eval (* c *) (a)."), "Eval (* c *) (a).");
-        let mut file = parse("Eval (a (* c *)).").format();
+        assert_eq!(formatted("#eval (* c *) (a)."), "#eval (* c *) (a).");
+        let mut file = parse("#eval (a (* c *)).").format();
         let Some(CommandKind::Eval { expr, .. }) = file.commands.pop().map(|c| c.kind) else {
             panic!("not an eval")
         };
@@ -89,13 +89,13 @@ mod tests {
 
     #[test]
     fn numbers_with_their_base_grouped_again() {
-        assert_eq!(formatted("Eval 1000000."), "Eval 1_000_000.");
-        assert_eq!(formatted("Eval 1_0."), "Eval 10.");
-        assert_eq!(formatted("Eval 0XA_b."), "Eval 0xab.");
-        assert_eq!(formatted("Eval 0xFFFFF."), "Eval 0xf_ffff.");
-        assert_eq!(formatted("Eval 0B1__0."), "Eval 0b10.");
-        assert_eq!(formatted("Eval 0o17777."), "Eval 0o17_777.");
-        assert_eq!(formatted("Eval 007."), "Eval 007.");
+        assert_eq!(formatted("#eval 1000000."), "#eval 1_000_000.");
+        assert_eq!(formatted("#eval 1_0."), "#eval 10.");
+        assert_eq!(formatted("#eval 0XA_b."), "#eval 0xab.");
+        assert_eq!(formatted("#eval 0xFFFFF."), "#eval 0xf_ffff.");
+        assert_eq!(formatted("#eval 0B1__0."), "#eval 0b10.");
+        assert_eq!(formatted("#eval 0o17777."), "#eval 0o17_777.");
+        assert_eq!(formatted("#eval 007."), "#eval 007.");
     }
 
     #[test]

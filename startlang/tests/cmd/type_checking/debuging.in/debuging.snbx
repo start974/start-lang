@@ -16,7 +16,7 @@ def c
   : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
   long_number.
 
-$ long_number.
+#eval long_number.
 
 def b := true.
 def c := '\\'.

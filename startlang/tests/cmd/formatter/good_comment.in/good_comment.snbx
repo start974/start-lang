@@ -8,7 +8,7 @@ def (* comment1 *)
   := (* comment 5 *) 3
 (* comment 6 *)
 .
-Eval (* Eval var a *) a (* Eval last comment *).
+#eval (* #eval var a *) a (* #eval last comment *).
 
 def b : nat := (* many comment
   bla bla bla

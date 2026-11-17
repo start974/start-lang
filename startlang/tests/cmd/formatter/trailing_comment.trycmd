@@ -8,5 +8,5 @@ def a := 1. (** not the doc of b *)
 def b := 2. (* note *) (* two *)
 (** doc of c *)
 def c := 3.
-Eval (* x *) a. (** end *)
+#eval (* x *) a. (** end *)
 ```

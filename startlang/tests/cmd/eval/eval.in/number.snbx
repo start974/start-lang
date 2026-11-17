@@ -1,10 +1,10 @@
-Eval 42.
+#eval 42.
 
-Eval 0X2A.
-Eval 0x2A.
+#eval 0X2A.
+#eval 0x2A.
 
-Eval 0O52.
-Eval 0o52.
+#eval 0O52.
+#eval 0o52.
 
-Eval 0b101010.
-Eval 0b101010.
+#eval 0b101010.
+#eval 0b101010.

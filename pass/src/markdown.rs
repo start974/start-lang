@@ -162,14 +162,14 @@ mod tests {
 
     #[test]
     fn a_block_of_code_and_its_language() {
-        let doc = documentation(" example:\n  ```st\n  Eval a.\n  ```\n");
+        let doc = documentation(" example:\n  ```st\n  #eval a.\n  ```\n");
         assert_eq!(
             doc.blocks(),
             [
                 Block::Paragraph(vec![text("example:")]),
                 Block::Code {
                     lang: Some("st".into()),
-                    text: "Eval a.\n".into(),
+                    text: "#eval a.\n".into(),
                 },
             ]
         );

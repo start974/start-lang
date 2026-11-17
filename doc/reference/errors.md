@@ -59,7 +59,7 @@ The text cut into tokens.
 
 | Code | Error | Why |
 |------|-------|-----|
-| [201](./errors/201.md) | Lexing error | A character that starts no token, a comment not closed, a character literal empty, of several characters, or with a bad escape. |
+| [201](./errors/201.md) | Lexing error | A character that starts no token, a command unknown (`#evl`, `#` alone), a comment not closed, a character literal empty, of several characters, or with a bad escape. |
 
 ## 3xx — Parsing
 
@@ -75,7 +75,7 @@ The commands checked against the kind of the file.
 
 | Code | Error | Why |
 |------|-------|-----|
-| [401](./errors/401.md) | Command outside a sandbox | A command (`Eval`, `TypeOf`, `Help`) in a file of code: a `.scod` holds definitions only. |
+| [401](./errors/401.md) | Command outside a sandbox | A command (`#eval`, `TypeOf`, `Help`) in a file of code: a `.scod` holds definitions only. |
 
 ## 5xx — Resolution
 

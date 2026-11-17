@@ -45,7 +45,7 @@ mod tests {
 
     #[test]
     fn whole_source_up_to_end_of_input() {
-        let tokens = tokens("Eval 1.\nEval 2.  (* end *)\n");
+        let tokens = tokens("#eval 1.\n#eval 2.  (* end *)\n");
         assert_eq!(tokens.len(), 7);
         assert_eq!(tokens[2], TokenKind::Operator(Operator::Dot));
         assert_eq!(tokens[5], TokenKind::Operator(Operator::Dot));
@@ -114,8 +114,8 @@ mod tests {
 
     #[test]
     fn comments_after_other_tokens_go_before_the_next() {
-        // after `Eval`: before `1`; on the line after the dot: before `Def`
-        let tokens = lex("Eval (* x *) 1.\n(* c *) def b := 2.");
+        // after `#eval`: before `1`; on the line after the dot: before `def`
+        let tokens = lex("#eval (* x *) 1.\n(* c *) def b := 2.");
         assert!(tokens.iter().all(|token| token.trailing.is_empty()));
         assert_eq!(tokens[1].leading, vec![Comment::from(" x ").into()]);
         assert_eq!(tokens[3].leading, vec![Comment::from(" c ").into()]);
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn tokens_keep_their_source() {
-        let tokens = "Eval 1."
+        let tokens = "#eval 1."
             .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .ok()
@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn spans_are_positions_in_the_source() {
-        let tokens = "  Eval 1."
+        let tokens = "  #eval 1."
             .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
             .into_result()
             .ok()
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn comment_not_closed_ends_at_the_end_of_the_file() {
-        let (messages, tokens) = only_error("Eval 1 (* abc");
+        let (messages, tokens) = only_error("#eval 1 (* abc");
         assert_eq!(
             messages,
             [
@@ -289,6 +289,54 @@ mod tests {
     }
 
     #[test]
+    fn a_command_is_one_token() {
+        use ir::token::Command;
+        assert_eq!(
+            tokens("#eval eval"),
+            vec![
+                TokenKind::Command(Command::Eval),
+                // without `#`, a name
+                TokenKind::Identifier("eval".into()),
+                TokenKind::EndOfInput,
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unknown_command_is_one_error_and_skipped() {
+        let (messages, tokens) = only_error("(* c *) #evl 1.");
+        assert_eq!(
+            messages,
+            [
+                Some("unknown command.".into()),
+                Some("the command is skipped".into()),
+                Some(r##"write one of the commands: "#eval""##.into()),
+            ]
+        );
+        // its comment goes to the next token
+        let one = Number {
+            value: 1u8.into(),
+            text: "1".into(),
+        };
+        assert_eq!(tokens[0].value, TokenKind::Number(one));
+        assert_eq!(tokens[0].leading, vec![Comment::from(" c ").into()]);
+    }
+
+    #[test]
+    fn a_dollar_is_an_unexpected_character() {
+        let (messages, _) = only_error("$ 1.");
+        assert_eq!(messages[0], Some("unexpected character.".into()));
+    }
+
+    #[test]
+    fn a_hash_without_its_name_is_an_unknown_command() {
+        // the space ends the token: `eval` alone is a name
+        let (messages, tokens) = only_error("# eval");
+        assert_eq!(messages[0], Some("unknown command.".into()));
+        assert_eq!(tokens[0].value, TokenKind::Identifier("eval".into()));
+    }
+
+    #[test]
     fn escaped_characters() {
         assert_eq!(
             tokens(r"'\'' '\n' '\\' 'é'"),
@@ -344,11 +392,11 @@ mod tests {
     #[test]
     fn unexpected_character_names_it_in_found() {
         assert_eq!(
-            text_and_found("Eval #."),
+            text_and_found("#eval $."),
             [
                 Some("unexpected character.".into()),
                 Some("TOKEN".into()),
-                Some("\"#\"".into())
+                Some("\"$\"".into())
             ]
         );
     }
@@ -370,10 +418,10 @@ mod tests {
         let Partial {
             value: tokens,
             errors,
-        } = "Eval 1 # 2.\nEval 3 ~ 4.".lex(SourceId::File("test.snbx".into()), FileKind::Sandbox);
+        } = "#eval 1 $ 2.\n#eval 3 ~ 4.".lex(SourceId::File("test.snbx".into()), FileKind::Sandbox);
         assert_eq!(errors.len(), 2);
         assert!(
-            !"Eval 1 # 2."
+            !"#eval 1 $ 2."
                 .lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
                 .is_ok()
         );

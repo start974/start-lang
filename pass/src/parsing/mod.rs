@@ -66,14 +66,14 @@ mod tests {
 
     #[test]
     fn whole_file() {
-        let parsed = parse("def a := 1.\nEval a.\n$ (a : nat).");
+        let parsed = parse("def a := 1.\n#eval a.\n#eval (a : nat).");
         assert!(parsed.is_ok());
         assert_eq!(parsed.value.commands.len(), 3);
     }
 
     #[test]
     fn the_file_with_errors_keeps_the_other_commands() {
-        let parsed = parse("def := 1.\nEval 2.");
+        let parsed = parse("def := 1.\n#eval 2.");
         assert_eq!(parsed.errors.len(), 1);
         assert_eq!(parsed.value.commands.len(), 1);
     }
@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn every_broken_command_is_reported() {
         // `d.` and `def := 2.` are broken; parsing goes on after each one
-        let parsed = parse("Eval 1.\nd.\nEval 2.\ndef := 2.\nEval 3.");
+        let parsed = parse("#eval 1.\nd.\n#eval 2.\ndef := 2.\n#eval 3.");
         assert_eq!(parsed.errors.len(), 2);
         for err in &parsed.errors {
             let recovery = err.recovery().map(|msg| Plain.message(msg, Part::Text));
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn broken_command_up_to_the_end() {
-        let parsed = parse("Eval 1.\nEval (2");
+        let parsed = parse("#eval 1.\n#eval (2");
         assert_eq!(parsed.errors.len(), 1);
     }
 
@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn error_says_what_is_wrong_and_notes_expected_and_found() {
         assert_eq!(
-            only_error("Eval 1 2."),
+            only_error("#eval 1 2."),
             [
                 Some("unexpected token.".into()),
                 Some("\":\", \".\"".into()),
@@ -138,7 +138,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            only_error("Eval 1"),
+            only_error("#eval 1"),
             [
                 Some("unexpected end of input.".into()),
                 Some("\":\", \".\"".into()),
@@ -172,7 +172,7 @@ mod tests {
         use pir::CommandKind;
         let keywords: Vec<_> = commands(
             "def a := 1. type T := nat.
-             Eval a. $ a. TypeOf a. ?: a. Help a. ? a.",
+             #eval a. TypeOf a. ?: a. Help a. ? a.",
         )
         .into_iter()
         .map(|kind| match kind {
@@ -189,7 +189,6 @@ mod tests {
                 "Definition",
                 "Type",
                 "Eval",
-                "EvalOp",
                 "TypeOf",
                 "TypeOfOp",
                 "Help a",
@@ -201,21 +200,21 @@ mod tests {
     #[test]
     fn constants() {
         use pir::{Constant, Expression};
-        assert!(matches!(eval("Eval true."), Expression::Constant(Constant::Bool(b)) if b.value));
+        assert!(matches!(eval("#eval true."), Expression::Constant(Constant::Bool(b)) if b.value));
         assert!(matches!(
-            eval("Eval 42."),
+            eval("#eval 42."),
             Expression::Constant(Constant::Number(_))
         ));
         assert!(
-            matches!(eval("Eval 'c'."), Expression::Constant(Constant::Character(c)) if c.value == 'c')
+            matches!(eval("#eval 'c'."), Expression::Constant(Constant::Character(c)) if c.value == 'c')
         );
-        assert!(matches!(eval("Eval x."), Expression::Variable(x) if x.value == "x"));
+        assert!(matches!(eval("#eval x."), Expression::Variable(x) if x.value == "x"));
     }
 
     #[test]
     fn typed_expression_in_parentheses() {
         use pir::{Expression, Type};
-        let Expression::Paren(paren) = eval("Eval (1 : nat).") else {
+        let Expression::Paren(paren) = eval("#eval (1 : nat).") else {
             panic!("not in parentheses")
         };
         let Expression::Typed { expr, ty, .. } = *paren.inner else {
@@ -224,7 +223,7 @@ mod tests {
         assert!(matches!(*expr, Expression::Constant(_)));
         assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Nat));
 
-        let Expression::Typed { ty, .. } = eval("Eval x : T.") else {
+        let Expression::Typed { ty, .. } = eval("#eval x : T.") else {
             panic!("not typed")
         };
         assert!(matches!(ty, Type::Variable(t) if t.value == "T"));

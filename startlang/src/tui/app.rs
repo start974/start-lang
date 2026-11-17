@@ -285,13 +285,13 @@ mod tests {
     #[test]
     fn an_input_in_a_frame_with_its_name_and_line_numbers() {
         let mut app = app();
-        run(&mut app, "def a := 3.\nEval a.");
+        run(&mut app, "def a := 3.\n#eval a.");
         let lines = screen(&app, 40, 16);
         assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ def a := 3."), "{lines:#?}");
         // the summary of each command under it, in a green sub-frame
         assert!(lines[3].contains("│a : nat"), "{lines:#?}");
-        assert!(lines[5].starts_with("│   2 │ Eval a."), "{lines:#?}");
+        assert!(lines[5].starts_with("│   2 │ #eval a."), "{lines:#?}");
         assert!(lines[7].contains("│3 : nat"), "{lines:#?}");
         assert_eq!(border_left_of(&app, "a : nat", 40, 16), Some(Color::Green));
     }
@@ -299,16 +299,16 @@ mod tests {
     #[test]
     fn an_input_with_errors_and_its_report_in_a_red_frame() {
         let mut app = app();
-        run(&mut app, "Eval b.");
+        run(&mut app, "#eval b.");
         let lines = screen(&app, 80, 30);
         assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
-        assert!(lines[1].starts_with("│   1 │ Eval b."), "{lines:#?}");
+        assert!(lines[1].starts_with("│   1 │ #eval b."), "{lines:#?}");
         assert!(
             lines.iter().any(|line| line.contains("[501] Error")),
             "{lines:#?}"
         );
         assert!(
-            lines.iter().any(|line| line.contains("input_1:1:6")),
+            lines.iter().any(|line| line.contains("input_1:1:7")),
             "{lines:#?}"
         );
         assert_eq!(
@@ -321,7 +321,7 @@ mod tests {
     fn the_newest_outputs_at_the_bottom() {
         let mut app = app();
         for i in 0..10 {
-            run(&mut app, &format!("Eval {i}."));
+            run(&mut app, &format!("#eval {i}."));
         }
         // 6 lines a frame: the last one shown, the first ones scrolled out
         let lines = screen(&app, 30, 12);
@@ -417,24 +417,24 @@ mod tests {
     #[test]
     fn input_line_numbers_with_a_separator() {
         let mut app = app();
-        app.event(Event::Paste("def a := 1.\nEval a.".to_string()));
+        app.event(Event::Paste("def a := 1.\n#eval a.".to_string()));
         let lines = screen(&app, 40, 12);
         assert!(lines[8].starts_with("│   1 │ def a := 1."), "{lines:#?}");
-        assert!(lines[9].starts_with("│   2 │ Eval a."), "{lines:#?}");
+        assert!(lines[9].starts_with("│   2 │ #eval a."), "{lines:#?}");
     }
 
     #[test]
     fn input_line_numbers_follow_its_scrolling() {
         let mut app = app();
         // 10 lines in an input area of 4 (half the screen, less its borders)
-        let input: Vec<_> = (1..=10).map(|i| format!("Eval {i}.")).collect();
+        let input: Vec<_> = (1..=10).map(|i| format!("#eval {i}.")).collect();
         app.event(Event::Paste(input.join("\n")));
         let lines = screen(&app, 40, 12);
         // the cursor on the last line: the last lines shown, numbered
         assert!(
             lines
                 .iter()
-                .any(|line| line.starts_with("│  10 │ Eval 10.")),
+                .any(|line| line.starts_with("│  10 │ #eval 10.")),
             "{lines:#?}"
         );
         assert!(
@@ -447,7 +447,7 @@ mod tests {
     fn page_up_and_down_scroll_the_outputs() {
         let mut app = app();
         for i in 0..10 {
-            run(&mut app, &format!("Eval {i}."));
+            run(&mut app, &format!("#eval {i}."));
         }
         let shows =
             |app: &App, text: &str| screen(app, 30, 12).iter().any(|line| line.contains(text));
@@ -467,7 +467,7 @@ mod tests {
         // a new input brings the view back to the newest
         press(&mut app, KeyCode::PageUp, KeyModifiers::NONE);
         assert!(app.scroll > 0);
-        run(&mut app, "Eval 11.");
+        run(&mut app, "#eval 11.");
         assert_eq!(app.scroll, 0);
     }
 
@@ -476,7 +476,7 @@ mod tests {
         use crossterm::event::MouseEvent;
         let mut app = app();
         for i in 0..10 {
-            run(&mut app, &format!("Eval {i}."));
+            run(&mut app, &format!("#eval {i}."));
         }
         screen(&app, 30, 12);
         let wheel = |kind| {
@@ -498,11 +498,11 @@ mod tests {
     #[test]
     fn ctrl_l_clears_ctrl_d_quits() {
         let mut app = app();
-        run(&mut app, "Eval 1.");
+        run(&mut app, "#eval 1.");
         press(&mut app, KeyCode::Char('l'), KeyModifiers::CONTROL);
         assert!(app.outputs.is_empty());
         press(&mut app, KeyCode::Char('d'), KeyModifiers::CONTROL);
         assert!(app.quit());
-        assert_eq!(app.history(), &History::from(vec!["Eval 1.".to_string()]));
+        assert_eq!(app.history(), &History::from(vec!["#eval 1.".to_string()]));
     }
 }

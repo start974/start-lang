@@ -1,2 +1,2 @@
 def a := 1.
-Eval a.
+#eval a.

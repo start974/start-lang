@@ -5,6 +5,6 @@ type N1:= nat.
 def b:N1 :=
   42.
 
-Eval a.
+#eval a.
 
 

@@ -12,7 +12,7 @@ $ startlang run three.snbx
 [201] Error: Lexing error
    ╭─[ three.snbx:1:12 ]
    │
- 1 │ def a := 1 # 2.
+ 1 │ def a := 1 ~ 2.
    │            ┬  
    │            ╰── unexpected character.
    │ 
@@ -20,13 +20,13 @@ $ startlang run three.snbx
    │ 
    │ Note: 
    │       Expected: TOKEN
-   │       Found:    "#"
+   │       Found:    "~"
    │       Recovery: the character is skipped
 ───╯
 [301] Error: Parsing error
    ╭─[ three.snbx:1:14 ]
    │
- 1 │ def a := 1 # 2.
+ 1 │ def a := 1 ~ 2.
    │              ┬  
    │              ╰── unexpected token.
    │ 

@@ -25,11 +25,11 @@ $ startlang run def_expr_type_not_found.snbx
 $ startlang run var_not_found.snbx
 ? 245
 [501] Error: Name not found.
-   ╭─[ var_not_found.snbx:1:6 ]
+   ╭─[ var_not_found.snbx:1:7 ]
    │
- 1 │ Eval not_defined.
-   │      ─────┬─────  
-   │           ╰─────── Variable not_defined not found.
+ 1 │ #eval not_defined.
+   │       ─────┬─────  
+   │            ╰─────── Variable not_defined not found.
    │ 
    │ Help: define not_defined before this use, or check its spelling
    │ 

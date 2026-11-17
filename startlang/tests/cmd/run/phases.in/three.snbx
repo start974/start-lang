@@ -1,4 +1,4 @@
-def a := 1 # 2.
+def a := 1 ~ 2.
 def := 3.
 def b : bool := 4.
-Eval a.
+#eval a.

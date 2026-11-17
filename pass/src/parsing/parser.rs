@@ -292,16 +292,13 @@ where
 }
 
 fn kw_eval<'tokens, I>()
--> impl Parser<'tokens, I, Token<pir::command::keyword::EvalKeyword>, Extra<'tokens>>
+-> impl Parser<'tokens, I, Token<pir::command::keyword::Eval>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::keyword::EvalKeyword;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "Eval" =>
-            token.with_value(EvalKeyword::Eval),
-        token @ &Token {value: TokenKind::Operator(Operator::Eval), ..} =>
-            token.with_value(EvalKeyword::EvalOp)
+        token @ &Token {value: TokenKind::Command(ir::token::Command::Eval), ..} =>
+            token.with_value(pir::command::keyword::Eval),
     }
 }
 

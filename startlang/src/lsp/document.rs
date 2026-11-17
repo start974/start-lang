@@ -178,13 +178,13 @@ mod tests {
         }
     }
 
-    const SOURCE: &str = "type N := nat.\n(** the answer *)\ndef a : N := 42.\nEval a.\nHelp N.";
+    const SOURCE: &str = "type N := nat.\n(** the answer *)\ndef a : N := 42.\n#eval a.\nHelp N.";
 
     #[test]
     fn the_help_of_each_name() {
         // the definition, a use, a type as written, a `Help`
         assert_eq!(hover(SOURCE, 2, 4).as_deref(), Some("a : N\n  the answer"));
-        assert_eq!(hover(SOURCE, 3, 5).as_deref(), Some("a : N\n  the answer"));
+        assert_eq!(hover(SOURCE, 3, 6).as_deref(), Some("a : N\n  the answer"));
         assert_eq!(hover(SOURCE, 2, 8).as_deref(), Some("N := nat"));
         assert_eq!(hover(SOURCE, 4, 5).as_deref(), Some("N := nat"));
         // no name there
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn from_the_kir_with_an_error_of_the_resolution() {
-        let text = "def a := 1.\nEval a.\nEval nope.";
-        assert_eq!(hover(text, 1, 5).as_deref(), Some("a : nat"));
+        let text = "def a := 1.\n#eval a.\n#eval nope.";
+        assert_eq!(hover(text, 1, 6).as_deref(), Some("a : nat"));
     }
 }

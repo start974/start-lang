@@ -4,7 +4,7 @@
 (* comment with lines *)
 (** doc *)
 def (* comment1 *) a (* comment2 *) : (* comment 3 *) nat (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *).
-Eval (* Eval var a *) a (* Eval last comment*).
+#eval (* #eval var a *) a (* #eval last comment*).
 def b : nat :=
   (* many comment
 

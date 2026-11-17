@@ -26,11 +26,11 @@ $ startlang run no_space.snbx
 $ startlang run parent_unclosed1.snbx
 ? 45
 [301] Error: Parsing error
-   ╭─[ parent_unclosed1.snbx:1:8 ]
+   ╭─[ parent_unclosed1.snbx:1:9 ]
    │
- 1 │ Eval (1.
-   │        ┬  
-   │        ╰── unexpected token.
+ 1 │ #eval (1.
+   │         ┬  
+   │         ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -47,11 +47,11 @@ $ startlang run parent_unclosed1.snbx
 $ startlang run parent_unclosed2.snbx
 ? 45
 [301] Error: Parsing error
-   ╭─[ parent_unclosed2.snbx:1:8 ]
+   ╭─[ parent_unclosed2.snbx:1:9 ]
    │
- 1 │ Eval (1.
-   │        ┬  
-   │        ╰── unexpected token.
+ 1 │ #eval (1.
+   │         ┬  
+   │         ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -67,11 +67,11 @@ $ startlang run parent_unclosed2.snbx
 $ startlang run just_keyword.snbx
 ? 1
 [301] Error: Parsing error
-   ╭─[ just_keyword.snbx:1:5 ]
+   ╭─[ just_keyword.snbx:1:6 ]
    │
- 1 │ Eval.
-   │     ┬  
-   │     ╰── unexpected token.
+ 1 │ #eval.
+   │      ┬  
+   │      ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -81,11 +81,11 @@ $ startlang run just_keyword.snbx
    │       Recovery: the command is skipped up to the next "."
 ───╯
 [301] Error: Parsing error
-   ╭─[ just_keyword.snbx:2:2 ]
+   ╭─[ just_keyword.snbx:2:6 ]
    │
- 2 │ $.
-   │  ┬  
-   │  ╰── unexpected token.
+ 2 │ #eval.
+   │      ┬  
+   │      ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
@@ -101,11 +101,11 @@ $ startlang run just_keyword.snbx
 $ startlang run not_end.snbx
 ? 45
 [301] Error: Parsing error
-   ╭─[ not_end.snbx:1:8 ]
+   ╭─[ not_end.snbx:1:9 ]
    │
- 1 │ Eval 1
-   │        │ 
-   │        ╰─ unexpected end of input.
+ 1 │ #eval 1
+   │         │ 
+   │         ╰─ unexpected end of input.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 

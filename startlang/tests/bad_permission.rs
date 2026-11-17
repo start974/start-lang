@@ -13,7 +13,7 @@ where
     let path_str = path.to_str().unwrap();
 
     let mut file = File::create(&path).unwrap();
-    writeln!(file, "Eval 42.").unwrap();
+    writeln!(file, "#eval 42.").unwrap();
 
     let mut perms = fs::metadata(&path).unwrap().permissions();
     perms.set_mode(perm);

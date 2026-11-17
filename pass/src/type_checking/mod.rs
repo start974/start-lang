@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn constants_and_variables() {
         assert_eq!(
-            type_source("def a := 3.\nEval a.\nEval 'c'.\nEval true."),
+            type_source("def a := 3.\n#eval a.\n#eval 'c'.\n#eval true."),
             Ok(vec![
                 builtin(BuiltinType::Nat),
                 builtin(BuiltinType::Nat),
@@ -119,7 +119,7 @@ mod tests {
     fn a_use_of_a_type_definition_is_its_type() {
         let char = builtin(BuiltinType::Char);
         assert_eq!(
-            type_source("type T := char.\ndef c : T := 'x'.\nEval (c : T)."),
+            type_source("type T := char.\ndef c : T := 'x'.\n#eval (c : T)."),
             Ok(vec![char.clone(), char.clone(), char])
         );
     }
@@ -128,22 +128,22 @@ mod tests {
     fn restriction_unfolds_the_type_and_leaves_the_expression() {
         let mut session = Session::default();
         let module = session
-            .typed("type T := char.\nEval ('x' : T).")
+            .typed("type T := char.\n#eval ('x' : T).")
             .ok()
             .unwrap();
         let tir::Command::Eval(id) = &module.commands()[1] else {
-            panic!("an Eval");
+            panic!("an #eval");
         };
         let expr = module[*id].body();
         assert_eq!(expr.ty(), &tir::Type::Builtin(BuiltinType::Char));
         // `e : ty` leaves `e`: the span of `'x'`
-        assert_eq!((expr.span().start(), expr.span().end()), (22, 25));
+        assert_eq!((expr.span().start(), expr.span().end()), (23, 26));
     }
 
     #[test]
     fn every_type_error() {
         assert_eq!(
-            type_source("Eval 3 : char.\ndef c : bool := 'x'."),
+            type_source("#eval 3 : char.\ndef c : bool := 'x'."),
             Err(vec![701, 701])
         );
     }
@@ -152,7 +152,7 @@ mod tests {
     fn no_cascade_from_a_broken_definition() {
         // only the original errors: the uses of `a` and `b` fail silently
         assert_eq!(
-            type_source("def a : char := 1.\nEval a.\ndef b := a.\nTypeOf b.\nEval 2 : bool."),
+            type_source("def a : char := 1.\n#eval a.\ndef b := a.\nTypeOf b.\n#eval 2 : bool."),
             Err(vec![701, 701])
         );
     }
@@ -160,11 +160,11 @@ mod tests {
     #[test]
     fn input_forgotten_after_an_error() {
         let mut session = Session::default();
-        assert!(session.run("def a := 1.\nEval 1 : char.").is_err());
+        assert!(session.run("def a := 1.\n#eval 1 : char.").is_err());
         // `a` was not kept: the input had an error
-        assert_eq!(session.run("Eval a."), Err(vec![501]));
+        assert_eq!(session.run("#eval a."), Err(vec![501]));
         assert!(session.run("def a := 1.").is_ok());
-        assert_eq!(session.run("Eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
+        assert_eq!(session.run("#eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
     }
 
     #[test]
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn typed_commands_kept_with_errors() {
         let errors = Session::default()
-            .typed("Eval 1.\nEval 1 : char.\nTypeOf 'c'.")
+            .typed("#eval 1.\n#eval 1 : char.\nTypeOf 'c'.")
             .err()
             .unwrap_or_default();
         assert_eq!(errors.len(), 1);

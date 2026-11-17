@@ -21,11 +21,11 @@ $ startlang run command.scod
 [401] Error: Command outside a sandbox.
    ╭─[ command.scod:2:1 ]
    │
- 2 │ Eval a.
-   │ ───┬───  
-   │    ╰───── A file of code (`.scod`) has no command.
+ 2 │ #eval a.
+   │ ────┬───  
+   │     ╰───── A file of code (`.scod`) has no command.
    │ 
-   │ Help: write the commands (`eval`, `typeof`, `help`) in a `.snbx`, or in the TUI
+   │ Help: write the commands (`#eval`, `TypeOf`, `Help`) in a `.snbx`, or in the TUI
    │ 
    │ Note: 
    │       Recovery: the command is left out

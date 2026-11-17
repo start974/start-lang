@@ -1,5 +1,5 @@
 def a := 4.
-Eval a.
+#eval a.
 
 def b : nat := (a : nat) : nat.
-$ b.
+#eval b.

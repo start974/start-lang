@@ -86,11 +86,11 @@ digraph "error" {
   "e0.1" [label="_@0.1", color=blue];
 }
 [501] Error: Name not found.
-   ╭─[ error.snbx:2:6 ]
+   ╭─[ error.snbx:2:7 ]
    │
- 2 │ Eval b.
-   │      ┬  
-   │      ╰── Variable b not found.
+ 2 │ #eval b.
+   │       ┬  
+   │       ╰── Variable b not found.
    │ 
    │ Help: define b before this use, or check its spelling
    │ 
@@ -154,7 +154,7 @@ IDENTIFIER(a)
 OPERATOR(:=)
 NUMBER(1)
 OPERATOR(.)
-IDENTIFIER(Eval)
+COMMAND(#eval)
 IDENTIFIER(a)
 OPERATOR(.)
 END_OF_INPUT
@@ -187,15 +187,15 @@ resolution and the type checking print nothing.
 $ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
 ? 245
 def a := 1.
-Eval b.
+#eval b.
 def a := 1
 eval b
 [501] Error: Name not found.
-   ╭─[ error.snbx:2:6 ]
+   ╭─[ error.snbx:2:7 ]
    │
- 2 │ Eval b.
-   │      ┬  
-   │      ╰── Variable b not found.
+ 2 │ #eval b.
+   │       ┬  
+   │       ╰── Variable b not found.
    │ 
    │ Help: define b before this use, or check its spelling
    │ 

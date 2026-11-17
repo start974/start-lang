@@ -12,7 +12,7 @@ def (* comment1 *)
   := (* comment 5 *) 3
 (* comment 6 *)
 .
-Eval (* Eval var a *) a (* Eval last comment *).
+#eval (* #eval var a *) a (* #eval last comment *).
 def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
@@ -42,7 +42,7 @@ $ startlang format --diff bad_comment.snbx
    4    4 | (* comment with lines *)
    5    5 | (** doc *)
    6      - def (* comment1 *) a (* comment2 *) : (* comment 3 *) nat (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *).
-   7      - Eval (* Eval var a *) a (* Eval last comment*).
+   7      - #eval (* #eval var a *) a (* #eval last comment*).
    8      - def b : nat :=
    9      -   (* many comment
   10      - 
@@ -51,7 +51,7 @@ $ startlang format --diff bad_comment.snbx
         8 +   := (* comment 5 *) 3
         9 + (* comment 6 *)
        10 + .
-       11 + Eval (* Eval var a *) a (* Eval last comment *).
+       11 + #eval (* #eval var a *) a (* #eval last comment *).
        12 + def b : nat := (* many comment
   11   13 |   bla bla bla
   12   14 |   bla bla bla blaaa

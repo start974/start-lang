@@ -5,11 +5,11 @@
 $ startlang run char_unclosed1.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ char_unclosed1.snbx:1:8 ]
+   ╭─[ char_unclosed1.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── unexpected character.
+ 1 │ #eval '1.
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
@@ -25,11 +25,11 @@ $ startlang run char_unclosed1.snbx
 $ startlang run char_unclosed2.snbx
 ? 201
 [201] Error: Lexing error
-   ╭─[ char_unclosed2.snbx:1:9 ]
+   ╭─[ char_unclosed2.snbx:1:10 ]
    │
- 1 │ Eval 1'.
-   │         ┬  
-   │         ╰── unexpected character.
+ 1 │ #eval 1'.
+   │          ┬  
+   │          ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 

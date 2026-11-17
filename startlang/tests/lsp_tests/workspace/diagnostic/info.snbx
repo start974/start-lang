@@ -5,6 +5,6 @@ type N := nat.
 (** doc of a *)
 def a : N := 1.
 
-Eval a.
+#eval a.
 Help a.
 TypeOf a.

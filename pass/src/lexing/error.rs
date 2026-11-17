@@ -3,6 +3,7 @@ use crate::lexing::ErrorChumsky;
 use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
 use ir::location::Span;
+use ir::token;
 
 /// the errors `lexing` reports itself (`Rich::custom`, which only carries
 /// its message): each says how the lexer went on
@@ -18,15 +19,18 @@ pub(super) enum Custom {
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
     EmptyCharacter,
+    /// the command is skipped
+    UnknownCommand,
 }
 
 impl Custom {
-    const ALL: [Custom; 5] = [
+    const ALL: [Custom; 6] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::NumberWithoutDigit,
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
+        Custom::UnknownCommand,
     ];
 
     pub(super) fn message(self) -> &'static str {
@@ -36,6 +40,7 @@ impl Custom {
             Custom::NumberWithoutDigit => "number without digit",
             Custom::UnescapedCharacter => "unescaped character",
             Custom::EmptyCharacter => "empty character",
+            Custom::UnknownCommand => "unknown command",
         }
     }
 
@@ -46,6 +51,7 @@ impl Custom {
             Custom::NumberWithoutDigit => "the number is read as 0",
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
+            Custom::UnknownCommand => "the command is skipped",
         }
     }
 
@@ -60,6 +66,12 @@ impl Custom {
             }
             Custom::UnescapedCharacter => Message::text(r"write it as an escape: \', \n, \r or \t"),
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
+            Custom::UnknownCommand => {
+                Message::text("write one of the commands: ").append(Message::intersperse(
+                    token::Command::ALL.map(|command| Message::quoted(command).important()),
+                    Message::text(", "),
+                ))
+            }
         }
     }
 

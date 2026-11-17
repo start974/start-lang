@@ -21,7 +21,7 @@ pub enum CommandKind {
         def: TypeDefinition,
     },
     Eval {
-        keyword: Token<EvalKeyword>,
+        keyword: Token<keyword::Eval>,
         expr: Expression,
     },
     TypeOf {

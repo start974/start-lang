@@ -120,6 +120,28 @@ pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChums
 }
 
 // ===========================================================================
+// Command
+// ===========================================================================
+/// lex a command of a sandbox, `#` then its name, one token; another name, or
+/// none, is an error (`Custom::UnknownCommand`), the token skipped (`None`)
+/// ```ebnf
+/// COMMAND := "#" IDENTIFIER
+/// ```
+pub fn command<'src>()
+-> impl Parser<'src, &'src str, Option<token::Command>, Err<ErrorChumsky<'src>>> {
+    just('#')
+        .ignore_then(identifier().or_not())
+        .validate(|name, e, emitter| {
+            let command = name.as_deref().and_then(token::Command::of);
+            if command.is_none() {
+                emitter.emit(Rich::custom(e.span(), Custom::UnknownCommand.message()));
+            }
+            command
+        })
+        .labelled("COMMAND")
+}
+
+// ===========================================================================
 // Number
 // ===========================================================================
 /// lex ascii digits
@@ -347,7 +369,6 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
         just("?").to(token::Operator::Help),
         just(":=").to(token::Operator::EqDef),
         just(':').to(token::Operator::Colon),
-        just('$').to(token::Operator::Eval),
         just('(').to(token::Operator::LParen),
         just(')').to(token::Operator::RParen),
         just('.').to(token::Operator::Dot),
@@ -368,7 +389,7 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
 /// next one
 pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>>
 {
-    let end_of_input = || end().to(TokenKind::EndOfInput).with_trivia();
+    let end_of_input = || end().to(Some(TokenKind::EndOfInput)).with_trivia();
     let trailing = inline_whitespace()
         .ignore_then(comment())
         .repeated()
@@ -378,15 +399,16 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
     // recovery never reads inside them
     let token = end_of_input().not().ignore_then(
         choice((
-            operator().map(TokenKind::Operator),
-            identifier().map(TokenKind::Identifier),
+            operator().map(|op| Some(TokenKind::Operator(op))),
+            command().map(|command| command.map(TokenKind::Command)),
+            identifier().map(|name| Some(TokenKind::Identifier(name))),
             number().map_with(|value, e| {
-                TokenKind::Number(Number {
+                Some(TokenKind::Number(Number {
                     value,
                     text: e.slice().to_string(),
-                })
+                }))
             }),
-            character().map(TokenKind::Character),
+            character().map(|c| Some(TokenKind::Character(c))),
         ))
         // a character that starts no token is reported as such
         .labelled(TOKEN)
@@ -407,18 +429,30 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
 }
 
 /// `tokens`, where only a `.` keeps its trailing comments: those of another
-/// token go first in the trivia of the next one
-fn only_the_dot_trailing(tokens: impl Iterator<Item = Token<TokenKind>>) -> Vec<Token<TokenKind>> {
+/// token go first in the trivia of the next one; a token skipped (`None`) is
+/// dropped, its trivia going to the next one
+fn only_the_dot_trailing(
+    tokens: impl Iterator<Item = Token<Option<TokenKind>>>,
+) -> Vec<Token<TokenKind>> {
     let mut carried = Vec::new();
     tokens
-        .map(|mut token| {
+        .filter_map(|mut token| {
             if !carried.is_empty() {
                 token.leading = carried.drain(..).chain(token.leading).collect();
             }
-            if token.value != TokenKind::Operator(token::Operator::Dot) {
+            let Some(value) = token.value else {
+                carried = token.leading.into_iter().chain(token.trailing).collect();
+                return None;
+            };
+            if value != TokenKind::Operator(token::Operator::Dot) {
                 carried = std::mem::take(&mut token.trailing);
             }
-            token
+            Some(Token {
+                leading: token.leading,
+                value,
+                span: token.span,
+                trailing: token.trailing,
+            })
         })
         .collect()
 }

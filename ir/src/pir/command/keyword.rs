@@ -14,10 +14,7 @@ pub struct Type;
 // Eval Keyword
 // ============================================================================
 #[derive(Debug)]
-pub enum EvalKeyword {
-    Eval,
-    EvalOp,
-}
+pub struct Eval;
 
 // ============================================================================
 // TypeOf Keyword

@@ -181,7 +181,7 @@ mod tests {
             ]),
             Block::Code {
                 lang: Some("st".into()),
-                text: "Eval a.\n".into(),
+                text: "#eval a.\n".into(),
             },
             Block::Raw("- a list".into()),
         ]);
@@ -192,7 +192,7 @@ mod tests {
                 "[here](https://example.com)",
                 "",
                 "```st",
-                "Eval a.",
+                "#eval a.",
                 "```",
                 "",
                 "- a list",

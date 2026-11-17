@@ -91,7 +91,7 @@ mod tests {
         env.keep(module);
         assert_eq!(env.count(), 1);
         // the next file sees `a`, in a new module
-        let next = lowered(SourceId::File("b.snbx".into()), SANDBOX, "Eval a.")
+        let next = lowered(SourceId::File("b.snbx".into()), SANDBOX, "#eval a.")
             .resolve(&env)
             .into_result()
             .expect("no error");
@@ -207,9 +207,9 @@ mod tests {
     fn uses_resolved_to_their_definition() {
         type Evaluated = fn(&kir::Module) -> kir::Expression;
         let cases: [(&str, Evaluated); 2] = [
-            ("def x := 1.\nEval x.", |m| var_e(m, 0, 17..18)),
-            ("type T := nat.\ndef x := 1.\nEval x : T.", |m| {
-                kir::Expression::typed(var_e(m, 0, 32..33), var_t(m, 0, 36..37))
+            ("def x := 1.\n#eval x.", |m| var_e(m, 0, 18..19)),
+            ("type T := nat.\ndef x := 1.\n#eval x : T.", |m| {
+                kir::Expression::typed(var_e(m, 0, 33..34), var_t(m, 0, 37..38))
             }),
         ];
         for (src, expected) in cases {
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn redefinition_gets_a_new_id() {
         // the body of the second `a` refers to the first one
-        let module = resolve("def a := 1.\ndef a := a.\nEval a.");
+        let module = resolve("def a := 1.\ndef a := a.\n#eval a.");
         let m = &module;
         assert_eq!(
             module.commands()[1].kind(),
@@ -291,24 +291,24 @@ mod tests {
         let second = &module[expr_id(m, 1)];
         assert_eq!(second.span(), span(16..17));
         assert_eq!(second.body(), &var_e(m, 0, 21..22));
-        assert_eq!(evaluated(&module, 2), Some(&var_e(m, 1, 29..30)));
+        assert_eq!(evaluated(&module, 2), Some(&var_e(m, 1, 30..31)));
     }
 
     #[test]
     fn errors_of_names() {
         let cases: [(&str, &[i32]); 8] = [
             // unknown
-            ("Eval x.", &[501]),
+            ("#eval x.", &[501]),
             ("Help y.", &[501]),
             ("def a : U := 1 : V.", &[501, 501]),
             // a use before its definition
-            ("Eval a.\ndef a := 1.", &[501]),
+            ("#eval a.\ndef a := 1.", &[501]),
             // one namespace: a name of the wrong kind
-            ("type T := nat.\nEval T.", &[503]),
+            ("type T := nat.\n#eval T.", &[503]),
             ("def a := 1.\ndef b : a := 1.", &[503]),
             // the last definition of `N` is an expression
             ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[503]),
-            ("def a := 1.\ntype a := nat.\nEval a.", &[503]),
+            ("def a := 1.\ntype a := nat.\n#eval a.", &[503]),
         ];
         for (src, codes) in cases {
             let found: Vec<_> = (&errors(src)).into_iter().map(|err| err.code()).collect();
@@ -318,7 +318,7 @@ mod tests {
 
     #[test]
     fn wrong_kind_says_what_the_name_is() {
-        let text = format!("{:?}", errors("type T := nat.\nEval T."));
+        let text = format!("{:?}", errors("type T := nat.\n#eval T."));
         assert!(text.contains("is a type, used as an expression"), "{text}");
         let text = format!("{:?}", errors("def a := 1.\ndef b : a := 1."));
         assert!(text.contains("is an expression, used as a type"), "{text}");
@@ -350,7 +350,7 @@ mod tests {
         let cases = [
             ("def a := x.", replaced),
             ("type T := U.", replaced),
-            ("Eval x.", replaced),
+            ("#eval x.", replaced),
             ("Help x.", "the command is left out"),
         ];
         for (src, recovery) in cases {
@@ -365,7 +365,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "def a := x.\ntype T := U.\nEval a.\nEval 1 : T.",
+            "def a := x.\ntype T := U.\n#eval a.\n#eval 1 : T.",
         );
         assert_eq!(resolved.errors.len(), 2);
         // the broken definitions keep their id, their place, and their body
@@ -456,7 +456,7 @@ mod tests {
             &mut Env::default(),
             SANDBOX,
             SourceId::File("test.snbx".into()),
-            "Help x.\nEval 1.",
+            "Help x.\n#eval 1.",
         );
         assert_eq!(resolved.errors.len(), 1);
         let m = &resolved.value;
@@ -513,7 +513,7 @@ mod tests {
                 .expect("no error"),
         );
         // `a` of the previous module, then a use before its definition
-        assert!(file("Eval a.", SANDBOX).resolve(&env).is_ok());
+        assert!(file("#eval a.", SANDBOX).resolve(&env).is_ok());
         assert!(
             !file("def c := b.\ndef b := a.", SANDBOX)
                 .resolve(&env)
@@ -550,11 +550,11 @@ mod tests {
                 src,
             )
         };
-        let failed = resolved("Eval x.");
+        let failed = resolved("#eval x.");
         assert_eq!(failed.errors.len(), 1);
         assert!(failed.value.is_defined());
         assert_eq!(failed.value.commands().len(), 1);
-        assert!(resolved("Eval 1.").value.is_defined());
+        assert!(resolved("#eval 1.").value.is_defined());
     }
 
     #[test]
@@ -576,8 +576,8 @@ mod tests {
             codes
         };
         // `T` is a type now, `c` was never defined
-        assert_eq!(codes(2, "Eval T."), [503]);
-        assert_eq!(codes(3, "Eval c."), [501]);
+        assert_eq!(codes(2, "#eval T."), [503]);
+        assert_eq!(codes(3, "#eval c."), [501]);
         assert!(codes(4, "def x : T := 1.").is_empty());
     }
 
@@ -589,7 +589,7 @@ mod tests {
         // inputs of the TUI: a module each, importing the previous ones
         let input = SourceId::Tui;
         let second = resolve_in(&mut resolver, SANDBOX, input(1), "def b := a.");
-        let third = resolve_in(&mut resolver, SANDBOX, input(2), "def b := 2.\nEval b.");
+        let third = resolve_in(&mut resolver, SANDBOX, input(2), "def b := 2.\n#eval b.");
 
         assert!(first.is_ok() && second.is_ok() && third.is_ok());
         // a module per input
@@ -603,6 +603,6 @@ mod tests {
         let b2 = expr_id(&third.value, 0);
         assert_eq!(b2.to_string(), "2.0");
         assert_eq!(third.value.name_of(b2), "b");
-        assert_eq!(evaluated(&third.value, 1), Some(&var(b2, 17..18)));
+        assert_eq!(evaluated(&third.value, 1), Some(&var(b2, 18..19)));
     }
 }

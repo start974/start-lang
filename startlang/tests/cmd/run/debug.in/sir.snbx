@@ -3,6 +3,6 @@ type N := nat.
 def a : N := (42 : nat).
 def b := true.
 def c := 'c'.
-Eval a.
+#eval a.
 TypeOf b.
 Help a.

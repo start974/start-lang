@@ -6,7 +6,7 @@ type N1 := nat.
 def b : nat := ((a : nat) : N1).
 ? b.
 ?: b.
-$ b.
+#eval b.
 
 def c := 'c'.
-$ c.
+#eval c.
