@@ -337,7 +337,7 @@ mod tests {
 
     /// the codes of the errors of `graph`
     fn codes<T>(graph: &Partial<T>) -> Vec<i32> {
-        (&graph.errors).into_iter().map(Error::code).collect()
+        graph.errors.iter().map(Error::code).collect()
     }
 
     /// the target of the use at `start..end`

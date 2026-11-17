@@ -21,6 +21,21 @@ pub struct Error {
 }
 
 impl Error {
+    /// the parts of `diagnostic` put together, until the errors of a source
+    /// are `Diagnostic`s themselves
+    pub fn of<D>(diagnostic: &D) -> Self
+    where
+        D: crate::Diagnostic + ?Sized,
+    {
+        Self::new(diagnostic.code(), diagnostic.title())
+            .with_span(diagnostic.span())
+            .with_text(diagnostic.text())
+            .with_expected(diagnostic.expected())
+            .with_found(diagnostic.found())
+            .with_recovery(diagnostic.recovery())
+            .with_help(diagnostic.help())
+    }
+
     /// create new error
     pub fn new(code: i32, header: Message) -> Self {
         Self {

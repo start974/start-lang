@@ -67,7 +67,10 @@ mod tests {
         if errors.is_empty() {
             env.keep(value.clone());
         }
-        Resolved { value, errors }
+        Resolved {
+            value,
+            errors: errors.into_iter().collect(),
+        }
     }
 
     /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
