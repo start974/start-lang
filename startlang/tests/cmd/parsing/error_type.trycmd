@@ -33,7 +33,7 @@ $ startlang run no_eq_def.snbx
    │ 
    │ Note: 
    │       Expected: ":="
-   │       Found:    IDENTIFIER "nat"
+   │       Found:    KEYWORD "nat"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 
@@ -45,7 +45,7 @@ $ startlang run no_space.snbx
 [301] Error: Parsing error
    ╭─[ no_space.snbx:1:1 ]
    │
- 1 │ TypeN := nat.
+ 1 │ typeN := nat.
    │ ──┬──  
    │   ╰──── unexpected token.
    │ 
@@ -53,7 +53,7 @@ $ startlang run no_space.snbx
    │ 
    │ Note: 
    │       Expected: command
-   │       Found:    IDENTIFIER "TypeN"
+   │       Found:    IDENTIFIER "typeN"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 

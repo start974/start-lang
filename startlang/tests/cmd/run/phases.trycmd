@@ -56,7 +56,7 @@ $ startlang run three.snbx
 
 ## Two typing errors
 
-Both are reported, in source order, and nothing runs (not even `Eval 2.`).
+Both are reported, in source order, and nothing runs (not even `#eval 2.`).
 
 ```
 $ startlang run two_typing.snbx

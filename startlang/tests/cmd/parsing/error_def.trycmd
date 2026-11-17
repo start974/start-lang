@@ -44,7 +44,7 @@ $ startlang run def_not_space.snbx
 [301] Error: Parsing error
    ╭─[ def_not_space.snbx:1:1 ]
    │
- 1 │ Defa := 1.
+ 1 │ defa := 1.
    │ ──┬─  
    │   ╰─── unexpected token.
    │ 
@@ -52,7 +52,7 @@ $ startlang run def_not_space.snbx
    │ 
    │ Note: 
    │       Expected: command
-   │       Found:    IDENTIFIER "Defa"
+   │       Found:    IDENTIFIER "defa"
    │       Recovery: the command is skipped up to the next "."
 ───╯
 

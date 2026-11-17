@@ -3,7 +3,7 @@ use crate::lexing::base::Base;
 use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
-use chumsky::text::{inline_whitespace, newline, whitespace};
+use chumsky::text::{Char, inline_whitespace, newline, whitespace};
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
@@ -107,12 +107,36 @@ impl<'src, T, P> WithTrivia<'src, T> for P where
 /// ```ebnf
 /// IDENTIFIER := <IDENT> "'"*
 /// ```
-/// keywords are identifiers here, the parser recognizes them
 pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChumsky<'src>>> {
     text::unicode::ident()
         .then(just('\'').repeated().collect::<String>())
         .map(|(ident, quotes)| format!("{ident}{quotes}"))
         .labelled("IDENTIFIER")
+}
+
+// ===========================================================================
+// Keyword
+// ===========================================================================
+/// lex a keyword: each one matched exactly, never the start of a name
+/// (`types`, `def'`)
+/// ```ebnf
+/// KEYWORD := ("def" | "type" | "nat" | "bool" | "char" | "true" | "false")
+///     <not followed by an IDENTIFIER character or "'">
+/// ```
+pub fn keyword<'src>() -> impl Parser<'src, &'src str, token::Keyword, Err<ErrorChumsky<'src>>> {
+    use token::Keyword;
+    let name_goes_on = any().filter(|c: &char| c.is_ident_continue() || *c == '\'');
+    choice((
+        just("def").to(Keyword::Def),
+        just("type").to(Keyword::Type),
+        just("nat").to(Keyword::Nat),
+        just("bool").to(Keyword::Bool),
+        just("char").to(Keyword::Char),
+        just("true").to(Keyword::True),
+        just("false").to(Keyword::False),
+    ))
+    .then_ignore(name_goes_on.not())
+    .labelled("KEYWORD")
 }
 
 // ===========================================================================
@@ -383,7 +407,10 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         choice((
             operator().map(|op| Some(TokenKind::Operator(op))),
             command().map(|command| command.map(TokenKind::Command)),
-            identifier().map(|name| Some(TokenKind::Identifier(name))),
+            keyword()
+                .map(TokenKind::Keyword)
+                .or(identifier().map(TokenKind::Identifier))
+                .map(Some),
             number().map_with(|value, e| {
                 Some(TokenKind::Number(Number {
                     value,

@@ -2,19 +2,32 @@
 
 ```
 $ startlang run no_space.snbx
-? 45
-[301] Error: Parsing error
+? 1
+[202] Error: Unknown command
    ╭─[ no_space.snbx:1:1 ]
    │
- 1 │ TypeOf1.
+ 1 │ #check1.
    │ ───┬───  
-   │    ╰───── unexpected token.
+   │    ╰───── unknown command.
+   │ 
+   │ Help: write one of the commands of the note
+   │ 
+   │ Note: 
+   │       Expected: "#eval", "#check", "#help"
+   │       Recovery: the command is skipped
+───╯
+[301] Error: Parsing error
+   ╭─[ no_space.snbx:1:8 ]
+   │
+ 1 │ #check1.
+   │        ┬  
+   │        ╰── unexpected token.
    │ 
    │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
    │       Expected: command
-   │       Found:    IDENTIFIER "TypeOf1"
+   │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
 

@@ -455,6 +455,24 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_reserved_word_is_a_keyword() {
+        use ir::token::Keyword;
+        // a quote or another letter makes it a name again
+        assert_eq!(
+            tokens("def def' type types nat true"),
+            [
+                TokenKind::Keyword(Keyword::Def),
+                TokenKind::Identifier("def'".into()),
+                TokenKind::Keyword(Keyword::Type),
+                TokenKind::Identifier("types".into()),
+                TokenKind::Keyword(Keyword::Nat),
+                TokenKind::Keyword(Keyword::True),
+                TokenKind::EndOfInput,
+            ]
+        );
+    }
+
     /// the text, expected and found of the first error of `text`
     fn text_and_found(text: &str) -> [Option<String>; 3] {
         let errors = text

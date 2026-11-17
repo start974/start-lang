@@ -1,7 +1,7 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
 use ir::location::{FileKind, SourceId};
-use ir::token::{Operator, Token, TokenKind};
+use ir::token::{Keyword, Operator, Token, TokenKind};
 
 use ir::pir;
 
@@ -64,9 +64,9 @@ where
     .map(Constant::from);
 
     let builtin = select! {
-        token @ &Token { value: TokenKind::Identifier(ref b), ..} if b == "true" =>
+        token @ &Token { value: TokenKind::Keyword(Keyword::True), ..} =>
             token.with_value(true),
-        token @ &Token { value: TokenKind::Identifier(ref b), ..} if b == "false" =>
+        token @ &Token { value: TokenKind::Keyword(Keyword::False), ..} =>
             token.with_value(false)
     }
     .map(Constant::from);
@@ -219,13 +219,13 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "nat" =>
+        token @ &Token { value: TokenKind::Keyword(Keyword::Nat), ..} =>
             token.with_value(pir::ty::BuiltinType::Nat),
 
-        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "bool" =>
+        token @ &Token { value: TokenKind::Keyword(Keyword::Bool), ..} =>
             token.with_value(pir::ty::BuiltinType::Bool),
 
-        token @ &Token { value: TokenKind::Identifier(ref s), ..} if s == "char" =>
+        token @ &Token { value: TokenKind::Keyword(Keyword::Char), ..} =>
             token.with_value(pir::ty::BuiltinType::Char),
     }
     .labelled("type_builtin")
@@ -285,7 +285,7 @@ where
 {
     use pir::command::Definition;
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "def" =>
+        token @ &Token {value: TokenKind::Keyword(Keyword::Def), ..} =>
             token.with_value(Definition),
     }
 }
@@ -325,7 +325,7 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token {value: TokenKind::Identifier(ref id), ..} if id == "type" =>
+        token @ &Token {value: TokenKind::Keyword(Keyword::Type), ..} =>
             token.with_value(pir::command::Type),
     }
 }

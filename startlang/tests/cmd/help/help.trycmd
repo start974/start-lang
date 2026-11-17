@@ -26,18 +26,20 @@ N3 := N1
 
 ```
 $ startlang run builtin.snbx
-? 245
-[501] Error: Name not found.
+? 45
+[301] Error: Parsing error
    ╭─[ builtin.snbx:2:7 ]
    │
  2 │ #help nat.
    │       ─┬─  
-   │        ╰─── Name nat not found.
+   │        ╰─── unexpected token.
    │ 
-   │ Help: define nat before this use, or check its spelling
+   │ Help: write one of the expected tokens here, or end the command before with "."
    │ 
    │ Note: 
-   │       Recovery: the command is left out
+   │       Expected: help_var
+   │       Found:    KEYWORD "nat"
+   │       Recovery: the command is skipped up to the next "."
 ───╯
 
 ```

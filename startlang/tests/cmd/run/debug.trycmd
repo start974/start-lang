@@ -76,7 +76,7 @@ a : N
 ## `dependencies` even with errors
 
 The resolution fails on `b`: the graph is printed; `b` is replaced by an
-error, so `Eval b` (`_@0.1`) has no edge.
+error, so `#eval b` (`_@0.1`) has no edge.
 
 ```
 $ startlang run --debug dependencies error.snbx
@@ -149,7 +149,7 @@ eval #0.1 := #0.0
 
 ```
 $ startlang run --debug codegen,lexing,type-checking ok.snbx
-IDENTIFIER(def)
+KEYWORD(def)
 IDENTIFIER(a)
 OPERATOR(:=)
 NUMBER(1)

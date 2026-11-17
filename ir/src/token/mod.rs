@@ -6,9 +6,17 @@
 use crate::location::{FileKind, SourceId, Span, Spanned};
 use num_bigint::BigUint;
 
+mod around;
+mod command;
+mod keyword;
+mod operator;
 pub mod printer;
 mod trivia;
 
+use around::Around;
+pub use command::Command;
+pub use keyword::Keyword;
+pub use operator::Operator;
 pub use trivia::{Comment, DocComment, Trivia};
 
 // ============================================================================
@@ -23,24 +31,6 @@ pub struct Token<T> {
     /// none for most tokens: allocated only when something is written
     /// around it
     trivia: Option<Box<Around>>,
-}
-
-/// the trivia around a token
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-struct Around {
-    /// trivia written before, in order
-    leading: Vec<Trivia>,
-    /// comments written after it on its line, in order: only after the `.`
-    /// of a command, so that they document nothing after it
-    trailing: Vec<Trivia>,
-}
-
-impl Around {
-    /// `leading` and `trailing`, none if both are empty
-    fn of(leading: Vec<Trivia>, trailing: Vec<Trivia>) -> Option<Box<Around>> {
-        (!leading.is_empty() || !trailing.is_empty())
-            .then(|| Box::new(Around { leading, trailing }))
-    }
 }
 
 impl<T> Token<T> {
@@ -198,27 +188,6 @@ impl<T> Spanned for Token<T> {
 // Token kind
 // ============================================================================
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Operator {
-    Colon,
-    EqDef,
-    LParen,
-    RParen,
-    Dot,
-}
-
-impl std::fmt::Display for Operator {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Operator::Colon => write!(f, ":"),
-            Operator::EqDef => write!(f, ":="),
-            Operator::LParen => write!(f, "("),
-            Operator::RParen => write!(f, ")"),
-            Operator::Dot => write!(f, "."),
-        }
-    }
-}
-
 /// a number as written: its value, and its text
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Number {
@@ -227,46 +196,10 @@ pub struct Number {
     pub text: String,
 }
 
-/// a command of a sandbox: `#` then its name, one token
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Command {
-    Eval,
-    Check,
-    Help,
-}
-
-impl Command {
-    pub const ALL: [Command; 3] = [Command::Eval, Command::Check, Command::Help];
-
-    /// its name, without the `#`
-    pub fn name(self) -> &'static str {
-        match self {
-            Command::Eval => "eval",
-            Command::Check => "check",
-            Command::Help => "help",
-        }
-    }
-
-    /// the command named `name`, without the `#`
-    pub fn of(name: &str) -> Option<Self> {
-        match name {
-            "eval" => Some(Command::Eval),
-            "check" => Some(Command::Check),
-            "help" => Some(Command::Help),
-            _ => None,
-        }
-    }
-}
-
-impl std::fmt::Display for Command {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "#{}", self.name())
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
     Identifier(String),
+    Keyword(Keyword),
     Command(Command),
     Number(Number),
     Character(char),
@@ -278,6 +211,7 @@ impl std::fmt::Display for TokenKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             TokenKind::Identifier(s) => write!(f, "{s}"),
+            TokenKind::Keyword(keyword) => write!(f, "{keyword}"),
             TokenKind::Command(command) => write!(f, "{command}"),
             TokenKind::Number(n) => write!(f, "{}", n.text),
             TokenKind::Character(c) => write!(f, "'{c}'"),

@@ -128,6 +128,14 @@ mod tests {
     }
 
     #[test]
+    fn a_keyword_is_never_a_name() {
+        let [_, _, found] = only_error("#help nat.");
+        assert_eq!(found.as_deref(), Some("KEYWORD \"nat\""));
+        let [_, _, found] = only_error("def true := 1.");
+        assert_eq!(found.as_deref(), Some("KEYWORD \"true\""));
+    }
+
+    #[test]
     fn error_says_what_is_wrong_and_notes_expected_and_found() {
         assert_eq!(
             only_error("#eval 1 2."),
