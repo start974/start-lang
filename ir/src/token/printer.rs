@@ -134,7 +134,7 @@ impl Pretty for Token<TokenKind> {
     fn pretty(&self) -> Doc<'_> {
         let mut last_is_comment = false;
         let mut doc = Doc::nil();
-        for item in &self.leading {
+        for item in self.leading() {
             if last_is_comment {
                 doc = doc.append(Doc::hardline());
             }
@@ -144,13 +144,13 @@ impl Pretty for Token<TokenKind> {
             };
             last_is_comment = !matches!(item, Trivia::BlankLines);
         }
-        doc.append(match self.leading.last() {
+        doc.append(match self.leading().last() {
             Some(Trivia::DocComment(_)) => Doc::hardline(),
             Some(Trivia::Comment(_)) => Doc::line(),
             _ => Doc::nil(),
         })
         .append(self.value.pretty())
-        .append(self.trailing.iter().fold(Doc::nil(), |doc, item| {
+        .append(self.trailing().iter().fold(Doc::nil(), |doc, item| {
             doc.append(Doc::space()).append(item.pretty())
         }))
     }

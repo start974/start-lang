@@ -221,7 +221,7 @@ impl PrettyIn for Command {
             CommandKind::LeftOut(cmd) => {
                 return text("(* left out *)", Ann::Comment)
                     .append(Doc::space())
-                    .append(Doc::text(SirPlain.to_string(cmd)));
+                    .append(Doc::text(SirPlain.to_string(cmd.as_ref())));
             }
         };
         item(None, text(keyword, Ann::Keyword), content)

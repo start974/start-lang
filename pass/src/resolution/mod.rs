@@ -434,7 +434,7 @@ mod tests {
         let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
             panic!("the second definition left out");
         };
-        let sir::Command::Definition(sir::Definition::Expression(def)) = left_out else {
+        let sir::Command::Definition(sir::Definition::Expression(def)) = left_out.as_ref() else {
             panic!("an expression definition");
         };
         assert_eq!(def.pattern.span(), Span::new(28, 29));

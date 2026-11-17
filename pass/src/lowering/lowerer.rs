@@ -11,7 +11,7 @@ use ir::{pir, sir};
 pub fn file(file: &pir::File) -> Partial<sir::File> {
     let first = match (file.commands.first(), &file.end) {
         (Some(cmd), _) => leading(&cmd.kind),
-        (None, Some(end)) => &end.leading,
+        (None, Some(end)) => end.leading(),
         (None, None) => &[][..],
     };
     let mut errors = Vec::new();
@@ -45,11 +45,11 @@ fn definition(cmd: &pir::Command, errors: &mut Vec<Error>) -> Option<sir::Defini
 /// the trivia before the keyword of a command
 fn leading(kind: &pir::CommandKind) -> &[Trivia] {
     match kind {
-        pir::CommandKind::ExpressionDefinition { keyword, .. } => &keyword.leading,
-        pir::CommandKind::TypeDefinition { keyword, .. } => &keyword.leading,
-        pir::CommandKind::Eval { keyword, .. } => &keyword.leading,
-        pir::CommandKind::TypeOf { keyword, .. } => &keyword.leading,
-        pir::CommandKind::Help { keyword, .. } => &keyword.leading,
+        pir::CommandKind::ExpressionDefinition { keyword, .. } => keyword.leading(),
+        pir::CommandKind::TypeDefinition { keyword, .. } => keyword.leading(),
+        pir::CommandKind::Eval { keyword, .. } => keyword.leading(),
+        pir::CommandKind::TypeOf { keyword, .. } => keyword.leading(),
+        pir::CommandKind::Help { keyword, .. } => keyword.leading(),
     }
 }
 
@@ -66,7 +66,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
 
 /// documentation comment written just before a keyword
 fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
-    match keyword.leading.last() {
+    match keyword.leading().last() {
         Some(Trivia::DocComment(doc_comment)) => Some(markdown::read(doc_comment)),
         _ => None,
     }
@@ -85,15 +85,15 @@ fn command(cmd: &pir::Command) -> sir::Command {
             })),
         ),
         pir::CommandKind::TypeDefinition { keyword, def } => {
-            sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
+            sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: documentation(keyword),
                 name: (&def.name).into(),
                 ty: ty(&def.ty),
-            }))
+            })))
         }
         pir::CommandKind::Eval { expr, .. } => sir::Command::Eval(expression(expr)),
         pir::CommandKind::TypeOf { expr, .. } => sir::Command::TypeOf(expression(expr)),
-        pir::CommandKind::Help { var, .. } => sir::Command::Help(var.into()),
+        pir::CommandKind::Help { var, .. } => sir::Command::Help(var.as_ref().into()),
     }
 }
 

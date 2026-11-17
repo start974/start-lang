@@ -23,8 +23,9 @@ pub enum CommandKind {
     /// the expression definition asked for
     HelpExpr(Node<ExprId>),
     /// a command the resolution could not build, as lowered: its error is
-    /// reported, the passes after it skip it
-    LeftOut(sir::Command),
+    /// reported, the passes after it skip it; boxed, rare and larger than
+    /// the others
+    LeftOut(Box<sir::Command>),
 }
 
 // ============================================================================
@@ -98,7 +99,7 @@ impl Command {
 
     /// `cmd`, left out: its error reported
     pub fn left_out(cmd: sir::Command) -> Self {
-        Command(CommandKind::LeftOut(cmd))
+        Command(CommandKind::LeftOut(Box::new(cmd)))
     }
 
     /// what it is
@@ -171,7 +172,10 @@ mod tests {
                 Command::define_expr(&AnyScope, X),
                 CommandKind::DefineExpr(X),
             ),
-            (Command::left_out(help()), CommandKind::LeftOut(help())),
+            (
+                Command::left_out(help()),
+                CommandKind::LeftOut(Box::new(help())),
+            ),
         ];
         for (cmd, kind) in cases {
             assert_eq!(cmd.kind(), &kind);

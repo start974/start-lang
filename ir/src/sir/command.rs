@@ -8,7 +8,7 @@ use crate::sir::{Expression, ExpressionDefinition, Node, TypeDefinition};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Definition {
     Expression(Box<ExpressionDefinition>),
-    Type(TypeDefinition),
+    Type(Box<TypeDefinition>),
 }
 
 // ============================================================================

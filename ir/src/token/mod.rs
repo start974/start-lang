@@ -15,16 +15,32 @@ pub use trivia::{Comment, DocComment, Trivia};
 // Token
 // ============================================================================
 
-/// a value of the source, its span, and the trivia written before it
+/// a value of the source, its span, and the trivia around it
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token<T> {
-    /// trivia written before, in order
-    pub leading: Vec<Trivia>,
     pub value: T,
     pub span: Span,
+    /// none for most tokens: allocated only when something is written
+    /// around it
+    trivia: Option<Box<Around>>,
+}
+
+/// the trivia around a token
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+struct Around {
+    /// trivia written before, in order
+    leading: Vec<Trivia>,
     /// comments written after it on its line, in order: only after the `.`
     /// of a command, so that they document nothing after it
-    pub trailing: Vec<Trivia>,
+    trailing: Vec<Trivia>,
+}
+
+impl Around {
+    /// `leading` and `trailing`, none if both are empty
+    fn of(leading: Vec<Trivia>, trailing: Vec<Trivia>) -> Option<Box<Around>> {
+        (!leading.is_empty() || !trailing.is_empty())
+            .then(|| Box::new(Around { leading, trailing }))
+    }
 }
 
 impl<T> Token<T> {
@@ -38,29 +54,72 @@ impl<T> Token<T> {
         }
     }
 
+    /// trivia written before, in order
+    pub fn leading(&self) -> &[Trivia] {
+        self.trivia.as_ref().map_or(&[], |around| &around.leading)
+    }
+
+    /// comments written after it on its line, in order
+    pub fn trailing(&self) -> &[Trivia] {
+        self.trivia.as_ref().map_or(&[], |around| &around.trailing)
+    }
+
+    /// the trivia written before, taken out
+    pub fn take_leading(&mut self) -> Vec<Trivia> {
+        let trailing = self.take_trailing();
+        let leading = self.trivia.take().map(|around| around.leading);
+        self.trivia = Around::of(Vec::new(), trailing);
+        leading.unwrap_or_default()
+    }
+
+    /// the comments written after it, taken out
+    pub fn take_trailing(&mut self) -> Vec<Trivia> {
+        let around = self.trivia.take().map(|around| *around).unwrap_or_default();
+        self.trivia = Around::of(around.leading, Vec::new());
+        around.trailing
+    }
+
+    /// set the trivia written before
+    pub fn set_leading(&mut self, leading: Vec<Trivia>) {
+        let trailing = self.take_trailing();
+        self.trivia = Around::of(leading, trailing);
+    }
+
+    /// set the comments written after it
+    pub fn set_trailing(&mut self, trailing: Vec<Trivia>) {
+        let leading = self.take_leading();
+        self.trivia = Around::of(leading, trailing);
+    }
+
+    /// each trivia, before and after, changed by `f`
+    pub fn map_trivia(mut self, mut f: impl FnMut(Trivia) -> Trivia) -> Self {
+        let leading = self.take_leading().into_iter().map(&mut f).collect();
+        let trailing = self.take_trailing().into_iter().map(&mut f).collect();
+        self.trivia = Around::of(leading, trailing);
+        self
+    }
+
     /// the same place and comments, with another value
     pub fn with_value<U>(&self, value: U) -> Token<U> {
         Token {
-            leading: self.leading.clone(),
             value,
             span: self.span,
-            trailing: self.trailing.clone(),
+            trivia: self.trivia.clone(),
         }
     }
 
     /// change the value, keep the place and comments
     pub fn map<U>(self, f: impl FnOnce(T) -> U) -> Token<U> {
         Token {
-            leading: self.leading,
             value: f(self.value),
             span: self.span,
-            trailing: self.trailing,
+            trivia: self.trivia,
         }
     }
 
     /// a comment is written before
     pub fn has_comment(&self) -> bool {
-        self.leading
+        self.leading()
             .iter()
             .any(|item| !matches!(item, Trivia::BlankLines))
     }
@@ -112,10 +171,9 @@ impl<T> TokenBuilder<T> {
 
     pub fn build(self) -> Token<T> {
         Token {
-            leading: self.leading,
             value: self.value,
             span: self.span,
-            trailing: self.trailing,
+            trivia: Around::of(self.leading, self.trailing),
         }
     }
 }
@@ -289,5 +347,29 @@ impl Spanned for TokenStream {
             (Some(first), Some(last)) => first.span() + last.span(),
             _ => Span::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trivia_allocated_only_when_some() {
+        let mut token = Token::builder((), Span::new(0, 1)).build();
+        assert!(token.trivia.is_none());
+        let comment: Trivia = Comment::from(" c ").into();
+        token.set_trailing(vec![comment.clone()]);
+        assert_eq!(
+            (token.leading(), token.trailing()),
+            (&[][..], &[comment.clone()][..])
+        );
+        // the leading set, the trailing kept
+        token.set_leading(vec![Trivia::BlankLines]);
+        assert_eq!(token.trailing(), std::slice::from_ref(&comment));
+        assert_eq!(token.take_leading(), [Trivia::BlankLines]);
+        assert_eq!(token.take_trailing(), [comment]);
+        // all taken: nothing allocated
+        assert!(token.trivia.is_none());
     }
 }

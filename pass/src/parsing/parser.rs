@@ -350,16 +350,16 @@ where
             .then(expr_def().map(Box::new))
             .map(|(keyword, def)| CommandKind::ExpressionDefinition { keyword, def }),
         kw_type()
-            .then(type_def())
+            .then(type_def().map(Box::new))
             .map(|(keyword, def)| CommandKind::TypeDefinition { keyword, def }),
         kw_eval()
-            .then(expression())
+            .then(expression().map(Box::new))
             .map(|(keyword, expr)| CommandKind::Eval { keyword, expr }),
         kw_typeof()
-            .then(expression())
+            .then(expression().map(Box::new))
             .map(|(keyword, expr)| CommandKind::TypeOf { keyword, expr }),
         kw_help()
-            .then(help_var())
+            .then(help_var().map(Box::new))
             .map(|(keyword, var)| CommandKind::Help { keyword, var }),
     ))
 }

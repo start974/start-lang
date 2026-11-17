@@ -162,7 +162,7 @@ mod tests {
     /// the expression of the only command of `text`, an `Eval`
     fn eval(text: &str) -> pir::Expression {
         match commands(text).pop() {
-            Some(pir::CommandKind::Eval { expr, .. }) => expr,
+            Some(pir::CommandKind::Eval { expr, .. }) => *expr,
             kind => panic!("not an Eval: {kind:?}"),
         }
     }

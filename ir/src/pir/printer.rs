@@ -61,7 +61,7 @@ fn trivia(item: &Trivia) -> Doc<'_> {
 fn leading<T>(token: &Token<T>) -> Doc<'_> {
     let mut last_is_comment = false;
     let mut doc = Doc::nil();
-    for item in &token.leading {
+    for item in token.leading() {
         if last_is_comment {
             doc = doc.append(Doc::hardline());
         }
@@ -83,14 +83,14 @@ fn leading<T>(token: &Token<T>) -> Doc<'_> {
 /// break after a comment
 fn token<'a, T>(token: &'a Token<T>, value: Doc<'a>, end_line: bool) -> Doc<'a> {
     leading(token)
-        .append(match token.leading.last() {
+        .append(match token.leading().last() {
             Some(Trivia::DocComment(_)) => Doc::hardline(),
             Some(Trivia::Comment(_)) if end_line => Doc::line(),
             Some(Trivia::Comment(_)) => Doc::line_(),
             _ => Doc::nil(),
         })
         .append(value)
-        .append(token.trailing.iter().fold(Doc::nil(), |doc, item| {
+        .append(token.trailing().iter().fold(Doc::nil(), |doc, item| {
             doc.append(Doc::space()).append(trivia(item))
         }))
 }

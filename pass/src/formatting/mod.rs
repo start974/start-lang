@@ -84,7 +84,7 @@ mod tests {
         let Some(CommandKind::Eval { expr, .. }) = file.commands.pop().map(|c| c.kind) else {
             panic!("not an eval")
         };
-        assert!(matches!(expr, Expression::Paren(_)));
+        assert!(matches!(*expr, Expression::Paren(_)));
     }
 
     #[test]

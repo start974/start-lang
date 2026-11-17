@@ -41,19 +41,19 @@ impl Formatting for CommandKind {
             }
             CommandKind::TypeDefinition { keyword, def } => CommandKind::TypeDefinition {
                 keyword: keyword.format(),
-                def: def.format(),
+                def: Box::new(def.format()),
             },
             CommandKind::Eval { keyword, expr } => CommandKind::Eval {
                 keyword: keyword.format(),
-                expr: expr.format(),
+                expr: Box::new(expr.format()),
             },
             CommandKind::TypeOf { keyword, expr } => CommandKind::TypeOf {
                 keyword: keyword.format(),
-                expr: expr.format(),
+                expr: Box::new(expr.format()),
             },
             CommandKind::Help { keyword, var } => CommandKind::Help {
                 keyword: keyword.format(),
-                var: var.format(),
+                var: Box::new(var.format()),
             },
         }
     }
@@ -160,11 +160,7 @@ impl Formatting for Constant {
 /// the comments before and after formatted
 impl<T> Formatting for Token<T> {
     fn format(self) -> Self {
-        Token {
-            leading: self.leading.into_iter().map(Formatting::format).collect(),
-            trailing: self.trailing.into_iter().map(Formatting::format).collect(),
-            ..self
-        }
+        self.map_trivia(Formatting::format)
     }
 }
 

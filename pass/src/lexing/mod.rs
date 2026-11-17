@@ -61,7 +61,7 @@ mod tests {
             .into_iter()
             .next()
             .unwrap()
-            .leading
+            .take_leading()
     }
 
     #[test]
@@ -107,19 +107,19 @@ mod tests {
         // `def a := 1 .` then `def`: the doc documents nothing after the dot
         let tokens = lex("def a := 1. (** d *) (* c *)\ndef b := 2.");
         assert_eq!(
-            tokens[4].trailing,
+            tokens[4].trailing(),
             vec![DocComment::from(" d ").into(), Comment::from(" c ").into()]
         );
-        assert!(tokens[5].leading.is_empty());
+        assert!(tokens[5].leading().is_empty());
     }
 
     #[test]
     fn comments_after_other_tokens_go_before_the_next() {
         // after `#eval`: before `1`; on the line after the dot: before `def`
         let tokens = lex("#eval (* x *) 1.\n(* c *) def b := 2.");
-        assert!(tokens.iter().all(|token| token.trailing.is_empty()));
-        assert_eq!(tokens[1].leading, vec![Comment::from(" x ").into()]);
-        assert_eq!(tokens[3].leading, vec![Comment::from(" c ").into()]);
+        assert!(tokens.iter().all(|token| token.trailing().is_empty()));
+        assert_eq!(tokens[1].leading(), vec![Comment::from(" x ").into()]);
+        assert_eq!(tokens[3].leading(), vec![Comment::from(" c ").into()]);
     }
 
     #[test]
@@ -204,7 +204,7 @@ mod tests {
         assert_eq!(expected.as_deref(), Some(r#""*)""#));
         let end = tokens.last().unwrap();
         assert_eq!(end.value, TokenKind::EndOfInput);
-        assert_eq!(end.leading, vec![Comment::from(" abc").into()]);
+        assert_eq!(end.leading(), vec![Comment::from(" abc").into()]);
     }
 
     #[test]
@@ -230,7 +230,7 @@ mod tests {
         let (messages, tokens) = only_error("(* a (* b *)");
         assert_eq!(messages[0].as_deref(), Some("comment not closed."));
         assert_eq!(
-            tokens.last().unwrap().leading,
+            tokens.last().unwrap().leading(),
             vec![Comment::from(" a (* b *)").into()]
         );
     }
@@ -396,7 +396,7 @@ mod tests {
             text: "1".into(),
         };
         assert_eq!(tokens[0].value, TokenKind::Number(one));
-        assert_eq!(tokens[0].leading, vec![Comment::from(" c ").into()]);
+        assert_eq!(tokens[0].leading(), vec![Comment::from(" c ").into()]);
     }
 
     #[test]

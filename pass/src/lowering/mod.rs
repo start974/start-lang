@@ -217,19 +217,19 @@ mod tests {
             ),
             (
                 "type T := nat.",
-                sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
+                sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                     doc: None,
                     name: node("T".into(), 5..6),
                     ty: builtin_t(BuiltinType::Nat, 10..13),
-                })),
+                }))),
             ),
             (
                 "(** t *)\ntype T := nat.",
-                sir::Command::Definition(sir::Definition::Type(sir::TypeDefinition {
+                sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                     doc: doc("t"),
                     name: node("T".into(), 14..15),
                     ty: builtin_t(BuiltinType::Nat, 19..22),
-                })),
+                }))),
             ),
             ("#help y.", sir::Command::Help(node("y".into(), 6..7))),
         ];

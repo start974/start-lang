@@ -32,19 +32,19 @@ pub enum CommandKind {
     },
     TypeDefinition {
         keyword: Token<Type>,
-        def: TypeDefinition,
+        def: Box<TypeDefinition>,
     },
     Eval {
         keyword: Token<Eval>,
-        expr: Expression,
+        expr: Box<Expression>,
     },
     TypeOf {
         keyword: Token<Check>,
-        expr: Expression,
+        expr: Box<Expression>,
     },
     Help {
         keyword: Token<Help>,
-        var: Variable,
+        var: Box<Variable>,
     },
 }
 

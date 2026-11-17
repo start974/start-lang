@@ -397,7 +397,7 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         .with_trivia()
         .then(trailing)
         .map(|(mut token, trailing)| {
-            token.trailing = trailing;
+            token.set_trailing(trailing);
             token
         })
         .recover_with(skip_then_retry_until(any().ignored(), end())),
@@ -420,21 +420,18 @@ fn only_the_dot_trailing(
     tokens
         .filter_map(|mut token| {
             if !carried.is_empty() {
-                token.leading = carried.drain(..).chain(token.leading).collect();
+                let leading = carried.drain(..).chain(token.take_leading()).collect();
+                token.set_leading(leading);
             }
-            let Some(value) = token.value else {
-                carried = token.leading.into_iter().chain(token.trailing).collect();
+            let Some(value) = token.value.take() else {
+                carried = token.take_leading();
+                carried.extend(token.take_trailing());
                 return None;
             };
             if value != TokenKind::Operator(token::Operator::Dot) {
-                carried = std::mem::take(&mut token.trailing);
+                carried = token.take_trailing();
             }
-            Some(Token {
-                leading: token.leading,
-                value,
-                span: token.span,
-                trailing: token.trailing,
-            })
+            Some(token.map(|_| value))
         })
         .collect()
 }
