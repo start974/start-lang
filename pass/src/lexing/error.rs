@@ -15,6 +15,9 @@ pub(super) enum Custom {
     CommentNotClosed,
     /// a number of `Base` without digit: the number is read as 0
     WithoutDigit(Base),
+    /// a character of a number not a digit of its `Base`: the number is read
+    /// up to it
+    InvalidDigit(Base),
     /// the character is kept
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
@@ -23,36 +26,71 @@ pub(super) enum Custom {
     UnknownCommand,
 }
 
-/// the base of a number written with a prefix
+/// the base of a number: decimal, or written with a prefix
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Base {
     Hex,
     Oct,
     Bin,
+    Dec,
+}
+
+impl Base {
+    /// its digits
+    pub(super) fn radix(self) -> u32 {
+        match self {
+            Base::Hex => 16,
+            Base::Oct => 8,
+            Base::Bin => 2,
+            Base::Dec => 10,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Base::Hex => "hexadecimal",
+            Base::Oct => "octal",
+            Base::Bin => "binary",
+            Base::Dec => "decimal",
+        }
+    }
+
+    /// its digits, for the note
+    fn digits(self) -> &'static [&'static str] {
+        match self {
+            Base::Hex => &[r#""0"…"9""#, r#""a"…"f""#, r#""A"…"F""#],
+            Base::Oct => &[r#""0"…"7""#],
+            Base::Bin => &[r#""0""#, r#""1""#],
+            Base::Dec => &[r#""0"…"9""#],
+        }
+    }
 }
 
 impl Custom {
-    const ALL: [Custom; 8] = [
+    const ALL: [Custom; 12] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::WithoutDigit(Base::Hex),
         Custom::WithoutDigit(Base::Oct),
         Custom::WithoutDigit(Base::Bin),
+        Custom::InvalidDigit(Base::Hex),
+        Custom::InvalidDigit(Base::Oct),
+        Custom::InvalidDigit(Base::Bin),
+        Custom::InvalidDigit(Base::Dec),
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
     ];
 
-    pub(super) fn message(self) -> &'static str {
+    pub(super) fn message(self) -> String {
         match self {
-            Custom::InvalidEscape => "invalid escape character",
-            Custom::CommentNotClosed => "comment not closed",
-            Custom::WithoutDigit(Base::Hex) => "hexadecimal number without digit",
-            Custom::WithoutDigit(Base::Oct) => "octal number without digit",
-            Custom::WithoutDigit(Base::Bin) => "binary number without digit",
-            Custom::UnescapedCharacter => "unescaped character",
-            Custom::EmptyCharacter => "empty character",
-            Custom::UnknownCommand => "unknown command",
+            Custom::InvalidEscape => "invalid escape character".into(),
+            Custom::CommentNotClosed => "comment not closed".into(),
+            Custom::WithoutDigit(base) => format!("{} number without digit", base.name()),
+            Custom::InvalidDigit(base) => format!("invalid {} digit", base.name()),
+            Custom::UnescapedCharacter => "unescaped character".into(),
+            Custom::EmptyCharacter => "empty character".into(),
+            Custom::UnknownCommand => "unknown command".into(),
         }
     }
 
@@ -61,6 +99,7 @@ impl Custom {
             Custom::InvalidEscape => "the escape is replaced by '\u{FFFD}'",
             Custom::CommentNotClosed => "the comment ends at the end of the file",
             Custom::WithoutDigit(_) => "the number is read as 0",
+            Custom::InvalidDigit(_) => "the number is read up to it",
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
             Custom::UnknownCommand => "the command is skipped",
@@ -73,6 +112,9 @@ impl Custom {
             Custom::CommentNotClosed => Message::text("close the comment"),
             Custom::WithoutDigit(_) => {
                 Message::text("write at least one digit of its base after the prefix")
+            }
+            Custom::InvalidDigit(_) => {
+                Message::text("write only digits of its base, with `_` between them")
             }
             Custom::UnescapedCharacter => {
                 Message::text("write it as one of the escapes of the note")
@@ -99,9 +141,7 @@ impl Custom {
                 r#""\u{" DIGIT_HEX+ "}""#,
             ],
             Custom::CommentNotClosed => &[r#""*)""#],
-            Custom::WithoutDigit(Base::Hex) => &[r#""0"…"9""#, r#""a"…"f""#, r#""A"…"F""#],
-            Custom::WithoutDigit(Base::Oct) => &[r#""0"…"7""#],
-            Custom::WithoutDigit(Base::Bin) => &[r#""0""#, r#""1""#],
+            Custom::WithoutDigit(base) | Custom::InvalidDigit(base) => base.digits(),
             Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
             Custom::UnknownCommand => {
                 return Message::intersperse(
@@ -117,6 +157,15 @@ impl Custom {
         )
     }
 
+    /// what was found instead, the text of the error: only for a digit,
+    /// the others say it in their message
+    fn found(self, text: &str) -> Message {
+        match self {
+            Custom::InvalidDigit(_) => Message::quoted(text).important(),
+            _ => Message::nil(),
+        }
+    }
+
     /// the error `message` was made from
     fn of(message: &str) -> Self {
         Custom::ALL
@@ -126,7 +175,8 @@ impl Custom {
     }
 }
 
-pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
+/// `err`, an error of the lexing of `source`
+pub fn error_lexing(err: &ErrorChumsky<'_>, source: &str) -> Error {
     let span = err.span();
     let error =
         Error::new(201, Message::text("Lexing error")).with_span(Span::new(span.start, span.end));
@@ -135,7 +185,8 @@ pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
             let custom = Custom::of(msg);
             error
                 .with_text(Message::text(msg).with_text("."))
-                .with_expected_found(custom.expected(), Message::nil())
+                .with_expected(custom.expected())
+                .with_found(custom.found(&source[span.start..span.end]))
                 .with_recovery(Message::text(custom.recovery()))
                 .with_help(custom.help())
         }
@@ -147,7 +198,8 @@ pub fn error_lexing(err: &ErrorChumsky<'_>) -> Error {
             };
             error
                 .with_text(Message::text(text))
-                .with_expected_found(expected(err), found(err))
+                .with_expected(expected(err))
+                .with_found(found(err))
                 .with_recovery(Message::text("the character is skipped"))
                 .with_help(Message::text("remove or replace this character"))
         }

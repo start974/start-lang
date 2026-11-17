@@ -59,7 +59,7 @@ The text cut into tokens.
 
 | Code | Error | Why |
 |------|-------|-----|
-| [201](./errors/201.md) | Lexing error | A character that starts no token, a command unknown (`#evl`, `#` alone), a comment not closed, a character literal empty, of several characters, or with a bad escape. |
+| [201](./errors/201.md) | Lexing error | A character that starts no token, a command unknown (`#evl`, `#` alone), a digit not of the base of its number (`0b12`), a number without digit (`0x`), a comment not closed, a character literal empty, of several characters, or with a bad escape. |
 
 ## 3xx — Parsing
 

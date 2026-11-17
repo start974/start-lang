@@ -7,7 +7,6 @@ use ir::location::Span;
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
-use std::rc::Rc;
 
 // ===========================================================================
 // Comment
@@ -165,89 +164,73 @@ fn digit_oct<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src
         .labelled("DIGIT_OCT")
 }
 
-/// lex ascii binary digits (0-1)
-fn digit_bin<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
-    any()
-        .filter(|c: &char| *c == '0' || *c == '1')
-        .labelled("DIGIT_BIT")
+/// the digits of `rest` in base `radix`, `_` between them dropped, and the
+/// index of the first character that is neither (a `_` first or last too)
+fn digits_of(rest: &str, radix: u32) -> (String, Option<usize>) {
+    let mut digits = String::new();
+    for (i, c) in rest.char_indices() {
+        let between = || {
+            let next = rest[i..].chars().find(|c| *c != '_');
+            !digits.is_empty() && next.is_some_and(|c| c.is_digit(radix))
+        };
+        match c {
+            c if c.is_digit(radix) => digits.push(c),
+            '_' if between() => {}
+            _ => return (digits, Some(i)),
+        }
+    }
+    (digits, None)
 }
 
-/// lex digits separated by `_`
+/// lex a number of `base`: `prefix`, then all the letters, digits and `_`
+/// that follow, so that a number is never split in two tokens
 /// ```ebnf
 /// NUMBER_F(D) := D ("_"* D)*
 /// ```
-fn number_f<'src>(
-    radix: u32,
-    digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
+/// in error, the number read up to it: a character not a digit of its base
+/// (`Custom::InvalidDigit`), or no digit after the prefix
+/// (`Custom::WithoutDigit`, read as 0)
+fn number_in<'src>(
+    prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
+    base: Base,
 ) -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    let digit = Rc::new(digit);
-    let underscores = just('_').repeated();
-
-    digit
-        .clone()
-        .then(
-            underscores
-                .ignore_then(digit)
-                .repeated()
-                .collect::<String>(),
-        )
-        .map(move |(digit1, digits2)| {
-            let number_str = format!("{digit1}{digits2}");
-            BigUint::parse_bytes(number_str.as_bytes(), radix)
-                .expect("the digits were checked by the lexer")
-        })
-}
-
-/// lex number with a base; without a digit, the error `without_digit`
-fn number_base_prefixed<'src>(
-    prefix_lower: char,
-    prefix_upper: char,
-    radix: u32,
-    digit: impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
-    without_digit: Custom,
-) -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    let prefix = just("0").then(just(prefix_lower).or(just(prefix_upper)));
+    let rest = any()
+        .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
+        .repeated()
+        .to_slice();
     prefix
-        .ignore_then(number_f(radix, digit).or_not())
-        .validate(move |number, e, emitter| {
-            number.unwrap_or_else(|| {
-                emitter.emit(Rich::custom(e.span(), without_digit.message()));
-                BigUint::default()
-            })
+        .ignore_then(rest)
+        .validate(move |rest: &str, e, emitter| {
+            let span: SimpleSpan = e.span();
+            let (digits, invalid) = digits_of(rest, base.radix());
+            if let Some(i) = invalid {
+                let start = span.end - rest.len() + i;
+                let len = rest[i..].chars().next().map_or(1, char::len_utf8);
+                let at = SimpleSpan::from(start..start + len);
+                emitter.emit(Rich::custom(at, Custom::InvalidDigit(base).message()));
+            } else if digits.is_empty() {
+                emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
+            }
+            BigUint::parse_bytes(digits.as_bytes(), base.radix()).unwrap_or_default()
         })
 }
 
-/// lex number `digit ( digit | _)*
-fn number_dec<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_f(10, digit()).labelled("NUMBER_DEC")
-}
-/// lex hexadecimal number `"0" ("x" | "X") digit_hex ( digit_hex | _)*`
-pub fn number_hex<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('x', 'X', 16, digit_hex(), Custom::WithoutDigit(Base::Hex))
-        .labelled("NUMBER_HEX")
-}
-
-/// lex octal number `"0" ("o" | "O") digit_oct ( digit_oct | _)*`
-pub fn number_oct<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('o', 'O', 8, digit_oct(), Custom::WithoutDigit(Base::Oct))
-        .labelled("NUMBER_OCT")
-}
-
-/// lex binary number `"0" ("b" | "B") digit_bin ( digit_bin | _)*`
-pub fn number_bin<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    number_base_prefixed('b', 'B', 2, digit_bin(), Custom::WithoutDigit(Base::Bin))
-        .labelled("NUMBER_BIT")
-}
-
-/// lex number
-/// in error (`Custom::WithoutDigit`, with its `Base`), lexed as 0: a base prefix without
-/// a digit of its base after it
+/// lex number: decimal, or hexadecimal, octal or binary after its prefix
 /// ```ebnf
-/// NUMBER_WITHOUT_DIGIT := "0" ("x" | "X" | "o" | "O" | "b" | "B")
+/// NUMBER := NUMBER_F(DIGIT)
+///     | "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
+///     | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
+///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
 pub fn number<'src>() -> impl Parser<'src, &'src str, BigUint, Err<ErrorChumsky<'src>>> {
-    // lex decimal number or hexadecimal or octal or binary
-    choice((number_hex(), number_oct(), number_bin(), number_dec())).labelled("NUMBER")
+    let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
+    choice((
+        number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),
+        number_in(prefix("oO"), Base::Oct).labelled("NUMBER_OCT"),
+        number_in(prefix("bB"), Base::Bin).labelled("NUMBER_BIT"),
+        number_in(digit().rewind().ignored(), Base::Dec).labelled("NUMBER_DEC"),
+    ))
+    .labelled("NUMBER")
 }
 
 // ===========================================================================

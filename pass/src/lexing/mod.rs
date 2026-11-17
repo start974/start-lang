@@ -22,7 +22,7 @@ impl Lexing for str {
     fn lex(&self, source: SourceId, kind: FileKind) -> Partial<TokenStream> {
         use chumsky::Parser as _;
         let (tokens, errs) = lexer().parse(self).into_output_errors();
-        let errors = errs.iter().map(error::error_lexing);
+        let errors = errs.iter().map(|err| error::error_lexing(err, self));
         Partial::ok(TokenStream::new(source, kind, tokens.unwrap_or_default())).with_errors(errors)
     }
 }
@@ -234,12 +234,20 @@ mod tests {
         );
     }
 
+    /// the number token of `text`, alone with the end of input
+    fn number(value: u32, text: &str) -> TokenKind {
+        TokenKind::Number(Number {
+            value: value.into(),
+            text: text.into(),
+        })
+    }
+
     #[test]
     fn base_prefix_without_digit_is_read_as_zero() {
-        for (text, rest, base, digits) in [
-            ("0x", None, "hexadecimal", r#""0"…"9", "a"…"f", "A"…"F""#),
-            ("0o9", Some(9u8), "octal", r#""0"…"7""#),
-            ("0b2", Some(2), "binary", r#""0", "1""#),
+        for (text, base, digits) in [
+            ("0x", "hexadecimal", r#""0"…"9", "a"…"f", "A"…"F""#),
+            ("0o", "octal", r#""0"…"7""#),
+            ("0b", "binary", r#""0", "1""#),
         ] {
             let (messages, tokens) = only_error(text);
             // the digits of its base, in the note
@@ -254,18 +262,45 @@ mod tests {
                 ],
                 "{text}"
             );
-            let number = |value: u8, text: &str| {
-                TokenKind::Number(Number {
-                    value: value.into(),
-                    text: text.into(),
-                })
-            };
-            let mut expected = vec![number(0, &text[..2])];
-            expected.extend(rest.map(|n| number(n, &n.to_string())));
-            expected.push(TokenKind::EndOfInput);
             let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
-            assert_eq!(tokens, expected, "{text}");
+            assert_eq!(tokens, [number(0, text), TokenKind::EndOfInput], "{text}");
         }
+    }
+
+    #[test]
+    fn an_invalid_digit_is_one_error_and_one_token() {
+        // read up to the invalid digit; the rest stays in the token
+        for (text, value, base, found) in [
+            ("0b12", 1, "binary", "2"),
+            ("0b22", 0, "binary", "2"),
+            ("0o78", 7, "octal", "8"),
+            ("0x1g", 1, "hexadecimal", "g"),
+            ("12ab", 12, "decimal", "a"),
+            // a `_` only between digits
+            ("1_", 1, "decimal", "_"),
+            ("0x_1", 0, "hexadecimal", "_"),
+        ] {
+            let (messages, tokens) = only_error(text);
+            assert_eq!(
+                messages,
+                [
+                    Some(format!("invalid {base} digit.")),
+                    Some("the number is read up to it".into()),
+                    Some("write only digits of its base, with `_` between them".into()),
+                ],
+                "{text}"
+            );
+            let [_, _, found_message] = text_and_found(text);
+            assert_eq!(found_message, Some(format!("\"{found}\"")), "{text}");
+            let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
+            assert_eq!(
+                tokens,
+                [number(value, text), TokenKind::EndOfInput],
+                "{text}"
+            );
+        }
+        // `_` between digits is no error
+        assert_eq!(tokens("0b1_0"), [number(2, "0b1_0"), TokenKind::EndOfInput]);
     }
 
     #[test]

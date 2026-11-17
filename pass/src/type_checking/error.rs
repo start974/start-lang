@@ -24,7 +24,8 @@ pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> E
                 .append(found.clone())
                 .with_text("."),
         )
-        .with_expected_found(expected.clone(), found.clone())
+        .with_expected(expected.clone())
+        .with_found(found.clone())
         .with_help(
             Message::text("change this expression so that its type is ")
                 .append(expected)

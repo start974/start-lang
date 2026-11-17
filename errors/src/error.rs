@@ -80,11 +80,19 @@ impl Error {
         self
     }
 
-    /// what the pass expected here, and what it found instead; each one
-    /// `None` if it is empty
-    pub fn with_expected_found(mut self, expected: Message, found: Message) -> Self {
-        self.expected = Some(expected).filter(|expected| !expected.is_nil());
-        self.found = Some(found).filter(|found| !found.is_nil());
+    /// what the pass expected here; none if it is empty
+    pub fn with_expected(mut self, expected: Message) -> Self {
+        if !expected.is_nil() {
+            self.expected = Some(expected);
+        }
+        self
+    }
+
+    /// what the pass found instead; none if it is empty
+    pub fn with_found(mut self, found: Message) -> Self {
+        if !found.is_nil() {
+            self.found = Some(found);
+        }
         self
     }
 
@@ -227,7 +235,8 @@ mod tests {
         let error = Error::new(1001, Message::text("Test error"))
             .with_span(Span::new(0, 5))
             .with_text(Message::text("This is a test error message."))
-            .with_expected_found(Message::text("This is a note."), Message::nil())
+            .with_expected(Message::text("This is a note."))
+            .with_found(Message::nil())
             .with_help(Message::text("This is a help."));
         assert_eq!(error.code(), 1001);
         assert_eq!(printer.message(error.header(), Part::Text), "Test error");
@@ -252,7 +261,8 @@ mod tests {
     fn named_in_their_order_without_the_empty_ones() {
         let error = Error::new(1, Message::text("H"))
             .with_recovery(Message::text("skipped"))
-            .with_expected_found(Message::nil(), Message::text("b"));
+            .with_expected(Message::nil())
+            .with_found(Message::text("b"));
         let named: Vec<_> = error
             .named()
             .into_iter()

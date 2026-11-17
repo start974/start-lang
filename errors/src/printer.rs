@@ -5,7 +5,7 @@
 
 use crate::message::MessageKind;
 use crate::{Error, Message};
-use ariadne::{Cache, Config, IndexType, Label, ReportKind};
+use ariadne::{Cache, Color, Config, Fmt as _, IndexType, Label, ReportKind};
 use location::{SourceId, Span, Spanned as _};
 use std::fmt::{self, Write as _};
 
@@ -165,23 +165,32 @@ where
     report_builder.finish()
 }
 
+/// the color ariadne gives `Note` and `Help` (`Config::note_color`, private)
+const NOTE_COLOR: Color = Color::Fixed(115);
+
 /// the expected, found and recovery of `err`, one per line, their names
-/// aligned
+/// aligned, of the color of `Note` when the printer colors
 fn note<T>(printer: &T, err: &Error) -> Option<String>
 where
     T: ErrorPrinter + ?Sized,
 {
     let named = err.named();
     let width = named.iter().map(|(name, _)| name.len()).max()? + 2;
+    let colored = printer.label().is_some();
     let lines: Vec<String> = named
         .iter()
         .flat_map(|(name, msg)| {
             let text = printer.message(msg, Part::Note);
-            let name = format!("{name}:");
+            // the padding after the `:`, both outside the color, as `Note:`
+            let pad = " ".repeat(width - name.len() - 1);
+            let name = match colored {
+                true => format!("{}:", name.fg(NOTE_COLOR)),
+                false => format!("{name}:"),
+            };
             text.lines()
                 .enumerate()
                 .map(|(i, line)| match i {
-                    0 => format!("{name:<width$}{line}"),
+                    0 => format!("{name}{pad}{line}"),
                     _ => format!("{:width$}{line}", ""),
                 })
                 .collect::<Vec<_>>()
@@ -226,7 +235,8 @@ mod tests {
         let error = Error::new(202, Message::text("Parsing error"))
             .with_span(Span::new(5, 6))
             .with_text(Message::text("unexpected token."))
-            .with_expected_found(Message::text("\":\", \".\""), Message::text("\"2\""))
+            .with_expected(Message::text("\":\", \".\""))
+            .with_found(Message::text("\"2\""))
             .with_recovery(Message::text("the command is skipped"))
             .with_help(Message::text("fix it"));
         let source = SourceId::Unknown;

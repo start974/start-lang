@@ -17,7 +17,8 @@ pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
     Error::new(301, Message::text("Parsing error"))
         .with_span(Span::new(span.start, span.end))
         .with_text(Message::text(text))
-        .with_expected_found(grammar::expected(err.expected()), self::found(found))
+        .with_expected(grammar::expected(err.expected()))
+        .with_found(self::found(found))
         .with_recovery(Message::text("the command is skipped up to the next \".\""))
         .with_help(Message::text(
             "write one of the expected tokens here, or end the command before with \".\"",
