@@ -268,7 +268,7 @@ impl TokenStream {
     }
 
     /// end of the last token
-    pub fn last_offset(&self) -> usize {
+    pub fn last_offset(&self) -> u32 {
         self.last_span().end()
     }
 }

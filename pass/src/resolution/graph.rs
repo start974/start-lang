@@ -341,7 +341,7 @@ mod tests {
     }
 
     /// the target of the use at `start..end`
-    fn target(graph: &Graph<'_>, start: usize, end: usize) -> Option<Target> {
+    fn target(graph: &Graph<'_>, start: u32, end: u32) -> Option<Target> {
         graph.target(Span::new(start, end))
     }
 

@@ -152,12 +152,12 @@ mod tests {
     }
 
     /// the span `range`
-    fn span(range: Range<usize>) -> Span {
+    fn span(range: Range<u32>) -> Span {
         Span::new(range.start, range.end)
     }
 
     /// a use at `range`, resolved to `id`
-    fn reference<I>(id: I, range: Range<usize>) -> kir::Node<I> {
+    fn reference<I>(id: I, range: Range<u32>) -> kir::Node<I> {
         kir::Node {
             value: id,
             span: span(range),
@@ -165,12 +165,12 @@ mod tests {
     }
 
     /// a use of `id` at `range`
-    fn var(id: kir::ExprId, range: Range<usize>) -> kir::Expression {
+    fn var(id: kir::ExprId, range: Range<u32>) -> kir::Expression {
         kir::Expression::variable(&Any, reference(id, range))
     }
 
     /// a use of the expression definition `item` of `module`, at `range`
-    fn var_e(module: &kir::Module, item: usize, range: Range<usize>) -> kir::Expression {
+    fn var_e(module: &kir::Module, item: usize, range: Range<u32>) -> kir::Expression {
         var(expr_id(module, item), range)
     }
 
@@ -199,7 +199,7 @@ mod tests {
     }
 
     /// a use of the type definition `item` of `module`, at `range`
-    fn var_t(module: &kir::Module, item: usize, range: Range<usize>) -> kir::Type {
+    fn var_t(module: &kir::Module, item: usize, range: Range<u32>) -> kir::Type {
         kir::Type::variable(&Any, reference(type_id(module, item), range))
     }
 

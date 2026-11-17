@@ -4,7 +4,6 @@ use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
-use ir::location::Span;
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
@@ -82,10 +81,7 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
 
         let trivia = (lines.or(comment)).repeated().collect::<Vec<Trivia>>();
 
-        let rule_loc = self.map_with(move |value, e| {
-            let span: SimpleSpan = e.span();
-            (value, Span::new(span.start, span.end))
-        });
+        let rule_loc = self.map_with(move |value, e| (value, crate::chumsky_span::span(e.span())));
 
         // spaces and a single newline are not trivia: the formatter only keeps
         // comments and blank lines

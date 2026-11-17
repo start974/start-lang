@@ -73,12 +73,12 @@ mod tests {
     }
 
     /// the span `range`
-    fn span(range: Range<usize>) -> Span {
+    fn span(range: Range<u32>) -> Span {
         Span::new(range.start, range.end)
     }
 
     /// `value` at `range`
-    fn node<T>(value: T, range: Range<usize>) -> sir::Node<T> {
+    fn node<T>(value: T, range: Range<u32>) -> sir::Node<T> {
         sir::Node {
             value,
             span: span(range),
@@ -86,7 +86,7 @@ mod tests {
     }
 
     /// the expression `kind` at `range`
-    fn expr(kind: sir::ExpressionKind, range: Range<usize>) -> sir::Expression {
+    fn expr(kind: sir::ExpressionKind, range: Range<u32>) -> sir::Expression {
         sir::Expression {
             kind,
             span: span(range),
@@ -94,33 +94,33 @@ mod tests {
     }
 
     /// a use of the type `name` at `range`
-    fn var_t(name: &str, range: Range<usize>) -> sir::Type {
+    fn var_t(name: &str, range: Range<u32>) -> sir::Type {
         sir::Type::Variable(node(name.into(), range))
     }
 
     /// the name `name` defined at `range`
-    fn var_p(name: &str, range: Range<usize>) -> sir::Pattern {
+    fn var_p(name: &str, range: Range<u32>) -> sir::Pattern {
         sir::Pattern::Variable(node(name.into(), range))
     }
 
     /// the built-in type `ty` at `range`
-    fn builtin_t(ty: BuiltinType, range: Range<usize>) -> sir::Type {
+    fn builtin_t(ty: BuiltinType, range: Range<u32>) -> sir::Type {
         sir::Type::Builtin(node(ty, range))
     }
 
     /// a use of the expression `name` at `range`
-    fn var_e(name: &str, range: Range<usize>) -> sir::Expression {
+    fn var_e(name: &str, range: Range<u32>) -> sir::Expression {
         let kind = sir::ExpressionKind::Variable(node(name.into(), range.clone()));
         expr(kind, range)
     }
 
     /// the constant `c` at `range`, alone in its expression
-    fn constant(c: sir::Constant, range: Range<usize>) -> sir::Expression {
+    fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
         expr(sir::ExpressionKind::Constant(c), range)
     }
 
     /// the number `value` at `range`
-    fn number(value: u8, range: Range<usize>) -> sir::Expression {
+    fn number(value: u8, range: Range<u32>) -> sir::Expression {
         constant(
             sir::Constant::Number(node(value.into(), range.clone())),
             range,
@@ -128,12 +128,12 @@ mod tests {
     }
 
     /// the boolean `value` at `range`
-    fn boolean(value: bool, range: Range<usize>) -> sir::Expression {
+    fn boolean(value: bool, range: Range<u32>) -> sir::Expression {
         constant(sir::Constant::Bool(node(value, range.clone())), range)
     }
 
     /// the character `value` at `range`
-    fn character(value: char, range: Range<usize>) -> sir::Expression {
+    fn character(value: char, range: Range<u32>) -> sir::Expression {
         constant(sir::Constant::Character(node(value, range.clone())), range)
     }
 

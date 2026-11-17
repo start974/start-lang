@@ -1,7 +1,6 @@
 use crate::grammar;
 use crate::parsing::ErrorChumsky;
 use errors::{Error, Message};
-use ir::location::Span;
 use ir::token::TokenKind;
 
 /// the token is underlined: the text only says what is wrong, the blocks give
@@ -15,7 +14,7 @@ pub fn error_parsing(err: &ErrorChumsky<'_>) -> Error {
     let text = found.map_or("unexpected end of input.", |_| "unexpected token.");
     let span = err.span();
     Error::new(301, Message::text("Parsing error"))
-        .with_span(Span::new(span.start, span.end))
+        .with_span(crate::chumsky_span::span(*span))
         .with_text(Message::text(text))
         .with_expected(grammar::expected(err.expected()))
         .with_found(self::found(found))

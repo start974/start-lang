@@ -80,8 +80,9 @@ impl PositionMemo {
 
     /// get range
     pub fn range(&mut self, span: &Span) -> Range {
-        let start = self.position(span.start());
-        let end = self.position(span.end());
+        // a `u32` always fits in a `usize` on the targets of the tools
+        let start = self.position(span.start() as usize);
+        let end = self.position(span.end() as usize);
         Range { start, end }
     }
 }

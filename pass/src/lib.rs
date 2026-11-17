@@ -17,6 +17,7 @@
 //! alone chains `lexing`, `parsing` and `formatting` (`pir` → `pir`), then
 //! prints `pir`.
 
+mod chumsky_span;
 pub mod codegen;
 pub mod execution;
 pub mod formatting;

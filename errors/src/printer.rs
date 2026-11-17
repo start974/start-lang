@@ -114,12 +114,13 @@ struct Location<'a> {
 impl ariadne::Span for Location<'_> {
     type SourceId = SourceId;
 
+    // a `u32` always fits in a `usize` on the targets of the tools
     fn start(&self) -> usize {
-        self.span.start()
+        self.span.start() as usize
     }
 
     fn end(&self) -> usize {
-        self.span.end()
+        self.span.end() as usize
     }
 
     fn source(&self) -> &SourceId {

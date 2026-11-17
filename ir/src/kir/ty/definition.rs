@@ -184,14 +184,14 @@ mod tests {
     use crate::kir::{Command, DocumentedStore, Module, Node, TypeStore};
     use crate::location::SourceId;
 
-    fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
+    fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
         Node {
             value,
             span: Span::new(start, end),
         }
     }
 
-    fn nat(start: usize, end: usize) -> Type {
+    fn nat(start: u32, end: u32) -> Type {
         Type::builtin(node(BuiltinType::Nat, start, end))
     }
 

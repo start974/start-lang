@@ -3,7 +3,6 @@ use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use chumsky::error::{RichPattern, RichReason};
 use errors::{Error, Message};
-use ir::location::Span;
 use ir::token;
 
 /// the errors `lexing` reports itself (`Rich::custom`, which only carries
@@ -167,7 +166,7 @@ impl Custom {
 pub fn error_lexing(err: &ErrorChumsky<'_>, source: &str) -> Error {
     let span = err.span();
     let error = |code, title| {
-        Error::new(code, Message::text(title)).with_span(Span::new(span.start, span.end))
+        Error::new(code, Message::text(title)).with_span(crate::chumsky_span::span(*span))
     };
     match err.reason() {
         RichReason::Custom(msg) => {

@@ -86,7 +86,7 @@ mod tests {
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
-    fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
+    fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
         Node {
             value,
             span: Span::new(start, end),

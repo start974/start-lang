@@ -172,14 +172,14 @@ mod tests {
     use crate::location::SourceId;
     use num_bigint::BigUint;
 
-    fn node<T>(value: T, start: usize, end: usize) -> Node<T> {
+    fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
         Node {
             value,
             span: Span::new(start, end),
         }
     }
 
-    fn three(start: usize, end: usize) -> Expression {
+    fn three(start: u32, end: u32) -> Expression {
         Expression::constant(Constant::Number(node(BigUint::from(3u8), start, end)))
     }
 
