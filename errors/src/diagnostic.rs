@@ -1,9 +1,6 @@
 //! An error of a pass, given by its parts: a printer can print any error
 //! that gives them, without an `Error` in between.
 
-#![allow(deprecated)] // `Error` until the printer takes a `Diagnostic`
-
-use crate::error::Error;
 use crate::message::Message;
 use location::Spanned;
 
@@ -13,7 +10,7 @@ pub trait Diagnostic: Spanned {
     fn code(&self) -> i32;
 
     /// its title, the header
-    fn title(&self) -> &'static str;
+    fn title(&self) -> Message;
 
     /// what is wrong, under the span
     fn text(&self) -> Message;
@@ -57,8 +54,8 @@ mod tests {
         fn code(&self) -> i32 {
             999
         }
-        fn title(&self) -> &'static str {
-            "Bare"
+        fn title(&self) -> Message {
+            Message::text("Bare")
         }
         fn text(&self) -> Message {
             Message::text("bare.")
@@ -66,11 +63,14 @@ mod tests {
     }
 
     #[test]
-    fn its_parts_put_together_and_nothing_said_left_out() {
-        let err = Bare(Span::new(2, 4)).to_error();
+    fn nothing_said_by_default() {
+        let err = Bare(Span::new(2, 4));
         assert_eq!((err.code(), err.span()), (999, Span::new(2, 4)));
-        assert!(err.text().is_some());
-        assert!(err.named().is_empty());
-        assert!(err.help().is_none());
+        assert!(!err.text().is_nil());
+        assert!(
+            [err.expected(), err.found(), err.recovery(), err.help()]
+                .iter()
+                .all(Message::is_nil)
+        );
     }
 }

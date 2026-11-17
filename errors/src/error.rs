@@ -128,6 +128,37 @@ impl Spanned for Error {
     }
 }
 
+/// an `Error` is a diagnostic until each pass gives its own
+impl crate::Diagnostic for Error {
+    fn code(&self) -> i32 {
+        self.code
+    }
+
+    fn title(&self) -> Message {
+        self.header.clone()
+    }
+
+    fn text(&self) -> Message {
+        self.text.clone().unwrap_or_else(Message::nil)
+    }
+
+    fn expected(&self) -> Message {
+        self.expected.clone().unwrap_or_else(Message::nil)
+    }
+
+    fn found(&self) -> Message {
+        self.found.clone().unwrap_or_else(Message::nil)
+    }
+
+    fn recovery(&self) -> Message {
+        self.recovery.clone().unwrap_or_else(Message::nil)
+    }
+
+    fn help(&self) -> Message {
+        self.help.clone().unwrap_or_else(Message::nil)
+    }
+}
+
 impl SpannedSet for Error {
     fn set_span(&mut self, span: Span) {
         self.span = span;

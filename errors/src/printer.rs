@@ -4,9 +4,9 @@
 //! the label under the code its color.
 
 use crate::message::MessageKind;
-use crate::{Error, Message};
+use crate::{Diagnostic, Message};
 use ariadne::{Cache, Color, Config, Fmt as _, IndexType, Label, ReportKind};
-use location::{SourceId, Span, Spanned as _};
+use location::{SourceId, Span};
 use std::fmt::{self, Write as _};
 
 /// the part of an error a message is in
@@ -52,27 +52,35 @@ pub trait ErrorPrinter {
         text
     }
 
-    /// the text of `err`, with its place in the source `id`, read in `cache`
-    fn render_error(&self, err: &Error, id: &SourceId, cache: impl Cache<SourceId>) -> String {
+    /// the text of `err`, any `Diagnostic`, with its place in the source
+    /// `id`, read in `cache`
+    fn render_error<D>(&self, err: &D, id: &SourceId, cache: impl Cache<SourceId>) -> String
+    where
+        D: Diagnostic + ?Sized,
+    {
         let mut text = Vec::new();
         report(self, err, id)
             .write(cache, &mut text)
             .expect("writing to memory does not fail");
         let mut text = String::from_utf8(text).expect("ariadne writes UTF-8");
         // without a text, no label: ariadne writes the header only
-        if err.text().is_none() {
+        if err.text().is_nil() {
             if let Some(note) = note(self, err) {
                 text.push_str(&format!("Note: {note}\n"));
             }
-            if let Some(help) = err.help() {
-                text.push_str(&format!("Help: {}\n", self.message(help, Part::Note)));
+            let help = err.help();
+            if !help.is_nil() {
+                text.push_str(&format!("Help: {}\n", self.message(&help, Part::Note)));
             }
         }
         text
     }
 
-    /// `err` on stderr, with its place in the source `id`
-    fn eprint(&self, err: &Error, id: &SourceId, cache: &mut impl Cache<SourceId>) {
+    /// `err`, any `Diagnostic`, on stderr, with its place in the source `id`
+    fn eprint<D>(&self, err: &D, id: &SourceId, cache: &mut impl Cache<SourceId>)
+    where
+        D: Diagnostic + ?Sized,
+    {
         eprint!("{}", self.render_error(err, id, cache));
     }
 }
@@ -133,9 +141,10 @@ type Report<'a> = ariadne::Report<'a, Location<'a>>;
 
 /// the report of `err` in the source `id`; ariadne only names `Note` and
 /// `Help`: the expected, found and recovery are in its note
-fn report<'a, T>(printer: &T, err: &Error, id: &'a SourceId) -> Report<'a>
+fn report<'a, T, D>(printer: &T, err: &D, id: &'a SourceId) -> Report<'a>
 where
     T: ErrorPrinter + ?Sized,
+    D: Diagnostic + ?Sized,
 {
     // without it, `auto-color` colors the frame of `Plain` in a terminal
     let config = Config::default()
@@ -148,9 +157,10 @@ where
     let mut report_builder = Report::build(ReportKind::Error, loc)
         .with_config(config)
         .with_code(err.code())
-        .with_message(printer.message(err.header(), Part::Head));
-    if let Some(text) = err.text() {
-        let mut label = Label::new(loc).with_message(printer.message(text, Part::Text));
+        .with_message(printer.message(&err.title(), Part::Head));
+    let text = err.text();
+    if !text.is_nil() {
+        let mut label = Label::new(loc).with_message(printer.message(&text, Part::Text));
         if let Some(color) = printer.label() {
             label = label.with_color(color);
         }
@@ -160,8 +170,9 @@ where
     if let Some(note) = note(printer, err) {
         report_builder.add_note(note);
     }
-    if let Some(help) = err.help() {
-        report_builder.add_help(printer.message(help, Part::Note));
+    let help = err.help();
+    if !help.is_nil() {
+        report_builder.add_help(printer.message(&help, Part::Note));
     }
     report_builder.finish()
 }
@@ -171,11 +182,19 @@ const NOTE_COLOR: Color = Color::Fixed(115);
 
 /// the expected, found and recovery of `err`, one per line, their names
 /// aligned, of the color of `Note` when the printer colors
-fn note<T>(printer: &T, err: &Error) -> Option<String>
+fn note<T, D>(printer: &T, err: &D) -> Option<String>
 where
     T: ErrorPrinter + ?Sized,
+    D: Diagnostic + ?Sized,
 {
-    let named = err.named();
+    let named: Vec<_> = [
+        ("Expected", err.expected()),
+        ("Found", err.found()),
+        ("Recovery", err.recovery()),
+    ]
+    .into_iter()
+    .filter(|(_, msg)| !msg.is_nil())
+    .collect();
     let width = named.iter().map(|(name, _)| name.len()).max()? + 2;
     let colored = printer.label().is_some();
     let lines: Vec<String> = named
@@ -202,8 +221,10 @@ where
 }
 
 #[cfg(test)]
+#[allow(deprecated)] // the tests of an `Error`, a `Diagnostic` until it is removed
 mod tests {
     use super::*;
+    use crate::Error;
     use location::Span;
 
     /// writes each piece as `[part|text]`, `!` when important
@@ -268,6 +289,41 @@ mod tests {
             Plain.render_error(&error, &source, cache),
             "[102] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
         );
+    }
+
+    /// a diagnostic of its own, no `Error` in between
+    struct Unclosed;
+
+    impl location::Spanned for Unclosed {
+        fn span(&self) -> Span {
+            Span::new(6, 7)
+        }
+    }
+
+    impl Diagnostic for Unclosed {
+        fn code(&self) -> i32 {
+            999
+        }
+        fn title(&self) -> Message {
+            Message::text("Unclosed")
+        }
+        fn text(&self) -> Message {
+            Message::text("not closed.")
+        }
+        fn expected(&self) -> Message {
+            Message::text("\")\"")
+        }
+    }
+
+    #[test]
+    fn any_diagnostic_is_printed() {
+        let source = SourceId::Unknown;
+        let cache = (source.clone(), ariadne::Source::from("#eval (1"));
+        let rendered = Plain.render_error(&Unclosed, &source, cache);
+        assert!(rendered.starts_with("[999] Error: Unclosed"), "{rendered}");
+        assert!(rendered.contains("not closed."), "{rendered}");
+        assert!(rendered.contains("Expected: \")\""), "{rendered}");
+        assert!(!rendered.contains("Found"), "{rendered}");
     }
 
     #[test]
