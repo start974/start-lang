@@ -3,8 +3,8 @@ use crate::compile::load;
 use crate::error;
 use crate::printer::Printer;
 use ariadne::Source;
-use errors::Error;
-use errors::printer::ErrorPrinter as _;
+use diagnostic::Error;
+use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
 use ir::pir::{
     self,
@@ -61,9 +61,9 @@ impl Formatter {
             .content
             // content
             .lex(self.source_id(), self.kind)
-            .map_errors(|err| errors::Error::of(&err))
+            .map_errors(|err| diagnostic::Error::of(&err))
             // tokens
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .into_result();
         match parsed {
             Ok(file) => Some(file),

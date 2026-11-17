@@ -10,7 +10,7 @@ pub use unexpected::Unexpected;
 
 use crate::lexing::ErrorChumsky;
 use chumsky::error::RichReason;
-use errors::Diagnostic;
+use diagnostic::Diagnostic;
 use location::Spanned;
 
 /// an error of the lexing: each kind a `Diagnostic` of its own, the

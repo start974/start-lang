@@ -6,7 +6,7 @@ mod lexer;
 
 pub use error::{CustomError, Error, Unexpected};
 
-use errors::Partial;
+use diagnostic::Partial;
 use ir::location::{FileKind, SourceId};
 use ir::token::TokenStream;
 
@@ -33,8 +33,8 @@ impl Lexing for str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use errors::printer::{ErrorPrinter as _, Part, Plain};
-    use errors::{Diagnostic as _, Message};
+    use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
+    use diagnostic::{Diagnostic as _, Message};
     use ir::location::Spanned as _;
     use ir::token::{Comment, DocComment, Number, Operator, Token, TokenKind, Trivia};
 

@@ -5,7 +5,7 @@
 
 use super::env::Env;
 use super::{Result, TypeChecking, error};
-use errors::{Errors, Message, ResultErrors as _, all};
+use diagnostic::{Errors, Message, ResultErrors as _, all};
 use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};

@@ -19,22 +19,22 @@ fn diagnostic(input: &DeriveInput) -> syn::Result<Tokens> {
     let variants = variants(input)?;
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
-    let code = call(&variants, quote! { ::errors::Diagnostic::code });
-    let title = call(&variants, quote! { ::errors::Diagnostic::title });
-    let text = call(&variants, quote! { ::errors::Diagnostic::text });
-    let expected = call(&variants, quote! { ::errors::Diagnostic::expected });
-    let found = call(&variants, quote! { ::errors::Diagnostic::found });
-    let recovery = call(&variants, quote! { ::errors::Diagnostic::recovery });
-    let help = call(&variants, quote! { ::errors::Diagnostic::help });
+    let code = call(&variants, quote! { ::diagnostic::Diagnostic::code });
+    let title = call(&variants, quote! { ::diagnostic::Diagnostic::title });
+    let text = call(&variants, quote! { ::diagnostic::Diagnostic::text });
+    let expected = call(&variants, quote! { ::diagnostic::Diagnostic::expected });
+    let found = call(&variants, quote! { ::diagnostic::Diagnostic::found });
+    let recovery = call(&variants, quote! { ::diagnostic::Diagnostic::recovery });
+    let help = call(&variants, quote! { ::diagnostic::Diagnostic::help });
     Ok(quote! {
-        impl #impl_generics ::errors::Diagnostic for #name #ty_generics #where_clause {
+        impl #impl_generics ::diagnostic::Diagnostic for #name #ty_generics #where_clause {
             fn code(&self) -> i32 { #code }
-            fn title(&self) -> ::errors::Message { #title }
-            fn text(&self) -> ::errors::Message { #text }
-            fn expected(&self) -> ::errors::Message { #expected }
-            fn found(&self) -> ::errors::Message { #found }
-            fn recovery(&self) -> ::errors::Message { #recovery }
-            fn help(&self) -> ::errors::Message { #help }
+            fn title(&self) -> ::diagnostic::Message { #title }
+            fn text(&self) -> ::diagnostic::Message { #text }
+            fn expected(&self) -> ::diagnostic::Message { #expected }
+            fn found(&self) -> ::diagnostic::Message { #found }
+            fn recovery(&self) -> ::diagnostic::Message { #recovery }
+            fn help(&self) -> ::diagnostic::Message { #help }
         }
     })
 }

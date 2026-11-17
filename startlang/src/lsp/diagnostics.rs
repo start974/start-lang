@@ -4,8 +4,8 @@
 
 use super::{backend::Backend, document::Document, position_memo::PositionMemo};
 use crate::compile::{CommandOutput, evaluate, kind_of, outputs};
-use errors::printer::{ErrorPrinter as _, Part, Plain};
-use errors::{Error, Errors};
+use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
+use diagnostic::{Error, Errors};
 use ir::location::{SourceId, Span, Spanned};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use pass::execution::Vm;
@@ -33,9 +33,9 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let (pir, parsing) = content
         // content
         .lex(SourceId::Url(url.to_string()), kind)
-        .map_errors(|err| errors::Error::of(&err))
+        .map_errors(|err| diagnostic::Error::of(&err))
         // tokens
-        .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+        .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
         .into_pair();
     // pir, sir; kir even with errors, for the hovers
     let (sir, lowering) = pir.lower().into_pair();

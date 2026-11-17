@@ -1,7 +1,24 @@
 //! An error of a pass, given by its parts: a printer can print any error
 //! that gives them, without an `Error` in between.
 
-use crate::message::Message;
+// the paths the derive writes (`::diagnostic::…`) also inside this crate
+extern crate self as diagnostic;
+
+mod error;
+mod message;
+mod partial;
+pub mod printer;
+mod result_errors;
+
+/// `#[derive(Diagnostic)]`: an enum whose variants each hold one
+/// `Diagnostic` calls each method on the variant at hand
+pub use diagnostic_derive::Diagnostic;
+#[allow(deprecated)]
+pub use error::{Error, Errors};
+pub use message::Message;
+pub use partial::{Partial, Transpose};
+pub use result_errors::{ResultErrors, all};
+
 use location::Spanned;
 
 /// an error of a pass: each part of what it says
@@ -39,7 +56,6 @@ pub trait Diagnostic: Spanned {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use errors_derive::Diagnostic;
     use location::Span;
 
     /// an error that only gives what it must

@@ -1,4 +1,4 @@
-use errors::{Error, Message};
+use diagnostic::{Error, Message};
 use ir::location::Span;
 
 /// a command (`#eval`, `#check`, `#help`), at `span`, in a file of code

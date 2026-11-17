@@ -3,7 +3,7 @@
 //! fixed token as its text in quotes, the end of the source `EOI`.
 
 use chumsky::error::RichPattern;
-use errors::Message;
+use diagnostic::Message;
 use std::fmt::Display;
 
 /// the end of the source, in the grammar
@@ -30,7 +30,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use errors::printer::{ErrorPrinter as _, Part, Plain};
+    use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 
     #[test]
     fn each_pattern_with_its_grammar_name() {

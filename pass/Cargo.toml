@@ -4,7 +4,7 @@ version = "0.2.0-beta.2"
 edition = "2024"
 
 [dependencies]
-errors = { path = "../errors" }
+diagnostic = { path = "../diagnostic" }
 ir = { path = "../ir" }
 location = { path = "../location" }
 pretty = "0.12.5"

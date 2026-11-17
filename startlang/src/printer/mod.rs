@@ -6,8 +6,8 @@ pub mod theme;
 
 use crate::compile::CommandOutput;
 use ariadne::Source;
-use errors::printer::ErrorPrinter;
-use errors::{Error, Errors};
+use diagnostic::printer::ErrorPrinter;
+use diagnostic::{Error, Errors};
 use ir::location::SourceId;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
 use ir::{kir, lir, pir, sir, tir};
@@ -184,7 +184,7 @@ impl IrPrinter<lir::printer::Ann> for Printer {
 impl ErrorPrinter for Printer {
     fn write(
         &self,
-        ann: &errors::printer::Ann,
+        ann: &diagnostic::printer::Ann,
         text: &str,
         out: &mut impl fmt::Write,
     ) -> fmt::Result {

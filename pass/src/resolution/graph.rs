@@ -4,7 +4,7 @@
 
 use super::env::Env;
 use super::error::{self, Expected, LEFT_OUT_COMMAND, LEFT_OUT_DEF, REPLACED};
-use errors::{Error, Message, Partial};
+use diagnostic::{Error, Message, Partial};
 use ir::kir;
 use ir::location::Span;
 use ir::sir;
@@ -321,8 +321,8 @@ mod tests {
     /// `src`, a file of `kind`, lexed, parsed and lowered
     fn file(src: &str, kind: FileKind) -> sir::File {
         src.lex(SourceId::File("m.snbx".into()), kind)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))

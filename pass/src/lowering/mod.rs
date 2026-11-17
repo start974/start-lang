@@ -13,7 +13,7 @@
 mod error;
 mod lowerer;
 
-use errors::Partial;
+use diagnostic::Partial;
 use ir::{pir, sir};
 
 /// `pir` → `sir`: `pir.lower()`
@@ -43,8 +43,8 @@ mod tests {
     /// `src`, of `kind`, lexed, parsed and lowered, with every error
     fn lowered(kind: FileKind, src: &str) -> Partial<sir::File> {
         src.lex(SourceId::File("test".into()), kind)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
     }
 

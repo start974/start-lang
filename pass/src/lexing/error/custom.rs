@@ -2,7 +2,7 @@
 
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
-use errors::{Diagnostic, Message};
+use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::token;
 

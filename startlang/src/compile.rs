@@ -3,7 +3,7 @@
 //! only lexes and parses).
 
 use crate::error;
-use errors::{Error, Errors};
+use diagnostic::{Error, Errors};
 use ir::location::{FileKind, SourceId, Span, Spanned};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;

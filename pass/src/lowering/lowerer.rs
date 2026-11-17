@@ -1,6 +1,6 @@
 use super::error;
 use crate::markdown;
-use errors::{Error, Partial};
+use diagnostic::{Error, Partial};
 use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};

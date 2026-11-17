@@ -4,7 +4,7 @@
 //! `Env` it leaves unchanged: a module declares its definitions in a sub
 //! env; the caller keeps the module for the next ones (`Env::keep`).
 
-use errors::Errors;
+use diagnostic::Errors;
 
 mod checking;
 mod env;
@@ -32,7 +32,7 @@ mod tests {
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
     use crate::resolution::{self, Resolving as _};
-    use errors::printer::{ErrorPrinter as _, Part, Plain};
+    use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
     use ir::kir::{Documented as _, Named as _};
     use ir::location::FileKind;
     use ir::location::{SourceId, Spanned as _};
@@ -82,8 +82,8 @@ mod tests {
             // a module per input, named as in the TUI
             self.inputs += 1;
             src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
-                .map_errors(|err| errors::Error::of(&err))
-                .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+                .map_errors(|err| diagnostic::Error::of(&err))
+                .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
                 .and_then(|pir| pir.lower())
                 .into_result()
                 .and_then(|sir| sir.resolve(&self.resolver).into_result())
@@ -224,8 +224,8 @@ mod tests {
     /// each expression definition, or the error codes
     fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
         src.lex(SourceId::File("m.scod".into()), FileKind::Code)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
@@ -259,8 +259,8 @@ mod tests {
     fn a_forward_type_kept() {
         let tir = "type A := B.\ntype B := char."
             .lex(SourceId::File("m.scod".into()), FileKind::Code)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
@@ -300,8 +300,8 @@ mod tests {
     fn the_env_unchanged_by_a_module() {
         let kir = "type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())

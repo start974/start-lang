@@ -2,7 +2,7 @@
 
 use crate::grammar;
 use crate::parsing::ErrorChumsky;
-use errors::{Diagnostic, Message};
+use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::token::TokenKind;
 

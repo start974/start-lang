@@ -1,4 +1,4 @@
-use errors::{Error, Message};
+use diagnostic::{Error, Message};
 use std::path::Path;
 
 pub fn read_file(path: &Path) -> Error {

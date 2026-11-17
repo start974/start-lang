@@ -2,7 +2,7 @@
 //! or to a definition of the other kind (types and expressions share one
 //! namespace).
 
-use errors::{Error, Message};
+use diagnostic::{Error, Message};
 use ir::location::Span;
 use ir::sir;
 

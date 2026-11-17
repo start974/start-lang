@@ -5,7 +5,7 @@
 use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
-use errors::Errors;
+use diagnostic::Errors;
 use ir::location::FileKind;
 use ir::location::SourceId;
 use ir::pir::printer::Printer as _;
@@ -45,9 +45,9 @@ impl Passes {
         let pir = text
             // content
             .lex(source, FileKind::Sandbox)
-            .map_errors(|err| errors::Error::of(&err))
+            .map_errors(|err| diagnostic::Error::of(&err))
             // tokens
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .into_result()?;
         // kept to format the commands
         let tir = pir

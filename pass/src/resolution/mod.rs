@@ -12,7 +12,7 @@ mod graph;
 pub use env::Env;
 pub use graph::{Def, Graph, Target, Vertex};
 
-use errors::Partial;
+use diagnostic::Partial;
 use ir::{kir, sir};
 
 /// `sir` → `kir`: `file.resolve(&env)`; `env` is unchanged, keeping the
@@ -37,7 +37,7 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use errors::Errors;
+    use diagnostic::Errors;
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::{FileKind, SourceId, Span, Spanned as _};
     use std::ops::Range;
@@ -76,8 +76,8 @@ mod tests {
     /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
     fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
         src.lex(source, kind)
-            .map_errors(|err| errors::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .map_errors(|err| diagnostic::Error::of(&err))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .and_then(|pir| pir.lower())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))

@@ -2,7 +2,7 @@
 
 use crate::compile::{Compiled, load, outputs};
 use crate::printer::Printer;
-use errors::Errors;
+use diagnostic::Errors;
 use ir::kir;
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -108,10 +108,10 @@ impl Compiler {
             .content()
             // content
             .lex(self.source.clone(), self.kind)
-            .map_errors(|err| errors::Error::of(&err))
+            .map_errors(|err| diagnostic::Error::of(&err))
             // tokens
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
-            .and_then(|tokens| tokens.parse().map_errors(|err| errors::Error::of(&err)))
+            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
             .into_result()
             // pir
             .inspect(|pir| self.printer.debug_ir(self.debug_parsing, pir))

@@ -9,7 +9,7 @@ glob = "0.3.3"
 
 [dependencies]
 pass = { path = "../pass" }
-errors = { path = "../errors" }
+diagnostic = { path = "../diagnostic" }
 ir = { path = "../ir" }
 
 clap = { version = "4.5.54", features = ["derive"] }

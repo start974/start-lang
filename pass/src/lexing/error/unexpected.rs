@@ -3,7 +3,7 @@
 use crate::grammar;
 use crate::lexing::ErrorChumsky;
 use chumsky::error::RichPattern;
-use errors::{Diagnostic, Message};
+use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
 /// a character that starts no token (201), or the end of input

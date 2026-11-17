@@ -3,7 +3,7 @@
 
 use super::Style;
 use colored::Color;
-use errors::printer::{Ann, Part};
+use diagnostic::printer::{Ann, Part};
 use std::fmt;
 
 /// the look of each piece of an error, and of its label;
