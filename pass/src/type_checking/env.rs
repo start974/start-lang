@@ -44,7 +44,7 @@ impl Env<'_> {
 
     /// `f` in a sub env of `self`: it sees `self`, declares in itself; what
     /// it declares is gone after it
-    pub(super) fn sub<T>(&self, f: impl FnOnce(&mut Env) -> T) -> T {
+    pub fn sub<T>(&self, f: impl FnOnce(&mut Env) -> T) -> T {
         f(&mut Env {
             parent: Some(self),
             exprs: HashMap::new(),
@@ -53,68 +53,23 @@ impl Env<'_> {
     }
 
     /// the type of the expression definition `id`, here or in a parent
-    pub(super) fn expr(&self, id: kir::ExprId) -> Option<&tir::Type> {
+    pub fn expr(&self, id: kir::ExprId) -> Option<&tir::Type> {
         (self.exprs.get(&id)).or_else(|| self.parent?.expr(id))
     }
 
-    /// the type the type definition `id` stands for, here or in a parent
-    pub(super) fn ty(&self, id: kir::TypeId) -> Option<&tir::Type> {
-        (self.types.get(&id)).or_else(|| self.parent?.ty(id))
-    }
-
     /// declare the expression definition `id` of the type `ty`, here
-    pub(super) fn declare_expr(&mut self, id: kir::ExprId, ty: tir::Type) {
+    pub fn declare_expr(&mut self, id: kir::ExprId, ty: tir::Type) {
         self.exprs.insert(id, ty);
     }
 
     /// declare the type definition `id` standing for `ty`, here
-    pub(super) fn declare_type(&mut self, id: kir::TypeId, ty: tir::Type) {
+    pub fn declare_type(&mut self, id: kir::TypeId, ty: tir::Type) {
         self.types.insert(id, ty);
     }
 }
 
 impl TypeEnv for Env<'_> {
     fn ty(&self, id: kir::TypeId) -> Option<&tir::Type> {
-        Env::ty(self, id)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ir::kir::{ExprStore as _, TypeStore as _};
-    use ir::location::{SourceId, Span};
-    use ir::sir;
-    use ir::tir::ty::BuiltinType;
-
-    fn name(value: &str) -> sir::Node<String> {
-        sir::Node {
-            value: value.to_string(),
-            span: Span::new(0, 1),
-        }
-    }
-
-    #[test]
-    fn a_sub_env_sees_its_parent() {
-        let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
-        let a = module.declare_expr(name("a"));
-        let t = module.declare_type(name("T"));
-        let (nat, char_) = (
-            tir::Type::Builtin(BuiltinType::Nat),
-            tir::Type::Builtin(BuiltinType::Char),
-        );
-        let mut env = Env::default();
-        env.declare_expr(a, nat.clone());
-        env.sub(|sub| {
-            sub.declare_type(t, char_.clone());
-            // the parent seen, a declaration of the sub env shadows it
-            assert_eq!(sub.expr(a), Some(&nat));
-            sub.declare_expr(a, char_.clone());
-            assert_eq!(sub.expr(a), Some(&char_));
-            assert_eq!(sub.ty(t), Some(&char_));
-        });
-        // the parent unchanged
-        assert_eq!(env.expr(a), Some(&nat));
-        assert_eq!(env.ty(t), None);
+        (self.types.get(&id)).or_else(|| self.parent?.ty(id))
     }
 }

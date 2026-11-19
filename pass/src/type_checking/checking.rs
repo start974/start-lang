@@ -86,7 +86,9 @@ fn command(cmd: &kir::Command) -> Option<tir::Command> {
 
 /// the module checked: its definitions in the order of the dependency
 /// graph, each one declared in a sub env of `env` after its uses; every
-/// error, or the module
+/// error, or the module. `self` has no error of the resolution: a node it
+/// could not build (already reported) gives no error here, its definition
+/// would be missing from the module (a bug of the caller)
 impl TypeChecking for &kir::Module {
     type Output = Result<tir::Module>;
 
