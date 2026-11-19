@@ -8,7 +8,9 @@
 //! - a comment trimmed: its non-empty lines, trimmed, one space after `(*`
 //!   and before `*)`;
 //! - a documentation read as markdown, written back by the printer: one
-//!   space after `(**` and before `*)`;
+//!   space after `(**` and before `*)`; a block of startlang in it (no tag,
+//!   or `startlang`) formatted, written without its tag, as written if it
+//!   has an error;
 //! - a number in its base, the prefix and the digits in lowercase, the `_`
 //!   written again: by 3 in decimal and octal, by 4 in hexadecimal and binary
 //!   (`0XA_b` → `0xab`, `1000000` → `1_000_000`).
@@ -106,6 +108,30 @@ mod tests {
             "(** the  *answer*\nto **all** *)\ndef a := 1."
         );
         assert_eq!(formatted("(***)\ndef a := 1."), "(***)\ndef a := 1.");
+    }
+
+    #[test]
+    fn a_block_of_startlang_in_a_documentation_formatted_without_its_tag() {
+        assert_eq!(
+            formatted("(** e:\n    ```startlang\n    #eval ((a)).\n    ```\n*)\ndef a := 1."),
+            "(** e:\n\n```\n#eval a.\n``` *)\ndef a := 1."
+        );
+        assert_eq!(
+            formatted("(** ```\n#eval 1000.\n``` *)\ndef a := 1."),
+            "(** ```\n#eval 1_000.\n``` *)\ndef a := 1."
+        );
+    }
+
+    #[test]
+    fn a_block_of_another_language_or_with_an_error_kept() {
+        assert_eq!(
+            formatted("(** ```sh\n#eval ((a)).\n``` *)\ndef a := 1."),
+            "(** ```sh\n#eval ((a)).\n``` *)\ndef a := 1."
+        );
+        assert_eq!(
+            formatted("(** ```\n#eval ((a.\n``` *)\ndef a := 1."),
+            "(** ```\n#eval ((a.\n``` *)\ndef a := 1."
+        );
     }
 
     #[test]

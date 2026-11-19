@@ -46,7 +46,9 @@ Written with a `test` keyword; a test is a sequence of
   which sees the local names of the module.
 - **Integration tests**: `.snbx` files in `tests/`, which only see what the
   project exposes.
-- **Doc tests**: code blocks in documentation comments `(** … *)`.
+- **Doc tests**: code blocks in documentation comments `(** … *)`; a
+  block of startlang is tagged `startlang`, or nothing (the default); the
+  formatter formats it and removes its tag.
 
 ```
 (* src/arith.snbx *)

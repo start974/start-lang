@@ -14,6 +14,7 @@ pub struct Documentation {
 pub enum Block {
     Paragraph(Vec<Inline>),
     /// a fenced or indented block of code; `lang`: the word after the fence
+    /// (`startlang`), `None` without one: startlang too
     Code {
         lang: Option<String>,
         text: String,

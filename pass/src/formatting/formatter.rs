@@ -2,13 +2,18 @@
 //! comments formatted.
 
 use super::Formatting;
+use crate::lexing::Lexing as _;
 use crate::markdown;
+use crate::parsing::Parsing as _;
+use ir::location::{FileKind, SourceId};
 use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
+use ir::pir::printer::{Plain, Printer as _};
 use ir::pir::{
     self, Command, CommandKind, Constant, Expression, ExpressionDefinition, Pattern, Type,
     TypeDefinition,
 };
+use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
 impl Formatting for pir::File {
@@ -169,11 +174,37 @@ impl Formatting for Trivia {
         match self {
             Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
             Trivia::DocComment(doc) => {
-                Trivia::DocComment(DocComment::Markdown(markdown::read(&doc)))
+                Trivia::DocComment(DocComment::Markdown(documentation(markdown::read(&doc))))
             }
             Trivia::BlankLines => Trivia::BlankLines,
         }
     }
+}
+
+/// `doc` with each block of startlang (no tag, or `startlang`) formatted,
+/// without its tag
+fn documentation(doc: Documentation) -> Documentation {
+    let blocks = doc.blocks().iter().cloned().map(|block| match block {
+        Block::Code { lang, text } if lang.as_deref().is_none_or(|l| l == "startlang") => {
+            Block::Code {
+                lang: None,
+                text: code(&text).unwrap_or(text),
+            }
+        }
+        block => block,
+    });
+    Documentation::new(blocks.collect())
+}
+
+/// `text`, a sandbox, formatted; `None` if it has an error: kept as written
+fn code(text: &str) -> Option<String> {
+    let file = text
+        .lex(SourceId::Unknown, FileKind::Sandbox)
+        .map_errors(crate::Error::from)
+        .and_then(|tokens| tokens.parse())
+        .into_result()
+        .ok()?;
+    Some(format!("{}\n", Plain.to_string(&file.format()).trim_end()))
 }
 
 /// the text of a comment made of `lines`: one space after the opening and

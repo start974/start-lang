@@ -28,7 +28,8 @@ The formatter keeps the comments and changes only the layout and a few
 details: the parentheses that change nothing are removed, a number is
 grouped again in its base (`0XFF_FF` → `0xffff`, `1000000` → `1_000_000`),
 a comment is trimmed, and a documentation `(** … *)` is written back as
-markdown.
+markdown, its blocks of startlang (no tag, or `startlang`) formatted and
+written without their tag (as written if they have an error).
 
 ## Errors
 
