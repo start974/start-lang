@@ -347,11 +347,14 @@ impl Pretty for File {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        Doc::intersperse(self.commands.iter().map(Pretty::pretty), Doc::line()).append(match &self
-            .end
-        {
+        let end = match &self.end {
+            // the comments before the end on their own line, as a command
+            Some(end) if end.has_comment() && !self.commands.is_empty() => {
+                Doc::line().append(node(end))
+            }
             Some(end) => node(end),
             None => Doc::nil(),
-        })
+        };
+        Doc::intersperse(self.commands.iter().map(Pretty::pretty), Doc::line()).append(end)
     }
 }

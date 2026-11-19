@@ -1,11 +1,13 @@
 //! `TypeDef`: a type declared, then defined
 
 use ir::builtin::BuiltinType;
+use ir::kir::TypeHelp;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Command, Documentation, Documented as _, DocumentedStore, Module, ModuleId, Name, Named as _,
     Node, Type, TypeStore,
 };
+use ir::location::SpannedSet as _;
 use ir::location::{SourceId, Span, Spanned as _};
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
@@ -39,7 +41,7 @@ fn a_type_declared_then_defined() {
         names: &module,
     };
     assert_eq!(
-        Plain.to_string(&shown),
+        Plain.string_of(&shown),
         "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := nat\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
     );
 }
@@ -75,4 +77,36 @@ fn read_while_declared_only() {
 fn a_fresh_type() {
     let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
     module.declare_type(Name::fresh());
+}
+
+#[test]
+fn help_its_type_as_written_then_its_doc() {
+    let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
+    let n = module.declare_type(node("N".to_string(), 0, 1));
+    module.set_doc_of(n, vec!["d".to_string()].into());
+    module.define_type(n, nat(5, 8));
+    let m = module.declare_type(node("M".to_string(), 9, 10));
+    module.define_type(m, Type::variable(&crate::AnyScope, node(n, 14, 15)));
+    let e = module.declare_type(node("E".to_string(), 16, 17));
+    module.define_type(e, Type::error(Span::new(21, 22)));
+    module.define();
+    let help = |id| {
+        Plain.string_of(&TypeHelp {
+            def: &module[id],
+            names: &module,
+        })
+    };
+    assert_eq!(help(n), "N := nat\n  d");
+    assert_eq!(help(m), "M := N");
+    assert_eq!(help(e), "E := <error>");
+}
+
+#[test]
+fn a_fresh_name_shown_and_placed() {
+    let mut name = Name::fresh();
+    name.set_span(Span::new(2, 3));
+    assert_eq!(
+        (name.value(), name.source(), name.span()),
+        ("_", None, Span::new(2, 3))
+    );
 }

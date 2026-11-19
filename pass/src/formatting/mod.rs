@@ -61,7 +61,7 @@ mod tests {
 
     /// `src` parsed, formatted, printed
     fn formatted(src: &str) -> String {
-        Plain.to_string(&parse(src).format())
+        Plain.string_of(&parse(src).format())
     }
 
     #[test]
@@ -140,6 +140,15 @@ mod tests {
             formatted("(*   a\n      b   *)\ndef a := 1."),
             "(* a\nb *)\ndef a := 1."
         );
+    }
+
+    #[test]
+    fn a_comment_at_the_end_on_its_own_line() {
+        assert_eq!(
+            formatted("def a := 1.\n(* end *)\n"),
+            "def a := 1.\n(* end *)\n"
+        );
+        assert_eq!(formatted("(* only *)\n"), "(* only *)\n");
     }
 
     #[test]

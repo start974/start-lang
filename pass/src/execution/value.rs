@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn printed_as_constants() {
-        let shown = |v: Value| Plain.to_string(&v);
+        let shown = |v: Value| Plain.string_of(&v);
         assert_eq!(shown(Value::Nat(1234567u32.into())), "1_234_567");
         assert_eq!(shown(Value::Nat(123u32.into())), "123");
         assert_eq!(shown(Value::Bool(true)), "true");

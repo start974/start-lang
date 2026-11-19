@@ -22,5 +22,6 @@ fn type_and_printing() {
     let types: Vec<_> = constants.iter().map(|(c, _)| c.ty()).collect();
     let expected: Vec<_> = constants.iter().map(|(_, ty)| *ty).collect();
     assert_eq!(types, expected);
-    assert_eq!(Plain.to_string(&constants[1].0), "true");
+    let printed: Vec<_> = constants.iter().map(|(c, _)| Plain.string_of(c)).collect();
+    assert_eq!(printed, ["3", "true", "'c'"]);
 }

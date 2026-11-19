@@ -204,7 +204,7 @@ fn code(text: &str) -> Option<String> {
         .and_then(|tokens| tokens.parse())
         .into_result()
         .ok()?;
-    Some(format!("{}\n", Plain.to_string(&file.format()).trim_end()))
+    Some(format!("{}\n", Plain.string_of(&file.format()).trim_end()))
 }
 
 /// the text of a comment made of `lines`: one space after the opening and

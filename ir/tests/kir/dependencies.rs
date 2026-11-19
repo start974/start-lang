@@ -31,7 +31,7 @@ fn dependencies_in_dot() {
     );
     m.define_expr(b, Expression::variable(&AnyScope, node(a)));
     assert_eq!(
-        Plain.to_string(&Dependencies(&m)),
+        Plain.string_of(&Dependencies(&m)),
         "digraph \"m\" {\n  \
            \"t0.0\" [label=\"T@0.0\", color=green];\n  \
            \"e0.0\" [label=\"T@0.0\", color=blue];\n  \

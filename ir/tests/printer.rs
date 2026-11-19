@@ -49,7 +49,7 @@ fn printer(width: usize) -> Brackets {
 
 #[test]
 fn pieces_written_by_the_theme() {
-    assert_eq!(printer(80).to_string(&Eval), "[kw|Eval][kw| ][name|x].");
+    assert_eq!(printer(80).string_of(&Eval), "[kw|Eval][kw| ][name|x].");
 }
 
 /// `doc`, `keyword` and `content` as an item, printed
@@ -98,4 +98,25 @@ fn laid_out_at_the_width() {
     };
     assert_eq!(printed(80), "a b");
     assert_eq!(printed(2), "a\nb");
+}
+
+#[test]
+fn a_printer_borrowed_prints_as_the_printer() {
+    /// `Eval` printed by any printer, taken by value
+    fn printed<P>(printer: P) -> String
+    where
+        P: Printer<Ann>,
+    {
+        printer.string_of(&Eval)
+    }
+
+    let printer = printer(80);
+    assert_eq!(printed(&printer), printer.string_of(&Eval));
+    assert_eq!(
+        format!("{}", printer.display(&Eval)),
+        "[kw|Eval][kw| ][name|x]."
+    );
+    // on stdout and stderr: only that they write
+    printer.println(&Eval);
+    printer.eprintln(&Eval);
 }

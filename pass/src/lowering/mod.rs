@@ -68,7 +68,7 @@ mod tests {
 
     /// `src` lowered, then printed
     fn printed(src: &str) -> String {
-        Plain.to_string(&lower(src))
+        Plain.string_of(&lower(src))
     }
 
     /// the last command of `src`

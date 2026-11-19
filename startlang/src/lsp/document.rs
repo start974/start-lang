@@ -159,7 +159,7 @@ fn help<P>(help: &P) -> String
 where
     P: Pretty,
 {
-    Plain.to_string(help)
+    Plain.string_of(help)
 }
 
 #[cfg(test)]

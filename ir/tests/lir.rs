@@ -9,7 +9,7 @@ fn printed<P>(x: &P) -> String
 where
     P: Pretty,
 {
-    Plain.to_string(x)
+    Plain.string_of(x)
 }
 
 #[test]

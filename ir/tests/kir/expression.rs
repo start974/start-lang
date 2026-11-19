@@ -26,7 +26,7 @@ fn module() -> (Module, ExprId) {
 }
 
 fn shown(expr: &Expression, names: &Module) -> String {
-    Plain.to_string(&In { value: expr, names })
+    Plain.string_of(&In { value: expr, names })
 }
 
 #[test]

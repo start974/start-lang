@@ -97,7 +97,7 @@ fn help_on_a_type_shows_a_type() {
     let t = error_type(&mut m, "T");
     m.command(Command::help_type(&AnyScope, node(t)));
     m.define();
-    let shown = Types.to_string(&In {
+    let shown = Types.string_of(&In {
         value: &m,
         names: &m,
     });
@@ -225,4 +225,45 @@ fn an_expression_declared_only() {
     let mut m = module(0);
     m.declare_expr(node("x".to_string()));
     m.define();
+}
+
+#[test]
+fn each_command_printed_with_its_names() {
+    let mut m = module(0);
+    let t = error_type(&mut m, "T");
+    let a = m.declare_expr(node("a".to_string()));
+    m.define_expr(a, yes());
+    let help = ir::sir::Command::Help(node("x".to_string()));
+    for cmd in [
+        Command::define_type(&AnyScope, t),
+        Command::define_expr(&AnyScope, a),
+        Command::eval(&AnyScope, a),
+        Command::type_of(&AnyScope, a),
+        Command::help_type(&AnyScope, node(t)),
+        Command::help_expr(&AnyScope, node(a)),
+        Command::left_out(help),
+    ] {
+        m.command(cmd);
+    }
+    m.define();
+    let shown = ir::kir::printer::Plain.string_of(&In {
+        value: &m,
+        names: &m,
+    });
+    let commands = shown.split("(* --- commands --- *)\n").nth(1);
+    assert_eq!(
+        commands,
+        Some(
+            "define T@0.0\ndefine a@0.0\neval a@0.0\ntypeof a@0.0\nhelp type T@0.0\n\
+             help expr a@0.0\n(* left out *) help x"
+        )
+    );
+}
+
+#[test]
+fn ids_know_their_module() {
+    let mut m = module(3);
+    let t = error_type(&mut m, "T");
+    let a = m.declare_expr(node("a".to_string()));
+    assert_eq!((t.parent(), a.parent()), (ModuleId(3), ModuleId(3)));
 }

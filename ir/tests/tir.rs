@@ -2,7 +2,7 @@
 
 use ir::builtin::BuiltinType;
 use ir::kir::{self, ExprStore as _, TypeStore as _};
-use ir::location::{SourceId, Span};
+use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::tir::printer::{In, Plain, Printer};
 use ir::tir::{
     Command, Constant, Documentation, Documented as _, ExprDef, ExprHelp, Expression, Mismatch,
@@ -78,7 +78,7 @@ fn definitions_by_id_printed_as_given() {
         names: &m,
     };
     assert_eq!(
-        Plain.to_string(&shown),
+        Plain.string_of(&shown),
         "module m@0\n(** m *)\n\n\
          (* --- types --- *)\n(** d *)\ntype T@0.0 := nat\ntype U@0.1 := T@0.0\n\n\
          (* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\ndef b@0.1 : T@0.0 := 3\n\
@@ -91,15 +91,15 @@ fn definitions_by_id_printed_as_given() {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.to_string(&help(a)), "a : nat\n  d");
-    assert_eq!(Plain.to_string(&help(b)), "b : T");
+    assert_eq!(Plain.string_of(&help(a)), "a : nat\n  d");
+    assert_eq!(Plain.string_of(&help(b)), "b : T");
     assert_eq!(m[b].ty(), &Type::Builtin(BuiltinType::Nat));
     let help = |id| TypeHelp {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.to_string(&help(t)), "T := nat\n  d");
-    assert_eq!(Plain.to_string(&help(u)), "U := T");
+    assert_eq!(Plain.string_of(&help(t)), "T := nat\n  d");
+    assert_eq!(Plain.string_of(&help(u)), "U := T");
 }
 
 #[test]
@@ -142,4 +142,76 @@ fn a_command_of_another_module() {
 fn the_name_made_from_the_source() {
     let module = Module::new(ModuleId(0), source());
     assert_eq!((module.source(), module.name().as_str()), (&source(), "m"));
+}
+
+#[test]
+fn every_expression_and_command_printed() {
+    let mut ids = kir::Module::new(ModuleId(0), source());
+    let a = ids.declare_expr(node("a".to_string()));
+    let b = ids.declare_expr(node("b".to_string()));
+    let c = ids.declare_expr(node("c".to_string()));
+    let mut m = Module::new(ModuleId(0), source());
+    let name = |name: &str| Name::from(node(name.to_string()));
+    let char_ = Expression::Constant(Constant::Character(node('x')));
+    let mut a_name = name("a");
+    a_name.set_span(Span::new(4, 5));
+    m.expr(ExprDef::new(a, a_name, char_));
+    let use_a = Expression::Variable(
+        Node {
+            value: a,
+            span: Span::new(9, 10),
+        },
+        Type::Builtin(BuiltinType::Char),
+    );
+    assert_eq!(
+        (use_a.span(), use_a.ty()),
+        (Span::new(9, 10), &Type::Builtin(BuiltinType::Char))
+    );
+    m.expr(ExprDef::new(b, name("b"), use_a));
+    m.expr(ExprDef::new(
+        c,
+        name("c"),
+        Expression::Constant(Constant::Bool(node(true))),
+    ));
+    m.command(Command::TypeOf(b));
+    m.command(Command::HelpExpr(node(a)));
+    let shown = Plain.string_of(&In {
+        value: &m,
+        names: &m,
+    });
+    assert_eq!(
+        shown,
+        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n\
+         def a@0.0 : char := 'x'\ndef b@0.1 : char := a@0.0\ndef c@0.2 : bool := true\n\n\
+         (* --- commands --- *)\ntypeof b@0.1\nhelp expr a@0.0"
+    );
+    let def = &m[a];
+    assert_eq!(
+        (def.name_node().value(), def.span()),
+        ("a", Span::new(4, 5))
+    );
+    assert_eq!(
+        def.annotation(),
+        &TypeAnnotation::Builtin(node(BuiltinType::Char))
+    );
+}
+
+#[test]
+fn a_type_given_at_the_span_of_its_node() {
+    let given = TypeAnnotation::from(Node {
+        value: Type::Builtin(BuiltinType::Bool),
+        span: Span::new(1, 5),
+    });
+    assert_eq!(given.span(), Span::new(1, 5));
+    let types: Vec<&Type> = [BuiltinType::Nat, BuiltinType::Bool, BuiltinType::Char]
+        .map(Into::into)
+        .into();
+    let printed: Vec<_> = types.iter().map(|ty| Plain.string_of(*ty)).collect();
+    assert_eq!(printed, ["nat", "bool", "char"]);
+    let mut ids = kir::Module::new(ModuleId(0), source());
+    let t = ids.declare_type(node("T".to_string()));
+    let mut name = Name::from(node("T".to_string()));
+    name.set_span(Span::new(5, 6));
+    // the span of its name
+    assert_eq!(TypeDef::new(t, name, given).span(), Span::new(5, 6));
 }

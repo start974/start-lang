@@ -82,7 +82,7 @@ where
 {
     Diagnostic {
         range: position_memo.range(&span),
-        message: IrPlain.to_string(doc),
+        message: IrPlain.string_of(doc),
         severity: Some(DiagnosticSeverity::INFORMATION),
         source: Some(Backend::name().to_string()),
         ..Diagnostic::default()

@@ -90,7 +90,7 @@ impl Formatter {
         let Some(pir_file) = self.parse_content() else {
             return;
         };
-        let formatted = Plain.to_string(&pir_file.format());
+        let formatted = Plain.string_of(&pir_file.format());
 
         match mode {
             Mode::Overwrite if std::fs::write(&self.path, &formatted).is_err() => {

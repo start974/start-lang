@@ -120,7 +120,7 @@ impl Session {
             .scan(0, |first, command| {
                 let code = Part::Code {
                     first: *first,
-                    text: styled(&self.printer.to_string(&command)),
+                    text: styled(&self.printer.string_of(&command)),
                 };
                 *first += code.height() as usize;
                 let summary = typed
@@ -147,12 +147,12 @@ impl Session {
                 let value = values.get(*id);
                 self.render(typed(value.pretty(), tir[*id].ty()))
             }
-            tir::Command::TypeOf(id) => self.printer.to_string(tir[*id].ty()),
-            tir::Command::HelpExpr(var) => self.printer.to_string(&kir::ExprHelp {
+            tir::Command::TypeOf(id) => self.printer.string_of(tir[*id].ty()),
+            tir::Command::HelpExpr(var) => self.printer.string_of(&kir::ExprHelp {
                 def: (resolver.def_expr(var.value)).expect("a definition of a kept input"),
                 names: resolver,
             }),
-            tir::Command::HelpType(var) => self.printer.to_string(&kir::TypeHelp {
+            tir::Command::HelpType(var) => self.printer.string_of(&kir::TypeHelp {
                 def: (resolver.def_type(var.value)).expect("a definition of a kept input"),
                 names: resolver,
             }),

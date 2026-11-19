@@ -47,7 +47,7 @@ where
     }
 
     /// the text of `x`
-    fn to_string<P>(&self, x: &P) -> String
+    fn string_of<P>(&self, x: &P) -> String
     where
         P: Pretty<Ann = A>,
     {

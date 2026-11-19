@@ -38,7 +38,7 @@ fn a_builtin_as_written() {
         value: &nat,
         names: &module,
     };
-    assert_eq!(Plain.to_string(&shown), "nat");
+    assert_eq!(Plain.string_of(&shown), "nat");
     assert_eq!(nat.span(), Span::new(3, 6));
 }
 
@@ -52,7 +52,7 @@ fn a_variable_with_the_name_of_its_definition() {
         value: &var,
         names: &module,
     };
-    assert_eq!(Plain.to_string(&shown), "N@0.0");
+    assert_eq!(Plain.string_of(&shown), "N@0.0");
     assert_eq!(var.span(), Span::new(10, 11));
 }
 
@@ -66,7 +66,7 @@ fn an_error_at_its_span() {
         value: &error,
         names: &module,
     };
-    assert_eq!(Plain.to_string(&shown), "<error>");
+    assert_eq!(Plain.string_of(&shown), "<error>");
 }
 
 #[test]

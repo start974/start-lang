@@ -1,6 +1,14 @@
-//! `sir`: its documentation
+//! `sir`: its documentation, its printing
 
+use ir::location::{SourceId, Span, Spanned as _};
 use ir::sir::documentation::{Block, Documentation, Inline};
+use ir::sir::printer::{Plain, Printer as _};
+use ir::sir::ty::BuiltinType;
+use ir::sir::{
+    Command, Constant, Content, Definition, Expression, ExpressionDefinition, ExpressionKind, File,
+    Node, Pattern, Type, TypeDefinition,
+};
+use ir::token::Token;
 
 #[test]
 fn documentation_display() {
@@ -54,4 +62,113 @@ fn written_back_as_markdown() {
             "- a list",
         ]
     );
+}
+
+fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
+    Node {
+        value,
+        span: Span::new(start, end),
+    }
+}
+
+fn doc(line: &str) -> Option<Documentation> {
+    Some(vec![line.to_string()].into())
+}
+
+/// `def a : nat := (1 : T)`, documented
+fn def_a() -> Definition {
+    let one = Expression {
+        kind: ExpressionKind::Constant(Constant::Number(node(1u8.into(), 16, 17))),
+        span: Span::new(16, 17),
+    };
+    let body = Expression {
+        kind: ExpressionKind::Typed {
+            expr: Box::new(one),
+            ty: Type::Variable(node("T".into(), 20, 21)),
+        },
+        span: Span::new(15, 22),
+    };
+    Definition::Expression(Box::new(ExpressionDefinition {
+        doc: doc("a"),
+        pattern: Pattern::Variable(node("a".into(), 4, 5)),
+        ty: Some(Type::Builtin(node(BuiltinType::Nat, 8, 11))),
+        body,
+    }))
+}
+
+/// `type T := bool`
+fn type_t() -> Definition {
+    Definition::Type(Box::new(TypeDefinition {
+        doc: None,
+        name: node("T".into(), 5, 6),
+        ty: Type::Builtin(node(BuiltinType::Bool, 10, 14)),
+    }))
+}
+
+fn constant(c: Constant, span: Span) -> Expression {
+    Expression {
+        kind: ExpressionKind::Constant(c),
+        span,
+    }
+}
+
+#[test]
+fn a_sandbox_printed_its_commands_in_order() {
+    let file = File {
+        source: SourceId::Unknown,
+        module_doc: doc("m"),
+        content: Content::Sandbox(vec![
+            Command::Definition(def_a()),
+            Command::Definition(type_t()),
+            Command::Eval(constant(
+                Constant::Character(node('c', 0, 3)),
+                Span::new(0, 3),
+            )),
+            Command::TypeOf(constant(Constant::Bool(node(true, 0, 4)), Span::new(0, 4))),
+            Command::Help(node("a".into(), 0, 1)),
+        ]),
+    };
+    assert_eq!(
+        Plain.string_of(&file),
+        "(** m *)\n\n(** a *)\ndef a : nat := (1 : T)\ntype T := bool\neval 'c'\ntypeof true\nhelp a"
+    );
+}
+
+#[test]
+fn a_code_file_printed_its_definitions() {
+    let untyped = Definition::Expression(Box::new(ExpressionDefinition {
+        doc: None,
+        pattern: Pattern::Variable(node("b".into(), 4, 5)),
+        ty: None,
+        body: Expression {
+            kind: ExpressionKind::Variable(node("a".into(), 9, 10)),
+            span: Span::new(9, 10),
+        },
+    }));
+    let file = File {
+        source: SourceId::Unknown,
+        module_doc: None,
+        content: Content::Code(vec![type_t(), untyped]),
+    };
+    assert_eq!(Plain.string_of(&file), "type T := bool\ndef b := a");
+}
+
+#[test]
+fn a_node_from_a_token_its_value_and_span() {
+    let token = Token::builder('x', Span::new(2, 3)).build();
+    let from = Node::from(&token);
+    assert_eq!((from.value, from.span()), ('x', Span::new(2, 3)));
+    let e = constant(Constant::Bool(node(false, 7, 12)), Span::new(7, 11));
+    assert_eq!(e.span(), Span::new(7, 11));
+}
+
+#[test]
+fn its_blocks_in_order() {
+    let blocks = vec![
+        Block::Raw("# t".into()),
+        Block::Paragraph(vec![Inline::HardBreak]),
+    ];
+    let doc = Documentation::new(blocks.clone());
+    assert_eq!(doc.blocks(), blocks);
+    assert_eq!(doc.to_string(), "# t\n\n\\\n\n");
 }

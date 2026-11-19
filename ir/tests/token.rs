@@ -1,8 +1,11 @@
 //! `Token`: its trivia, its printing
 
-use ir::location::Span;
+use ir::location::{FileKind, SourceId, Span, Spanned as _};
+use ir::token::printer::character;
 use ir::token::printer::{Ann, Printer};
-use ir::token::{Comment, DocComment, Token, TokenKind, Trivia};
+use ir::token::{
+    Command, Comment, DocComment, Keyword, Number, Operator, Token, TokenKind, TokenStream, Trivia,
+};
 use std::fmt;
 
 #[test]
@@ -36,7 +39,7 @@ impl Printer<Ann> for Plain {
 }
 
 fn printed(kind: TokenKind) -> String {
-    Plain.to_string(&Token::builder(kind, Span::default()).build())
+    Plain.string_of(&Token::builder(kind, Span::default()).build())
 }
 
 #[test]
@@ -50,5 +53,152 @@ fn a_documentation_before_its_token() {
     let token = Token::builder(TokenKind::Identifier("a".into()), Span::default())
         .item(DocComment::from(" doc ").into())
         .build();
-    assert_eq!(Plain.to_string(&token), "(** doc *)\nIDENTIFIER(a)");
+    assert_eq!(Plain.string_of(&token), "(** doc *)\nIDENTIFIER(a)");
+}
+
+#[test]
+fn trivia_changed_each_side() {
+    let token = Token::builder(1, Span::new(0, 1))
+        .items([Trivia::BlankLines, Comment::from(" a ").into()])
+        .trailing(vec![Comment::from(" b ").into()])
+        .build();
+    let upper = token.map_trivia(|item| match item {
+        Trivia::Comment(c) => Comment(c.0.to_uppercase()).into(),
+        item => item,
+    });
+    assert_eq!(upper.leading(), [Comment::from(" A ").into()]);
+    assert_eq!(upper.trailing(), [Comment::from(" B ").into()]);
+}
+
+#[test]
+fn value_changed_place_and_comments_kept() {
+    let token = Token::builder(2, Span::new(3, 4))
+        .item(Comment::from(" c ").into())
+        .build();
+    let other = token.with_value("two");
+    assert_eq!(
+        (other.value, other.span(), other.leading()),
+        ("two", Span::new(3, 4), token.leading())
+    );
+    let doubled = token.map(|n| n * 2);
+    assert_eq!((doubled.value, doubled.to_string()), (4, "4".to_string()));
+    assert!(doubled.has_comment());
+}
+
+#[test]
+fn blank_lines_are_no_comment() {
+    let token = Token::builder((), Span::default())
+        .item(Trivia::BlankLines)
+        .item(Trivia::BlankLines)
+        .build();
+    assert_eq!(token.leading(), [Trivia::BlankLines]);
+    assert!(!token.has_comment());
+}
+
+#[test]
+fn comment_lines_non_empty_trimmed() {
+    assert_eq!(Comment::from("  a \n\n   b  ").lines(), ["a", "b"]);
+}
+
+#[test]
+fn characters_escaped() {
+    let escaped: Vec<_> = ['\\', '\n', '\r', '\t', 'x'].map(character).into();
+    assert_eq!(escaped, ["'\\\\'", "'\\n'", "'\\r'", "'\\t'", "'x'"]);
+}
+
+#[test]
+fn keywords_commands_and_operators_written_as_in_the_source() {
+    let keywords = [
+        Keyword::Def,
+        Keyword::Type,
+        Keyword::Nat,
+        Keyword::Bool,
+        Keyword::Char,
+        Keyword::True,
+        Keyword::False,
+    ]
+    .map(|k| k.to_string());
+    assert_eq!(
+        keywords,
+        ["def", "type", "nat", "bool", "char", "true", "false"]
+    );
+    let commands = Command::ALL.map(|c| c.to_string());
+    assert_eq!(commands, ["#eval", "#check", "#help"]);
+    assert_eq!(
+        Command::ALL.map(|c| Command::of(c.name())),
+        Command::ALL.map(Some)
+    );
+    assert_eq!(Command::of("evl"), None);
+    let operators = [
+        Operator::Colon,
+        Operator::EqDef,
+        Operator::LParen,
+        Operator::RParen,
+        Operator::Dot,
+    ]
+    .map(|op| op.to_string());
+    assert_eq!(operators, [":", ":=", "(", ")", "."]);
+}
+
+/// one token of each kind
+fn kinds() -> Vec<TokenKind> {
+    vec![
+        TokenKind::Identifier("a".into()),
+        TokenKind::Keyword(Keyword::Def),
+        TokenKind::Command(Command::Eval),
+        TokenKind::Number(Number {
+            value: 255u8.into(),
+            text: "0xff".into(),
+        }),
+        TokenKind::Character('c'),
+        TokenKind::Operator(Operator::Dot),
+        TokenKind::EndOfInput,
+    ]
+}
+
+#[test]
+fn each_kind_displayed_as_written() {
+    let shown: Vec<_> = kinds().iter().map(ToString::to_string).collect();
+    assert_eq!(
+        shown,
+        ["a", "def", "#eval", "0xff", "'c'", ".", "end of input"]
+    );
+}
+
+#[test]
+fn a_stream_one_token_per_line_with_its_comments() {
+    let mut tokens: Vec<_> = (0u32..)
+        .zip(kinds())
+        .map(|(i, kind)| Token::builder(kind, Span::new(i, i + 1)).build())
+        .collect();
+    tokens[0] = Token::builder(TokenKind::Identifier("a".into()), Span::new(0, 1))
+        .items([DocComment::from(" d ").into(), Comment::from(" c ").into()])
+        .trailing(vec![Comment::from(" t ").into()])
+        .build();
+    tokens[1] = Token::builder(TokenKind::Keyword(Keyword::Def), Span::new(1, 2))
+        .item(Trivia::BlankLines)
+        .build();
+    let stream = TokenStream::new(SourceId::Unknown, FileKind::Code, tokens);
+    assert_eq!(
+        Plain.string_of(&stream),
+        "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\nCOMMAND(#eval)\nNUMBER(0xff)\n\
+         CHAR('c')\nOPERATOR(.)\nEND_OF_INPUT"
+    );
+    assert_eq!(
+        (stream.source(), stream.kind()),
+        (&SourceId::Unknown, FileKind::Code)
+    );
+    assert_eq!(stream.iter().count(), 7);
+    assert_eq!(
+        (stream.span(), stream.last_span()),
+        (Span::new(0, 7), Span::new(6, 7))
+    );
+    assert_eq!(stream.last_offset(), 7);
+    assert_eq!(stream.into_iter().count(), 7);
+}
+
+#[test]
+fn an_empty_stream_at_zero() {
+    let stream = TokenStream::new(SourceId::Unknown, FileKind::Sandbox, Vec::new());
+    assert_eq!((stream.span(), stream.last_offset()), (Span::default(), 0));
 }

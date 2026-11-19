@@ -7,6 +7,7 @@ use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
     Module, ModuleId, Named as _, Node, Type,
 };
+use ir::kir::{ExprHelp, NameKind};
 use ir::location::{SourceId, Span, Spanned as _};
 use num_bigint::BigUint;
 
@@ -42,7 +43,7 @@ fn an_expression_declared_then_defined() {
         names: &module,
     };
     assert_eq!(
-        Plain.to_string(&shown),
+        Plain.string_of(&shown),
         "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\n\n(* --- commands --- *)\ndefine a@0.0"
     );
 }
@@ -77,5 +78,36 @@ fn its_id_used_in_a_later_definition() {
         value: &module[b],
         names: &module,
     };
-    assert_eq!(Plain.to_string(&shown), "def b@0.1 := a@0.0");
+    assert_eq!(Plain.string_of(&shown), "def b@0.1 := a@0.0");
+}
+
+#[test]
+fn help_its_type_as_written_then_its_doc() {
+    let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
+    let a = module.declare_expr(node("a".to_string(), 0, 1));
+    module.set_doc_of(a, vec!["d".to_string()].into());
+    module.type_expr(a, Type::builtin(node(BuiltinType::Nat, 4, 7)));
+    module.define_expr(a, three(11, 12));
+    let b = module.declare_expr(node("b".to_string(), 13, 14));
+    module.define_expr(b, Expression::variable(&AnyScope, node(a, 18, 19)));
+    module.define();
+    let help = |id| {
+        Plain.string_of(&ExprHelp {
+            def: &module[id],
+            names: &module,
+        })
+    };
+    assert_eq!(help(a), "a : nat\n  d");
+    // no type written: none shown (the space after `:` kept)
+    assert_eq!(help(b), "b : ");
+    assert_eq!(
+        module[a].ty(),
+        Some(&Type::builtin(node(BuiltinType::Nat, 4, 7)))
+    );
+    assert_eq!(module[b].ty(), None);
+    let name = module[a].name_node();
+    assert_eq!(
+        (name.kind(), name.source()),
+        (&NameKind::Source("a".into()), Some("a"))
+    );
 }

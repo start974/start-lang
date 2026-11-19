@@ -49,7 +49,7 @@ mod tests {
             value: module,
             names: module,
         };
-        Plain.to_string(&shown)
+        Plain.string_of(&shown)
     }
 
     /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
@@ -93,7 +93,7 @@ mod tests {
             value: ty,
             names: module,
         };
-        Plain.to_string(&shown)
+        Plain.string_of(&shown)
     }
 
     /// the types of the expression definitions of `module`, printed
@@ -150,7 +150,7 @@ mod tests {
         );
         let module = inferred(&mut scope, &mut env, 2, "def b := a.");
         // the names of the previous module taken from the env
-        let shown = Plain.to_string(&In {
+        let shown = Plain.string_of(&In {
             value: &module,
             names: &scope,
         });
