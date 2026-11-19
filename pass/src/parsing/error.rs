@@ -1,7 +1,7 @@
 //! A token that does not fit the grammar, or the end of input (301).
 
-use crate::grammar;
 use crate::parsing::ErrorChumsky;
+use crate::utils::grammar;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::token::TokenKind;
@@ -25,7 +25,7 @@ impl Error {
             .map(|token| &token.value)
             .filter(|kind| !matches!(kind, TokenKind::EndOfInput));
         Error {
-            span: crate::chumsky_span::span(*err.span()),
+            span: crate::utils::chumsky_span::span(*err.span()),
             expected: grammar::expected(err.expected()),
             found: self::found(found),
             end_of_input: found.is_none(),

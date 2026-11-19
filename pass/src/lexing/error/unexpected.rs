@@ -1,7 +1,7 @@
 //! A character that starts no token, or the end of input (201).
 
-use crate::grammar;
 use crate::lexing::ErrorChumsky;
+use crate::utils::grammar;
 use chumsky::error::RichPattern;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
@@ -19,7 +19,7 @@ impl Unexpected {
     /// `err`, an error of chumsky where no token starts
     pub(super) fn of(err: &ErrorChumsky<'_>) -> Self {
         Unexpected {
-            span: crate::chumsky_span::span(*err.span()),
+            span: crate::utils::chumsky_span::span(*err.span()),
             expected: expected(err),
             found: found(err),
             end_of_input: err.found().is_none(),

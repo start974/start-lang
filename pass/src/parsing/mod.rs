@@ -27,12 +27,12 @@ impl Parsing for TokenStream {
         use chumsky::prelude::*;
 
         let last = self.last_span();
-        let eoi = crate::chumsky_span::simple(last);
+        let eoi = crate::utils::chumsky_span::simple(last);
         let tokens = self
             .iter()
             .map(|token| {
                 let span = token.span();
-                (token, crate::chumsky_span::simple(span))
+                (token, crate::utils::chumsky_span::simple(span))
             })
             .collect::<Vec<_>>();
         let input = tokens.map(eoi, |(token, span)| (token, span));

@@ -18,17 +18,16 @@
 //! prints `pir`. `Error` holds the errors of every pass, each one turned
 //! into it by `From`: `Partial::and_then` turns those of the next pass.
 
-mod chumsky_span;
 pub mod codegen;
 mod error;
 pub mod execution;
 pub mod formatting;
-mod grammar;
 pub mod inference;
 pub mod lexing;
 pub mod lowering;
 pub mod parsing;
 pub mod resolution;
 pub mod type_checking;
+mod utils;
 
 pub use error::Error;

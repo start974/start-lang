@@ -81,7 +81,8 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
 
         let trivia = (lines.or(comment)).repeated().collect::<Vec<Trivia>>();
 
-        let rule_loc = self.map_with(move |value, e| (value, crate::chumsky_span::span(e.span())));
+        let rule_loc =
+            self.map_with(move |value, e| (value, crate::utils::chumsky_span::span(e.span())));
 
         // spaces and a single newline are not trivia: the formatter only keeps
         // comments and blank lines
