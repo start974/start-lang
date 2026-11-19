@@ -374,7 +374,7 @@ mod tests {
         let p = expr(&mut previous, "p");
         let mut m = module(1);
         let t = m.declare_type(node("T".to_string()));
-        m.define_type(t, Type::builtin(node(crate::common::BuiltinType::Bool)));
+        m.define_type(t, Type::builtin(node(crate::builtin::BuiltinType::Bool)));
         let u = m.declare_type(node("U".to_string()));
         m.define_type(u, ty_var(t));
         let (a, b) = (expr(&mut m, "a"), expr(&mut m, "b"));
@@ -384,7 +384,7 @@ mod tests {
         let body = Expression::typed(Expression::typed(var(a), ty_var(t)), ty_var(t));
         m.define_expr(
             b,
-            Expression::typed(body, Type::builtin(node(crate::common::BuiltinType::Bool))),
+            Expression::typed(body, Type::builtin(node(crate::builtin::BuiltinType::Bool))),
         );
         let c = expr(&mut m, "c");
         m.define_expr(c, Expression::typed(var(p), ty_var(t)));

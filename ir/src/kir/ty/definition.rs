@@ -179,7 +179,7 @@ pub trait TypeStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::BuiltinType;
+    use crate::builtin::BuiltinType;
     use crate::kir::printer::{In, Plain, Printer};
     use crate::kir::{Command, DocumentedStore, Module, Node, TypeStore};
     use crate::location::SourceId;

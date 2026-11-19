@@ -24,7 +24,7 @@ v0.2.1--fix-lsp-hover
 
 | Crate | Contains |
 |-------|----------|
-| `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location`, re-exported; `common` (shared by several, the printer: `Pretty`, `Printer`) |
+| `ir` | every representation, one module each: `token`, `pir`, `sir`, `kir`, `tir`, `lir`; `location`, re-exported; `builtin` and `printer` (shared by several: `BuiltinType`, `Pretty`, `Printer`) |
 | `pass` | every pass, one module each: `lexing`, `parsing`, `lowering`, `resolution`, `inference`, `type_checking`, `codegen`, `execution`; each tool of `startlang` builds the ones it needs |
 | `location` | where the code comes from: `SourceId`, `FileKind`, `Span`, `Spanned`; no dependency |
 | `diagnostic` | diagnostics: the trait `Diagnostic` and its derive, `Message`, `Partial`; their printer, `ErrorPrinter` |

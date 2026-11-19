@@ -6,7 +6,7 @@
 use crate::token::{Comment, DocComment, Token, TokenKind, TokenStream, Trivia};
 use pretty::RcDoc;
 
-pub use crate::common::{Pretty, Printer};
+pub use crate::printer::{Pretty, Printer};
 
 /// what a piece of the tokens is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

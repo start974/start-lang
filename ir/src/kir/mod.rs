@@ -15,8 +15,8 @@ pub mod printer;
 mod state;
 pub mod ty;
 
-pub use crate::common::Node;
 pub use crate::sir::Documentation;
+pub use crate::sir::Node;
 pub use command::{Command, CommandKind};
 pub use dependencies::Dependencies;
 pub use expression::Expression;

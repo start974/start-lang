@@ -50,7 +50,7 @@ impl Pretty for Dependencies<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::BuiltinType;
+    use crate::builtin::BuiltinType;
     use crate::kir::printer::{Plain, Printer as _};
     use crate::kir::{
         AnyScope, Constant, ExprStore as _, Expression, ModuleId, Node, Type, TypeStore as _,

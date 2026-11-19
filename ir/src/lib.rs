@@ -8,13 +8,17 @@
 //! - `tir`: typed IR, typed abstract syntax tree (built by `type_checking`);
 //! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`).
 //!
+//! Shared by every IR: `builtin` (the types known by the compiler) and
+//! `printer` (`Pretty`, `Printer`), re-exported by each IR that uses them.
+//!
 //! See `doc/design/pipeline.md`.
 
-mod common;
+pub mod builtin;
 pub mod kir;
 pub mod lir;
 pub use location;
 pub mod pir;
+pub mod printer;
 pub mod sir;
 pub mod tir;
 pub mod token;

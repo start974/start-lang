@@ -171,7 +171,7 @@ impl NamedStore<TypeId> for Module {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::BuiltinType;
+    use crate::builtin::BuiltinType;
     use crate::kir::{self, ExprStore as _, TypeStore as _};
     use crate::location::Span;
     use crate::tir::printer::{In, Plain, Printer};

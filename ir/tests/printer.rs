@@ -1,6 +1,6 @@
 //! `Printer`, `Pretty`, `item`, `section`: shared by every IR
 
-use ir::kir::printer::{Pretty, Printer, item, section};
+use ir::printer::{Pretty, Printer, item, section};
 use pretty::RcDoc;
 use std::fmt;
 

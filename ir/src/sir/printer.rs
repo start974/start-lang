@@ -11,7 +11,7 @@ use crate::sir::{
 };
 use crate::token::printer::character;
 
-pub use crate::common::{Plain, Pretty, Printer, item};
+pub use crate::printer::{Plain, Pretty, Printer, item};
 
 /// what a piece of `sir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

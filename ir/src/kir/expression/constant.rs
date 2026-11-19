@@ -1,4 +1,4 @@
-use crate::common::BuiltinType;
+use crate::builtin::BuiltinType;
 use crate::kir::Node;
 use crate::location::Spanned;
 use num_bigint::BigUint;

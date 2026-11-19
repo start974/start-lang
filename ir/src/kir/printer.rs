@@ -14,7 +14,7 @@ use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentatio
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, item, section};
+pub use crate::printer::{Plain, Pretty, Printer, item, section};
 
 /// what a piece of `kir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

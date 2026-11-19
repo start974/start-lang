@@ -14,7 +14,7 @@ use crate::pir::{
 use crate::token::printer::{character, comment, documentation};
 use crate::token::{Token, Trivia};
 
-pub use crate::common::{Plain, Pretty, Printer};
+pub use crate::printer::{Plain, Pretty, Printer};
 
 /// what a piece of `pir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

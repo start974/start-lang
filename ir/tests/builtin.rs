@@ -1,6 +1,6 @@
 //! `BuiltinType`
 
-use ir::kir::ty::BuiltinType;
+use ir::builtin::BuiltinType;
 
 #[test]
 fn builtin_type_names() {

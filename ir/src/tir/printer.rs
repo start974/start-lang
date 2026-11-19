@@ -15,8 +15,8 @@ use crate::tir::{
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, item, section};
 pub use crate::kir::printer::{In, PrettyIn};
+pub use crate::printer::{Plain, Pretty, Printer, item, section};
 
 /// what a piece of `tir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

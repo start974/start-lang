@@ -3,7 +3,7 @@ use crate::sir::Node;
 
 pub mod definition;
 
-pub use crate::common::BuiltinType;
+pub use crate::builtin::BuiltinType;
 
 // ============================================================================
 // Type

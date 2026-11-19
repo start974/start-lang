@@ -8,7 +8,7 @@ use crate::lir::{Constant, Expression, Global, Module, Output};
 use crate::token::printer::character;
 use pretty::RcDoc;
 
-pub use crate::common::{Plain, Pretty, Printer, item, section};
+pub use crate::printer::{Plain, Pretty, Printer, item, section};
 
 /// what a piece of `lir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -166,7 +166,7 @@ pub trait ExprStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::BuiltinType;
+    use crate::builtin::BuiltinType;
     use crate::kir::printer::{In, Plain, Printer};
     use crate::kir::{AnyScope, Command, Constant, DocumentedStore, ExprStore, Module, Node};
     use crate::location::SourceId;
