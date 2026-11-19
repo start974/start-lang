@@ -175,3 +175,63 @@ fn any_diagnostic_is_printed() {
     assert!(rendered.contains("Expected: \")\""), "{rendered}");
     assert!(!rendered.contains("Found"), "{rendered}");
 }
+
+#[test]
+fn without_a_place_the_note_then_the_help_after_the_header() {
+    let error = Parts {
+        expected: Message::text("a file"),
+        help: Message::text("give one"),
+        ..Parts::new(103, "No file.")
+    };
+    let source = SourceId::Unknown;
+    let mut printer = Plain::default();
+    printer.add_source(source.clone(), "");
+    assert_eq!(
+        printer.render(&error, &source),
+        "[103] Error: No file.\nNote: \nExpected: a file\nHelp: give one\n"
+    );
+    // on stderr: only that it writes
+    printer.eprint(&error, &source);
+}
+
+/// as `Plain`, colored: its label, its frame and the names of the note
+#[derive(Default)]
+struct Colored(Sources);
+
+impl ErrorPrinter for Colored {
+    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        out.write_str(text)
+    }
+
+    fn label(&self) -> Color {
+        Color::Red
+    }
+
+    fn colored(&self) -> bool {
+        true
+    }
+
+    fn bullets(&self) -> &[char] {
+        &['-']
+    }
+
+    fn cache(&self) -> impl Cache<SourceId> + '_ {
+        &self.0
+    }
+
+    fn add_source(&mut self, id: SourceId, content: &str) {
+        self.0.add(id, content);
+    }
+}
+
+#[test]
+fn colored_the_label_and_the_names_of_the_note() {
+    let source = SourceId::Unknown;
+    let mut printer = Colored::default();
+    printer.add_source(source.clone(), "#eval (1");
+    let rendered = printer.render(&Unclosed, &source);
+    // the colors themselves: none outside a terminal (`auto-color`)
+    assert!(rendered.contains("not closed."), "{rendered}");
+    assert!(rendered.contains("Expected"), "{rendered}");
+    assert_eq!(Plain::default().label(), Color::Primary);
+}

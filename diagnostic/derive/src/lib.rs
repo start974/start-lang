@@ -66,3 +66,43 @@ fn call(variants: &[&Ident], method: Tokens) -> Tokens {
         .map(|variant| quote! { Self::#variant(error) => #method(error) });
     quote! { match self { #(#arms,)* } }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// the impl of `Diagnostic` for `src`, or the message of why it has none
+    fn derived(src: &str) -> Result<String, String> {
+        let input = syn::parse_str(src).expect("a type");
+        diagnostic(&input)
+            .map(|tokens| tokens.to_string())
+            .map_err(|err| err.to_string())
+    }
+
+    #[test]
+    fn each_variant_called() {
+        let tokens = derived("enum E<T> { A(T), B(u8) }").expect("an impl");
+        assert!(tokens.contains("Self :: A (error)"), "{tokens}");
+        assert!(tokens.contains("Self :: B (error)"), "{tokens}");
+    }
+
+    #[test]
+    fn an_enum_only() {
+        assert_eq!(
+            derived("struct S(u8);"),
+            Err("`Diagnostic` is derived for an enum only".to_string())
+        );
+    }
+
+    #[test]
+    fn one_field_per_variant() {
+        let message = "each variant holds one `Diagnostic`: `Variant(Error)`";
+        for src in [
+            "enum E { A(u8, u8) }",
+            "enum E { A }",
+            "enum E { A { e: u8 } }",
+        ] {
+            assert_eq!(derived(src), Err(message.to_string()), "{src}");
+        }
+    }
+}

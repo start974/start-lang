@@ -77,3 +77,18 @@ fn collect_values_and_errors() {
     assert_eq!(partial.value, [1, 2, 3]);
     assert_eq!(codes(&partial), [2]);
 }
+
+#[test]
+fn map_errors_turns_each_error_value_kept() {
+    let partial = Partial::ok('v')
+        .with_errors([error(1), error(2)])
+        .map_errors(|e| e * 10);
+    assert_eq!(partial.value, 'v');
+    assert_eq!(codes(&partial), [10, 20]);
+}
+
+#[test]
+fn into_pair_the_value_and_its_errors() {
+    let (value, errors) = Partial::ok(3).with_error(error(1)).into_pair();
+    assert_eq!((value, errors), (3, vec![1]));
+}

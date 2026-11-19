@@ -91,3 +91,15 @@ fn many_append() {
     let result = Plain::default().message(&msg, Part::Text);
     assert_eq!(result, expected);
 }
+
+#[test]
+fn append_opt_some_appended() {
+    let m = Message::text("a").append_opt(Some(Message::text("b")));
+    assert_eq!(Plain::default().message(&m, Part::Text), "ab");
+}
+
+#[test]
+fn nested_without_an_item_after_the_text() {
+    let m = Message::text("in:").with_nested(Message::item("a"));
+    assert_eq!(Plain::default().message(&m, Part::Note), "in:\n- a");
+}
