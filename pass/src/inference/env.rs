@@ -25,7 +25,7 @@ impl Env<'_> {
     }
 
     /// a sub env of `self`: it sees `self`, declares in itself
-    pub(super) fn sub(&self) -> Env<'_> {
+    pub fn sub(&self) -> Env<'_> {
         Env {
             parent: Some(self),
             exprs: HashMap::new(),
@@ -33,12 +33,12 @@ impl Env<'_> {
     }
 
     /// the type of the expression definition `id`, here or in a parent
-    pub(super) fn expr(&self, id: kir::ExprId) -> Option<&kir::Type> {
+    pub fn expr(&self, id: kir::ExprId) -> Option<&kir::Type> {
         (self.exprs.get(&id)).or_else(|| self.parent?.expr(id))
     }
 
     /// declare the expression definition `id` of the type `ty`, here
-    pub(super) fn declare(&mut self, id: kir::ExprId, ty: kir::Type) {
+    pub fn declare(&mut self, id: kir::ExprId, ty: kir::Type) {
         self.exprs.insert(id, ty);
     }
 }
