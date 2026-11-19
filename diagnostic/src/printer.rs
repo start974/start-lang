@@ -292,219 +292,81 @@ where
     // `Note:` alone on its line, the named messages under it
     Some(format!("\n{}", lines.join("\n")))
 }
+// the `Parts` of the integration tests
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod common;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use location::Span;
+    use common::Parts;
 
-    /// a diagnostic of the parts a test gives, nothing for the others
-    struct Parts {
-        code: i32,
-        title: Message,
-        span: Span,
-        text: Message,
-        expected: Message,
-        found: Message,
-        recovery: Message,
-        help: Message,
-    }
-
-    impl Parts {
-        /// `code` and `title` only, at no place
-        fn new(code: i32, title: &str) -> Self {
-            Parts {
-                code,
-                title: Message::text(title),
-                span: Span::default(),
-                text: Message::nil(),
-                expected: Message::nil(),
-                found: Message::nil(),
-                recovery: Message::nil(),
-                help: Message::nil(),
-            }
-        }
-    }
-
-    impl location::Spanned for Parts {
-        fn span(&self) -> Span {
-            self.span
-        }
-    }
-
-    impl Diagnostic for Parts {
-        fn code(&self) -> i32 {
-            self.code
-        }
-        fn title(&self) -> Message {
-            self.title.clone()
-        }
-        fn text(&self) -> Message {
-            self.text.clone()
-        }
-        fn expected(&self) -> Message {
-            self.expected.clone()
-        }
-        fn found(&self) -> Message {
-            self.found.clone()
-        }
-        fn recovery(&self) -> Message {
-            self.recovery.clone()
-        }
-        fn help(&self) -> Message {
-            self.help.clone()
-        }
-    }
-
-    /// writes each piece as `[part|text]`, `!` when important
-    #[derive(Default)]
-    struct Brackets(Sources);
-
-    impl ErrorPrinter for Brackets {
-        fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-            let mark = if ann.important { "!" } else { "" };
-            write!(out, "[{:?}{mark}|{text}]", ann.part)
-        }
-
-        fn label(&self) -> ariadne::Color {
-            Color::Primary
-        }
-
-        fn colored(&self) -> bool {
-            false
-        }
-
-        fn bullets(&self) -> &[char] {
-            &['-']
-        }
-
-        fn cache(&self) -> impl Cache<SourceId> + '_ {
-            &self.0
-        }
-
-        fn add_source(&mut self, id: SourceId, content: &str) {
-            self.0.add(id, content);
-        }
+    #[test]
+    fn write_message_indents_each_depth_its_bullet() {
+        let m = Message::text("in:").append(Message::item("a").with_nested(Message::item("b")));
+        let mut out = String::new();
+        write_message(&Plain::default(), &m, Part::Note, 1, &mut out).unwrap();
+        assert_eq!(out, "in:\n  * a\n    + b");
     }
 
     #[test]
-    fn pieces_annotated_with_their_part() {
-        let m = Message::text("Found ")
-            .append(Message::text("nat").important())
-            .with_text(".");
-        assert_eq!(
-            Brackets::default().message(&m, Part::Note),
-            "[Note|Found ][Note!|nat][Note|.]"
-        );
+    fn write_message_bullets_again_from_the_first() {
+        let mut out = String::new();
+        write_message(
+            &Plain::default(),
+            &Message::item("a"),
+            Part::Note,
+            3,
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(out, "      - a");
     }
 
     #[test]
-    fn rendered_expected_found_recovery_aligned_in_the_note() {
-        let error = Parts {
-            span: Span::new(5, 6),
-            text: Message::text("unexpected token."),
-            expected: Message::text("\":\", \".\""),
-            found: Message::text("\"2\""),
-            recovery: Message::text("the command is skipped"),
-            help: Message::text("fix it"),
-            ..Parts::new(202, "Parsing error")
+    fn location_is_the_span_in_the_source() {
+        let id = SourceId::Unknown;
+        let loc = Location {
+            id: &id,
+            span: Span::new(2, 5),
         };
-        let source = SourceId::Unknown;
-        let mut printer = Plain::default();
-        printer.add_source(source.clone(), "Eval 2.");
-        let rendered = printer.render(&error, &source);
-        let tail: Vec<_> = rendered.lines().rev().take(5).collect();
-        assert_eq!(
-            tail,
-            [
-                "───╯",
-                "   │       Recovery: the command is skipped",
-                "   │       Found:    \"2\"",
-                "   │       Expected: \":\", \".\"",
-                "   │ Note: ",
-            ],
-            "{rendered}"
-        );
-        assert!(rendered.contains("Help: fix it"), "{rendered}");
+        use ariadne::Span as _;
+        assert_eq!((loc.start(), loc.end(), loc.source()), (2, 5, &id));
     }
 
     #[test]
-    fn a_list_under_its_name_from_the_next_line() {
+    fn no_note_without_expected_found_recovery() {
         let error = Parts {
-            span: Span::new(5, 6),
-            text: Message::text("unexpected token."),
-            expected: Message::items(["\":\"", "\":=\""]),
-            found: Message::items(["\"2\""]),
-            ..Parts::new(301, "Parsing error")
+            help: Message::text("help"),
+            ..Parts::new(1, "Error")
         };
-        let source = SourceId::Unknown;
-        let mut printer = Plain::default();
-        printer.add_source(source.clone(), "def a 2.");
-        let rendered = printer.render(&error, &source);
-        let lines: Vec<_> = rendered.lines().collect();
-        let at = lines.iter().position(|line| line.ends_with("Expected:"));
-        let at = at.expect(&rendered);
-        assert_eq!(
-            lines[at..at + 4],
-            [
-                "   │       Expected:",
-                "   │                 - \":\"",
-                "   │                 - \":=\"",
-                "   │       Found:    \"2\"",
-            ],
-            "{rendered}"
-        );
+        assert_eq!(note(&Plain::default(), &error), None);
     }
 
     #[test]
-    fn without_a_place_the_help_after_the_header() {
+    fn note_names_aligned_on_the_longest_given() {
         let error = Parts {
-            help: Message::text("name it `.snbx`"),
-            ..Parts::new(102, "Unknown file extension.")
+            expected: Message::text("a"),
+            found: Message::text("b"),
+            ..Parts::new(1, "Error")
         };
-        let source = SourceId::Unknown;
-        let mut printer = Plain::default();
-        printer.add_source(source.clone(), "");
         assert_eq!(
-            printer.render(&error, &source),
-            "[102] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
+            note(&Plain::default(), &error).as_deref(),
+            Some("\nExpected: a\nFound:    b")
         );
     }
 
-    /// a diagnostic of its own
-    struct Unclosed;
-
-    impl location::Spanned for Unclosed {
-        fn span(&self) -> Span {
-            Span::new(6, 7)
-        }
-    }
-
-    impl Diagnostic for Unclosed {
-        fn code(&self) -> i32 {
-            999
-        }
-        fn title(&self) -> Message {
-            Message::text("Unclosed")
-        }
-        fn text(&self) -> Message {
-            Message::text("not closed.")
-        }
-        fn expected(&self) -> Message {
-            Message::text("\")\"")
-        }
-    }
-
     #[test]
-    fn any_diagnostic_is_printed() {
-        let source = SourceId::Unknown;
-        let mut printer = Plain::default();
-        printer.add_source(source.clone(), "#eval (1");
-        let rendered = printer.render(&Unclosed, &source);
-        assert!(rendered.starts_with("[999] Error: Unclosed"), "{rendered}");
-        assert!(rendered.contains("not closed."), "{rendered}");
-        assert!(rendered.contains("Expected: \")\""), "{rendered}");
-        assert!(!rendered.contains("Found"), "{rendered}");
+    fn note_lines_of_a_message_under_its_text() {
+        let error = Parts {
+            found: Message::text("a").with_line().with_text("b"),
+            ..Parts::new(1, "Error")
+        };
+        assert_eq!(
+            note(&Plain::default(), &error).as_deref(),
+            Some("\nFound: a\n       b")
+        );
     }
 
     #[test]

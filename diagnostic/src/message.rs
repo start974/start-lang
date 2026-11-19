@@ -194,98 +194,50 @@ impl From<Option<Message>> for Message {
         opt.unwrap_or_default()
     }
 }
-
 #[cfg(test)]
-mod test {
+mod tests {
     use super::*;
-    use crate::printer::{ErrorPrinter as _, Part, Plain};
 
-    #[test]
-    fn nil() {
-        let m = Message::nil();
-        assert!(m.is_nil());
-
-        let m = m.append(Message::nil());
-        assert!(m.is_nil());
-
-        let m = m.append_if(false, || Message::text("test"));
-        assert!(m.is_nil());
-
-        let nil = Message::nil();
-        let m = m.append_if(true, || nil);
-        assert!(m.is_nil());
-
-        let m = m.append_opt(None);
-        assert!(m.is_nil());
-
-        let m = Message::from(None);
-        assert!(m.is_nil());
+    /// the kind of each part, its text for a text
+    fn kinds(m: &Message) -> Vec<String> {
+        m.0.iter()
+            .map(|kind| match kind {
+                MessageKind::Normal(text) => format!("n:{text}"),
+                MessageKind::Important(text) => format!("i:{text}"),
+                MessageKind::Item { .. } => "item".to_string(),
+                MessageKind::NewLine => "line".to_string(),
+            })
+            .collect()
     }
 
     #[test]
-    fn basic() {
-        let m = Message::text("Hello")
-            .with_quoted("World")
-            .with_line()
-            .important()
-            .with_text("Important Message")
-            .normal()
-            .with_text(" End.");
-
-        let expected = "Hello\"World\"\nImportant Message End.";
-        let result = Plain::default().message(&m, Part::Text);
-        assert_eq!(result, expected);
+    fn add_kind_merges_with_the_last_of_the_same_kind() {
+        let mut m = Message::text("a");
+        m.add_kind(MessageKind::Normal("b".to_string()));
+        m.add_kind(MessageKind::Important("c".to_string()));
+        m.add_kind(MessageKind::Important("d".to_string()));
+        assert_eq!(kinds(&m), ["n:ab", "i:cd"]);
     }
 
     #[test]
-    fn items_one_per_line_after_a_bullet() {
-        let m = Message::items(["\"*)\"", "DIGIT"]);
-        assert_eq!(
-            Plain::default().message(&m, Part::Note),
-            "- \"*)\"\n- DIGIT"
+    fn add_kind_never_merges_lines_and_items() {
+        let mut m = Message::nil();
+        m.add_kind(MessageKind::NewLine);
+        m.add_kind(MessageKind::NewLine);
+        m.add_kind(MessageKind::Normal("a".to_string()));
+        let m = m.append(Message::item("x")).append(Message::item("y"));
+        assert_eq!(kinds(&m), ["line", "line", "n:a", "item", "item"]);
+    }
+
+    #[test]
+    fn starts_with_item_only_a_list_from_its_start() {
+        assert!(Message::items(["a", "b"]).starts_with_item());
+        assert!(!Message::items(["a"]).starts_with_item());
+        assert!(
+            !Message::text("a")
+                .append(Message::item("b"))
+                .starts_with_item()
         );
-    }
-
-    #[test]
-    fn a_list_of_one_is_its_text_alone() {
-        let m = Message::items(["\"*)\""]);
-        assert_eq!(Plain::default().message(&m, Part::Note), "\"*)\"");
-    }
-
-    #[test]
-    fn nested_items_each_level_its_bullet_and_indent() {
-        let d = Message::item("d");
-        let c = Message::item("c").with_nested(d);
-        let b = Message::item("b").with_nested(c);
-        let m = Message::item("a").with_nested(b);
-        assert_eq!(
-            Plain::default().message(&m, Part::Note),
-            "- a\n  * b\n    + c\n      - d"
-        );
-    }
-
-    #[test]
-    fn intersperse() {
-        let msgs = vec![
-            Message::text("One"),
-            Message::text("Two"),
-            Message::text("Three"),
-        ];
-        let sep = Message::text(", ");
-        let m = Message::intersperse(msgs, sep);
-
-        let expected = "One, Two, Three";
-        let result = Plain::default().message(&m, Part::Text);
-        assert_eq!(result, expected);
-    }
-
-    #[test]
-    fn many_append() {
-        let msg = Message::text("Start")
-            .append(Message::text(" Middle").normal())
-            .append(Message::text(" End").important());
-        let expected = "Start Middle End";
-        let result = Plain::default().message(&msg, Part::Text);
-        assert_eq!(result, expected);
+        assert!(!Message::nil().starts_with_item());
     }
 }
