@@ -217,3 +217,23 @@ impl Pretty for File {
         module_doc.append(items)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn printed(doc: &Documentation) -> String {
+        documentation(doc, ()).pretty(80).to_string()
+    }
+
+    #[test]
+    fn documentation_empty_closed() {
+        assert_eq!(printed(&Documentation::default()), "(***)");
+    }
+
+    #[test]
+    fn documentation_each_line_on_a_line() {
+        let doc = Documentation::from(vec!["a".to_string(), "b".to_string()]);
+        assert_eq!(printed(&doc), "(** a\nb *)");
+    }
+}
