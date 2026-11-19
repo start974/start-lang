@@ -1,20 +1,12 @@
 //! The text of a `(** … *)` read as markdown (CommonMark, `pulldown-cmark`):
-//! the tree of its blocks and inlines; for the lowering and the formatting.
+//! the tree of its blocks and inlines (`DocComment::lower`), for the lowering
+//! and the formatting.
 
 use ir::sir::{Block, Documentation, Inline};
-use ir::token::DocComment;
 use pulldown_cmark::{CodeBlockKind, Event, OffsetIter, Parser, Tag};
 
-/// the markdown of `doc`: read from its text, or already read
-pub(crate) fn read(doc: &DocComment) -> Documentation {
-    match doc {
-        DocComment::Raw(text) => documentation(text),
-        DocComment::Markdown(md) => md.clone(),
-    }
-}
-
 /// the documentation written `text` between `(**` and `*)`
-pub(crate) fn documentation(text: &str) -> Documentation {
+pub(super) fn documentation(text: &str) -> Documentation {
     let text = dedent(text);
     let mut events = Parser::new(&text).into_offset_iter();
     let mut blocks = Vec::new();
@@ -181,5 +173,48 @@ mod tests {
             documentation(" # Title\n\n - a\n - b\n").blocks(),
             [Block::Raw("# Title".into()), Block::Raw("- a\n- b".into())]
         );
+    }
+
+    #[test]
+    fn breaks_and_escapes() {
+        // two spaces at the end of a line; an escape splits the text, read as one
+        assert_eq!(
+            documentation(" a  \n b\\*c").blocks(),
+            [Block::Paragraph(vec![
+                text("a"),
+                Inline::HardBreak,
+                text("b*c")
+            ])]
+        );
+    }
+
+    #[test]
+    fn other_inlines_as_written() {
+        assert_eq!(
+            documentation(" ![i](u) <b>x</b>").blocks(),
+            [Block::Paragraph(vec![
+                Inline::Raw("![i](u)".into()),
+                text(" "),
+                Inline::Raw("<b>".into()),
+                text("x"),
+                Inline::Raw("</b>".into()),
+            ])]
+        );
+    }
+
+    #[test]
+    fn an_indented_block_of_code_has_no_language() {
+        assert_eq!(
+            documentation(" a\n  b\n\n      code\n").blocks()[1],
+            Block::Code {
+                lang: None,
+                text: "code".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn a_block_without_end_as_written() {
+        assert_eq!(documentation(" ---\n").blocks(), [Block::Raw("---".into())]);
     }
 }

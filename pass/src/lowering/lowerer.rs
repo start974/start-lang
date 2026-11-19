@@ -1,5 +1,4 @@
-use super::Error;
-use crate::markdown;
+use super::{Error, Lowering as _};
 use diagnostic::Partial;
 use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
@@ -59,7 +58,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
         .iter()
         .position(|item| matches!(item, Trivia::DocComment(_)))?;
     match (&leading[first], leading.get(first + 1)) {
-        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(markdown::read(doc)),
+        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.lower()),
         _ => None,
     }
 }
@@ -67,7 +66,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
 /// documentation comment written just before a keyword
 fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
     match keyword.leading().last() {
-        Some(Trivia::DocComment(doc_comment)) => Some(markdown::read(doc_comment)),
+        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.lower()),
         _ => None,
     }
 }

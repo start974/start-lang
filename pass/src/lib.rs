@@ -27,7 +27,6 @@ mod grammar;
 pub mod inference;
 pub mod lexing;
 pub mod lowering;
-mod markdown;
 pub mod parsing;
 pub mod resolution;
 pub mod type_checking;

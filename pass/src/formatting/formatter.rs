@@ -3,7 +3,7 @@
 
 use super::Formatting;
 use crate::lexing::Lexing as _;
-use crate::markdown;
+use crate::lowering::Lowering as _;
 use crate::parsing::Parsing as _;
 use ir::location::{FileKind, SourceId};
 use ir::pir::expression::definition::TypedBy;
@@ -174,7 +174,7 @@ impl Formatting for Trivia {
         match self {
             Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
             Trivia::DocComment(doc) => {
-                Trivia::DocComment(DocComment::Markdown(documentation(markdown::read(&doc))))
+                Trivia::DocComment(DocComment::Markdown(documentation(doc.lower())))
             }
             Trivia::BlankLines => Trivia::BlankLines,
         }
