@@ -5,7 +5,7 @@
 
 use crate::message::MessageKind;
 use crate::{Diagnostic, Message};
-use ariadne::{Cache, Color, Config, Fmt as _, IndexType, Label, ReportKind};
+use ariadne::{Cache, Color, Config, Fmt as _, IndexType, Label, ReportKind, Source};
 use location::{SourceId, Span};
 use std::fmt::{self, Write as _};
 
@@ -34,12 +34,21 @@ pub trait ErrorPrinter {
     /// write `text` with the look of `ann`
     fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
 
-    /// the color of the label under the code; `None`: no color at all
-    fn label(&self) -> Option<ariadne::Color>;
+    /// the color of the label under the code
+    fn label(&self) -> ariadne::Color;
+
+    /// whether the report is colored: its frame, `Note:`, its label
+    fn colored(&self) -> bool;
 
     /// the bullet of an item at each depth, again from the first after the
     /// last
     fn bullets(&self) -> &[char];
+
+    /// the sources of the errors, as ariadne reads them
+    fn cache(&self) -> impl Cache<SourceId> + '_;
+
+    /// add the source `id`, of text `content`, to the cache
+    fn add_source(&mut self, id: SourceId, content: &str);
 
     /// the text of `msg`, in `part`
     fn message(&self, msg: &Message, part: Part) -> String {
@@ -49,14 +58,14 @@ pub trait ErrorPrinter {
     }
 
     /// the text of `err`, any `Diagnostic`, with its place in the source
-    /// `id`, read in `cache`
-    fn render_error<D>(&self, err: &D, id: &SourceId, cache: impl Cache<SourceId>) -> String
+    /// `id`, read in the cache
+    fn render<D>(&self, err: &D, id: &SourceId) -> String
     where
         D: Diagnostic + ?Sized,
     {
         let mut text = Vec::new();
         report(self, err, id)
-            .write(cache, &mut text)
+            .write(self.cache(), &mut text)
             .expect("writing to memory does not fail");
         let mut text = String::from_utf8(text).expect("ariadne writes UTF-8");
         // without a text, no label: ariadne writes the header only
@@ -73,46 +82,71 @@ pub trait ErrorPrinter {
     }
 
     /// `err`, any `Diagnostic`, on stderr, with its place in the source `id`
-    fn eprint<D>(&self, err: &D, id: &SourceId, cache: &mut impl Cache<SourceId>)
+    fn eprint<D>(&self, err: &D, id: &SourceId)
     where
         D: Diagnostic + ?Sized,
     {
-        eprint!("{}", self.render_error(err, id, cache));
+        eprint!("{}", self.render(err, id));
+    }
+}
+
+/// the sources of the errors, by id, as ariadne reads them
+#[derive(Debug, Clone, Default)]
+pub struct Sources(Vec<(SourceId, Source<String>)>);
+
+impl Sources {
+    /// add the source `id`, of text `content`: replaces the one of the same
+    /// id
+    pub fn add(&mut self, id: SourceId, content: &str) {
+        self.0.retain(|(other, _)| *other != id);
+        self.0.push((id, Source::from(content.to_string())));
+    }
+}
+
+impl Cache<SourceId> for &Sources {
+    type Storage = String;
+
+    fn fetch(&mut self, id: &SourceId) -> Result<&Source<String>, impl fmt::Debug> {
+        (self.0.iter())
+            .find(|(other, _)| other == id)
+            .map(|(_, source)| source)
+            .ok_or_else(|| format!("no source {id}"))
+    }
+
+    fn display<'a>(&self, id: &'a SourceId) -> Option<impl fmt::Display + 'a> {
+        Some(id)
     }
 }
 
 /// no look: each piece written as is, without color
-pub struct Plain;
+#[derive(Debug, Clone, Default)]
+pub struct Plain {
+    sources: Sources,
+}
 
 impl ErrorPrinter for Plain {
     fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         out.write_str(text)
     }
 
-    fn label(&self) -> Option<ariadne::Color> {
-        None
+    fn label(&self) -> ariadne::Color {
+        Color::Primary
+    }
+
+    fn colored(&self) -> bool {
+        false
     }
 
     fn bullets(&self) -> &[char] {
         &['-', '*', '+']
     }
-}
 
-/// a printer borrowed prints as the printer
-impl<T> ErrorPrinter for &T
-where
-    T: ErrorPrinter,
-{
-    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        (*self).write(ann, text, out)
+    fn cache(&self) -> impl Cache<SourceId> + '_ {
+        &self.sources
     }
 
-    fn label(&self) -> Option<ariadne::Color> {
-        (*self).label()
-    }
-
-    fn bullets(&self) -> &[char] {
-        (*self).bullets()
+    fn add_source(&mut self, id: SourceId, content: &str) {
+        self.sources.add(id, content);
     }
 }
 
@@ -185,7 +219,7 @@ where
     // without it, `auto-color` colors the frame of `Plain` in a terminal
     let config = Config::default()
         .with_index_type(IndexType::Byte)
-        .with_color(printer.label().is_some());
+        .with_color(printer.colored());
     let loc = Location {
         id,
         span: err.span(),
@@ -197,8 +231,8 @@ where
     let text = err.text();
     if !text.is_nil() {
         let mut label = Label::new(loc).with_message(printer.message(&text, Part::Text));
-        if let Some(color) = printer.label() {
-            label = label.with_color(color);
+        if printer.colored() {
+            label = label.with_color(printer.label());
         }
         report_builder.add_label(label)
     }
@@ -232,7 +266,7 @@ where
     .filter(|(_, msg)| !msg.is_nil())
     .collect();
     let width = named.iter().map(|(name, _)| name.len()).max()? + 2;
-    let colored = printer.label().is_some();
+    let colored = printer.colored();
     let lines: Vec<String> = named
         .iter()
         .flat_map(|(name, msg)| {
@@ -260,14 +294,71 @@ where
 }
 
 #[cfg(test)]
-#[allow(deprecated)] // the tests of an `Error`, a `Diagnostic` until it is removed
 mod tests {
     use super::*;
-    use crate::Error;
     use location::Span;
 
+    /// a diagnostic of the parts a test gives, nothing for the others
+    struct Parts {
+        code: i32,
+        title: Message,
+        span: Span,
+        text: Message,
+        expected: Message,
+        found: Message,
+        recovery: Message,
+        help: Message,
+    }
+
+    impl Parts {
+        /// `code` and `title` only, at no place
+        fn new(code: i32, title: &str) -> Self {
+            Parts {
+                code,
+                title: Message::text(title),
+                span: Span::default(),
+                text: Message::nil(),
+                expected: Message::nil(),
+                found: Message::nil(),
+                recovery: Message::nil(),
+                help: Message::nil(),
+            }
+        }
+    }
+
+    impl location::Spanned for Parts {
+        fn span(&self) -> Span {
+            self.span
+        }
+    }
+
+    impl Diagnostic for Parts {
+        fn code(&self) -> i32 {
+            self.code
+        }
+        fn title(&self) -> Message {
+            self.title.clone()
+        }
+        fn text(&self) -> Message {
+            self.text.clone()
+        }
+        fn expected(&self) -> Message {
+            self.expected.clone()
+        }
+        fn found(&self) -> Message {
+            self.found.clone()
+        }
+        fn recovery(&self) -> Message {
+            self.recovery.clone()
+        }
+        fn help(&self) -> Message {
+            self.help.clone()
+        }
+    }
+
     /// writes each piece as `[part|text]`, `!` when important
-    struct Brackets;
+    #[derive(Default)]
+    struct Brackets(Sources);
 
     impl ErrorPrinter for Brackets {
         fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
@@ -275,12 +366,24 @@ mod tests {
             write!(out, "[{:?}{mark}|{text}]", ann.part)
         }
 
-        fn label(&self) -> Option<ariadne::Color> {
-            None
+        fn label(&self) -> ariadne::Color {
+            Color::Primary
+        }
+
+        fn colored(&self) -> bool {
+            false
         }
 
         fn bullets(&self) -> &[char] {
             &['-']
+        }
+
+        fn cache(&self) -> impl Cache<SourceId> + '_ {
+            &self.0
+        }
+
+        fn add_source(&mut self, id: SourceId, content: &str) {
+            self.0.add(id, content);
         }
     }
 
@@ -290,23 +393,26 @@ mod tests {
             .append(Message::text("nat").important())
             .with_text(".");
         assert_eq!(
-            Brackets.message(&m, Part::Note),
+            Brackets::default().message(&m, Part::Note),
             "[Note|Found ][Note!|nat][Note|.]"
         );
     }
 
     #[test]
     fn rendered_expected_found_recovery_aligned_in_the_note() {
-        let error = Error::new(202, Message::text("Parsing error"))
-            .with_span(Span::new(5, 6))
-            .with_text(Message::text("unexpected token."))
-            .with_expected(Message::text("\":\", \".\""))
-            .with_found(Message::text("\"2\""))
-            .with_recovery(Message::text("the command is skipped"))
-            .with_help(Message::text("fix it"));
+        let error = Parts {
+            span: Span::new(5, 6),
+            text: Message::text("unexpected token."),
+            expected: Message::text("\":\", \".\""),
+            found: Message::text("\"2\""),
+            recovery: Message::text("the command is skipped"),
+            help: Message::text("fix it"),
+            ..Parts::new(202, "Parsing error")
+        };
         let source = SourceId::Unknown;
-        let cache = (source.clone(), ariadne::Source::from("Eval 2."));
-        let rendered = Plain.render_error(&error, &source, cache);
+        let mut printer = Plain::default();
+        printer.add_source(source.clone(), "Eval 2.");
+        let rendered = printer.render(&error, &source);
         let tail: Vec<_> = rendered.lines().rev().take(5).collect();
         assert_eq!(
             tail,
@@ -324,14 +430,17 @@ mod tests {
 
     #[test]
     fn a_list_under_its_name_from_the_next_line() {
-        let error = Error::new(301, Message::text("Parsing error"))
-            .with_span(Span::new(5, 6))
-            .with_text(Message::text("unexpected token."))
-            .with_expected(Message::items(["\":\"", "\":=\""]))
-            .with_found(Message::items(["\"2\""]));
+        let error = Parts {
+            span: Span::new(5, 6),
+            text: Message::text("unexpected token."),
+            expected: Message::items(["\":\"", "\":=\""]),
+            found: Message::items(["\"2\""]),
+            ..Parts::new(301, "Parsing error")
+        };
         let source = SourceId::Unknown;
-        let cache = (source.clone(), ariadne::Source::from("def a 2."));
-        let rendered = Plain.render_error(&error, &source, cache);
+        let mut printer = Plain::default();
+        printer.add_source(source.clone(), "def a 2.");
+        let rendered = printer.render(&error, &source);
         let lines: Vec<_> = rendered.lines().collect();
         let at = lines.iter().position(|line| line.ends_with("Expected:"));
         let at = at.expect(&rendered);
@@ -349,17 +458,20 @@ mod tests {
 
     #[test]
     fn without_a_place_the_help_after_the_header() {
-        let error = Error::new(102, Message::text("Unknown file extension."))
-            .with_help(Message::text("name it `.snbx`"));
+        let error = Parts {
+            help: Message::text("name it `.snbx`"),
+            ..Parts::new(102, "Unknown file extension.")
+        };
         let source = SourceId::Unknown;
-        let cache = (source.clone(), ariadne::Source::from(""));
+        let mut printer = Plain::default();
+        printer.add_source(source.clone(), "");
         assert_eq!(
-            Plain.render_error(&error, &source, cache),
+            printer.render(&error, &source),
             "[102] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
         );
     }
 
-    /// a diagnostic of its own, no `Error` in between
+    /// a diagnostic of its own
     struct Unclosed;
 
     impl location::Spanned for Unclosed {
@@ -386,8 +498,9 @@ mod tests {
     #[test]
     fn any_diagnostic_is_printed() {
         let source = SourceId::Unknown;
-        let cache = (source.clone(), ariadne::Source::from("#eval (1"));
-        let rendered = Plain.render_error(&Unclosed, &source, cache);
+        let mut printer = Plain::default();
+        printer.add_source(source.clone(), "#eval (1");
+        let rendered = printer.render(&Unclosed, &source);
         assert!(rendered.starts_with("[999] Error: Unclosed"), "{rendered}");
         assert!(rendered.contains("not closed."), "{rendered}");
         assert!(rendered.contains("Expected: \")\""), "{rendered}");
@@ -396,10 +509,12 @@ mod tests {
 
     #[test]
     fn report_generation() {
-        let error = Error::new(1002, Message::text("Another error"))
-            .with_span(Span::new(10, 20))
-            .with_text(Message::text("Detailed error description."));
-        let report = report(&Plain, &error, &SourceId::Unknown);
+        let error = Parts {
+            span: Span::new(10, 20),
+            text: Message::text("Detailed error description."),
+            ..Parts::new(1002, "Another error")
+        };
+        let report = report(&Plain::default(), &error, &SourceId::Unknown);
         let dbg_str = format!("{report:?}");
         assert!(dbg_str.contains("Another error"));
         assert!(dbg_str.contains("1002"));

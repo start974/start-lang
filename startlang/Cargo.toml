@@ -11,6 +11,7 @@ glob = "0.3.3"
 pass = { path = "../pass" }
 diagnostic = { path = "../diagnostic" }
 ir = { path = "../ir" }
+location = { path = "../location" }
 
 clap = { version = "4.5.54", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }

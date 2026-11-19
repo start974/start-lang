@@ -1,10 +1,9 @@
 //! An error of a pass, given by its parts: a printer can print any error
-//! that gives them, without an `Error` in between.
+//! that gives them.
 
 // the paths the derive writes (`::diagnostic::…`) also inside this crate
 extern crate self as diagnostic;
 
-mod error;
 mod message;
 mod partial;
 pub mod printer;
@@ -13,8 +12,6 @@ mod result_errors;
 /// `#[derive(Diagnostic)]`: an enum whose variants each hold one
 /// `Diagnostic` calls each method on the variant at hand
 pub use diagnostic_derive::Diagnostic;
-#[allow(deprecated)]
-pub use error::{Error, Errors};
 pub use message::Message;
 pub use partial::{Partial, Transpose};
 pub use result_errors::{ResultErrors, all};

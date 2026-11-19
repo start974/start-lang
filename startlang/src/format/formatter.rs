@@ -2,8 +2,7 @@ use super::{Mode, diff::print_diff};
 use crate::compile::load;
 use crate::error;
 use crate::printer::Printer;
-use ariadne::Source;
-use diagnostic::Error;
+use diagnostic::Diagnostic;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
 use ir::pir::{
@@ -37,7 +36,12 @@ impl Formatter {
             err_code: 0,
             printer: Printer::new(),
         };
+        // nothing read yet: the errors of the file have no place in it
+        formatter.printer.add_source(formatter.source_id(), "");
         let (kind, content) = load(path, |err| formatter.fail(err));
+        formatter
+            .printer
+            .add_source(formatter.source_id(), &content);
         formatter.kind = kind;
         formatter.content = content;
         formatter
@@ -49,9 +53,11 @@ impl Formatter {
     }
 
     /// fail with error
-    pub fn fail(&mut self, error: Error) {
-        let mut cache = (self.source_id(), Source::from(&self.content));
-        self.printer.eprint(&error, &self.source_id(), &mut cache);
+    pub fn fail<D>(&mut self, error: D)
+    where
+        D: Diagnostic,
+    {
+        self.printer.eprint(&error, &self.source_id());
         self.err_code = if self.err_code == 0 { error.code() } else { 1 };
     }
 
@@ -61,9 +67,9 @@ impl Formatter {
             .content
             // content
             .lex(self.source_id(), self.kind)
-            .map_errors(|err| diagnostic::Error::of(&err))
+            .map_errors(pass::Error::from)
             // tokens
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
+            .and_then(|tokens| tokens.parse())
             .into_result();
         match parsed {
             Ok(file) => Some(file),

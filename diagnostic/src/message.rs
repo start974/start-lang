@@ -233,20 +233,23 @@ mod test {
             .with_text(" End.");
 
         let expected = "Hello\"World\"\nImportant Message End.";
-        let result = Plain.message(&m, Part::Text);
+        let result = Plain::default().message(&m, Part::Text);
         assert_eq!(result, expected);
     }
 
     #[test]
     fn items_one_per_line_after_a_bullet() {
         let m = Message::items(["\"*)\"", "DIGIT"]);
-        assert_eq!(Plain.message(&m, Part::Note), "- \"*)\"\n- DIGIT");
+        assert_eq!(
+            Plain::default().message(&m, Part::Note),
+            "- \"*)\"\n- DIGIT"
+        );
     }
 
     #[test]
     fn a_list_of_one_is_its_text_alone() {
         let m = Message::items(["\"*)\""]);
-        assert_eq!(Plain.message(&m, Part::Note), "\"*)\"");
+        assert_eq!(Plain::default().message(&m, Part::Note), "\"*)\"");
     }
 
     #[test]
@@ -256,7 +259,7 @@ mod test {
         let b = Message::item("b").with_nested(c);
         let m = Message::item("a").with_nested(b);
         assert_eq!(
-            Plain.message(&m, Part::Note),
+            Plain::default().message(&m, Part::Note),
             "- a\n  * b\n    + c\n      - d"
         );
     }
@@ -272,7 +275,7 @@ mod test {
         let m = Message::intersperse(msgs, sep);
 
         let expected = "One, Two, Three";
-        let result = Plain.message(&m, Part::Text);
+        let result = Plain::default().message(&m, Part::Text);
         assert_eq!(result, expected);
     }
 
@@ -282,7 +285,7 @@ mod test {
             .append(Message::text(" Middle").normal())
             .append(Message::text(" End").important());
         let expected = "Start Middle End";
-        let result = Plain.message(&msg, Part::Text);
+        let result = Plain::default().message(&msg, Part::Text);
         assert_eq!(result, expected);
     }
 }

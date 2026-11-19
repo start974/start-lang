@@ -2,8 +2,7 @@
 //! run it (`run`, TUI, LSP); each tool builds its passes itself (the formatter
 //! only lexes and parses).
 
-use crate::error;
-use diagnostic::{Error, Errors};
+use crate::error::{self, Error};
 use ir::location::{FileKind, SourceId, Span, Spanned};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;
@@ -12,9 +11,9 @@ use pass::execution::{Executing as _, Value, Values, Vm};
 use std::path::Path;
 
 /// the kind of the file at `path`, from its extension; else error 102
-pub fn kind_of(path: &Path) -> Result<FileKind, Errors> {
+pub fn kind_of(path: &Path) -> Result<FileKind, Vec<Error>> {
     FileKind::of(&SourceId::File(path.to_path_buf()))
-        .ok_or_else(|| error::unknown_extension(path).into())
+        .ok_or_else(|| vec![error::unknown_extension(path)])
 }
 
 /// the kind and the text of the file at `path`; not read without a kind
@@ -25,7 +24,7 @@ where
     F: FnMut(Error),
 {
     let loaded = kind_of(path).and_then(|kind| {
-        let content = std::fs::read_to_string(path).map_err(|_| error::read_file(path))?;
+        let content = std::fs::read_to_string(path).map_err(|_| vec![error::read_file(path)])?;
         Ok((kind, content))
     });
     loaded.unwrap_or_else(|errs| {

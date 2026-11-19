@@ -16,7 +16,9 @@ pub struct Theme {
     text_important: Style,
     note: Style,
     note_important: Style,
-    label: Option<ariadne::Color>,
+    label: ariadne::Color,
+    /// whether the report is colored: its frame, `Note:`, its label
+    colored: bool,
     bullets: Vec<char>,
 }
 
@@ -30,7 +32,8 @@ impl Theme {
             text_important: Style::color(Color::Red).bold(),
             note: Style::color(Color::Yellow),
             note_important: Style::color(Color::Yellow).bold(),
-            label: Some(ariadne::Color::Red),
+            label: ariadne::Color::Red,
+            colored: true,
             bullets: vec!['-', '*', '+'],
         }
     }
@@ -48,9 +51,14 @@ impl Theme {
         write!(out, "{}", style.paint(text))
     }
 
-    /// the color of the label under the code; `None`: no color at all
-    pub fn label(&self) -> Option<ariadne::Color> {
+    /// the color of the label under the code
+    pub fn label(&self) -> ariadne::Color {
         self.label
+    }
+
+    /// whether the report is colored: its frame, `Note:`, its label
+    pub fn is_colored(&self) -> bool {
+        self.colored
     }
 
     pub fn bullets(&self) -> &[char] {

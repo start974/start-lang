@@ -51,8 +51,8 @@ mod tests {
     /// `src` parsed
     fn parse(src: &str) -> pir::File {
         src.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }

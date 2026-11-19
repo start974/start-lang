@@ -2,7 +2,8 @@
 
 use crate::compile::{Compiled, load, outputs};
 use crate::printer::Printer;
-use diagnostic::Errors;
+use diagnostic::ResultErrors as _;
+use diagnostic::printer::ErrorPrinter as _;
 use ir::kir;
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -61,7 +62,10 @@ impl Compiler {
     fn new(path: &Path, debug: &[Debug]) -> Self {
         let source = SourceId::File(path.to_path_buf());
         let mut printer = Printer::new();
-        let (kind, content) = load(path, |err| printer.fail(&err, &source, ""));
+        // nothing read yet: the errors of the file have no place in it
+        printer.add_source(source.clone(), "");
+        let (kind, content) = load(path, |err| printer.fail(&err, &source));
+        printer.add_source(source.clone(), &content);
         let mut compiler = Self {
             source,
             kind,
@@ -97,32 +101,28 @@ impl Compiler {
         }
         match self.compile() {
             Ok(compiled) => outputs(&compiled).for_each(|output| self.printer.output(&output)),
-            Err(errs) => self.printer.errors(errs, &self.source, &self.content),
+            Err(errs) => self.printer.errors(errs, &self.source),
         }
         self
     }
 
     /// every pass on the file; the next pass only runs if there is no error
-    fn compile(&self) -> Result<Compiled, Errors> {
+    fn compile(&self) -> Result<Compiled, Vec<pass::Error>> {
         let tir = self
             .content()
             // content
             .lex(self.source.clone(), self.kind)
-            .map_errors(|err| diagnostic::Error::of(&err))
+            .map_errors(pass::Error::from)
             // tokens
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
+            .and_then(|tokens| tokens.parse())
             .into_result()
             // pir
             .inspect(|pir| self.printer.debug_ir(self.debug_parsing, pir))
-            .and_then(|pir| {
-                pir.lower()
-                    .map_errors(|err| diagnostic::Error::of(&err))
-                    .into_result()
-            })
+            .then(|pir| pir.lower().into_result())
             // sir
             .inspect(|sir| self.printer.debug_ir(self.debug_lowering, sir))
-            .and_then(|sir| {
+            .then(|sir| {
                 sir.resolve(&resolution::Env::default())
                     // even with errors: the uses that could be resolved
                     .inspect(|kir| {
@@ -137,7 +137,7 @@ impl Compiler {
             .map(|kir| kir.infer(&Env::default()))
             // kir, typed where the bodies give the type
             .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
-            .and_then(|kir| kir.type_check(&type_checking::Env::default()))
+            .then(|kir| kir.type_check(&type_checking::Env::default()))
             // tir
             .inspect(|tir| self.printer.debug_in(self.debug_type_checking, tir, tir))?;
         let lir = tir.generate();

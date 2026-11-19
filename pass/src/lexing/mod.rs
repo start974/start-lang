@@ -52,7 +52,7 @@ mod tests {
 
     /// `msg` as written, none if it says nothing
     fn shown(msg: Message) -> Option<String> {
-        (!msg.is_nil()).then(|| Plain.message(&msg, Part::Text))
+        (!msg.is_nil()).then(|| Plain::default().message(&msg, Part::Text))
     }
 
     fn tokens(text: &str) -> Vec<TokenKind> {
@@ -365,7 +365,7 @@ mod tests {
         ] {
             let errors = lexed(text).errors;
             let err = errors.into_iter().next().expect("an error");
-            let header = Plain.message(&err.title(), Part::Head);
+            let header = Plain::default().message(&err.title(), Part::Head);
             assert_eq!((err.code(), header.as_str()), (code, title), "{text}");
         }
     }

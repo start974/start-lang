@@ -1,10 +1,8 @@
-use crate::{Error, Errors};
-
 /// result of a pass: what it could build, even with errors, and every error
 /// it found (each one says how the pass corrected it to go on)
 #[must_use]
 #[derive(Debug, Default)]
-pub struct Partial<T, E = Error> {
+pub struct Partial<T, E> {
     pub value: T,
     pub errors: Vec<E>,
 }
@@ -58,17 +56,18 @@ impl<T, E> Partial<T, E> {
     }
 
     /// go on with the value, even if it has errors: the errors of both, the
-    /// first ones first
-    pub fn and_then<U, F>(self, f: F) -> Partial<U, E>
+    /// first ones first; those of the next pass turned into `E` (`From`)
+    pub fn and_then<U, D, F>(self, f: F) -> Partial<U, E>
     where
-        F: FnOnce(T) -> Partial<U, E>,
+        F: FnOnce(T) -> Partial<U, D>,
+        D: Into<E>,
     {
         let next = f(self.value);
         Partial {
             value: next.value,
             errors: self.errors,
         }
-        .with_errors(next.errors)
+        .with_errors(next.errors.into_iter().map(Into::into))
     }
 
     /// look at the value, with errors or not (`--debug`, kept by a tool)
@@ -88,12 +87,9 @@ impl<T, E> Partial<T, E> {
         }
         .with_errors(other.errors)
     }
-}
-
-impl<T> Partial<T, Error> {
     /// the value if there is no error, else every error: for a pass that
     /// does not run on a value with errors (codegen, vm)
-    pub fn into_result(self) -> Result<T, Errors> {
+    pub fn into_result(self) -> Result<T, Vec<E>> {
         if self.is_ok() {
             Ok(self.value)
         } else {
@@ -103,12 +99,12 @@ impl<T> Partial<T, Error> {
 
     /// the value and its errors: for a tool that uses the value even with
     /// errors (the LSP hovers)
-    pub fn into_pair(self) -> (T, Errors) {
+    pub fn into_pair(self) -> (T, Vec<E>) {
         (self.value, self.errors.into_iter().collect())
     }
 }
 
-/// `Option<Partial<T>>` → `Partial<Option<T>>`, as `Option::transpose` for
+/// `Option<Partial<T, E>>` → `Partial<Option<T>, E>`, as `Option::transpose` for
 /// a `Result`
 pub trait Transpose<T, E> {
     /// none without error, or the value in `Some` with its errors
@@ -148,14 +144,14 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Message;
 
-    fn error(code: i32) -> Error {
-        Error::new(code, Message::text("error"))
+    /// an error: its code alone
+    fn error(code: i32) -> i32 {
+        code
     }
 
-    fn codes<T>(partial: &Partial<T>) -> Vec<i32> {
-        partial.errors.iter().map(Error::code).collect()
+    fn codes<T>(partial: &Partial<T, i32>) -> Vec<i32> {
+        partial.errors.clone()
     }
 
     #[test]
@@ -168,7 +164,7 @@ mod tests {
 
     #[test]
     fn ok_without_error() {
-        let partial = Partial::ok("value");
+        let partial: Partial<_, i32> = Partial::ok("value");
         assert!(partial.is_ok());
         assert_eq!(partial.into_result().ok(), Some("value"));
     }
@@ -200,7 +196,7 @@ mod tests {
     fn transpose_an_option() {
         let some = Some(Partial::ok(1).with_error(error(1))).transpose();
         assert_eq!((some.value, codes(&some)), (Some(1), vec![1]));
-        let none = None::<Partial<i32>>.transpose();
+        let none = None::<Partial<i32, i32>>.transpose();
         assert_eq!((none.value, none.is_ok()), (None, true));
     }
 
@@ -215,7 +211,7 @@ mod tests {
 
     #[test]
     fn collect_values_and_errors() {
-        let partial: Partial<Vec<_>> = (1..=3)
+        let partial: Partial<Vec<_>, i32> = (1..=3)
             .map(|n| match n % 2 {
                 0 => Partial::ok(n).with_error(error(n)),
                 _ => Partial::ok(n),

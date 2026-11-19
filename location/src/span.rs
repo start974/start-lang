@@ -3,7 +3,7 @@ use std::ops::Add;
 /// positions in bytes of a source, as `u32`: half the size of `usize` in
 /// every node (`u16` saves nothing more, the nodes are aligned on 8 bytes)
 // shortcut: a source is at most 4 GiB, an error of the tools if one ever is larger
-#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Span(u32, u32);
 
 impl Span {

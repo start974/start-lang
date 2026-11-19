@@ -5,8 +5,7 @@
 use super::{backend::Backend, document::Document, position_memo::PositionMemo};
 use crate::compile::{CommandOutput, evaluate, kind_of, outputs};
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
-use diagnostic::{Error, Errors};
-use ir::location::{SourceId, Span, Spanned};
+use ir::location::{SourceId, Span};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use pass::execution::Vm;
 use pass::inference::{Env, Inferring as _};
@@ -23,26 +22,29 @@ use tower_lsp::lsp_types::{
 /// hovers, from the last pass that works: `tir`, else `kir`
 pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let mut memo = PositionMemo::new(content.clone());
-    let errors = |memo: &mut PositionMemo, errs: Errors| -> Vec<_> {
-        errs.into_iter().map(|err| error(memo, url, &err)).collect()
+    let errors = |memo: &mut PositionMemo, errs: Vec<pass::Error>| -> Vec<_> {
+        errs.iter().map(|err| error(memo, url, err)).collect()
     };
     let kind = match kind_of(std::path::Path::new(url.path())) {
         Ok(kind) => kind,
-        Err(errs) => return (errors(&mut memo, errs), Document::default()),
+        Err(errs) => {
+            let errs = errs.iter().map(|err| error(&mut memo, url, err)).collect();
+            return (errs, Document::default());
+        }
     };
     let (pir, parsing) = content
         // content
         .lex(SourceId::Url(url.to_string()), kind)
-        .map_errors(|err| diagnostic::Error::of(&err))
+        .map_errors(pass::Error::from)
         // tokens
-        .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
+        .and_then(|tokens| tokens.parse())
         .into_pair();
     // pir, sir; kir even with errors, for the hovers
-    let (sir, lowering) = pir
-        .lower()
-        .map_errors(|err| diagnostic::Error::of(&err))
+    let (sir, lowering) = pir.lower().map_errors(pass::Error::from).into_pair();
+    let (kir, resolving) = sir
+        .resolve(&resolution::Env::default())
+        .map_errors(pass::Error::from)
         .into_pair();
-    let (kir, resolving) = sir.resolve(&resolution::Env::default()).into_pair();
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade
     let errs = [parsing, lowering, resolving]
@@ -54,7 +56,10 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     }
     let tir = match kir.type_check(&type_checking::Env::default()) {
         Ok(tir) => tir,
-        Err(errs) => return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo)),
+        Err(errs) => {
+            let errs = errs.into_iter().map(pass::Error::from).collect();
+            return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
+        }
     };
     let document = Document::of_tir(&tir, &mut memo);
     let compiled = evaluate(tir, &mut Vm::default());
@@ -84,16 +89,29 @@ where
     }
 }
 
-fn error(position_memo: &mut PositionMemo, url: &Url, err: &Error) -> Diagnostic {
-    let printer = Plain;
+fn error<D>(position_memo: &mut PositionMemo, url: &Url, err: &D) -> Diagnostic
+where
+    D: diagnostic::Diagnostic,
+{
+    let printer = Plain::default();
     let range = position_memo.range(&err.span());
-    let message = printer.message(err.text().unwrap_or_else(|| err.header()), Part::Text);
-    let named = err
-        .named()
-        .into_iter()
-        .map(|(name, message)| format!("{name}: {}", printer.message(message, Part::Note)));
+    let text = err.text();
+    let message = match text.is_nil() {
+        true => printer.message(&err.title(), Part::Text),
+        false => printer.message(&text, Part::Text),
+    };
+    let named = [
+        ("Expected", err.expected()),
+        ("Found", err.found()),
+        ("Recovery", err.recovery()),
+    ]
+    .into_iter()
+    .filter(|(_, message)| !message.is_nil())
+    .map(|(name, message)| format!("{name}: {}", printer.message(&message, Part::Note)));
+    let help = err.help();
+    let help = (!help.is_nil()).then(|| printer.message(&help, Part::Note));
     let related_information: Vec<_> = named
-        .chain(err.help().map(|help| printer.message(help, Part::Note)))
+        .chain(help)
         .map(|message| DiagnosticRelatedInformation {
             location: Location {
                 uri: url.clone(),

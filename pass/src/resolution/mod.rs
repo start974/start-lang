@@ -10,6 +10,7 @@ mod env;
 mod error;
 mod graph;
 pub use env::Env;
+pub use error::Error;
 pub use graph::{Def, Graph, Target, Vertex};
 
 use diagnostic::Partial;
@@ -20,11 +21,11 @@ use ir::{kir, sir};
 pub trait Resolving {
     /// the module of `self`, the next one of `env`, its names in the scope
     /// of its kind; even with errors, every error
-    fn resolve(&self, env: &Env) -> Partial<kir::Module>;
+    fn resolve(&self, env: &Env) -> Partial<kir::Module, Error>;
 }
 
 impl Resolving for sir::File {
-    fn resolve(&self, env: &Env) -> Partial<kir::Module> {
+    fn resolve(&self, env: &Env) -> Partial<kir::Module, Error> {
         Graph::new(self, env).and_then(|graph| {
             (graph.order()).map(|order| building::module(self, &graph, order, env))
         })
@@ -37,7 +38,8 @@ mod tests {
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
-    use diagnostic::Errors;
+    use diagnostic::Diagnostic as _;
+    use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
     use ir::kir::{Documented as _, Named as _, NamedStore as _};
     use ir::location::{FileKind, SourceId, Span, Spanned as _};
     use std::ops::Range;
@@ -46,7 +48,7 @@ mod tests {
     /// a module resolved, even with errors, and its errors
     struct Resolved {
         value: kir::Module,
-        errors: Errors,
+        errors: Vec<Error>,
     }
 
     impl Resolved {
@@ -67,18 +69,15 @@ mod tests {
         if errors.is_empty() {
             env.keep(value.clone());
         }
-        Resolved {
-            value,
-            errors: errors.into_iter().collect(),
-        }
+        Resolved { value, errors }
     }
 
     /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
     fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
         src.lex(source, kind)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
@@ -133,8 +132,21 @@ mod tests {
         (resolved.value, codes)
     }
 
+    /// the text and the recovery of each error of `errs`, as written
+    fn shown(errs: &[Error]) -> String {
+        errs.iter()
+            .map(|err| {
+                let text = Plain::default().message(&err.text(), Part::Text);
+                format!(
+                    "{text} {}\n",
+                    Plain::default().message(&err.recovery(), Part::Note)
+                )
+            })
+            .collect()
+    }
+
     /// the errors of `src` resolved alone
-    fn errors(src: &str) -> Errors {
+    fn errors(src: &str) -> Vec<Error> {
         resolve_in(
             &mut Env::default(),
             SANDBOX,
@@ -322,9 +334,9 @@ mod tests {
 
     #[test]
     fn wrong_kind_says_what_the_name_is() {
-        let text = format!("{:?}", errors("type T := nat.\n#eval T."));
+        let text = shown(&errors("type T := nat.\n#eval T."));
         assert!(text.contains("is a type, used as an expression"), "{text}");
-        let text = format!("{:?}", errors("def a := 1.\ndef b : a := 1."));
+        let text = shown(&errors("def a := 1.\ndef b : a := 1."));
         assert!(text.contains("is an expression, used as a type"), "{text}");
     }
 
@@ -358,7 +370,7 @@ mod tests {
             ("#help x.", "the command is left out"),
         ];
         for (src, recovery) in cases {
-            let text = format!("{:?}", errors(src));
+            let text = shown(&errors(src));
             assert!(text.contains(recovery), "{src}: {text}");
         }
     }
@@ -450,7 +462,7 @@ mod tests {
         assert_eq!(codes, [504, 503]);
         assert_eq!(m.types().len(), 1);
         assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
-        let text = format!("{:?}", forward_errors("def a := 1.\ndef a := 2."));
+        let text = shown(&forward_errors("def a := 1.\ndef a := 2."));
         assert!(text.contains("is already defined in this file"), "{text}");
     }
 
@@ -473,7 +485,7 @@ mod tests {
     }
 
     /// the errors of `src` resolved alone in forward
-    fn forward_errors(src: &str) -> Errors {
+    fn forward_errors(src: &str) -> Vec<Error> {
         resolve_in(
             &mut Env::default(),
             CODE,

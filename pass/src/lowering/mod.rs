@@ -37,17 +37,18 @@ mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use crate::parsing::Parsing as _;
+    use diagnostic::Diagnostic as _;
     use ir::location::{FileKind, SourceId, Span, Spanned as _};
     use ir::sir::printer::{Plain, Printer};
     use sir::ty::BuiltinType;
     use std::ops::Range;
 
     /// `src`, of `kind`, lexed, parsed and lowered, with every error
-    fn lowered(kind: FileKind, src: &str) -> Partial<sir::File> {
+    fn lowered(kind: FileKind, src: &str) -> Partial<sir::File, crate::Error> {
         src.lex(SourceId::File("test".into()), kind)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
     }
 
     /// `src`, a sandbox, lexed, parsed and lowered

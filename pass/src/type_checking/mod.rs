@@ -4,14 +4,13 @@
 //! `Env` it leaves unchanged: a module declares its definitions in a sub
 //! env; the caller keeps the module for the next ones (`Env::keep`).
 
-use diagnostic::Errors;
-
 mod checking;
 mod env;
 mod error;
 pub use env::Env;
+pub use error::Error;
 
-type Result<T, E = Errors> = std::result::Result<T, E>;
+type Result<T, E = Vec<Error>> = std::result::Result<T, E>;
 
 /// `kir` → `tir`, on each node: `kir.type_check(&env)`; `env` is unchanged,
 /// keeping the module for the next ones is up to the caller (`Env::keep`)
@@ -33,6 +32,7 @@ mod tests {
     use crate::parsing::Parsing as _;
     use crate::resolution::{self, Resolving as _};
     use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
+    use diagnostic::{Diagnostic as _, ResultErrors as _};
     use ir::kir::{Documented as _, Named as _};
     use ir::location::FileKind;
     use ir::location::{SourceId, Spanned as _};
@@ -78,19 +78,19 @@ mod tests {
                 .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
         }
 
-        fn typed(&mut self, src: &str) -> Result<tir::Module> {
+        fn typed(&mut self, src: &str) -> Result<tir::Module, Vec<crate::Error>> {
             // a module per input, named as in the TUI
             self.inputs += 1;
             src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
-                .map_errors(|err| diagnostic::Error::of(&err))
-                .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-                .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+                .map_errors(crate::Error::from)
+                .and_then(|tokens| tokens.parse())
+                .and_then(|pir| pir.lower())
                 .into_result()
-                .and_then(|sir| sir.resolve(&self.resolver).into_result())
+                .then(|sir| sir.resolve(&self.resolver).into_result())
                 .map(|kir| kir.infer(&self.inference))
                 .inspect(|kir| self.inference.keep(kir))
                 .inspect(|kir| self.resolver.keep(kir.clone()))
-                .and_then(|kir| kir.type_check(&self.env))
+                .then(|kir| kir.type_check(&self.env))
                 .inspect(|tir| self.env.keep(tir))
         }
     }
@@ -213,24 +213,23 @@ mod tests {
             .err()
             .unwrap_or_default();
         assert_eq!(errors.len(), 1);
-        let recovery = (&errors).into_iter().next().and_then(|err| err.recovery());
-        assert_eq!(
-            recovery.map(|msg| Plain.message(msg, Part::Text)),
-            Some("the command is left out".to_string())
-        );
+        let recovery = errors
+            .first()
+            .map(|err| Plain::default().message(&err.recovery(), Part::Text));
+        assert_eq!(recovery.as_deref(), Some("the command is left out"));
     }
 
     /// `src`, a `.scod` file, resolved, inferred and checked: the type of
     /// each expression definition, or the error codes
     fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
         src.lex(SourceId::File("m.scod".into()), FileKind::Code)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
+            .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
-            .and_then(|kir| kir.type_check(&Env::default()))
+            .then(|kir| kir.type_check(&Env::default()))
             .map(|tir| tir.exprs().iter().map(|def| def.ty().clone()).collect())
             .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
     }
@@ -259,13 +258,13 @@ mod tests {
     fn a_forward_type_kept() {
         let tir = "type A := B.\ntype B := char."
             .lex(SourceId::File("m.scod".into()), FileKind::Code)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
+            .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
-            .and_then(|kir| kir.type_check(&Env::default()))
+            .then(|kir| kir.type_check(&Env::default()))
             .ok()
             .unwrap();
         let mut env = Env::default();
@@ -300,11 +299,11 @@ mod tests {
     fn the_env_unchanged_by_a_module() {
         let kir = "type T := bool.\ndef a : T := true."
             .lex(SourceId::Tui(1), FileKind::Sandbox)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
-            .and_then(|sir| sir.resolve(&resolution::Env::default()).into_result())
+            .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
             .map(|kir| kir.infer(&inference::Env::default()))
             .ok()
             .unwrap();

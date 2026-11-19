@@ -4,8 +4,9 @@
 //! given, without error, unfolded by the env.
 
 use super::env::Env;
+use super::error::Error;
 use super::{Result, TypeChecking, error};
-use diagnostic::{Errors, Message, ResultErrors as _, all};
+use diagnostic::{ResultErrors as _, all};
 use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
@@ -13,8 +14,8 @@ use std::collections::HashMap;
 
 /// no error: already reported (by the resolution, or on the definition
 /// whose type is missing)
-fn reported() -> Errors {
-    std::iter::empty().collect()
+fn reported() -> Vec<Error> {
+    Vec::new()
 }
 
 /// `expr` restricted to `ty`, unfolded in `env`; a mismatch is reported on
@@ -23,14 +24,12 @@ fn restrict(expr: tir::Expression, ty: tir::Type, env: &Env) -> Result<tir::Expr
     if env.compatible(&ty, expr.ty()) {
         return Ok(expr);
     }
-    Err(error::unexpected_type(&ty, expr.ty(), expr.span()).into())
+    Err(vec![error::unexpected_type(&ty, expr.ty(), expr.span())])
 }
 
 /// `errs`, the errors of a definition: its command is left out
-fn left_out(errs: Errors) -> Errors {
-    errs.into_iter()
-        .map(|err| err.with_recovery(Message::text("the command is left out")))
-        .collect()
+fn left_out(errs: Vec<Error>) -> Vec<Error> {
+    errs.into_iter().map(Error::left_out).collect()
 }
 
 /// the type definition `def`, declared in `env` unfolded
@@ -116,7 +115,7 @@ impl TypeChecking for &kir::ExprDef {
         let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
-            .map_err(|m| error::unexpected_type(&m.expected, &m.found, m.span))?
+            .map_err(|m| vec![error::unexpected_type(&m.expected, &m.found, m.span)])?
             .with_doc(self.doc().clone());
         Ok(def)
     }

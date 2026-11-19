@@ -5,9 +5,9 @@
 use super::output::{Output, Part, styled};
 use crate::compile::{Compiled, evaluate};
 use crate::printer::Printer;
-use diagnostic::Errors;
+use diagnostic::ResultErrors as _;
 use ir::location::FileKind;
-use ir::location::SourceId;
+use ir::location::{SourceId, Spanned as _};
 use ir::pir::printer::Printer as _;
 use ir::tir::printer::{Ann, Doc, Pretty as _};
 use ir::tir::{Named as _, Typed as _};
@@ -41,26 +41,30 @@ struct Passes {
 impl Passes {
     /// every pass on `text`, after the previous inputs, and its commands as
     /// written (to format them); the next pass only runs if there is no error
-    fn compile(&mut self, source: SourceId, text: &str) -> Result<(pir::File, Compiled), Errors> {
+    fn compile(
+        &mut self,
+        source: SourceId,
+        text: &str,
+    ) -> Result<(pir::File, Compiled), Vec<pass::Error>> {
         let pir = text
             // content
             .lex(source, FileKind::Sandbox)
-            .map_errors(|err| diagnostic::Error::of(&err))
+            .map_errors(pass::Error::from)
             // tokens
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
+            .and_then(|tokens| tokens.parse())
             .into_result()?;
         // kept to format the commands
         let tir = pir
             .lower()
-            .map_errors(|err| diagnostic::Error::of(&err))
+            .map_errors(pass::Error::from)
             .into_result()
             // sir
-            .and_then(|sir| sir.resolve(&self.resolver).into_result())
+            .then(|sir| sir.resolve(&self.resolver).into_result())
             // kir
             .map(|kir| kir.infer(&self.inference))
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()))
-            .and_then(|kir| kir.type_check(&self.type_checking))
+            .then(|kir| kir.type_check(&self.type_checking))
             .inspect(|tir| self.type_checking.keep(tir))?;
         Ok((pir, evaluate(tir, &mut self.vm)))
     }
@@ -167,11 +171,18 @@ impl Session {
 
     /// the input as typed (it may not parse), then its errors in source
     /// order, with their place in it
-    fn failure(&self, source: &SourceId, input: &str, errors: Errors) -> Vec<Part> {
+    fn failure(
+        &mut self,
+        source: &SourceId,
+        input: &str,
+        mut errors: Vec<pass::Error>,
+    ) -> Vec<Part> {
+        diagnostic::printer::ErrorPrinter::add_source(&mut self.printer, source.clone(), input);
+        // in source order (stable: same place keeps the pass order)
+        errors.sort_by_key(|err| err.span());
         let report: String = errors
-            .sorted()
-            .into_iter()
-            .map(|err| self.printer.render_error(&err, source, input))
+            .iter()
+            .map(|err| self.printer.render_error(err, source))
             .collect();
         vec![
             Part::Code {

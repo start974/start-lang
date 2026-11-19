@@ -42,7 +42,7 @@ mod tests {
             RichPattern::EndOfInput,
         ];
         assert_eq!(
-            Plain.message(&expected(&patterns), Part::Text),
+            Plain::default().message(&expected(&patterns), Part::Text),
             "- expression\n- \":\"\n- \"def\"\n- <ANY>\n- EOI"
         );
     }

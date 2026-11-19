@@ -9,6 +9,7 @@ mod terminal;
 use crate::error;
 use crate::printer::Printer;
 use app::App;
+use diagnostic::printer::ErrorPrinter as _;
 use editor::History;
 use ir::location::SourceId;
 use std::io::{self, IsTerminal};
@@ -22,7 +23,8 @@ const HISTORY_FILE: &str = ".start-history.txt";
 pub fn run() -> i32 {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         let mut printer = Printer::new();
-        printer.fail(&error::no_terminal(), &SourceId::Unknown, "");
+        printer.add_source(SourceId::Unknown, "");
+        printer.fail(&error::no_terminal(), &SourceId::Unknown);
         return printer.code();
     }
     match run_in(Path::new(HISTORY_FILE)) {

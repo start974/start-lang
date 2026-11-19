@@ -62,7 +62,7 @@ mod tests {
     /// the commands of `text` parsed, and every parsing error
     fn parse(text: &str) -> Partial<pir::File, Error> {
         text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
-            .map_errors(|err| diagnostic::Error::of(&err))
+            .map_errors(crate::Error::from)
             .into_result()
             .unwrap_or_else(|_| panic!("lexing error in {text}"))
             .parse()
@@ -87,8 +87,8 @@ mod tests {
         let source = SourceId::File("test.scod".into());
         let file = "def a := 1."
             .lex(source.clone(), FileKind::Code)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)));
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse());
         assert_eq!(
             (file.value.source, file.value.kind),
             (source, FileKind::Code)
@@ -124,7 +124,7 @@ mod tests {
 
     /// `msg` as written, none if it says nothing
     fn shown(msg: Message) -> Option<String> {
-        (!msg.is_nil()).then(|| Plain.message(&msg, Part::Text))
+        (!msg.is_nil()).then(|| Plain::default().message(&msg, Part::Text))
     }
 
     /// the text, expected and found of the only error of `text`

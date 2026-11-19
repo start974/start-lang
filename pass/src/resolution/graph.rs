@@ -3,8 +3,10 @@
 //! each definition of the file it uses.
 
 use super::env::Env;
-use super::error::{self, Expected, LEFT_OUT_COMMAND, LEFT_OUT_DEF, REPLACED};
-use diagnostic::{Error, Message, Partial};
+use super::error::{
+    Cycle, DefinedTwice, Error, Expected, LEFT_OUT_COMMAND, NotFound, REPLACED, WrongKind,
+};
+use diagnostic::Partial;
 use ir::kir;
 use ir::location::Span;
 use ir::sir;
@@ -74,7 +76,7 @@ impl<'a> Graph<'a> {
     /// the graph of `file`, its names in the scope of its kind, after the
     /// modules of `env`; with the errors of the names: not found (501), of
     /// the wrong kind (503), defined twice (504, `Code`)
-    pub fn new(file: &'a sir::File, env: &Env) -> Partial<Self> {
+    pub fn new(file: &'a sir::File, env: &Env) -> Partial<Self, Error> {
         let mut builder = Builder {
             env,
             graph: Graph {
@@ -116,13 +118,13 @@ impl<'a> Graph<'a> {
     /// the vertices, each one after the ones it uses, in source order where
     /// it does not matter; with a cycle, in source order, and its error
     /// (505)
-    pub fn order(&self) -> Partial<Vec<usize>> {
+    pub fn order(&self) -> Partial<Vec<usize>, Cycle> {
         let (mut path, mut order) = (Vec::new(), Vec::new());
         for v in 0..self.vertices.len() {
             if let Err(cycle) = self.visit(v, &mut path, &mut order) {
                 let names = cycle.iter().map(|&v| self.vertices[v].def.name());
                 let source = (0..self.vertices.len()).collect();
-                return Partial::ok(source).with_error(error::cycle(names.collect()));
+                return Partial::ok(source).with_error(Cycle::new(names.collect()));
             }
         }
         Partial::ok(order)
@@ -169,8 +171,10 @@ impl<'a> Builder<'a, '_> {
         for (command, def) in defs.iter().enumerate() {
             let name = Def::of(def).name();
             if self.scope.contains_key(name.value.as_str()) {
-                let err = error::defined_twice(&name.value, name.span);
-                self.errors.push(recovered(err, LEFT_OUT_DEF));
+                self.errors.push(Error::DefinedTwice(DefinedTwice::new(
+                    &name.value,
+                    name.span,
+                )));
                 self.graph.vertex_of.push(None);
                 continue;
             }
@@ -241,8 +245,8 @@ impl<'a> Builder<'a, '_> {
                     self.graph.uses.insert(var.span, target);
                 }
                 None => {
-                    let err = error::variable_not_found(&var.value, Expected::Any, var.span);
-                    self.errors.push(recovered(err, LEFT_OUT_COMMAND));
+                    let err = NotFound::new(&var.value, Expected::Any, var.span, LEFT_OUT_COMMAND);
+                    self.errors.push(Error::NotFound(err));
                 }
             },
         }
@@ -272,20 +276,20 @@ impl<'a> Builder<'a, '_> {
     fn used(&mut self, var: &sir::Node<String>, expected: Expected, from: Option<usize>) {
         let (name, span) = (&var.value, var.span);
         let Some(target) = self.lookup(name) else {
-            let err = error::variable_not_found(name, expected, span);
-            return self.errors.push(recovered(err, REPLACED));
+            let err = NotFound::new(name, expected, span, REPLACED);
+            return self.errors.push(Error::NotFound(err));
         };
         let is_type = match target {
             Target::Vertex(v) => matches!(self.graph.vertices[v].def, Def::Type(_)),
             Target::Previous(def) => matches!(def, kir::DefId::Type(_)),
         };
         let err = match (expected, is_type) {
-            (Expected::Expression, true) => Some(error::type_used_as_expression(name, span)),
-            (Expected::Type, false) => Some(error::expression_used_as_type(name, span)),
+            (Expected::Expression, true) => Some(WrongKind::type_used_as_expression(name, span)),
+            (Expected::Type, false) => Some(WrongKind::expression_used_as_type(name, span)),
             _ => None,
         };
         if let Some(err) = err {
-            return self.errors.push(recovered(err, REPLACED));
+            return self.errors.push(Error::WrongKind(err));
         }
         self.graph.uses.insert(span, target);
         if let (Some(from), Target::Vertex(to)) = (from, target) {
@@ -304,26 +308,23 @@ impl<'a> Builder<'a, '_> {
     }
 }
 
-/// `err`, with `recovery`: what is done with it
-fn recovered(err: Error, recovery: &str) -> Error {
-    err.with_recovery(Message::text(recovery))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::lexing::Lexing as _;
     use crate::lowering::Lowering as _;
     use crate::parsing::Parsing as _;
+    use diagnostic::Diagnostic;
+    use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
     use ir::kir::{ExprStore as _, TypeStore as _};
     use ir::location::{FileKind, SourceId, Spanned as _};
 
     /// `src`, a file of `kind`, lexed, parsed and lowered
     fn file(src: &str, kind: FileKind) -> sir::File {
         src.lex(SourceId::File("m.snbx".into()), kind)
-            .map_errors(|err| diagnostic::Error::of(&err))
-            .and_then(|tokens| tokens.parse().map_errors(|err| diagnostic::Error::of(&err)))
-            .and_then(|pir| pir.lower().map_errors(|err| diagnostic::Error::of(&err)))
+            .map_errors(crate::Error::from)
+            .and_then(|tokens| tokens.parse())
+            .and_then(|pir| pir.lower())
             .into_result()
             .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
     }
@@ -337,8 +338,11 @@ mod tests {
     }
 
     /// the codes of the errors of `graph`
-    fn codes<T>(graph: &Partial<T>) -> Vec<i32> {
-        graph.errors.iter().map(Error::code).collect()
+    fn codes<T, E>(graph: &Partial<T, E>) -> Vec<i32>
+    where
+        E: Diagnostic,
+    {
+        graph.errors.iter().map(Diagnostic::code).collect()
     }
 
     /// the target of the use at `start..end`
@@ -419,7 +423,7 @@ mod tests {
         assert_eq!(order.value, [0, 1, 2]);
         let error = order.errors.into_iter().next().expect("the cycle");
         assert_eq!(error.span(), Span::new(16, 17));
-        let text = format!("{error:?}");
+        let text = Plain::default().message(&error.text(), Part::Text);
         assert!(text.contains("each one uses the next"), "{text}");
     }
 
