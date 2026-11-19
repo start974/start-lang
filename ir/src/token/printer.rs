@@ -169,37 +169,35 @@ impl Pretty for TokenStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::location::Span;
-    use std::fmt;
+    use crate::sir::Documentation;
 
-    /// no look, at width 80
-    struct Plain;
-
-    impl Printer<Ann> for Plain {
-        fn width(&self) -> usize {
-            80
-        }
-
-        fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-            out.write_str(text)
-        }
-    }
-
-    fn printed(kind: TokenKind) -> String {
-        Plain.to_string(&Token::builder(kind, Span::default()).build())
+    fn printed(doc: RcDoc<'_, ()>) -> String {
+        doc.pretty(80).to_string()
     }
 
     #[test]
-    fn a_character_between_single_quotes() {
-        assert_eq!(printed(TokenKind::Character('c')), "CHAR('c')");
-        assert_eq!(printed(TokenKind::Character('\'')), "CHAR('\\'')");
+    fn comment_each_line_of_its_text_on_a_line() {
+        assert_eq!(printed(comment("(*", " a\n b ", ())), "(* a\n b *)");
     }
 
     #[test]
-    fn a_documentation_before_its_token() {
-        let token = Token::builder(TokenKind::Identifier("a".into()), Span::default())
-            .item(DocComment::from(" doc ").into())
-            .build();
-        assert_eq!(Plain.to_string(&token), "(** doc *)\nIDENTIFIER(a)");
+    fn documentation_raw_as_written() {
+        assert_eq!(
+            printed(documentation(&DocComment::from(" d "), ())),
+            "(** d *)"
+        );
+    }
+
+    #[test]
+    fn documentation_markdown_spaced_empty_closed() {
+        let md = |lines: &[&str]| {
+            let lines = lines
+                .iter()
+                .map(|line| line.to_string())
+                .collect::<Vec<_>>();
+            DocComment::Markdown(Documentation::from(lines))
+        };
+        assert_eq!(printed(documentation(&md(&[]), ())), "(***)");
+        assert_eq!(printed(documentation(&md(&["a"]), ())), "(** a *)");
     }
 }

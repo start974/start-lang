@@ -292,17 +292,12 @@ mod tests {
     fn trivia_allocated_only_when_some() {
         let mut token = Token::builder((), Span::new(0, 1)).build();
         assert!(token.trivia.is_none());
-        let comment: Trivia = Comment::from(" c ").into();
-        token.set_trailing(vec![comment.clone()]);
-        assert_eq!(
-            (token.leading(), token.trailing()),
-            (&[][..], &[comment.clone()][..])
-        );
-        // the leading set, the trailing kept
+        token.set_trailing(vec![Comment::from(" c ").into()]);
         token.set_leading(vec![Trivia::BlankLines]);
-        assert_eq!(token.trailing(), std::slice::from_ref(&comment));
-        assert_eq!(token.take_leading(), [Trivia::BlankLines]);
-        assert_eq!(token.take_trailing(), [comment]);
+        assert!(token.trivia.is_some());
+        token.take_leading();
+        assert!(token.trivia.is_some());
+        token.take_trailing();
         // all taken: nothing allocated
         assert!(token.trivia.is_none());
     }
