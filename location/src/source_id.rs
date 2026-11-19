@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // ==========================================================================
 // SourceId
@@ -13,6 +13,27 @@ pub enum SourceId {
     Tui(usize),
     File(PathBuf),
     Url(String),
+}
+
+impl SourceId {
+    /// its name: a file or a URL (LSP) named after its stem
+    /// (`file:///dir/main.snbx` is `main`), an input of the TUI after its
+    /// number (`input_3`); `unknown` without a name (`..`)
+    pub fn name(&self) -> String {
+        /// the name of `path` without its extension; `unknown` without one
+        fn stem(path: &Path) -> String {
+            path.file_stem().map_or_else(
+                || "unknown".to_string(),
+                |stem| stem.to_string_lossy().into_owned(),
+            )
+        }
+        match self {
+            SourceId::File(path) => stem(path),
+            SourceId::Url(url) => stem(Path::new(url)).replace(' ', "_"),
+            SourceId::Tui(n) => format!("input_{n}"),
+            SourceId::Unknown => "unknown".to_string(),
+        }
+    }
 }
 
 impl std::fmt::Display for SourceId {

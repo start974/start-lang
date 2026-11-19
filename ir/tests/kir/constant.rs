@@ -1,0 +1,26 @@
+//! `Constant`: its type, its printing
+
+use ir::builtin::BuiltinType;
+use ir::kir::printer::{Plain, Printer as _};
+use ir::kir::{Constant, Node};
+use ir::location::Span;
+
+fn node<T>(value: T) -> Node<T> {
+    Node {
+        value,
+        span: Span::default(),
+    }
+}
+
+#[test]
+fn type_and_printing() {
+    let constants = [
+        (Constant::Number(node(3u8.into())), BuiltinType::Nat),
+        (Constant::Bool(node(true)), BuiltinType::Bool),
+        (Constant::Character(node('c')), BuiltinType::Char),
+    ];
+    let types: Vec<_> = constants.iter().map(|(c, _)| c.ty()).collect();
+    let expected: Vec<_> = constants.iter().map(|(_, ty)| *ty).collect();
+    assert_eq!(types, expected);
+    assert_eq!(Plain.to_string(&constants[1].0), "true");
+}

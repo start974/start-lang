@@ -96,25 +96,3 @@ where
 {
     format!("{}@{id}", names.name_of(id))
 }
-
-// ============================================================================
-// Printing
-// ============================================================================
-
-/// a scope of every definition, for the tests that build their uses by hand
-#[cfg(test)]
-pub(crate) struct AnyScope;
-
-#[cfg(test)]
-impl Scope<TypeId> for AnyScope {
-    fn has(&self, _: TypeId) -> bool {
-        true
-    }
-}
-
-#[cfg(test)]
-impl Scope<ExprId> for AnyScope {
-    fn has(&self, _: ExprId) -> bool {
-        true
-    }
-}

@@ -7,8 +7,8 @@
 //! out and gives each annotation its look.
 
 use crate::kir::{
-    Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module,
-    Named as _, Names, Type, TypeDef, TypeKind, reference,
+    Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module, Names,
+    Type, TypeDef, TypeKind, reference,
 };
 use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentation};
 use crate::token::printer::character;

@@ -1,4 +1,3 @@
-use crate::kir::module::module_name;
 use crate::location::SourceId;
 use crate::tir::{
     Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Scope,
@@ -18,8 +17,6 @@ pub struct Module {
     id: ModuleId,
     /// where it comes from
     source: SourceId,
-    /// made from `source`
-    name: String,
     /// empty when there is none
     doc: Documentation,
     /// indexed by the `item` of an `ExprId`
@@ -35,7 +32,6 @@ impl Module {
     pub fn new(id: ModuleId, source: SourceId) -> Self {
         Module {
             id,
-            name: module_name(&source),
             source,
             doc: Documentation::default(),
             exprs: Vec::new(),
@@ -52,6 +48,11 @@ impl Module {
     /// where it comes from
     pub fn source(&self) -> &SourceId {
         &self.source
+    }
+
+    /// its name: the one of its source (`SourceId::name`)
+    pub fn name(&self) -> String {
+        self.source.name()
     }
 
     /// its expression definitions, in the order of their ids
@@ -150,12 +151,6 @@ impl Documented for Module {
     }
 }
 
-impl Named for Module {
-    fn name(&self) -> &str {
-        &self.name
-    }
-}
-
 impl NamedStore<ExprId> for Module {
     fn name_of(&self, id: ExprId) -> &str {
         self[id].name()
@@ -235,7 +230,7 @@ mod tests {
             m.command(cmd);
         }
         assert_eq!(
-            (m.id(), m.source(), m.name()),
+            (m.id(), m.source(), m.name().as_str()),
             (ModuleId(0), &source(), "m")
         );
         assert_eq!(
@@ -311,6 +306,6 @@ mod tests {
     #[test]
     fn the_name_made_from_the_source() {
         let module = Module::new(ModuleId(0), source());
-        assert_eq!((module.source(), module.name()), (&source(), "m"));
+        assert_eq!((module.source(), module.name().as_str()), (&source(), "m"));
     }
 }

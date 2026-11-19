@@ -27,3 +27,31 @@ impl<T> State<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declared_then_defined_once() {
+        let mut state = State::Declared;
+        assert!(state.is_pending());
+        state.define(1);
+        assert!(!state.is_pending());
+        assert_eq!(state.get(), &1);
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition defined once")]
+    fn defined_twice() {
+        let mut state = State::Declared;
+        state.define(1);
+        state.define(2);
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition defined")]
+    fn read_while_declared_only() {
+        State::<i32>::Declared.get();
+    }
+}

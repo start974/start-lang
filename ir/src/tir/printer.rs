@@ -9,8 +9,7 @@
 use crate::kir::reference;
 use crate::sir::printer::documentation;
 use crate::tir::{
-    Command, Constant, Documented, ExprDef, Expression, Module, Named as _, Names, TypeAnnotation,
-    TypeDef,
+    Command, Constant, Documented, ExprDef, Expression, Module, Names, TypeAnnotation, TypeDef,
 };
 use crate::token::printer::character;
 use pretty::RcDoc;

@@ -26,30 +26,3 @@ impl Constant {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::kir::printer::{Plain, Printer as _};
-    use crate::location::Span;
-
-    fn node<T>(value: T) -> Node<T> {
-        Node {
-            value,
-            span: Span::default(),
-        }
-    }
-
-    #[test]
-    fn type_and_printing() {
-        let constants = [
-            (Constant::Number(node(3u8.into())), BuiltinType::Nat),
-            (Constant::Bool(node(true)), BuiltinType::Bool),
-            (Constant::Character(node('c')), BuiltinType::Char),
-        ];
-        let types: Vec<_> = constants.iter().map(|(c, _)| c.ty()).collect();
-        let expected: Vec<_> = constants.iter().map(|(_, ty)| *ty).collect();
-        assert_eq!(types, expected);
-        assert_eq!(Plain.to_string(&constants[1].0), "true");
-    }
-}

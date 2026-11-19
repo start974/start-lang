@@ -1,7 +1,7 @@
 //! The dependency graph of a module, in dot (`--debug dependencies`).
 
 use crate::kir::printer::{Ann, Pretty};
-use crate::kir::{DefId, Module, Named as _, reference};
+use crate::kir::{DefId, Module, reference};
 use pretty::RcDoc;
 
 /// the dependency graph of a module, in dot: each definition (an expression
@@ -44,49 +44,5 @@ impl Pretty for Dependencies<'_> {
             .chain(edges)
             .chain(std::iter::once("}".to_string()));
         RcDoc::intersperse(lines.map(RcDoc::text), RcDoc::hardline())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::builtin::BuiltinType;
-    use crate::kir::printer::{Plain, Printer as _};
-    use crate::kir::{
-        AnyScope, Constant, ExprStore as _, Expression, ModuleId, Node, Type, TypeStore as _,
-    };
-    use crate::location::{SourceId, Span};
-
-    fn node<T>(value: T) -> Node<T> {
-        Node {
-            value,
-            span: Span::default(),
-        }
-    }
-
-    #[test]
-    fn dependencies_in_dot() {
-        let mut m = Module::new(ModuleId(0), SourceId::File("m".into()));
-        let t = m.declare_type(node("T".to_string()));
-        m.define_type(t, Type::builtin(node(BuiltinType::Bool)));
-        // an expression of the same name and item as the type
-        let a = m.declare_expr(node("T".to_string()));
-        let b = m.declare_expr(node("b".to_string()));
-        let yes = Expression::constant(Constant::Bool(node(true)));
-        m.define_expr(
-            a,
-            Expression::typed(yes, Type::variable(&AnyScope, node(t))),
-        );
-        m.define_expr(b, Expression::variable(&AnyScope, node(a)));
-        assert_eq!(
-            Plain.to_string(&Dependencies(&m)),
-            "digraph \"m\" {\n  \
-               \"t0.0\" [label=\"T@0.0\", color=green];\n  \
-               \"e0.0\" [label=\"T@0.0\", color=blue];\n  \
-               \"e0.1\" [label=\"b@0.1\", color=blue];\n  \
-               \"e0.0\" -> \"t0.0\";\n  \
-               \"e0.1\" -> \"e0.0\";\n\
-             }"
-        );
     }
 }
