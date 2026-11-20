@@ -27,7 +27,7 @@ one after the other: a definition of an input is known in the next ones.
 ┌ input_2 ───────────────────────────────────────┐
 │   1 │ Eval   c.                                │
 │       ┌──────────────────────────────────────┐ │
-│       │[501] Error: Variable not found.      │ │
+│       │[RES-002] Error: Variable not found.  │ │
 │       │   ╭─[ input_2:1:8 ]                  │ │
 │       │ …                                    │ │
 │       └──────────────────────────────────────┘ │
@@ -111,7 +111,7 @@ in the working directory when you quit; the next session starts with them.
 - The TUI uses the mouse (for the wheel): to select text in the terminal,
   hold **Shift** while dragging.
 - `startlang tui` needs a terminal: with its input or output redirected, it
-  stops with error 1301.
+  stops with error TUI-002.
 
 Not done yet: completion (Tab) and search in the history (Ctrl+R), see the
 [design](../design/tooling.md#repl).

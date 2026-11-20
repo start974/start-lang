@@ -11,7 +11,7 @@ startlang <COMMAND>
 | Command | Description |
 |---------|-------------|
 | `run [--debug <phases>] <path>` | Interprets a file. Exit code `0` on success, non-zero on error |
-| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error 1301 otherwise) |
+| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error TUI-002 otherwise) |
 | `format <path>` | Formats a file (see below) |
 | `lsp` | Starts the language server on stdio |
 | `--help`, `--version` | |
@@ -37,7 +37,7 @@ Errors print a code, the source excerpt and labels; each code is explained,
 with how to fix it, in [Errors](../reference/errors.md):
 
 ```
-[501] Error: Variable not found.
+[RES-002] Error: Variable not found.
    ╭─[ error.st:1:3 ]
    │
  1 │ ? Not_exists.
