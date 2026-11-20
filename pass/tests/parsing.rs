@@ -171,7 +171,9 @@ fn typed_expression_in_parentheses() {
         panic!("not typed")
     };
     assert!(matches!(*expr, Expression::Constant(_)));
-    assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::U8));
+    assert!(
+        matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Unsigned(pir::ty::Unsigned::U8))
+    );
 
     let Expression::Typed { ty, .. } = eval("#eval x : T") else {
         panic!("not typed")
@@ -229,9 +231,10 @@ fn tokens_without_end_of_input_give_an_empty_file() {
 
 #[test]
 fn every_unsigned_integer_type_is_a_builtin_type() {
-    use pir::ty::BuiltinType::{U8, U16, U32, U64, U128, Usize};
+    use pir::ty::BuiltinType::Unsigned;
+    use pir::ty::Unsigned::{U8, U16, U32, U64, U128, Usize};
     use pir::{Expression, Type};
-    let types = [U8, U16, U32, U64, U128, Usize];
+    let types = [U8, U16, U32, U64, U128, Usize].map(Unsigned);
     for (ty, expected) in ["u8", "u16", "u32", "u64", "u128", "usize"]
         .into_iter()
         .zip(types)

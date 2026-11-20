@@ -149,14 +149,14 @@ impl Session {
                 let def = &tir[*id];
                 self.render(typed(
                     Doc::text(def.name()).annotate(Ann::DefinitionVariable),
-                    def.ty(),
+                    &def.ty(),
                 ))
             }
             tir::Command::Eval(id) => {
                 let value = values.get(*id);
-                self.render(typed(value.pretty(), tir[*id].ty()))
+                self.render(typed(value.pretty(), &tir[*id].ty()))
             }
-            tir::Command::TypeOf(id) => self.printer.string_of(tir[*id].ty()),
+            tir::Command::TypeOf(id) => self.printer.string_of(&tir[*id].ty()),
             tir::Command::HelpExpr(var) => self.printer.string_of(&kir::ExprHelp {
                 def: (resolver.def_expr(var.value)).expect("a definition of a kept input"),
                 names: resolver,

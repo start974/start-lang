@@ -52,10 +52,10 @@ impl ExprDef {
     ) -> Result<(), Mismatch> {
         let expected = env.unfold(&annotation);
         let found = self.body.ty();
-        if !env.compatible(&expected, found) {
+        if !env.compatible(&expected, &found) {
             return Err(Mismatch {
                 expected,
-                found: found.clone(),
+                found,
                 span: self.body.span(),
             });
         }
@@ -95,7 +95,7 @@ impl ExprDef {
 }
 
 impl Typed for ExprDef {
-    fn ty(&self) -> &Type {
+    fn ty(&self) -> Type {
         self.body.ty()
     }
 }

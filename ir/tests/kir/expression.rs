@@ -2,12 +2,12 @@
 
 use crate::AnyScope;
 use ir::builtin::BuiltinType;
+use ir::builtin::UInt;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Constant, ExprId, ExprStore, Expression, ExpressionKind, Module, ModuleId, Node, Scope, Type,
 };
 use ir::location::{SourceId, Span, Spanned as _};
-use ir::number::UInt;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {

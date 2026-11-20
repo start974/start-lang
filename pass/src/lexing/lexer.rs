@@ -4,7 +4,7 @@ use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
-use ir::number::{ParseUIntError, UInt};
+use ir::builtin::{ParseUIntError, UInt};
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 

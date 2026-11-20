@@ -2,6 +2,7 @@
 
 use crate::AnyScope;
 use ir::builtin::BuiltinType;
+use ir::builtin::UInt;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
@@ -9,7 +10,6 @@ use ir::kir::{
 };
 use ir::kir::{ExprHelp, NameKind};
 use ir::location::{SourceId, Span, Spanned as _};
-use ir::number::UInt;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {

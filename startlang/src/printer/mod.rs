@@ -64,7 +64,7 @@ impl Printer {
             match cmd {
                 tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => {}
                 tir::Command::Eval(id) => self.println(values.get(*id)),
-                tir::Command::TypeOf(id) => self.println(tir[*id].ty()),
+                tir::Command::TypeOf(id) => self.println(&tir[*id].ty()),
                 tir::Command::HelpExpr(var) => self.println(&tir::ExprHelp {
                     def: &tir[var.value],
                     names: tir,

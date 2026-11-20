@@ -9,7 +9,7 @@ pub mod definition;
 // ============================================================================
 
 /// payload of a builtin type token, shared with the other IRs
-pub use crate::builtin::BuiltinType;
+pub use crate::builtin::{BuiltinType, Unsigned};
 
 // ============================================================================
 // Type

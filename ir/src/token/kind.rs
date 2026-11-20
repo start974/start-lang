@@ -1,7 +1,7 @@
 //! The kind of a token: what the lexer read.
 
 use super::{Keyword, Symbol};
-use crate::number::UInt;
+use crate::builtin::UInt;
 
 /// a number as written: its value, and its text
 #[derive(Debug, Clone, PartialEq, Eq)]

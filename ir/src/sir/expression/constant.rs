@@ -1,5 +1,5 @@
+use crate::builtin::UInt;
 use crate::location::Spanned;
-use crate::number::UInt;
 use crate::sir::Node;
 
 // ============================================================================

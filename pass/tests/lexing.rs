@@ -3,8 +3,8 @@
 use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic as _, Message};
+use ir::builtin::UInt;
 use ir::location::{FileKind, SourceId, Spanned as _};
-use ir::number::UInt;
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, TokenStream, Trivia};
 use pass::lexing::{Error, Lexing};
 

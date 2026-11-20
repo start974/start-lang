@@ -78,7 +78,7 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
                 Some(info(&mut memo, tir[*id].body().span(), values.get(*id)))
             }
             tir::Command::TypeOf(id) => {
-                Some(info(&mut memo, tir[*id].body().span(), tir[*id].ty()))
+                Some(info(&mut memo, tir[*id].body().span(), &tir[*id].ty()))
             }
             tir::Command::HelpExpr(var) => {
                 let help = tir::ExprHelp {

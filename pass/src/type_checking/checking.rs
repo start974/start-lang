@@ -21,10 +21,10 @@ fn reported() -> Vec<Error> {
 /// `expr` restricted to `ty`, unfolded in `env`; a mismatch is reported on
 /// `expr`, the thing to change
 fn restrict(expr: tir::Expression, ty: tir::Type, env: &Env) -> Result<tir::Expression> {
-    if env.compatible(&ty, expr.ty()) {
+    if env.compatible(&ty, &expr.ty()) {
         return Ok(expr);
     }
-    Err(vec![error::unexpected_type(&ty, expr.ty(), expr.span())])
+    Err(vec![error::unexpected_type(&ty, &expr.ty(), expr.span())])
 }
 
 /// `errs`, the errors of a definition: its command is left out

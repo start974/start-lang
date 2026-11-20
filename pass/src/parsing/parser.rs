@@ -222,22 +222,22 @@ where
 {
     select! {
         token @ &Token { value: TokenKind::Keyword(Keyword::U8), ..} =>
-            token.with_value(pir::ty::BuiltinType::U8),
+            token.with_value(pir::ty::Unsigned::U8.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::U16), ..} =>
-            token.with_value(pir::ty::BuiltinType::U16),
+            token.with_value(pir::ty::Unsigned::U16.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::U32), ..} =>
-            token.with_value(pir::ty::BuiltinType::U32),
+            token.with_value(pir::ty::Unsigned::U32.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::U64), ..} =>
-            token.with_value(pir::ty::BuiltinType::U64),
+            token.with_value(pir::ty::Unsigned::U64.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::U128), ..} =>
-            token.with_value(pir::ty::BuiltinType::U128),
+            token.with_value(pir::ty::Unsigned::U128.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::Usize), ..} =>
-            token.with_value(pir::ty::BuiltinType::Usize),
+            token.with_value(pir::ty::Unsigned::Usize.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::Bool), ..} =>
             token.with_value(pir::ty::BuiltinType::Bool),

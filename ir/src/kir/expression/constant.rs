@@ -1,7 +1,7 @@
 use crate::builtin::BuiltinType;
+use crate::builtin::UInt;
 use crate::kir::Node;
 use crate::location::Spanned;
-use crate::number::UInt;
 
 // ============================================================================
 // Constant
@@ -17,11 +17,10 @@ pub enum Constant {
 }
 
 impl Constant {
-    /// type of the constant
+    /// type of the constant: a number has the smallest type that holds it
     pub fn ty(&self) -> BuiltinType {
         match self {
-            // shortcut: placeholder, a literal has no type of its own; step 3 (inference)
-            Constant::Number(_) => BuiltinType::U64,
+            Constant::Number(n) => n.value.ty().into(),
             Constant::Bool(_) => BuiltinType::Bool,
             Constant::Character(_) => BuiltinType::Char,
         }

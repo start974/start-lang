@@ -18,31 +18,15 @@ pub use crate::builtin::BuiltinType;
 /// a type unfolded, without span: a use of a type definition is replaced by
 /// the type it stands for; the type of an expression (the span of a typed
 /// node is the span of the node)
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     Builtin(BuiltinType),
-}
-
-/// the builtin type `builtin`, static: the type of a constant
-impl From<BuiltinType> for &Type {
-    fn from(builtin: BuiltinType) -> Self {
-        match builtin {
-            BuiltinType::U8 => &Type::Builtin(BuiltinType::U8),
-            BuiltinType::U16 => &Type::Builtin(BuiltinType::U16),
-            BuiltinType::U32 => &Type::Builtin(BuiltinType::U32),
-            BuiltinType::U64 => &Type::Builtin(BuiltinType::U64),
-            BuiltinType::U128 => &Type::Builtin(BuiltinType::U128),
-            BuiltinType::Usize => &Type::Builtin(BuiltinType::Usize),
-            BuiltinType::Bool => &Type::Builtin(BuiltinType::Bool),
-            BuiltinType::Char => &Type::Builtin(BuiltinType::Char),
-        }
-    }
 }
 
 /// a node of `tir` that has a type
 pub trait Typed {
     /// its type
-    fn ty(&self) -> &Type;
+    fn ty(&self) -> Type;
 }
 
 impl Pretty for Type {

@@ -8,8 +8,8 @@
 //! - `tir`: typed IR, typed abstract syntax tree (built by `type_checking`);
 //! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`).
 //!
-//! Shared by every IR: `builtin` (the types known by the compiler), `number`
-//! (an unsigned integer in its smallest type) and
+//! Shared by every IR: `builtin` (the types known by the compiler, and the
+//! numbers stored in their smallest type) and
 //! `printer` (`Pretty`, `Printer`), re-exported by each IR that uses them.
 //!
 //! See `doc/design/pipeline.md`.
@@ -18,7 +18,6 @@ pub mod builtin;
 pub mod kir;
 pub mod lir;
 pub use location;
-pub mod number;
 pub mod pir;
 pub mod printer;
 pub mod sir;

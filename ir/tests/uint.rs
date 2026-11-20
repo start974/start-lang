@@ -1,4 +1,4 @@
-use ir::number::{ParseUIntError, UInt};
+use ir::builtin::{ParseUIntError, UInt};
 
 #[test]
 fn a_string_is_parsed_into_the_smallest_type() {
@@ -47,4 +47,17 @@ fn from_a_type_goes_to_the_smallest_one() {
     assert_eq!(UInt::from(70_000u32), UInt::U32(70_000));
     assert_eq!(UInt::from(1u64 << 40), UInt::U64(1 << 40));
     assert_eq!(UInt::from(1u128 << 100), UInt::from(1u128 << 100));
+}
+
+#[test]
+fn a_number_has_the_type_it_is_stored_in() {
+    use ir::builtin::Unsigned;
+    assert_eq!(UInt::from(7u8).ty(), Unsigned::U8);
+    assert_eq!(UInt::from(300u16).ty(), Unsigned::U16);
+    assert_eq!(UInt::from(1u64 << 40).ty(), Unsigned::U64);
+    assert_eq!(UInt::from(u128::MAX).ty(), Unsigned::U128);
+}
+#[test]
+fn a_number_takes_16_bytes() {
+    assert_eq!(std::mem::size_of::<UInt>(), 16);
 }

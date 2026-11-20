@@ -1,3 +1,4 @@
+use super::Unsigned;
 use std::str::FromStr;
 
 // ============================================================================
@@ -59,6 +60,17 @@ impl UInt {
             UInt::U32(v) => Some(UInt::U64(v.into())),
             UInt::U64(v) => Some(UInt::U128(Box::new(v.into()))),
             UInt::U128(_) => None,
+        }
+    }
+
+    /// the type it is stored in, the smallest that holds it
+    pub fn ty(&self) -> Unsigned {
+        match self {
+            UInt::U8(_) => Unsigned::U8,
+            UInt::U16(_) => Unsigned::U16,
+            UInt::U32(_) => Unsigned::U32,
+            UInt::U64(_) => Unsigned::U64,
+            UInt::U128(_) => Unsigned::U128,
         }
     }
 

@@ -28,10 +28,10 @@ impl Spanned for Expression {
 }
 
 impl Typed for Expression {
-    fn ty(&self) -> &Type {
+    fn ty(&self) -> Type {
         match self {
-            Expression::Variable(_, ty) => ty,
-            Expression::Constant(c) => c.ty().into(),
+            Expression::Variable(_, ty) => *ty,
+            Expression::Constant(c) => Type::Builtin(c.ty()),
         }
     }
 }
