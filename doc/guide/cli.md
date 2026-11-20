@@ -37,12 +37,12 @@ Errors print a code, the source excerpt and labels; each code is explained,
 with how to fix it, in [Errors](../reference/errors.md):
 
 ```
-[RES-002] Error: Variable not found.
-   ╭─[ error.st:1:3 ]
+[RES-002] Error: Name not found.
+   ╭─[ error.snbx:1:7 ]
    │
- 1 │ ? Not_exists.
-   │   ─────┬────
-   │        ╰────── Variable Not_exists not found.
+ 1 │ #help Not_exists
+   │       ─────┬────
+   │            ╰────── Name Not_exists not found.
 ```
 
 ## Debugging
@@ -61,19 +61,19 @@ representation it built, before the outputs of the file:
 | `type-checking` | `tir`: each definition with its type as given |
 | `codegen` | `lir`: the globals (`global #0.0 (* a *) := 42`), then `main` (`eval #0.1 := #0.0`) |
 
-The representations after `lexing` and `parsing` have a format of their
-own, not the syntax of the source: keywords in lowercase, no final `.`, a
-documentation on the line before its definition. A module (`kir`, `tir`)
+The representations after `lowering` have a format of their own, not the
+syntax of the source: a command without its `#` (`eval a`), a documentation
+on the line before its definition. A module (`kir`, `tir`)
 is printed as its header (`module name@id`, its documentation), then its
 sections: its type definitions, its expression definitions (the fresh ones,
-of an `Eval` or a `TypeOf`, named `_`), its commands.
+of an `#eval` or a `#check`, named `_`), its commands.
 
 The phases print in pipeline order, whatever the order given. A phase with
 errors prints nothing, and the phases after it do not run; `dependencies`
 prints the graph even with errors:
 
 ```
-$ startlang run --debug resolution,inference file.st
+$ startlang run --debug resolution,inference file.snbx
 module file@0
 
 (* --- types --- *)
@@ -101,12 +101,12 @@ eval _@0.1
 42
 ```
 
-with `file.st`:
+with `file.snbx`:
 
 ```
 (** the answer *)
-Def a : nat := 42.
-Eval a.
+def a : nat := 42
+#eval a
 ```
 
 The `Set` / `Unset` debug commands of v0.1 are removed.

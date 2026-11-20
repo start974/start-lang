@@ -100,8 +100,8 @@ resolution.
 | 4 | Check | `sir::File` → `sir::File` | rules of the file kind (v0.2.0-beta.3): commands only in `.snbx`, one `main` in `.scod` | not written yet ([TODO](../../TODO.md) step 7) |
 | 5 | Resolve | `sir::File` → `kir::Module` | an unknown name, or a name of the wrong kind (expression / type); the command is left out | `resolution` |
 | 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors; a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `type_checking` |
-| 7 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `Eval` → an expression of `lir` | internal errors only | `codegen` |
-| 8 | Run | `lir::Module` + env → env (globals defined); each `Eval` evaluated from them → output, exit code | runtime errors | `execution` (Cranelift in v0.2.0-beta.5) |
+| 7 | Codegen | `tir::Module` + globals → `lir::Module` (the globals) + globals; each `#eval` → an expression of `lir` | internal errors only | `codegen` |
+| 8 | Run | `lir::Module` + env → env (globals defined); each `#eval` evaluated from them → output, exit code | runtime errors | `execution` (Cranelift in v0.2.0-beta.5) |
 
 From v0.2.0-beta.3, *lower* only drops the artefacts of `pir`, and *type*
 is split: `resolution` (`sir` → `kir`, names resolved, ids),
@@ -131,7 +131,7 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 |--------|--------|-----------|
 | `startlang run` | 0–7 | prints, exits with the error code (`main` in v0.2.0-beta.3) |
 | REPL | 1–7 per input | env (type checker + VM) kept between inputs |
-| LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `TypeOf` / `Help` from type checking, `Eval` by running, only in a sandbox (every `.st` in beta.1, `.snbx` from beta.3) and only if there is no error |
+| LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `#check` / `#help` from type checking, `#eval` by running, only in a sandbox (every `.st` in beta.1, `.snbx` from beta.3) and only if there is no error |
 | `startlang format` | 0–2 | prints the `pir::File` (the formatter never sees `sir`) |
 
 - No stdlib since v0.2.0-beta.3: the built-in types and constants are

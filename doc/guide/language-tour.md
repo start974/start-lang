@@ -2,51 +2,53 @@
 
 [← Home](../Home.md)
 
-> Describes v0.1.0. The formal definition is in the
+> Describes v0.2.0-beta.3. The formal definition is in the
 > [grammar](../reference/grammar.md), [typing](../reference/typing.md) and
 > [semantics](../reference/semantics.md) pages.
 
-A file is a sequence of **commands**, each ending with a `.`.
+A file is a sequence of **commands**. A command has no end mark: it ends where
+the next one starts, or at the end of the file. Newlines and indentation have no
+meaning.
 
 ## Definitions
 
 ```
-Definition a := 3.
-Def b : Nat := a.            (* with a type annotation *)
+def a := 3
+def b : nat := a             (* with a type annotation *)
 ```
 
 ## Type aliases
 
 ```
-Type N := Nat.
-Ty N1 := N.
-Def c : N1 := 4.
+type N := nat
+type N1 := N
+def c : N1 := 4
 ```
 
 Aliases are unfolded when types are compared.
 
 ## Builtin types
 
-| Type | Alias | Literals |
-|------|-------|----------|
-| `ℕ` | `Nat` | `42`, `1_000`, `0x2A`, `0o52`, `0b101010` |
-| `𝔹` | `Bool` | `true`, `false` |
-| `Char` | | `'a'`, `'τ'`, `'\n'`, `'\x7E'`, `'\126'`, `'\o176'`, `'\u{3C4}'` |
+| Type | Literals |
+|------|----------|
+| `nat` | `42`, `1_000`, `0x2A`, `0o52`, `0b101010` |
+| `bool` | `true`, `false` |
+| `char` | `'a'`, `'τ'`, `'\n'`, `'\x7E'`, `'\126'`, `'\o176'`, `'\u{3C4}'` |
 
 ## Expressions
 
 - a variable: `a`
 - a literal: `42`, `'a'`
 - parentheses: `(a)`
-- a type restriction: `(a : Nat)`
+- a type restriction: `(a : nat)`
 
 ## Commands that print
 
-| Command | Short | Prints |
-|---------|-------|--------|
-| `Eval e.` | `$ e.` | the value of `e` |
-| `TypeOf e.` | `?: e.` | the type of `e` |
-| `Help x.` | `? x.` | the type or definition of `x`, and its documentation |
+| Command | Prints |
+|---------|--------|
+| `#eval e` | the value of `e` |
+| `#check e` | the type of `e` |
+| `#help x` | the type or definition of `x`, and its documentation |
 
 ## Comments and documentation
 
@@ -55,6 +57,6 @@ Aliases are unfolded when types are compared.
 (* comments nest: (* this one *) is inside *)
 
 (** a documentation comment,
-    shown by Help *)
-Def d := 0.
+    shown by #help *)
+def d := 0
 ```

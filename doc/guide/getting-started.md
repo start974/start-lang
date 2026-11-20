@@ -2,8 +2,8 @@
 
 [← Home](../Home.md)
 
-> Describes v0.1.0. The syntax changes in v0.2.0-beta.3, see the
-> [changelog](../changelog/v0.2.0.md#v020-beta3--cleanup).
+> Describes v0.2.0-beta.3 (the syntax changed since v0.1.0, see the
+> [changelog](../changelog/v0.2.0.md#v020-beta3--cleanup)).
 
 ## Install
 
@@ -17,27 +17,27 @@ This installs the `startlang` binary.
 
 ## First file
 
-Create `hello.st`:
+Create `hello.snbx`:
 
 ```
 (** the answer *)
-Definition answer : Nat := 42.
+def answer : nat := 42
 
-Eval answer.
-TypeOf answer.
-Help answer.
+#eval answer
+#check answer
+#help answer
 ```
 
 Run it:
 
 ```sh
-startlang run hello.st
+startlang run hello.snbx
 ```
 
 ```
 42
-Nat
-answer : Nat
+nat
+answer : nat
   the answer
 ```
 
@@ -47,7 +47,7 @@ answer : Nat
 startlang tui
 ```
 
-A full-screen session in the terminal: type commands (ending with `.`, over
+A full-screen session in the terminal: type commands (over
 several lines if you want: Shift+Enter or Alt+Enter), run them with Enter, and
 see under each command what it gave. ↑ brings back the previous input, F1 or
 Alt+H shows the keys, Ctrl+D quits. See [TUI](./tui.md).

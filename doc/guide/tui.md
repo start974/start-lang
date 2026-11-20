@@ -14,26 +14,26 @@ one after the other: a definition of an input is known in the next ones.
 
 ```
 ┌ input_1 ───────────────────────────────────────┐
-│   1 │ Type N := Nat.                           │
-│   2 │ Def a : N := 3.                          │
+│   1 │ type N := nat                            │
+│   2 │ def a : N := 3                           │
 │       ┌──────────────────────────────────────┐ │
 │       │a : N                                 │ │
 │       └──────────────────────────────────────┘ │
-│   3 │ Eval a.                                  │
+│   3 │ #eval a                                  │
 │       ┌──────────────────────────────────────┐ │
 │       │3 : N                                 │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
 ┌ input_2 ───────────────────────────────────────┐
-│   1 │ Eval   c.                                │
+│   1 │ #eval c                                  │
 │       ┌──────────────────────────────────────┐ │
-│       │[RES-002] Error: Variable not found.  │ │
-│       │   ╭─[ input_2:1:8 ]                  │ │
+│       │[RES-002] Error: Name not found.      │ │
+│       │   ╭─[ input_2:1:7 ]                  │ │
 │       │ …                                    │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
 ┌ input ─────────────────────────────────────────┐
-│   1 │ Help a.                                  │
+│   1 │ #help a                                  │
 └────────────────────────────────────────────────┘
 Enter run · Shift+Enter / Alt+Enter new line · ↑ ↓ history · …
 ```
@@ -47,14 +47,14 @@ Each input is shown in a frame named after it (`input_1`, `input_2`, …):
 
   | Command           | Summary                         |
   |-------------------|---------------------------------|
-  | `Def a : N := 3.` | `a : N`                         |
-  | `Eval a.`         | `3 : N`                         |
-  | `TypeOf a.`       | `N`                             |
-  | `Help a.`         | `a : N` and its documentation   |
-  | `Type N := Nat.`  | none                            |
+  | `def a : N := 3`  | `a : N`                         |
+  | `#eval a`         | `3 : N`                         |
+  | `#check a`        | `N`                             |
+  | `#help a`         | `a : N` and its documentation   |
+  | `type N := nat`   | none                            |
 
 - **With errors**: the input as you typed it, then the errors in a red frame;
-  they point inside the input (`input_2:1:8`: input 2, line 1, column 8). An
+  they point inside the input (`input_2:1:7`: input 2, line 1, column 7). An
   input with errors is forgotten: none of its definitions is kept.
 
 The newest input is at the bottom; the older ones scroll up.

@@ -1,10 +1,10 @@
-def a := 3.
-def b := a.
+def a := 3
+def b := a
 (* comment *)
 
 (** this is type `T` *)
-Type T := nat.
+Type T := nat
 
-def c : T := a.
+def c : T := a
 
-def e := c.
+def e := c

@@ -336,11 +336,11 @@ where
 /// parse a command, ended by the next command or the end of input
 /// ```ebnf
 /// command :=
-/// | kw_def expr_def
-/// | kw_type type_def
-/// | kw_eval expr
-/// | kw_typeof expr
-/// | kw_help help_var
+/// | "def" expr_def
+/// | "type" type_def
+/// | "#eval" expr
+/// | "#check" expr
+/// | "#help" help_var
 /// ```
 pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tokens>>
 where

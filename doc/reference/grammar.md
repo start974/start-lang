@@ -24,12 +24,13 @@ and the printer (its color); it is not part of the grammar.
 ## Lexer
 
 - `tokens`: the whole source, as tokens
-- `TOKEN`: a name, a number, a character or an operator
+- `TOKEN`: a name, a keyword, a command, a number, a character or an
+  operator
 - `EOI`: the end of the source
 
 ```ebnf
 tokens := trivia(TOKEN)* trivia(EOI)
-TOKEN := IDENTIFIER | NUMBER | CHAR | OPERATOR
+TOKEN := IDENTIFIER | KEYWORD | COMMAND | NUMBER | CHAR | OPERATOR
 EOI := <END>
 ```
 
@@ -74,6 +75,25 @@ COMMENT_BODY := (COMMENT | <ANY but "(*" or "*)">)*
 
 ```ebnf
 IDENTIFIER := <IDENT> "'"*
+```
+
+A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
+
+### Keyword
+
+- `KEYWORD`: a reserved word
+
+```ebnf
+KEYWORD := "def" | "type" | "nat" | "bool" | "char" | "true" | "false"
+```
+
+### Command
+
+- `COMMAND`: a command of a sandbox, `#` and its name in one token; another
+  name is an error (`LEX-003`)
+
+```ebnf
+COMMAND := "#eval" | "#check" | "#help"
 ```
 
 ### Number
@@ -124,13 +144,13 @@ ESCAPE_CHAR := "\"
 - `OPERATOR`: an operator
 
 ```ebnf
-OPERATOR := "$" | "?" | "?:" | ":=" | ":" | "." | "(" | ")"
+OPERATOR := ":=" | ":" | "(" | ")"
 ```
 
 ## Parser
 
-A word in quotes is an `IDENTIFIER` read as a keyword; other text in quotes
-is an `OPERATOR`.
+A word in quotes is a keyword; a word in quotes starting with `#` is a
+command (`#eval`, `#check`, `#help`); other text in quotes is an `OPERATOR`.
 
 ### Constant
 
@@ -206,28 +226,18 @@ expr_def := pattern (":" type)? ":=" expression
 
 ### Command
 
-- `command`: a command, `Def`, `Type`, `Eval`, `TypeOf` or `Help`, ended by
-  `.`
-- `cmd_kind`: a command without its `.`
-- `kw_def`, `kw_type`, `kw_eval`, `kw_typeof`, `kw_help`: the keyword of a
-  command, its long or its short form
+- `command`: a command, a definition (`def`, `type`) or `#eval`, `#check`,
+  `#help`; it has no end mark: it ends where the next command starts, or at
+  the end of the source
 - `help_var`: the name to explain
 
 ```ebnf
-command := cmd_kind "."
-
-cmd_kind :=
-| kw_def expr_def
-| kw_type type_def
-| kw_eval expression
-| kw_typeof expression
-| kw_help help_var
-
-kw_def := "Def" | "Definition"      display as keyword
-kw_type := "Type" | "Ty"            display as keyword
-kw_eval := "Eval" | "$"             display as keyword
-kw_typeof := "TypeOf" | "?:"        display as keyword
-kw_help := "Help" | "?"             display as keyword
+command :=
+| "def" expr_def
+| "type" type_def
+| "#eval" expression
+| "#check" expression
+| "#help" help_var
 
 help_var := IDENTIFIER              display as expr_var
 ```
@@ -239,3 +249,8 @@ help_var := IDENTIFIER              display as expr_var
 ```ebnf
 file := command* EOI
 ```
+
+A command in error is skipped, from its first token up to the next keyword
+of a command (`def`, `type`, `#eval`, `#check`, `#help`) or the end of the
+source, and the parsing goes on there. A `.` is no token: it is an unexpected
+character.
