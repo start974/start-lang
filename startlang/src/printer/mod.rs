@@ -4,7 +4,7 @@
 
 pub mod theme;
 
-use crate::compile::CommandOutput;
+use crate::utils::CommandOutput;
 use ariadne::Cache;
 use diagnostic::Diagnostic;
 use diagnostic::printer::{ErrorPrinter, Sources};

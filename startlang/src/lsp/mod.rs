@@ -3,7 +3,10 @@ use tower_lsp::{LspService, Server};
 pub mod backend;
 mod diagnostics;
 mod document;
+mod error;
 mod position_memo;
+
+pub use error::Error;
 
 pub async fn run() {
     let stdin = tokio::io::stdin();

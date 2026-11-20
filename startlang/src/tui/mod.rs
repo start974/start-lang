@@ -2,11 +2,14 @@
 
 mod app;
 mod editor;
+mod error;
 mod output;
 mod session;
 mod terminal;
 
-use crate::error;
+pub use error::Error;
+
+use crate::error::NoTerminal;
 use crate::printer::Printer;
 use app::App;
 use diagnostic::printer::ErrorPrinter as _;
@@ -24,7 +27,7 @@ pub fn run() -> i32 {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         let mut printer = Printer::new();
         printer.add_source(SourceId::Unknown, "");
-        printer.fail(&error::no_terminal(), &SourceId::Unknown);
+        printer.fail(&Error::from(NoTerminal), &SourceId::Unknown);
         return printer.code();
     }
     match run_in(Path::new(HISTORY_FILE)) {

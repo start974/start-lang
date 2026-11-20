@@ -1,8 +1,8 @@
-use super::{Mode, diff::print_diff};
-use crate::compile::load;
+use super::{Error, Mode, diff::print_diff};
 use crate::error;
 use crate::printer::Printer;
-use diagnostic::Diagnostic;
+use crate::utils::load;
+use diagnostic::Diagnostic as _;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
 use ir::pir::{
@@ -53,24 +53,19 @@ impl Formatter {
     }
 
     /// fail with error
-    pub fn fail<D>(&mut self, error: D)
-    where
-        D: Diagnostic,
-    {
+    pub fn fail(&mut self, error: Error) {
         self.printer.eprint(&error, &self.source_id());
         self.err_code = if self.err_code == 0 { error.code() } else { 1 };
     }
 
     /// lex and parse the whole content
     fn parse_content(&mut self) -> Option<pir::File> {
-        let parsed = self
-            .content
-            // content
+        // lexing
+        let tokens = (self.content)
             .lex(self.source_id(), self.kind)
-            .map_errors(pass::Error::from)
-            // tokens
-            .and_then(|tokens| tokens.parse())
-            .into_result();
+            .map_errors(Error::from);
+        // parsing
+        let parsed = tokens.and_then(|tokens| tokens.parse()).into_result();
         match parsed {
             Ok(file) => Some(file),
             Err(errs) => {
@@ -90,11 +85,12 @@ impl Formatter {
         let Some(pir_file) = self.parse_content() else {
             return;
         };
+        // formatting
         let formatted = Plain.string_of(&pir_file.format());
 
         match mode {
             Mode::Overwrite if std::fs::write(&self.path, &formatted).is_err() => {
-                self.fail(error::write_file(&self.path))
+                self.fail(error::write_file(&self.path).into())
             }
             Mode::Diff if print_diff(&self.content, &formatted) => {
                 self.err_code = 1;

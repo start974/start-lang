@@ -2,13 +2,13 @@ use clap::{ArgGroup, Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::exit;
 
-mod compile;
 mod error;
 mod format;
 mod lsp;
 mod printer;
 mod run;
 mod tui;
+mod utils;
 
 #[derive(Parser)]
 #[command(version)]

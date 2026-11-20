@@ -2,36 +2,10 @@
 //! run it (`run`, TUI, LSP); each tool builds its passes itself (the formatter
 //! only lexes and parses).
 
-use crate::error::{self, Error};
-use ir::location::{FileKind, SourceId, Span, Spanned};
+use ir::location::{Span, Spanned};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;
 use pass::execution::{Executing as _, Value, Values, Vm};
-
-use std::path::Path;
-
-/// the kind of the file at `path`, from its extension; else error 102
-pub fn kind_of(path: &Path) -> Result<FileKind, Vec<Error>> {
-    FileKind::of(&SourceId::File(path.to_path_buf()))
-        .ok_or_else(|| vec![error::unknown_extension(path)])
-}
-
-/// the kind and the text of the file at `path`; not read without a kind
-/// (102), else error 101 if it cannot be read: each error given to `fail`,
-/// then `Sandbox` and no text (the tool does not run)
-pub fn load<F>(path: &Path, fail: F) -> (FileKind, String)
-where
-    F: FnMut(Error),
-{
-    let loaded = kind_of(path).and_then(|kind| {
-        let content = std::fs::read_to_string(path).map_err(|_| vec![error::read_file(path)])?;
-        Ok((kind, content))
-    });
-    loaded.unwrap_or_else(|errs| {
-        errs.into_iter().for_each(fail);
-        (FileKind::Sandbox, String::new())
-    })
-}
 
 /// a text that went through every pass
 pub struct Compiled {
@@ -43,7 +17,10 @@ pub struct Compiled {
 /// the passes after the type checking on `tir`, without error: its `lir`
 /// generated, then executed by `vm`, which keeps its globals
 pub fn evaluate(tir: tir::Module, vm: &mut Vm) -> Compiled {
-    let values = tir.generate().execute(vm);
+    // codegen
+    let lir = tir.generate();
+    // execution
+    let values = lir.execute(vm);
     Compiled { tir, values }
 }
 

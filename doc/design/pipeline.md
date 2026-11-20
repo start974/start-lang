@@ -124,8 +124,8 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
   from a file that does not type-check (already the case today for the VM).
 - **Errors are sorted by position** before printing, whatever the phase.
 - **No driver**: each tool builds its passes and calls them one after the
-  other (`startlang/src/run.rs`, the TUI session, which goes back to the
-  state before an input with errors, and the LSP); `startlang/src/compile.rs`
+  other (`startlang/src/run/mod.rs`, the TUI session, which goes back to the
+  state before an input with errors, and the LSP); `startlang/src/utils/`
   gives the outputs in command order:
 
 | Client | Phases | Last step |

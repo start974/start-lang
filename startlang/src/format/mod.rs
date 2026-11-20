@@ -1,7 +1,10 @@
 use std::path::Path;
 
 mod diff;
+mod error;
 mod formatter;
+
+pub use error::Error;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Mode {

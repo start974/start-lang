@@ -2,8 +2,8 @@
 //! diagnostics, the outputs of `Eval`, `TypeOf` and `Help` *information*
 //! diagnostics at their place.
 
-use super::{backend::Backend, document::Document, position_memo::PositionMemo};
-use crate::compile::{CommandOutput, evaluate, kind_of, outputs};
+use super::{Error, backend::Backend, document::Document, position_memo::PositionMemo};
+use crate::utils::{CommandOutput, evaluate, kind_of, outputs};
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::location::{SourceId, Span};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
@@ -22,29 +22,31 @@ use tower_lsp::lsp_types::{
 /// hovers, from the last pass that works: `tir`, else `kir`
 pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let mut memo = PositionMemo::new(content.clone());
-    let errors = |memo: &mut PositionMemo, errs: Vec<pass::Error>| -> Vec<_> {
+    let errors = |memo: &mut PositionMemo, errs: Vec<Error>| -> Vec<_> {
         errs.iter().map(|err| error(memo, url, err)).collect()
     };
     let kind = match kind_of(std::path::Path::new(url.path())) {
         Ok(kind) => kind,
-        Err(errs) => {
-            let errs = errs.iter().map(|err| error(&mut memo, url, err)).collect();
-            return (errs, Document::default());
+        Err(err) => {
+            return (
+                vec![error(&mut memo, url, &Error::from(err))],
+                Document::default(),
+            );
         }
     };
-    let (pir, parsing) = content
-        // content
+    // lexing
+    let tokens = (content)
         .lex(SourceId::Url(url.to_string()), kind)
-        .map_errors(pass::Error::from)
-        // tokens
-        .and_then(|tokens| tokens.parse())
+        .map_errors(Error::from);
+    // parsing
+    let (pir, parsing) = tokens.and_then(|tokens| tokens.parse()).into_pair();
+    // lowering: sir; kir even with errors, for the hovers
+    let (sir, lowering) = pir.lower().map_errors(Error::from).into_pair();
+    // resolution
+    let (kir, resolving) = (sir.resolve(&resolution::Env::default()))
+        .map_errors(Error::from)
         .into_pair();
-    // pir, sir; kir even with errors, for the hovers
-    let (sir, lowering) = pir.lower().map_errors(pass::Error::from).into_pair();
-    let (kir, resolving) = sir
-        .resolve(&resolution::Env::default())
-        .map_errors(pass::Error::from)
-        .into_pair();
+    // inference
     let kir = kir.infer(&Env::default());
     // the errors of the first pass that fails only: no cascade
     let errs = [parsing, lowering, resolving]
@@ -54,10 +56,11 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     if !errs.is_empty() {
         return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
     }
+    // type checking
     let tir = match kir.type_check(&type_checking::Env::default()) {
         Ok(tir) => tir,
         Err(errs) => {
-            let errs = errs.into_iter().map(pass::Error::from).collect();
+            let errs = errs.into_iter().map(Error::from).collect();
             return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
         }
     };
