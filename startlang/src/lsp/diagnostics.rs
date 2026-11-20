@@ -3,11 +3,13 @@
 //! diagnostics at their place.
 
 use super::{Error, backend::Backend, document::Document, position_memo::PositionMemo};
-use crate::utils::{CommandOutput, evaluate, kind_of, outputs};
+use crate::utils::kind_of;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
-use ir::location::{SourceId, Span};
+use ir::location::{SourceId, Span, Spanned as _};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
-use pass::execution::Vm;
+use ir::tir::{self, Typed as _};
+use pass::codegen::Generating as _;
+use pass::execution::{Executing as _, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -65,14 +67,34 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         }
     };
     let document = Document::of_tir(&tir, &mut memo);
-    let compiled = evaluate(tir, &mut Vm::default());
-    let diagnostics = outputs(&compiled)
-        .filter_map(|output| match output {
-            CommandOutput::Defined => None,
-            CommandOutput::Value(value, span) => Some(info(&mut memo, span, value)),
-            CommandOutput::Type(ty, span) => Some(info(&mut memo, span, ty)),
-            CommandOutput::HelpExpr(help, span) => Some(info(&mut memo, span, &help)),
-            CommandOutput::HelpType(help, span) => Some(info(&mut memo, span, &help)),
+    // codegen
+    let lir = tir.generate();
+    // execution
+    let values = lir.execute(&mut Vm::default());
+    // what each command shows, at its place
+    let diagnostics = (tir.commands().iter())
+        .filter_map(|cmd| match cmd {
+            tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => None,
+            tir::Command::Eval(id) => {
+                Some(info(&mut memo, tir[*id].body().span(), values.get(*id)))
+            }
+            tir::Command::TypeOf(id) => {
+                Some(info(&mut memo, tir[*id].body().span(), tir[*id].ty()))
+            }
+            tir::Command::HelpExpr(var) => {
+                let help = tir::ExprHelp {
+                    def: &tir[var.value],
+                    names: &tir,
+                };
+                Some(info(&mut memo, var.span, &help))
+            }
+            tir::Command::HelpType(var) => {
+                let help = tir::TypeHelp {
+                    def: &tir[var.value],
+                    names: &tir,
+                };
+                Some(info(&mut memo, var.span, &help))
+            }
         })
         .collect();
     (diagnostics, document)

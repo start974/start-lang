@@ -5,7 +5,6 @@
 use super::Error;
 use super::output::{Output, Part, styled};
 use crate::printer::Printer;
-use crate::utils::{Compiled, evaluate};
 use diagnostic::ResultErrors as _;
 use ir::location::FileKind;
 use ir::location::{SourceId, Spanned as _};
@@ -13,7 +12,8 @@ use ir::pir::printer::Printer as _;
 use ir::tir::printer::{Ann, Doc, Pretty as _};
 use ir::tir::{Named as _, Typed as _};
 use ir::{kir, pir, tir};
-use pass::execution::{Values, Vm};
+use pass::codegen::Generating as _;
+use pass::execution::{Executing as _, Values, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -39,14 +39,18 @@ struct Passes {
     vm: Vm,
 }
 
+/// what an input gives: its commands as written, and typed with their values
+struct Compiled {
+    pir: pir::File,
+    tir: tir::Module,
+    /// the value of each `Eval`, by its id
+    values: Values,
+}
+
 impl Passes {
     /// every pass on `text`, after the previous inputs, and its commands as
     /// written (to format them); the next pass only runs if there is no error
-    fn compile(
-        &mut self,
-        source: SourceId,
-        text: &str,
-    ) -> Result<(pir::File, Compiled), Vec<Error>> {
+    fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Vec<Error>> {
         // lexing
         let tokens = text.lex(source, FileKind::Sandbox).map_errors(Error::from);
         // parsing
@@ -64,7 +68,11 @@ impl Passes {
         let tir = kir
             .then(|kir| kir.type_check(&self.type_checking))
             .inspect(|tir| self.type_checking.keep(tir))?;
-        Ok((pir, evaluate(tir, &mut self.vm)))
+        // codegen
+        let lir = tir.generate();
+        // execution
+        let values = lir.execute(&mut self.vm);
+        Ok(Compiled { pir, tir, values })
     }
 }
 
@@ -97,7 +105,7 @@ impl Session {
         let source = SourceId::Tui(self.inputs);
         let before = self.passes.clone();
         let parts = match self.passes.compile(source.clone(), input) {
-            Ok((pir, compiled)) => self.commands(pir, compiled),
+            Ok(compiled) => self.commands(compiled),
             Err(errors) => {
                 self.passes = before;
                 self.failure(&source, input, errors)
@@ -110,8 +118,8 @@ impl Session {
     /// next), then the summary of its typed command, if it has one: the
     /// input has no error, so the typed commands come in order, one per
     /// command
-    fn commands(&self, pir: pir::File, compiled: Compiled) -> Vec<Part> {
-        let Compiled { tir, values } = compiled;
+    fn commands(&self, compiled: Compiled) -> Vec<Part> {
+        let Compiled { pir, tir, values } = compiled;
         let mut typed = tir.commands().iter();
         pir.commands
             .into_iter()

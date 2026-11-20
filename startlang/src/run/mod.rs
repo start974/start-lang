@@ -5,13 +5,13 @@ mod error;
 pub use error::Error;
 
 use crate::printer::Printer;
-use crate::utils::{Compiled, load, outputs};
+use crate::utils::load;
 use diagnostic::printer::ErrorPrinter as _;
-use ir::kir;
 use ir::location::FileKind;
 use ir::location::SourceId;
+use ir::{kir, tir};
 use pass::codegen::Generating as _;
-use pass::execution::{Executing as _, Vm};
+use pass::execution::{Executing as _, Values, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -19,6 +19,13 @@ use pass::parsing::Parsing as _;
 use pass::resolution::{self, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use std::path::Path;
+
+/// a file that went through every pass
+struct Compiled {
+    tir: tir::Module,
+    /// the value of each `Eval`, by its id
+    values: Values,
+}
 
 /// a phase whose IR `--debug` prints
 #[derive(clap::ValueEnum, Clone, Copy, PartialEq, Eq)]
@@ -103,7 +110,7 @@ impl Compiler {
             return self;
         }
         match self.compile() {
-            Ok(compiled) => outputs(&compiled).for_each(|output| self.printer.output(&output)),
+            Ok(Compiled { tir, values }) => self.printer.outputs(&tir, &values),
             Err(errs) => self.printer.errors(errs, &self.source),
         }
         self

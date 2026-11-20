@@ -4,13 +4,14 @@
 
 pub mod theme;
 
-use crate::utils::CommandOutput;
 use ariadne::Cache;
 use diagnostic::Diagnostic;
 use diagnostic::printer::{ErrorPrinter, Sources};
 use ir::location::SourceId;
+use ir::tir::Typed as _;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
 use ir::{kir, lir, pir, sir, tir};
+use pass::execution::Values;
 use std::fmt;
 
 pub struct Printer {
@@ -57,13 +58,22 @@ impl Printer {
         self.code
     }
 
-    pub fn output(&self, output: &CommandOutput<'_>) {
-        match output {
-            CommandOutput::Defined => {}
-            CommandOutput::Value(value, _) => self.println(*value),
-            CommandOutput::Type(ty, _) => self.println(*ty),
-            CommandOutput::HelpExpr(help, _) => self.println(help),
-            CommandOutput::HelpType(help, _) => self.println(help),
+    /// the value, type or help each command of `tir` asks for, in order
+    pub fn outputs(&self, tir: &tir::Module, values: &Values) {
+        for cmd in tir.commands() {
+            match cmd {
+                tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => {}
+                tir::Command::Eval(id) => self.println(values.get(*id)),
+                tir::Command::TypeOf(id) => self.println(tir[*id].ty()),
+                tir::Command::HelpExpr(var) => self.println(&tir::ExprHelp {
+                    def: &tir[var.value],
+                    names: tir,
+                }),
+                tir::Command::HelpType(var) => self.println(&tir::TypeHelp {
+                    def: &tir[var.value],
+                    names: tir,
+                }),
+            }
         }
     }
 
