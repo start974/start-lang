@@ -212,7 +212,7 @@ fn a_command_or_a_character_found_with_its_token_name() {
 fn the_error_its_code_title_help_and_span() {
     let err = parse("#eval 1 'c'.").errors.into_iter().next().unwrap();
     let header = Plain::default().message(&err.title(), Part::Head);
-    assert_eq!((err.code(), header.as_str()), (301, "Parsing error"));
+    assert_eq!((err.code(), header.as_str()), (2, "Parsing error"));
     assert_eq!(
         shown(err.help()).as_deref(),
         Some("write one of the expected tokens here, or end the command before with \".\"")

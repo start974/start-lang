@@ -5,7 +5,7 @@ use diagnostic::{Diagnostic, Message};
 use location::{Span, Spanned};
 
 pub struct Parts {
-    pub code: i32,
+    pub code: u8,
     pub title: Message,
     pub span: Span,
     pub text: Message,
@@ -17,7 +17,7 @@ pub struct Parts {
 
 impl Parts {
     /// `code` and `title` only, at no place
-    pub fn new(code: i32, title: &str) -> Self {
+    pub fn new(code: u8, title: &str) -> Self {
         Parts {
             code,
             title: Message::text(title),
@@ -38,7 +38,10 @@ impl Spanned for Parts {
 }
 
 impl Diagnostic for Parts {
-    fn code(&self) -> i32 {
+    fn tag(&self) -> &'static str {
+        "TST"
+    }
+    fn code(&self) -> u8 {
         self.code
     }
     fn title(&self) -> Message {

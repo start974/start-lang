@@ -50,6 +50,16 @@ pub trait ErrorPrinter {
     /// add the source `id`, of text `content`, to the cache
     fn add_source(&mut self, id: SourceId, content: &str);
 
+    /// the configuration of ariadne for a report: byte offsets, colored when
+    /// `colored`; a printer can give another
+    fn config(&self) -> Config {
+        // without `with_color`, `auto-color` colors the frame of `Plain` in a
+        // terminal
+        Config::default()
+            .with_index_type(IndexType::Byte)
+            .with_color(self.colored())
+    }
+
     /// the text of `msg`, in `part`
     fn message(&self, msg: &Message, part: Part) -> String {
         let mut text = String::new();
@@ -216,17 +226,13 @@ where
     T: ErrorPrinter + ?Sized,
     D: Diagnostic + ?Sized,
 {
-    // without it, `auto-color` colors the frame of `Plain` in a terminal
-    let config = Config::default()
-        .with_index_type(IndexType::Byte)
-        .with_color(printer.colored());
     let loc = Location {
         id,
         span: err.span(),
     };
     let mut report_builder = Report::build(ReportKind::Error, loc)
-        .with_config(config)
-        .with_code(err.code())
+        .with_config(printer.config())
+        .with_code(err.name())
         .with_message(printer.message(&err.title(), Part::Head));
     let text = err.text();
     if !text.is_nil() {
@@ -339,7 +345,7 @@ mod tests {
     fn no_note_without_expected_found_recovery() {
         let error = Parts {
             help: Message::text("help"),
-            ..Parts::new(1, "Error")
+            ..Parts::new(2, "Error")
         };
         assert_eq!(note(&Plain::default(), &error), None);
     }
@@ -349,7 +355,7 @@ mod tests {
         let error = Parts {
             expected: Message::text("a"),
             found: Message::text("b"),
-            ..Parts::new(1, "Error")
+            ..Parts::new(2, "Error")
         };
         assert_eq!(
             note(&Plain::default(), &error).as_deref(),
@@ -361,7 +367,7 @@ mod tests {
     fn note_lines_of_a_message_under_its_text() {
         let error = Parts {
             found: Message::text("a").with_line().with_text("b"),
-            ..Parts::new(1, "Error")
+            ..Parts::new(2, "Error")
         };
         assert_eq!(
             note(&Plain::default(), &error).as_deref(),
@@ -374,11 +380,11 @@ mod tests {
         let error = Parts {
             span: Span::new(10, 20),
             text: Message::text("Detailed error description."),
-            ..Parts::new(1002, "Another error")
+            ..Parts::new(3, "Another error")
         };
         let report = report(&Plain::default(), &error, &SourceId::Unknown);
         let dbg_str = format!("{report:?}");
         assert!(dbg_str.contains("Another error"));
-        assert!(dbg_str.contains("1002"));
+        assert!(dbg_str.contains("TST-003"));
     }
 }

@@ -127,7 +127,7 @@ impl Printer {
         D: Diagnostic + ?Sized,
     {
         self.eprint(err, source);
-        self.code = if self.code == 0 { err.code() } else { 1 };
+        self.code = if self.code == 0 { err.code().into() } else { 1 };
     }
 }
 

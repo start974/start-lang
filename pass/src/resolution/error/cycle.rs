@@ -27,8 +27,12 @@ impl Spanned for Cycle {
 }
 
 impl Diagnostic for Cycle {
-    fn code(&self) -> i32 {
-        505
+    fn tag(&self) -> &'static str {
+        "RES"
+    }
+
+    fn code(&self) -> u8 {
+        5
     }
 
     fn title(&self) -> Message {

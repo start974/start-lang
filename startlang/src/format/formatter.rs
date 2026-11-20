@@ -57,7 +57,11 @@ impl Formatter {
     /// fail with error
     pub fn fail(&mut self, error: Error) {
         self.printer.eprint(&error, &self.source_id());
-        self.err_code = if self.err_code == 0 { error.code() } else { 1 };
+        self.err_code = if self.err_code == 0 {
+            error.code().into()
+        } else {
+            1
+        };
     }
 
     /// lex and parse the whole content

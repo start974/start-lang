@@ -2,8 +2,8 @@
 
 ```
 $ startlang tui
-? 21
-[1301] Error: The TUI needs a terminal.
+? 2
+[TUI-002] Error: The TUI needs a terminal.
 Help: run `startlang tui` in a terminal, without redirecting its input or output
 
 ```

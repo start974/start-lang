@@ -123,7 +123,7 @@ fn a_command_in_a_file_of_code_left_out() {
     let (file, errors) = lowered(FileKind::Code, "def x := 1.\n#eval x.\n#help x.").into_pair();
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
     // the whole command, keyword and dot
-    assert_eq!(codes, [(401, span(12..20)), (401, span(21..29))]);
+    assert_eq!(codes, [(2, span(12..20)), (2, span(21..29))]);
     let sir::Content::Code(defs) = file.content else {
         panic!("a file of code");
     };

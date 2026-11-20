@@ -89,7 +89,7 @@ fn resolve(src: &str) -> kir::Module {
 }
 
 /// `src` resolved alone in forward: the module, and its error codes
-fn forward(src: &str) -> (kir::Module, Vec<i32>) {
+fn forward(src: &str) -> (kir::Module, Vec<u8>) {
     let resolved = resolve_in(
         &mut Env::default(),
         CODE,
@@ -280,19 +280,19 @@ fn redefinition_gets_a_new_id() {
 
 #[test]
 fn errors_of_names() {
-    let cases: [(&str, &[i32]); 8] = [
+    let cases: [(&str, &[u8]); 8] = [
         // unknown
-        ("#eval x.", &[501]),
-        ("#help y.", &[501]),
-        ("def a : U := 1 : V.", &[501, 501]),
+        ("#eval x.", &[2]),
+        ("#help y.", &[2]),
+        ("def a : U := 1 : V.", &[2, 2]),
         // a use before its definition
-        ("#eval a.\ndef a := 1.", &[501]),
+        ("#eval a.\ndef a := 1.", &[2]),
         // one namespace: a name of the wrong kind
-        ("type T := nat.\n#eval T.", &[503]),
-        ("def a := 1.\ndef b : a := 1.", &[503]),
+        ("type T := nat.\n#eval T.", &[3]),
+        ("def a := 1.\ndef b : a := 1.", &[3]),
         // the last definition of `N` is an expression
-        ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[503]),
-        ("def a := 1.\ntype a := nat.\n#eval a.", &[503]),
+        ("type N := nat.\ndef N := 1.\ndef x : N := 2.", &[3]),
+        ("def a := 1.\ntype a := nat.\n#eval a.", &[3]),
     ];
     for (src, codes) in cases {
         let found: Vec<_> = errors(src).iter().map(|err| err.code()).collect();
@@ -318,7 +318,7 @@ fn definition_with_a_wrong_type_keeps_its_body() {
         "def a := 1.\ndef b : a := 2.",
     );
     let codes: Vec<_> = resolved.errors.iter().map(|err| err.code()).collect();
-    assert_eq!(codes, [503]);
+    assert_eq!(codes, [3]);
     let m = &resolved.value;
     let b = &m[expr_id(m, 1)];
     assert!(matches!(b.body().kind(), kir::ExpressionKind::Constant(_)));
@@ -409,7 +409,7 @@ fn forward_name_defined_once() {
     // every use refers to the first; the second is not declared, its
     // command left out
     let (m, codes) = forward("def c := a.\ndef a := 1.\ndef a := 2.\ndef d := a.");
-    assert_eq!(codes, [504]);
+    assert_eq!(codes, [4]);
     assert_eq!(m.commands().len(), 4);
     assert_eq!(m[expr_id(&m, 1)].body(), &var_e(&m, 0, 9..10));
     let kir::CommandKind::LeftOut(left_out) = m.commands()[2].kind() else {
@@ -424,7 +424,7 @@ fn forward_name_defined_once() {
     assert_eq!(m.exprs().len(), 3);
     // whatever its kind
     let (m, codes) = forward("def a := 1.\ntype a := nat.\ntype T := a.");
-    assert_eq!(codes, [504, 503]);
+    assert_eq!(codes, [4, 3]);
     assert_eq!(m.types().len(), 1);
     assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(37..38)));
     let text = shown(&forward_errors("def a := 1.\ndef a := 2."));
@@ -557,8 +557,8 @@ fn previous_modules_put_their_last_definitions_in_scope() {
         codes
     };
     // `T` is a type now, `c` was never defined
-    assert_eq!(codes(2, "#eval T."), [503]);
-    assert_eq!(codes(3, "#eval c."), [501]);
+    assert_eq!(codes(2, "#eval T."), [3]);
+    assert_eq!(codes(3, "#eval c."), [2]);
     assert!(codes(4, "def x : T := 1.").is_empty());
 }
 
@@ -593,7 +593,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
         (
             SANDBOX,
             "#eval x.",
-            501,
+            2,
             6..7,
             "Name not found.",
             "Variable x not found.",
@@ -602,7 +602,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
         (
             SANDBOX,
             "type T := nat.\n#eval T.",
-            503,
+            3,
             21..22,
             "Wrong kind of name.",
             "T is a type, used as an expression.",
@@ -611,7 +611,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
         (
             CODE,
             "def a := 1.\ndef a := 2.",
-            504,
+            4,
             16..17,
             "Name defined twice.",
             "a is already defined in this file.",
@@ -621,7 +621,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
         (
             CODE,
             "def a := b.\ndef b := a.",
-            505,
+            5,
             4..5,
             "Cycle of definitions.",
             "a → b → a: each one uses the next.",

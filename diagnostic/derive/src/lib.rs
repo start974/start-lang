@@ -19,6 +19,7 @@ fn diagnostic(input: &DeriveInput) -> syn::Result<Tokens> {
     let variants = variants(input)?;
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+    let tag = call(&variants, quote! { ::diagnostic::Diagnostic::tag });
     let code = call(&variants, quote! { ::diagnostic::Diagnostic::code });
     let title = call(&variants, quote! { ::diagnostic::Diagnostic::title });
     let text = call(&variants, quote! { ::diagnostic::Diagnostic::text });
@@ -28,7 +29,8 @@ fn diagnostic(input: &DeriveInput) -> syn::Result<Tokens> {
     let help = call(&variants, quote! { ::diagnostic::Diagnostic::help });
     Ok(quote! {
         impl #impl_generics ::diagnostic::Diagnostic for #name #ty_generics #where_clause {
-            fn code(&self) -> i32 { #code }
+            fn tag(&self) -> &'static str { #tag }
+            fn code(&self) -> u8 { #code }
             fn title(&self) -> ::diagnostic::Message { #title }
             fn text(&self) -> ::diagnostic::Message { #text }
             fn expected(&self) -> ::diagnostic::Message { #expected }

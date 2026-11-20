@@ -40,8 +40,12 @@ impl Spanned for Error {
 }
 
 impl Diagnostic for Error {
-    fn code(&self) -> i32 {
-        301
+    fn tag(&self) -> &'static str {
+        "PAR"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {

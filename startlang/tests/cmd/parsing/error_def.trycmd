@@ -1,8 +1,8 @@
 # Error on definition
 ```
 $ startlang run no_expression.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ no_expression.snbx:1:10 ]
    │
  1 │ def a :=
@@ -20,8 +20,8 @@ $ startlang run no_expression.snbx
 ```
 ```
 $ startlang run stop_ident.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ stop_ident.snbx:1:7 ]
    │
  1 │ def a
@@ -42,8 +42,8 @@ $ startlang run stop_ident.snbx
 
 ```
 $ startlang run def_not_space.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ def_not_space.snbx:1:1 ]
    │
  1 │ defa := 1.
@@ -62,8 +62,8 @@ $ startlang run def_not_space.snbx
 
 ```
 $ startlang run no_eq_def.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ no_eq_def.snbx:1:7 ]
    │
  1 │ def a 1.
@@ -84,8 +84,8 @@ $ startlang run no_eq_def.snbx
 
 ```
 $ startlang run wrong_name.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ wrong_name.snbx:1:5 ]
    │
  1 │ def 1 := 3.
@@ -104,8 +104,8 @@ $ startlang run wrong_name.snbx
 
 ```
 $ startlang run wrong_ty.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ wrong_ty.snbx:1:9 ]
    │
  1 │ def a : 1 := 1.
@@ -125,7 +125,7 @@ $ startlang run wrong_ty.snbx
 ```
 $ startlang run just_keyword.snbx
 ? 1
-[301] Error: Parsing error
+[PAR-002] Error: Parsing error
    ╭─[ just_keyword.snbx:1:4 ]
    │
  1 │ def.
@@ -139,7 +139,7 @@ $ startlang run just_keyword.snbx
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
-[301] Error: Parsing error
+[PAR-002] Error: Parsing error
    ╭─[ just_keyword.snbx:2:4 ]
    │
  2 │ def.

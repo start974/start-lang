@@ -212,7 +212,7 @@ mod tests {
     fn no_run_without_a_kind() {
         for path in ["a.st", "a.txt", "a"] {
             let code = Compiler::new(Path::new(path), &[]).run().code();
-            assert_eq!(code, 102, "{path}");
+            assert_eq!(code, 3, "{path}");
         }
     }
 

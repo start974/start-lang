@@ -34,8 +34,12 @@ impl Spanned for Unexpected {
 }
 
 impl Diagnostic for Unexpected {
-    fn code(&self) -> i32 {
-        201
+    fn tag(&self) -> &'static str {
+        "LEX"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {

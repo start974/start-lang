@@ -43,17 +43,17 @@ impl Custom {
         Custom::UnknownCommand,
     ];
 
-    /// its code: one per kind of error, in the order of the lexer (201, a
+    /// its code: one per kind of error, in the order of the lexer (`LEX-002`, a
     /// character that starts no token, is not a `Custom`)
-    fn code(self) -> i32 {
+    fn code(self) -> u8 {
         match self {
-            Custom::UnknownCommand => 202,
-            Custom::CommentNotClosed => 203,
-            Custom::WithoutDigit(_) => 204,
-            Custom::InvalidDigit(_) => 205,
-            Custom::InvalidEscape => 206,
-            Custom::UnescapedCharacter => 207,
-            Custom::EmptyCharacter => 208,
+            Custom::UnknownCommand => 3,
+            Custom::CommentNotClosed => 4,
+            Custom::WithoutDigit(_) => 5,
+            Custom::InvalidDigit(_) => 6,
+            Custom::InvalidEscape => 7,
+            Custom::UnescapedCharacter => 8,
+            Custom::EmptyCharacter => 9,
         }
     }
 
@@ -184,7 +184,11 @@ impl Spanned for CustomError {
 }
 
 impl Diagnostic for CustomError {
-    fn code(&self) -> i32 {
+    fn tag(&self) -> &'static str {
+        "LEX"
+    }
+
+    fn code(&self) -> u8 {
         self.custom.code()
     }
 

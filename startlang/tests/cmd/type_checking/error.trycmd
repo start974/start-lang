@@ -3,8 +3,8 @@
 ## Type not found
 ```
 $ startlang run def_expr_type_not_found.snbx
-? 245
-[501] Error: Name not found.
+? 2
+[RES-002] Error: Name not found.
    ╭─[ def_expr_type_not_found.snbx:1:9 ]
    │
  1 │ def a : Not_defined := 4.
@@ -23,8 +23,8 @@ $ startlang run def_expr_type_not_found.snbx
 
 ```
 $ startlang run var_not_found.snbx
-? 245
-[501] Error: Name not found.
+? 2
+[RES-002] Error: Name not found.
    ╭─[ var_not_found.snbx:1:7 ]
    │
  1 │ #eval not_defined.
@@ -42,8 +42,8 @@ $ startlang run var_not_found.snbx
 
 ```
 $ startlang run def_type_not_found.snbx
-? 245
-[501] Error: Name not found.
+? 2
+[RES-002] Error: Name not found.
    ╭─[ def_type_not_found.snbx:1:11 ]
    │
  1 │ type T := Not_definied.
@@ -63,7 +63,7 @@ $ startlang run def_type_not_found.snbx
 ```
 $ startlang run type_mismatch.snbx
 ? 1
-[701] Error: Type mismatch.
+[TYP-002] Error: Type mismatch.
    ╭─[ type_mismatch.snbx:5:16 ]
    │
  5 │ def c : nat := b.
@@ -77,7 +77,7 @@ $ startlang run type_mismatch.snbx
    │       Found:    bool
    │       Recovery: the command is left out
 ───╯
-[701] Error: Type mismatch.
+[TYP-002] Error: Type mismatch.
    ╭─[ type_mismatch.snbx:7:19 ]
    │
  7 │ def c' : bool := (a : bool).
@@ -97,7 +97,7 @@ $ startlang run type_mismatch.snbx
 ```
 $ startlang run many_error_def.snbx
 ? 1
-[501] Error: Name not found.
+[RES-002] Error: Name not found.
    ╭─[ many_error_def.snbx:1:9 ]
    │
  1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also.
@@ -109,7 +109,7 @@ $ startlang run many_error_def.snbx
    │ Note: 
    │       Recovery: the name is replaced by an error, not checked further
 ───╯
-[501] Error: Name not found.
+[RES-002] Error: Name not found.
    ╭─[ many_error_def.snbx:1:40 ]
    │
  1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also.

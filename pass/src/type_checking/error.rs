@@ -51,8 +51,12 @@ impl Spanned for Error {
 }
 
 impl Diagnostic for Error {
-    fn code(&self) -> i32 {
-        701
+    fn tag(&self) -> &'static str {
+        "TYP"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {

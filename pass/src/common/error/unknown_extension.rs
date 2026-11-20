@@ -22,8 +22,12 @@ impl Spanned for UnknownExtension {
 }
 
 impl Diagnostic for UnknownExtension {
-    fn code(&self) -> i32 {
-        102
+    fn tag(&self) -> &'static str {
+        "COM"
+    }
+
+    fn code(&self) -> u8 {
+        3
     }
 
     fn title(&self) -> Message {

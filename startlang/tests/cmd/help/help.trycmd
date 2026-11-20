@@ -26,8 +26,8 @@ N3 := N1
 
 ```
 $ startlang run builtin.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ builtin.snbx:2:7 ]
    │
  2 │ #help nat.
@@ -46,8 +46,8 @@ $ startlang run builtin.snbx
 
 ```
 $ startlang run error.snbx
-? 245
-[501] Error: Name not found.
+? 2
+[RES-002] Error: Name not found.
    ╭─[ error.snbx:1:7 ]
    │
  1 │ #help Not_exists.

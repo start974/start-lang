@@ -20,9 +20,22 @@ use location::Spanned;
 
 /// an error of a pass: each part of what it says
 pub trait Diagnostic: Spanned {
-    /// its code: one per kind of error, a hundred per pass (`1xx` the common
-    /// errors), one thousand and more for the errors of a tool
-    fn code(&self) -> i32;
+    /// the tag of its pass (or tool): a `str` of exactly 3 bytes, three
+    /// uppercase letters, `"LEX"`; `name` asserts the size
+    fn tag(&self) -> &'static str;
+
+    /// its number: one per kind of error in its pass, from 2 (`1` is the
+    /// exit code of several errors) to 255; also the exit code of the process
+    /// when it is the only error
+    fn code(&self) -> u8;
+
+    /// its name, the tag and the number: `LEX-002`; the number alone does not
+    /// tell the error, two passes count from 2
+    fn name(&self) -> String {
+        let tag = self.tag();
+        assert_eq!(tag.len(), 3, "the tag `{tag}` is not 3 bytes long");
+        format!("{tag}-{:03}", self.code())
+    }
 
     /// its title, the header
     fn title(&self) -> Message;

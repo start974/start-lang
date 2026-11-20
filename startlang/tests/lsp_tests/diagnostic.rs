@@ -37,7 +37,7 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
     assert!(
         codes
             .iter()
-            .all(|code| code == &Some(NumberOrString::Number(301))),
+            .all(|code| code == &Some(NumberOrString::String("PAR-002".to_string()))),
         "only parsing errors after the lexing one: {codes:?}"
     );
 }

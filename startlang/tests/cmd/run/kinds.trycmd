@@ -17,8 +17,8 @@ the error, modulo 256.
 
 ```
 $ startlang run command.scod
-? 145
-[401] Error: Command outside a sandbox.
+? 2
+[LOW-002] Error: Command outside a sandbox.
    ╭─[ command.scod:2:1 ]
    │
  2 │ #eval a.
@@ -39,24 +39,24 @@ The file is not read; `.st`, the extension before v0.2, is one of them.
 
 ```
 $ startlang run old.st
-? 102
-[102] Error: Unknown file extension: "old.st".
+? 3
+[COM-003] Error: Unknown file extension: "old.st".
 Help: name the file `.scod` (code) or `.snbx` (a sandbox)
 
 ```
 
 ```
 $ startlang run notes.txt
-? 102
-[102] Error: Unknown file extension: "notes.txt".
+? 3
+[COM-003] Error: Unknown file extension: "notes.txt".
 Help: name the file `.scod` (code) or `.snbx` (a sandbox)
 
 ```
 
 ```
 $ startlang format old.st
-? 102
-[102] Error: Unknown file extension: "old.st".
+? 3
+[COM-003] Error: Unknown file extension: "old.st".
 Help: name the file `.scod` (code) or `.snbx` (a sandbox)
 
 ```

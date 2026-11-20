@@ -22,8 +22,12 @@ impl Spanned for WriteFile {
 }
 
 impl Diagnostic for WriteFile {
-    fn code(&self) -> i32 {
-        103
+    fn tag(&self) -> &'static str {
+        "COM"
+    }
+
+    fn code(&self) -> u8 {
+        4
     }
 
     fn title(&self) -> Message {

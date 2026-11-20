@@ -45,8 +45,12 @@ impl Spanned for NotFound {
 }
 
 impl Diagnostic for NotFound {
-    fn code(&self) -> i32 {
-        501
+    fn tag(&self) -> &'static str {
+        "RES"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {

@@ -3,7 +3,7 @@
 ```
 $ startlang run no_space.snbx
 ? 1
-[202] Error: Unknown command
+[LEX-003] Error: Unknown command
    ╭─[ no_space.snbx:1:1 ]
    │
  1 │ #check1.
@@ -19,7 +19,7 @@ $ startlang run no_space.snbx
    │                 - "#help"
    │       Recovery: the command is skipped
 ───╯
-[301] Error: Parsing error
+[PAR-002] Error: Parsing error
    ╭─[ no_space.snbx:1:8 ]
    │
  1 │ #check1.
@@ -39,7 +39,7 @@ $ startlang run no_space.snbx
 ```
 $ startlang run just_keyword.snbx
 ? 1
-[301] Error: Parsing error
+[PAR-002] Error: Parsing error
    ╭─[ just_keyword.snbx:1:7 ]
    │
  1 │ #check.
@@ -53,7 +53,7 @@ $ startlang run just_keyword.snbx
    │       Found:    "."
    │       Recovery: the command is skipped up to the next "."
 ───╯
-[301] Error: Parsing error
+[PAR-002] Error: Parsing error
    ╭─[ just_keyword.snbx:2:7 ]
    │
  2 │ #check.

@@ -22,8 +22,12 @@ impl Spanned for ReadFile {
 }
 
 impl Diagnostic for ReadFile {
-    fn code(&self) -> i32 {
-        101
+    fn tag(&self) -> &'static str {
+        "COM"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {

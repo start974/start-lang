@@ -3,8 +3,8 @@
 
 ```
 $ startlang run char_unclosed1.snbx
-? 201
-[201] Error: Unexpected character
+? 2
+[LEX-002] Error: Unexpected character
    ╭─[ char_unclosed1.snbx:1:9 ]
    │
  1 │ #eval '1.
@@ -23,8 +23,8 @@ $ startlang run char_unclosed1.snbx
 
 ```
 $ startlang run char_unclosed2.snbx
-? 201
-[201] Error: Unexpected character
+? 2
+[LEX-002] Error: Unexpected character
    ╭─[ char_unclosed2.snbx:1:10 ]
    │
  1 │ #eval 1'.

@@ -323,19 +323,20 @@ fn character_errors_are_one_error_and_keep_the_token() {
 #[test]
 fn each_lexing_error_its_code_and_title() {
     for (text, code, title) in [
-        ("~", 201, "Unexpected character"),
-        ("#evl", 202, "Unknown command"),
-        ("(* a", 203, "Comment not closed"),
-        ("0x", 204, "Number without digit"),
-        ("0b12", 205, "Invalid digit"),
-        (r"'\q'", 206, "Invalid escape"),
-        ("'''", 207, "Unescaped character"),
-        ("''", 208, "Empty character"),
+        ("~", 2, "Unexpected character"),
+        ("#evl", 3, "Unknown command"),
+        ("(* a", 4, "Comment not closed"),
+        ("0x", 5, "Number without digit"),
+        ("0b12", 6, "Invalid digit"),
+        (r"'\q'", 7, "Invalid escape"),
+        ("'''", 8, "Unescaped character"),
+        ("''", 9, "Empty character"),
     ] {
         let errors = lexed(text).errors;
         let err = errors.into_iter().next().expect("an error");
         let header = Plain::default().message(&err.title(), Part::Head);
         assert_eq!((err.code(), header.as_str()), (code, title), "{text}");
+        assert_eq!(err.name(), format!("LEX-{code:03}"), "{text}");
     }
 }
 

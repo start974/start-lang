@@ -4,8 +4,8 @@
 
 ```
 $ startlang run file_not_exist.snbx
-? 101
-[101] Error: Cannot read file "file_not_exist.snbx".
+? 2
+[COM-002] Error: Cannot read file "file_not_exist.snbx".
 Help: check that the file exists and that you can read it
 
 ```
@@ -24,8 +24,8 @@ For more information, try '--help'.
 ## Error on command unknown
 ```
 $ startlang run command.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ command.snbx:1:1 ]
    │
  1 │ 3.
@@ -44,8 +44,8 @@ $ startlang run command.snbx
 
 ```
 $ startlang run last_command.snbx
-? 45
-[301] Error: Parsing error
+? 2
+[PAR-002] Error: Parsing error
    ╭─[ last_command.snbx:5:1 ]
    │
  5 │ a.

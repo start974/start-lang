@@ -60,7 +60,7 @@ fn rendered_expected_found_recovery_aligned_in_the_note() {
         found: Message::text("\"2\""),
         recovery: Message::text("the command is skipped"),
         help: Message::text("fix it"),
-        ..Parts::new(202, "Parsing error")
+        ..Parts::new(3, "Parsing error")
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
@@ -88,7 +88,7 @@ fn a_list_under_its_name_from_the_next_line() {
         text: Message::text("unexpected token."),
         expected: Message::items(["\":\"", "\":=\""]),
         found: Message::items(["\"2\""]),
-        ..Parts::new(301, "Parsing error")
+        ..Parts::new(2, "Parsing error")
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
@@ -113,14 +113,14 @@ fn a_list_under_its_name_from_the_next_line() {
 fn without_a_place_the_help_after_the_header() {
     let error = Parts {
         help: Message::text("name it `.snbx`"),
-        ..Parts::new(102, "Unknown file extension.")
+        ..Parts::new(3, "Unknown file extension.")
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
     printer.add_source(source.clone(), "");
     assert_eq!(
         printer.render(&error, &source),
-        "[102] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
+        "[TST-003] Error: Unknown file extension.\nHelp: name it `.snbx`\n"
     );
 }
 
@@ -150,8 +150,11 @@ impl Spanned for Unclosed {
 }
 
 impl Diagnostic for Unclosed {
-    fn code(&self) -> i32 {
-        999
+    fn tag(&self) -> &'static str {
+        "TST"
+    }
+    fn code(&self) -> u8 {
+        9
     }
     fn title(&self) -> Message {
         Message::text("Unclosed")
@@ -170,7 +173,10 @@ fn any_diagnostic_is_printed() {
     let mut printer = Plain::default();
     printer.add_source(source.clone(), "#eval (1");
     let rendered = printer.render(&Unclosed, &source);
-    assert!(rendered.starts_with("[999] Error: Unclosed"), "{rendered}");
+    assert!(
+        rendered.starts_with("[TST-009] Error: Unclosed"),
+        "{rendered}"
+    );
     assert!(rendered.contains("not closed."), "{rendered}");
     assert!(rendered.contains("Expected: \")\""), "{rendered}");
     assert!(!rendered.contains("Found"), "{rendered}");
@@ -181,14 +187,14 @@ fn without_a_place_the_note_then_the_help_after_the_header() {
     let error = Parts {
         expected: Message::text("a file"),
         help: Message::text("give one"),
-        ..Parts::new(103, "No file.")
+        ..Parts::new(4, "No file.")
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
     printer.add_source(source.clone(), "");
     assert_eq!(
         printer.render(&error, &source),
-        "[103] Error: No file.\nNote: \nExpected: a file\nHelp: give one\n"
+        "[TST-004] Error: No file.\nNote: \nExpected: a file\nHelp: give one\n"
     );
     // on stderr: only that it writes
     printer.eprint(&error, &source);

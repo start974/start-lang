@@ -15,7 +15,7 @@
 //! ┌ input_2 ─────────────────────────┐
 //! │   1 │ Eval   b.                  │  ← an input with errors: as typed
 //! │       ┌────────────────────────┐ │
-//! │       │[501] Error: …          │ │  ← its errors (red)
+//! │       │[RES-002] Error: …          │ │  ← its errors (red)
 //! │       └────────────────────────┘ │
 //! └──────────────────────────────────┘
 //! ┌ input ───────────────────────────┐
@@ -304,7 +304,7 @@ mod tests {
         assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ #eval b."), "{lines:#?}");
         assert!(
-            lines.iter().any(|line| line.contains("[501] Error")),
+            lines.iter().any(|line| line.contains("[RES-002] Error")),
             "{lines:#?}"
         );
         assert!(
@@ -312,7 +312,7 @@ mod tests {
             "{lines:#?}"
         );
         assert_eq!(
-            border_left_of(&app, "[501] Error", 80, 30),
+            border_left_of(&app, "[RES-002] Error", 80, 30),
             Some(Color::Red)
         );
     }

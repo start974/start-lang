@@ -1,4 +1,4 @@
-//! The errors of `startlang tui`: no terminal (1301), then every pass on an
+//! The errors of `startlang tui`: no terminal (TUI-002), then every pass on an
 //! input.
 
 use diagnostic::{Diagnostic, Message};
@@ -6,7 +6,7 @@ use location::{Span, Spanned};
 use pass::{lexing, lowering, parsing, resolution, type_checking};
 
 /// `startlang tui` started without a terminal (stdin or stdout redirected)
-/// (1301): at no place of a source, its header and its help only
+/// (TUI-002): at no place of a source, its header and its help only
 #[derive(Debug, Clone)]
 pub struct NoTerminal;
 
@@ -17,8 +17,12 @@ impl Spanned for NoTerminal {
 }
 
 impl Diagnostic for NoTerminal {
-    fn code(&self) -> i32 {
-        1301
+    fn tag(&self) -> &'static str {
+        "TUI"
+    }
+
+    fn code(&self) -> u8 {
+        2
     }
 
     fn title(&self) -> Message {
@@ -39,7 +43,7 @@ impl Diagnostic for NoTerminal {
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
 pub enum Error {
-    /// started without a terminal (1301)
+    /// started without a terminal (TUI-002)
     NoTerminal(NoTerminal),
     Lexing(lexing::Error),
     Parsing(parsing::Error),

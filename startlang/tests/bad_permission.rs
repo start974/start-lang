@@ -37,11 +37,11 @@ mod format {
             0o244,
             |path| vec!["format", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 101);
+                assert_eq!(output.status.code().unwrap(), 2);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
                     format!(
-                        "[101] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
+                        "[COM-002] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
                     )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");
@@ -56,11 +56,11 @@ mod format {
             0o444,
             |path| vec!["format", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 103);
+                assert_eq!(output.status.code().unwrap(), 4);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
                     format!(
-                        "[103] Error: Cannot write file \"{path}\".\nHelp: check that the directory exists and that you can write in it\n"
+                        "[COM-004] Error: Cannot write file \"{path}\".\nHelp: check that the directory exists and that you can write in it\n"
                     )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");
@@ -77,11 +77,11 @@ mod run {
             0o244,
             |path| vec!["run", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 101);
+                assert_eq!(output.status.code().unwrap(), 2);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
                     format!(
-                        "[101] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
+                        "[COM-002] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
                     )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");

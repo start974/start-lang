@@ -33,7 +33,7 @@ struct Session {
 
 impl Session {
     /// type `src`: the type of each command, or the error codes
-    fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
+    fn run(&mut self, src: &str) -> std::result::Result<Vec<String>, Vec<u8>> {
         let before = self.clone();
         let typed = self.typed(src);
         if typed.is_err() {
@@ -102,7 +102,7 @@ fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
         .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
-fn type_source(src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
+fn type_source(src: &str) -> std::result::Result<Vec<String>, Vec<u8>> {
     Session::default().run(src)
 }
 
@@ -152,7 +152,7 @@ fn restriction_unfolds_the_type_and_leaves_the_expression() {
 fn every_type_error() {
     assert_eq!(
         type_source("#eval 3 : char.\ndef c : bool := 'x'."),
-        Err(vec![701, 701])
+        Err(vec![2, 2])
     );
 }
 
@@ -161,7 +161,7 @@ fn no_cascade_from_a_broken_definition() {
     // only the original errors: the uses of `a` and `b` fail silently
     assert_eq!(
         type_source("def a : char := 1.\n#eval a.\ndef b := a.\n#check b.\n#eval 2 : bool."),
-        Err(vec![701, 701])
+        Err(vec![2, 2])
     );
 }
 
@@ -170,7 +170,7 @@ fn input_forgotten_after_an_error() {
     let mut session = Session::default();
     assert!(session.run("def a := 1.\n#eval 1 : char.").is_err());
     // `a` was not kept: the input had an error
-    assert_eq!(session.run("#eval a."), Err(vec![501]));
+    assert_eq!(session.run("#eval a."), Err(vec![2]));
     assert!(session.run("def a := 1.").is_ok());
     assert_eq!(session.run("#eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
 }
@@ -228,7 +228,7 @@ fn typed_commands_kept_with_errors() {
 
 /// `src`, a `.scod` file, resolved, inferred and checked: the type of
 /// each expression definition, or the error codes
-fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
+fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
     let sir = lowered(SourceId::File("m.scod".into()), FileKind::Code, src);
     Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
@@ -255,7 +255,7 @@ fn a_forward_use_checked() {
 #[test]
 fn a_cycle_stops_before_the_type_checking() {
     // an error of the resolution: the type checking never sees it
-    assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![505]));
+    assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![5]));
 }
 
 #[test]
@@ -293,10 +293,7 @@ fn a_type_kept_as_given() {
 #[test]
 fn an_inferred_type_checked() {
     // `a : nat`, inferred, used where a `char` is written
-    assert_eq!(
-        type_source("def a := 1.\ndef b : char := a."),
-        Err(vec![701])
-    );
+    assert_eq!(type_source("def a := 1.\ndef b : char := a."), Err(vec![2]));
 }
 
 #[test]
@@ -336,7 +333,7 @@ fn the_error_says_both_types() {
     assert_eq!(
         (err.code(), title, text, expected, found, help),
         (
-            701,
+            2,
             "Type mismatch.".into(),
             "Found type nat.".into(),
             "char".into(),

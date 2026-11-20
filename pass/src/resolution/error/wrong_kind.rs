@@ -42,8 +42,12 @@ impl Spanned for WrongKind {
 }
 
 impl Diagnostic for WrongKind {
-    fn code(&self) -> i32 {
-        503
+    fn tag(&self) -> &'static str {
+        "RES"
+    }
+
+    fn code(&self) -> u8 {
+        3
     }
 
     fn title(&self) -> Message {

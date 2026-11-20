@@ -27,8 +27,12 @@ impl Spanned for DefinedTwice {
 }
 
 impl Diagnostic for DefinedTwice {
-    fn code(&self) -> i32 {
-        504
+    fn tag(&self) -> &'static str {
+        "RES"
+    }
+
+    fn code(&self) -> u8 {
+        4
     }
 
     fn title(&self) -> Message {
