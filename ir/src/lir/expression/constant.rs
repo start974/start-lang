@@ -1,7 +1,6 @@
-use num_bigint::BigUint;
-
-/// natural number, unbounded
-pub type Nat = BigUint;
+/// natural number, as large as the largest integer
+// shortcut: until the sized integers of the vm (step 5)
+pub type Nat = u128;
 
 // ============================================================================
 // Constant

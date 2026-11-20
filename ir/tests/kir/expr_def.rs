@@ -9,7 +9,7 @@ use ir::kir::{
 };
 use ir::kir::{ExprHelp, NameKind};
 use ir::location::{SourceId, Span, Spanned as _};
-use num_bigint::BigUint;
+use ir::number::UInt;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {
@@ -19,7 +19,7 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 }
 
 fn three(start: u32, end: u32) -> Expression {
-    Expression::constant(Constant::Number(node(BigUint::from(3u8), start, end)))
+    Expression::constant(Constant::Number(node(UInt::from(3u8), start, end)))
 }
 
 #[test]

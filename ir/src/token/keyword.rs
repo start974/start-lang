@@ -5,15 +5,17 @@ pub enum Keyword {
     // declarations
     Def,
     Type,
-    // built-ins
+    // built-in types: unsigned integers
     U8,
     U16,
     U32,
     U64,
     U128,
     Usize,
+    // built-in types: others
     Bool,
     Char,
+    // built-in constants
     True,
     False,
 }
@@ -22,16 +24,20 @@ impl Keyword {
     /// its text
     pub fn name(self) -> &'static str {
         match self {
+            // declarations
             Keyword::Def => "def",
             Keyword::Type => "type",
+            // built-in types: unsigned integers
             Keyword::U8 => "u8",
             Keyword::U16 => "u16",
             Keyword::U32 => "u32",
             Keyword::U64 => "u64",
             Keyword::U128 => "u128",
             Keyword::Usize => "usize",
+            // built-in types: others
             Keyword::Bool => "bool",
             Keyword::Char => "char",
+            // built-in constants
             Keyword::True => "true",
             Keyword::False => "false",
         }

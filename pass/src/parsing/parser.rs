@@ -213,7 +213,7 @@ where
 
 /// parse type builtin
 /// ```ebnf
-/// type_builtin := "nat" | "bool" | "char"
+/// type_builtin := "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "bool" | "char"
 /// ```
 pub fn ty_builtin<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::ty::BuiltinType>, Extra<'tokens>>
@@ -221,6 +221,24 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
+        token @ &Token { value: TokenKind::Keyword(Keyword::U8), ..} =>
+            token.with_value(pir::ty::BuiltinType::U8),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::U16), ..} =>
+            token.with_value(pir::ty::BuiltinType::U16),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::U32), ..} =>
+            token.with_value(pir::ty::BuiltinType::U32),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::U64), ..} =>
+            token.with_value(pir::ty::BuiltinType::U64),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::U128), ..} =>
+            token.with_value(pir::ty::BuiltinType::U128),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::Usize), ..} =>
+            token.with_value(pir::ty::BuiltinType::Usize),
+
         token @ &Token { value: TokenKind::Keyword(Keyword::Bool), ..} =>
             token.with_value(pir::ty::BuiltinType::Bool),
 

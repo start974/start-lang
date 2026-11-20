@@ -27,7 +27,12 @@ pub enum Type {
 impl From<BuiltinType> for &Type {
     fn from(builtin: BuiltinType) -> Self {
         match builtin {
-            BuiltinType::Nat => &Type::Builtin(BuiltinType::Nat),
+            BuiltinType::U8 => &Type::Builtin(BuiltinType::U8),
+            BuiltinType::U16 => &Type::Builtin(BuiltinType::U16),
+            BuiltinType::U32 => &Type::Builtin(BuiltinType::U32),
+            BuiltinType::U64 => &Type::Builtin(BuiltinType::U64),
+            BuiltinType::U128 => &Type::Builtin(BuiltinType::U128),
+            BuiltinType::Usize => &Type::Builtin(BuiltinType::Usize),
             BuiltinType::Bool => &Type::Builtin(BuiltinType::Bool),
             BuiltinType::Char => &Type::Builtin(BuiltinType::Char),
         }

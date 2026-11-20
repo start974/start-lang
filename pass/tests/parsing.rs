@@ -20,7 +20,7 @@ fn parse(text: &str) -> Partial<pir::File, Error> {
 
 #[test]
 fn whole_file() {
-    let parsed = parse("def a := 1\n#eval a\n#eval (a : nat)");
+    let parsed = parse("def a := 1\n#eval a\n#eval (a : u8)");
     assert!(parsed.is_ok());
     assert_eq!(parsed.value.commands.len(), 3);
 }
@@ -87,8 +87,8 @@ fn only_error(text: &str) -> [Option<String>; 3] {
 
 #[test]
 fn a_keyword_is_never_a_name() {
-    let [_, _, found] = only_error("#help nat");
-    assert_eq!(found.as_deref(), Some("KEYWORD \"nat\""));
+    let [_, _, found] = only_error("#help u8");
+    assert_eq!(found.as_deref(), Some("KEYWORD \"u8\""));
     let [_, _, found] = only_error("def true := 1");
     assert_eq!(found.as_deref(), Some("KEYWORD \"true\""));
 }
@@ -132,7 +132,7 @@ fn eval(text: &str) -> pir::Expression {
 fn every_command_with_each_keyword() {
     use pir::Command;
     let keywords: Vec<_> = commands(
-        "def a := 1 type T := nat
+        "def a := 1 type T := u8
          #eval a #check a #help a",
     )
     .into_iter()
@@ -164,14 +164,14 @@ fn constants() {
 #[test]
 fn typed_expression_in_parentheses() {
     use pir::{Expression, Type};
-    let Expression::Paren(paren) = eval("#eval (1 : nat)") else {
+    let Expression::Paren(paren) = eval("#eval (1 : u8)") else {
         panic!("not in parentheses")
     };
     let Expression::Typed { expr, ty, .. } = *paren.inner else {
         panic!("not typed")
     };
     assert!(matches!(*expr, Expression::Constant(_)));
-    assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Nat));
+    assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::U8));
 
     let Expression::Typed { ty, .. } = eval("#eval x : T") else {
         panic!("not typed")
@@ -225,4 +225,20 @@ fn tokens_without_end_of_input_give_an_empty_file() {
     let file = parsed.value;
     assert_eq!((file.source, file.kind), (source, FileKind::Sandbox));
     assert!(file.commands.is_empty() && file.end.is_none());
+}
+
+#[test]
+fn every_unsigned_integer_type_is_a_builtin_type() {
+    use pir::ty::BuiltinType::{U8, U16, U32, U64, U128, Usize};
+    use pir::{Expression, Type};
+    let types = [U8, U16, U32, U64, U128, Usize];
+    for (ty, expected) in ["u8", "u16", "u32", "u64", "u128", "usize"]
+        .into_iter()
+        .zip(types)
+    {
+        let Expression::Typed { ty, .. } = eval(&format!("#eval 1 : {ty}")) else {
+            panic!("not typed")
+        };
+        assert!(matches!(ty, Type::Builtin(b) if b.value == expected));
+    }
 }

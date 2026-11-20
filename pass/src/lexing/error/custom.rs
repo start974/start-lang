@@ -1,4 +1,4 @@
-//! The errors the lexer reports itself (202–208).
+//! The errors the lexer reports itself (202–210).
 
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
@@ -19,6 +19,8 @@ pub(in crate::lexing) enum Custom {
     /// a character of a number not a digit of its `Base`: the number is read
     /// up to it
     InvalidDigit(Base),
+    /// a number above `u128::MAX`: the number is read as `u128::MAX`
+    TooLarge,
     /// the character is kept
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
@@ -28,7 +30,7 @@ pub(in crate::lexing) enum Custom {
 }
 
 impl Custom {
-    const ALL: [Custom; 12] = [
+    const ALL: [Custom; 13] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::WithoutDigit(Base::Hex),
@@ -38,6 +40,7 @@ impl Custom {
         Custom::InvalidDigit(Base::Oct),
         Custom::InvalidDigit(Base::Bin),
         Custom::InvalidDigit(Base::Dec),
+        Custom::TooLarge,
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
@@ -54,6 +57,7 @@ impl Custom {
             Custom::InvalidEscape => 7,
             Custom::UnescapedCharacter => 8,
             Custom::EmptyCharacter => 9,
+            Custom::TooLarge => 10,
         }
     }
 
@@ -67,6 +71,7 @@ impl Custom {
             Custom::InvalidEscape => "Invalid escape",
             Custom::UnescapedCharacter => "Unescaped character",
             Custom::EmptyCharacter => "Empty character",
+            Custom::TooLarge => "Number too large",
         }
     }
 
@@ -78,6 +83,7 @@ impl Custom {
             Custom::InvalidDigit(base) => format!("invalid {} digit", base.name()),
             Custom::UnescapedCharacter => "unescaped character".into(),
             Custom::EmptyCharacter => "empty character".into(),
+            Custom::TooLarge => "number above the largest integer".into(),
             Custom::UnknownCommand => "unknown command".into(),
         }
     }
@@ -91,6 +97,7 @@ impl Custom {
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
             Custom::UnknownCommand => "the command is skipped",
+            Custom::TooLarge => "the number is read as the largest integer, `u128::MAX`",
         }
     }
 
@@ -109,6 +116,9 @@ impl Custom {
             }
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
             Custom::UnknownCommand => Message::text("write one of the commands of the note"),
+            Custom::TooLarge => Message::text(
+                "write a number up to 340282366920938463463374607431768211455 (`u128::MAX`)",
+            ),
         }
     }
 
@@ -136,7 +146,7 @@ impl Custom {
                     token::Symbol::COMMANDS.map(|command| format!("\"{command}\"")),
                 );
             }
-            Custom::EmptyCharacter => return Message::nil(),
+            Custom::EmptyCharacter | Custom::TooLarge => return Message::nil(),
         };
         Message::items(items)
     }
@@ -159,7 +169,7 @@ impl Custom {
     }
 }
 
-/// an error the lexer reports itself (202–208), with the text it covers
+/// an error the lexer reports itself (202–210), with the text it covers
 #[derive(Debug, Clone)]
 pub struct CustomError {
     custom: Custom,

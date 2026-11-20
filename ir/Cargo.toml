@@ -6,5 +6,4 @@ edition = "2024"
 [dependencies]
 location = { path = "../location" }
 
-num-bigint = "0.4.6"
 pretty = "0.12.5"

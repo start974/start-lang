@@ -166,7 +166,7 @@ character := CHAR
 
 - `type`: a type
 - `type_variable`: a type variable
-- `type_builtin`: a built-in type, `nat`, `bool` or `char`
+- `type_builtin`: a built-in type, `u8` … `usize`, `bool` or `char`
 
 ```ebnf
 type :=
@@ -174,7 +174,7 @@ type :=
 | type_variable
 
 type_variable := IDENTIFIER
-type_builtin := "nat" | "bool" | "char"
+type_builtin := "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "bool" | "char"
 ```
 
 ### Type definition
