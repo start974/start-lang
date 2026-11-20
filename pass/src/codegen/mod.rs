@@ -44,7 +44,7 @@ impl Generating for tir::Module {
 /// the constant, its type erased
 fn constant(constant: &tir::Constant) -> lir::Constant {
     match constant {
-        tir::Constant::Number(n) => lir::Constant::Nat(n.value.get()),
+        tir::Constant::Number(n) => n.value.clone().into(),
         tir::Constant::Bool(b) => lir::Constant::Bool(b.value),
         tir::Constant::Character(c) => lir::Constant::Char(c.value),
     }

@@ -1,8 +1,8 @@
 //! `Generating`: the `lir::Module` of a `tir::Module`
 
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _};
 use ir::location::{SourceId, Span};
-use ir::tir::ty::BuiltinType;
 use ir::{lir, tir};
 use pass::codegen::Generating as _;
 
@@ -23,7 +23,7 @@ fn globals_in_the_order_of_the_ids_then_main() {
     let mut ids = kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
     let mut declare = |name: &str| ids.declare_expr(node(name.to_string()));
     let [b, a, eval, type_of] = ["b", "a", "_", "_"].map(&mut declare);
-    let use_of = |id| tir::Expression::Variable(node(id), tir::Type::Builtin(BuiltinType::Nat));
+    let use_of = |id| tir::Expression::Variable(node(id), tir::Type::Builtin(Unsigned::U8.into()));
     let named =
         |id, name: &str, body| tir::ExprDef::new(id, tir::Name::from(node(name.to_string())), body);
     let fresh = |id, body| tir::ExprDef::new(id, tir::Name::fresh(), body);
@@ -48,7 +48,7 @@ fn globals_in_the_order_of_the_ids_then_main() {
                 lir::Global {
                     id: b,
                     symbol: "b".to_string(),
-                    init: lir::Expression::Constant(lir::Constant::Nat(1u8.into())),
+                    init: lir::Expression::Constant(lir::Constant::U8(1)),
                 },
                 lir::Global {
                     id: a,

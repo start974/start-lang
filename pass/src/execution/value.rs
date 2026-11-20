@@ -9,7 +9,12 @@ use pretty::RcDoc;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
-    Nat(lir::Nat),
+    U8(u8),
+    U16(u16),
+    U32(u32),
+    U64(u64),
+    U128(Box<u128>),
+    Usize(usize),
     Bool(bool),
     Char(char),
 }
@@ -20,11 +25,21 @@ impl Pretty for Value {
 
     fn pretty(&self) -> RcDoc<'_, Ann> {
         match self {
-            Self::Nat(n) => RcDoc::text(grouped(&n.to_string())).annotate(Ann::Number),
+            Self::U8(n) => number(n),
+            Self::U16(n) => number(n),
+            Self::U32(n) => number(n),
+            Self::U64(n) => number(n),
+            Self::U128(n) => number(n),
+            Self::Usize(n) => number(n),
             Self::Bool(b) => RcDoc::text(b.to_string()).annotate(Ann::Boolean),
             Self::Char(c) => RcDoc::text(character(*c)).annotate(Ann::Character),
         }
     }
+}
+
+/// the integer `n`, by groups of 3 digits
+fn number<'a>(n: &impl ToString) -> RcDoc<'a, Ann> {
+    RcDoc::text(grouped(&n.to_string())).annotate(Ann::Number)
 }
 
 /// `digits` by groups of 3, from the right, separated by `_`
@@ -42,7 +57,12 @@ fn grouped(digits: &str) -> String {
 impl From<&lir::Constant> for Value {
     fn from(c: &lir::Constant) -> Self {
         match c {
-            lir::Constant::Nat(n) => Self::Nat(n.clone()),
+            lir::Constant::U8(n) => Self::U8(n.clone()),
+            lir::Constant::U16(n) => Self::U16(n.clone()),
+            lir::Constant::U32(n) => Self::U32(n.clone()),
+            lir::Constant::U64(n) => Self::U64(n.clone()),
+            lir::Constant::U128(n) => Self::U128(n.clone()),
+            lir::Constant::Usize(n) => Self::Usize(n.clone()),
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Char(c) => Self::Char(*c),
         }
@@ -57,8 +77,8 @@ mod tests {
     #[test]
     fn printed_as_constants() {
         let shown = |v: Value| Plain.string_of(&v);
-        assert_eq!(shown(Value::Nat(1234567u32.into())), "1_234_567");
-        assert_eq!(shown(Value::Nat(123u32.into())), "123");
+        assert_eq!(shown(Value::U32(1234567)), "1_234_567");
+        assert_eq!(shown(Value::U8(123)), "123");
         assert_eq!(shown(Value::Bool(true)), "true");
         assert_eq!(shown(Value::Char('\n')), "'\\n'");
     }

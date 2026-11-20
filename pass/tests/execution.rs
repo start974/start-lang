@@ -23,7 +23,7 @@ fn global(id: ExprId, init: Expression) -> Global {
 }
 
 fn nat(n: u8) -> Value {
-    Value::Nat(n.into())
+    Value::U8(n)
 }
 
 #[test]
@@ -32,7 +32,7 @@ fn the_globals_in_order_then_main() {
     let (a, b, e) = (ids[0], ids[1], ids[2]);
     let module = Module {
         globals: vec![
-            global(a, Expression::Constant(Constant::Nat(3u8.into()))),
+            global(a, Expression::Constant(Constant::U8(3))),
             global(b, Expression::Global(a)),
         ],
         main: vec![Output {

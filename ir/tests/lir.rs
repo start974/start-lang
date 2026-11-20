@@ -1,5 +1,6 @@
 //! `lir`: the printing of a module, its constants
 
+use ir::builtin::UInt;
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
 use ir::lir::printer::{Plain, Pretty, Printer as _};
 use ir::lir::{Constant, Expression, Global, Module, Output};
@@ -14,7 +15,7 @@ where
 
 #[test]
 fn a_constant_of_each_type() {
-    assert_eq!(printed(&Constant::Nat(42u8.into())), "42");
+    assert_eq!(printed(&Constant::U8(42)), "42");
     assert_eq!(printed(&Constant::Bool(true)), "true");
     assert_eq!(printed(&Constant::Char('c')), "'c'");
     assert_eq!(printed(&Constant::Char('\'')), "'\\''");
@@ -29,7 +30,7 @@ fn definitions_then_main() {
         globals: vec![Global {
             id: a,
             symbol: "a".to_string(),
-            init: Expression::Constant(Constant::Nat(3u8.into())),
+            init: Expression::Constant(Constant::U8(3)),
         }],
         main: vec![Output {
             id: eval,
@@ -61,4 +62,28 @@ fn a_global_of_a_previous_module_and_an_empty_main() {
         printed(&module),
         "(* --- definitions --- *)\nglobal #1.0 (* b *) := #0.0\n\n(* --- main --- *)"
     );
+}
+
+#[test]
+fn a_constant_from_a_value() {
+    assert_eq!(Constant::from(7u16), Constant::U16(7));
+    assert_eq!(Constant::from(7usize), Constant::Usize(7));
+    assert_eq!(Constant::from(7u128), Constant::U128(Box::new(7)));
+    assert_eq!(Constant::from(true), Constant::Bool(true));
+    assert_eq!(Constant::from('c'), Constant::Char('c'));
+}
+
+#[test]
+fn a_constant_from_a_number_keeps_its_type() {
+    assert_eq!(Constant::from(UInt::from(42u32)), Constant::U8(42));
+    assert_eq!(Constant::from(UInt::from(300u32)), Constant::U16(300));
+    assert_eq!(
+        Constant::from(UInt::from(u128::MAX)),
+        Constant::from(u128::MAX)
+    );
+}
+
+#[test]
+fn a_constant_takes_16_bytes() {
+    assert_eq!(std::mem::size_of::<Constant>(), 16);
 }
