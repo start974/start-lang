@@ -13,7 +13,6 @@ use pass::parsing::{Error, Parsing as _};
 /// the commands of `text` parsed, and every parsing error
 fn parse(text: &str) -> Partial<pir::File, Error> {
     text.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
-        .map_errors(pass::Error::from)
         .into_result()
         .unwrap_or_else(|_| panic!("lexing error in {text}"))
         .parse()
@@ -38,8 +37,8 @@ fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
     let source = SourceId::File("test.scod".into());
     let file = "def a := 1."
         .lex(source.clone(), FileKind::Code)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse());
+        .value
+        .parse();
     assert_eq!(
         (file.value.source, file.value.kind),
         (source, FileKind::Code)

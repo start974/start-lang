@@ -9,17 +9,19 @@ use ir::sir::printer::{Plain, Printer};
 use ir::token::DocComment;
 use ir::{pir, sir};
 use pass::lexing::Lexing as _;
-use pass::lowering::Lowering as _;
+use pass::lowering::{Error, Lowering as _};
 use pass::parsing::Parsing as _;
 use sir::ty::BuiltinType;
 use std::ops::Range;
 
 /// `src`, of `kind`, lexed, parsed and lowered, with every error
-fn lowered(kind: FileKind, src: &str) -> Partial<sir::File, pass::Error> {
+fn lowered(kind: FileKind, src: &str) -> Partial<sir::File, Error> {
     src.lex(SourceId::File("test".into()), kind)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
+        .into_result()
+        .ok()
+        .and_then(|tokens| tokens.parse().into_result().ok())
+        .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
+        .lower()
 }
 
 /// `src`, a sandbox, lexed, parsed and lowered

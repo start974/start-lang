@@ -15,11 +15,11 @@
 //! tool (`startlang/src/run.rs`, the TUI, the LSP) chains the passes on a
 //! text, and prints the representations `--debug` asks for. The formatter
 //! alone chains `lexing`, `parsing` and `formatting` (`pir` → `pir`), then
-//! prints `pir`. `Error` holds the errors of every pass, each one turned
-//! into it by `From`: `Partial::and_then` turns those of the next pass.
+//! prints `pir`. Each pass has its error; a tool holds those of the passes
+//! it chains in its own, each one turned into it by `From`:
+//! `Partial::and_then` turns those of the next pass.
 
 pub mod codegen;
-mod error;
 pub mod execution;
 pub mod formatting;
 pub mod inference;
@@ -29,5 +29,3 @@ pub mod parsing;
 pub mod resolution;
 pub mod type_checking;
 mod utils;
-
-pub use error::Error;

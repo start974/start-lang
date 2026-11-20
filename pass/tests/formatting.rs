@@ -24,10 +24,10 @@ impl Printer<Ann> for Plain {
 /// `src` parsed
 fn parse(src: &str) -> pir::File {
     src.lex(SourceId::File("test.snbx".into()), FileKind::Sandbox)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
         .into_result()
-        .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
+        .ok()
+        .and_then(|tokens| tokens.parse().into_result().ok())
+        .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
 /// `src` parsed, formatted, printed

@@ -13,11 +13,11 @@ use pass::resolution::{self, Resolving as _};
 /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
 fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
     src.lex(source, kind)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
         .into_result()
-        .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
+        .ok()
+        .and_then(|tokens| tokens.parse().into_result().ok())
+        .and_then(|pir| pir.lower().into_result().ok())
+        .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
 /// `module` printed

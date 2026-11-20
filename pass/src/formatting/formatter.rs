@@ -198,12 +198,11 @@ fn documentation(doc: Documentation) -> Documentation {
 
 /// `text`, a sandbox, formatted; `None` if it has an error: kept as written
 fn code(text: &str) -> Option<String> {
-    let file = text
+    let tokens = text
         .lex(SourceId::Unknown, FileKind::Sandbox)
-        .map_errors(crate::Error::from)
-        .and_then(|tokens| tokens.parse())
         .into_result()
         .ok()?;
+    let file = tokens.parse().into_result().ok()?;
     Some(format!("{}\n", Plain.string_of(&file.format()).trim_end()))
 }
 

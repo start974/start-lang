@@ -15,11 +15,11 @@ use pass::resolution::{Env, Graph, Target};
 /// `src`, a file of `kind`, lexed, parsed and lowered
 fn file(src: &str, kind: FileKind) -> sir::File {
     src.lex(SourceId::File("m.snbx".into()), kind)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
         .into_result()
-        .unwrap_or_else(|_| panic!("lexing or parsing error in {src}"))
+        .ok()
+        .and_then(|tokens| tokens.parse().into_result().ok())
+        .and_then(|pir| pir.lower().into_result().ok())
+        .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
 /// the edges of each vertex of `graph`, by name

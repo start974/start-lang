@@ -4,20 +4,21 @@
 mod env;
 
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
-use diagnostic::{Diagnostic as _, ResultErrors as _};
+use diagnostic::{Diagnostic, ResultErrors as _};
 use ir::kir::{Documented as _, Named as _};
 use ir::location::FileKind;
-use ir::location::{SourceId, Spanned as _};
+use ir::location::SourceId;
 use ir::tir;
 use ir::tir::TypeEnv as _;
 use ir::tir::Typed as _;
 use ir::tir::ty::BuiltinType;
+use location::Spanned;
 use pass::inference::{self, Inferring as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
 use pass::resolution::{self, Resolving as _};
-use pass::type_checking::{Env, TypeChecking as _};
+use pass::type_checking::{self, Env, TypeChecking as _};
 
 /// the passes up to the type checking, on the inputs of one project; an
 /// input with errors is forgotten, as `compile` does
@@ -57,14 +58,11 @@ impl Session {
             .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
     }
 
-    fn typed(&mut self, src: &str) -> Result<tir::Module, Vec<pass::Error>> {
+    fn typed(&mut self, src: &str) -> Result<tir::Module, Vec<Error>> {
         // a module per input, named as in the TUI
         self.inputs += 1;
-        src.lex(SourceId::Tui(self.inputs), FileKind::Sandbox)
-            .map_errors(pass::Error::from)
-            .and_then(|tokens| tokens.parse())
-            .and_then(|pir| pir.lower())
-            .into_result()
+        let sir = lowered(SourceId::Tui(self.inputs), FileKind::Sandbox, src);
+        Ok::<_, Vec<Error>>(sir)
             .then(|sir| sir.resolve(&self.resolver).into_result())
             .map(|kir| kir.infer(&self.inference))
             .inspect(|kir| self.inference.keep(kir))
@@ -72,6 +70,36 @@ impl Session {
             .then(|kir| kir.type_check(&self.env))
             .inspect(|tir| self.env.keep(tir))
     }
+}
+
+/// the errors of the passes these tests check: the resolution, the type
+/// checking
+#[derive(Debug, Clone, Spanned, Diagnostic)]
+enum Error {
+    Resolution(resolution::Error),
+    TypeChecking(type_checking::Error),
+}
+
+impl From<resolution::Error> for Error {
+    fn from(err: resolution::Error) -> Self {
+        Error::Resolution(err)
+    }
+}
+
+impl From<type_checking::Error> for Error {
+    fn from(err: type_checking::Error) -> Self {
+        Error::TypeChecking(err)
+    }
+}
+
+/// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
+fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
+    src.lex(source, kind)
+        .into_result()
+        .ok()
+        .and_then(|tokens| tokens.parse().into_result().ok())
+        .and_then(|pir| pir.lower().into_result().ok())
+        .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
 fn type_source(src: &str) -> std::result::Result<Vec<String>, Vec<i32>> {
@@ -201,11 +229,8 @@ fn typed_commands_kept_with_errors() {
 /// `src`, a `.scod` file, resolved, inferred and checked: the type of
 /// each expression definition, or the error codes
 fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<i32>> {
-    src.lex(SourceId::File("m.scod".into()), FileKind::Code)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
-        .into_result()
+    let sir = lowered(SourceId::File("m.scod".into()), FileKind::Code, src);
+    Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
         .map(|kir| kir.infer(&inference::Env::default()))
         .then(|kir| kir.type_check(&Env::default()))
@@ -235,12 +260,12 @@ fn a_cycle_stops_before_the_type_checking() {
 
 #[test]
 fn a_forward_type_kept() {
-    let tir = "type A := B.\ntype B := char."
-        .lex(SourceId::File("m.scod".into()), FileKind::Code)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
-        .into_result()
+    let sir = lowered(
+        SourceId::File("m.scod".into()),
+        FileKind::Code,
+        "type A := B.\ntype B := char.",
+    );
+    let tir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
         .map(|kir| kir.infer(&inference::Env::default()))
         .then(|kir| kir.type_check(&Env::default()))
@@ -276,12 +301,12 @@ fn an_inferred_type_checked() {
 
 #[test]
 fn the_env_unchanged_by_a_module() {
-    let kir = "type T := bool.\ndef a : T := true."
-        .lex(SourceId::Tui(1), FileKind::Sandbox)
-        .map_errors(pass::Error::from)
-        .and_then(|tokens| tokens.parse())
-        .and_then(|pir| pir.lower())
-        .into_result()
+    let sir = lowered(
+        SourceId::Tui(1),
+        FileKind::Sandbox,
+        "type T := bool.\ndef a : T := true.",
+    );
+    let kir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
         .map(|kir| kir.infer(&inference::Env::default()))
         .ok()
