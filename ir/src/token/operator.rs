@@ -4,7 +4,6 @@ pub enum Operator {
     EqDef,
     LParen,
     RParen,
-    Dot,
 }
 
 impl std::fmt::Display for Operator {
@@ -14,7 +13,6 @@ impl std::fmt::Display for Operator {
             Operator::EqDef => write!(f, ":="),
             Operator::LParen => write!(f, "("),
             Operator::RParen => write!(f, ")"),
-            Operator::Dot => write!(f, "."),
         }
     }
 }

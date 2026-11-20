@@ -134,10 +134,9 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
         Operator::EqDef,
         Operator::LParen,
         Operator::RParen,
-        Operator::Dot,
     ]
     .map(|op| op.to_string());
-    assert_eq!(operators, [":", ":=", "(", ")", "."]);
+    assert_eq!(operators, [":", ":=", "(", ")"]);
 }
 
 /// one token of each kind
@@ -151,7 +150,7 @@ fn kinds() -> Vec<TokenKind> {
             text: "0xff".into(),
         }),
         TokenKind::Character('c'),
-        TokenKind::Operator(Operator::Dot),
+        TokenKind::Operator(Operator::LParen),
         TokenKind::EndOfInput,
     ]
 }
@@ -161,7 +160,7 @@ fn each_kind_displayed_as_written() {
     let shown: Vec<_> = kinds().iter().map(ToString::to_string).collect();
     assert_eq!(
         shown,
-        ["a", "def", "#eval", "0xff", "'c'", ".", "end of input"]
+        ["a", "def", "#eval", "0xff", "'c'", "(", "end of input"]
     );
 }
 
@@ -182,7 +181,7 @@ fn a_stream_one_token_per_line_with_its_comments() {
     assert_eq!(
         Plain.string_of(&stream),
         "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\nCOMMAND(#eval)\nNUMBER(0xff)\n\
-         CHAR('c')\nOPERATOR(.)\nEND_OF_INPUT"
+         CHAR('c')\nOPERATOR(()\nEND_OF_INPUT"
     );
     assert_eq!(
         (stream.source(), stream.kind()),

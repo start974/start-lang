@@ -378,7 +378,6 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
         just(':').to(token::Operator::Colon),
         just('(').to(token::Operator::LParen),
         just(')').to(token::Operator::RParen),
-        just('.').to(token::Operator::Dot),
     ))
 }
 
@@ -391,8 +390,7 @@ pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<Err
 /// tokens := (trivia(TOKEN) trailing)* trivia(EOI)
 /// trailing := (INLINE_WS* COMMENT | INLINE_WS* DOC)*
 /// ```
-/// the comments written after a `.` on its line are its own (`trailing`):
-/// they document nothing after it; after another token, they go before the
+/// the comments written after a token on its line (`trailing`) go before the
 /// next one
 pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<ErrorChumsky<'src>>>
 {
@@ -435,13 +433,13 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
         .repeated()
         .collect::<Vec<_>>()
         .then(end_of_input())
-        .map(|(tokens, end)| only_the_dot_trailing(tokens.into_iter().chain([end])))
+        .map(|(tokens, end)| trailing_before_next(tokens.into_iter().chain([end])))
 }
 
-/// `tokens`, where only a `.` keeps its trailing comments: those of another
-/// token go first in the trivia of the next one; a token skipped (`None`) is
-/// dropped, its trivia going to the next one
-fn only_the_dot_trailing(
+/// `tokens`, where the trailing comments of a token go first in the trivia of
+/// the next one; a token skipped (`None`) is dropped, its trivia going to the
+/// next one
+fn trailing_before_next(
     tokens: impl Iterator<Item = Token<Option<TokenKind>>>,
 ) -> Vec<Token<TokenKind>> {
     let mut carried = Vec::new();
@@ -456,9 +454,7 @@ fn only_the_dot_trailing(
                 carried.extend(token.take_trailing());
                 return None;
             };
-            if value != TokenKind::Operator(token::Operator::Dot) {
-                carried = token.take_trailing();
-            }
+            carried = token.take_trailing();
             Some(token.map(|_| value))
         })
         .collect()

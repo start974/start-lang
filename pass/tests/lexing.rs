@@ -4,7 +4,7 @@ use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic as _, Message};
 use ir::location::{FileKind, SourceId, Spanned as _};
-use ir::token::{Comment, DocComment, Number, Operator, Token, TokenKind, TokenStream, Trivia};
+use ir::token::{Comment, DocComment, Number, Token, TokenKind, TokenStream, Trivia};
 use pass::lexing::{Error, Lexing};
 
 /// `text` lexed, with its errors
@@ -33,11 +33,9 @@ fn tokens(text: &str) -> Vec<TokenKind> {
 
 #[test]
 fn whole_source_up_to_end_of_input() {
-    let tokens = tokens("#eval 1.\n#eval 2.  (* end *)\n");
-    assert_eq!(tokens.len(), 7);
-    assert_eq!(tokens[2], TokenKind::Operator(Operator::Dot));
-    assert_eq!(tokens[5], TokenKind::Operator(Operator::Dot));
-    assert_eq!(tokens[6], TokenKind::EndOfInput);
+    let tokens = tokens("#eval 1\n#eval 2  (* end *)\n");
+    assert_eq!(tokens.len(), 5);
+    assert_eq!(tokens[4], TokenKind::EndOfInput);
 }
 
 /// the trivia before the first token of `text`
@@ -48,7 +46,7 @@ fn leading(text: &str) -> Vec<Trivia> {
 #[test]
 fn documentation_stuck_to_the_definition() {
     assert_eq!(
-        leading("(** doc of a *)\ndef a := 1."),
+        leading("(** doc of a *)\ndef a := 1"),
         vec![DocComment::from(" doc of a ").into()]
     );
 }
@@ -57,7 +55,7 @@ fn documentation_stuck_to_the_definition() {
 fn documentation_separated_by_a_blank_line() {
     // the module documentation: the blank line after it is kept
     assert_eq!(
-        leading("(** module *)\n\n(** doc of a *)\ndef a := 1."),
+        leading("(** module *)\n\n(** doc of a *)\ndef a := 1"),
         vec![
             DocComment::from(" module ").into(),
             Trivia::BlankLines,
@@ -69,7 +67,7 @@ fn documentation_separated_by_a_blank_line() {
 #[test]
 fn blank_line_with_spaces() {
     assert_eq!(
-        leading("(** module *)\n  \t\ndef a := 1."),
+        leading("(** module *)\n  \t\ndef a := 1"),
         vec![DocComment::from(" module ").into(), Trivia::BlankLines]
     );
 }
@@ -80,20 +78,9 @@ fn lex(text: &str) -> Vec<Token<TokenKind>> {
 }
 
 #[test]
-fn comments_after_a_dot_on_its_line_are_its_own() {
-    // `def a := 1 .` then `def`: the doc documents nothing after the dot
-    let tokens = lex("def a := 1. (** d *) (* c *)\ndef b := 2.");
-    assert_eq!(
-        tokens[4].trailing(),
-        vec![DocComment::from(" d ").into(), Comment::from(" c ").into()]
-    );
-    assert!(tokens[5].leading().is_empty());
-}
-
-#[test]
-fn comments_after_other_tokens_go_before_the_next() {
-    // after `#eval`: before `1`; on the line after the dot: before `def`
-    let tokens = lex("#eval (* x *) 1.\n(* c *) def b := 2.");
+fn comments_after_a_token_go_before_the_next() {
+    // after `#eval`: before `1`; on the line after `1`: before `def`
+    let tokens = lex("#eval (* x *) 1\n(* c *) def b := 2");
     assert!(tokens.iter().all(|token| token.trailing().is_empty()));
     assert_eq!(tokens[1].leading(), vec![Comment::from(" x ").into()]);
     assert_eq!(tokens[3].leading(), vec![Comment::from(" c ").into()]);
@@ -101,13 +88,13 @@ fn comments_after_other_tokens_go_before_the_next() {
 
 #[test]
 fn tokens_keep_their_source() {
-    let tokens = tokens_of("#eval 1.");
+    let tokens = tokens_of("#eval 1");
     assert_eq!(tokens.source(), &SourceId::File("test.snbx".into()));
 }
 
 #[test]
 fn spans_are_positions_in_the_source() {
-    let tokens = tokens_of("  #eval 1.");
+    let tokens = tokens_of("  #eval 1");
     assert_eq!(tokens.iter().next().unwrap().span().start(), 2);
 }
 
@@ -356,7 +343,7 @@ fn a_command_is_one_token() {
 
 #[test]
 fn an_unknown_command_is_one_error_and_skipped() {
-    let (messages, tokens) = only_error("(* c *) #evl 1.");
+    let (messages, tokens) = only_error("(* c *) #evl 1");
     assert_eq!(
         messages,
         [
@@ -366,7 +353,7 @@ fn an_unknown_command_is_one_error_and_skipped() {
         ]
     );
     // the commands available, in the note
-    let [_, expected, _] = text_and_found("#evl 1.");
+    let [_, expected, _] = text_and_found("#evl 1");
     assert_eq!(
         expected.as_deref(),
         Some("- \"#eval\"\n- \"#check\"\n- \"#help\"")
@@ -382,7 +369,7 @@ fn an_unknown_command_is_one_error_and_skipped() {
 
 #[test]
 fn a_dollar_is_an_unexpected_character() {
-    let (messages, _) = only_error("$ 1.");
+    let (messages, _) = only_error("$ 1");
     assert_eq!(messages[0], Some("unexpected character.".into()));
 }
 
@@ -464,7 +451,7 @@ fn text_and_found(text: &str) -> [Option<String>; 3] {
 #[test]
 fn unexpected_character_names_it_in_found() {
     assert_eq!(
-        text_and_found("#eval $."),
+        text_and_found("#eval $"),
         [
             Some("unexpected character.".into()),
             Some("TOKEN".into()),
@@ -490,9 +477,9 @@ fn every_lexing_error_is_reported() {
     let Partial {
         value: tokens,
         errors,
-    } = lexed("#eval 1 $ 2.\n#eval 3 ~ 4.");
+    } = lexed("#eval 1 $ 2\n#eval 3 ~ 4");
     assert_eq!(errors.len(), 2);
-    assert!(!lexed("#eval 1 $ 2.").is_ok());
+    assert!(!lexed("#eval 1 $ 2").is_ok());
     // each error says how it was corrected
     for err in &errors {
         let recovery = shown(err.recovery());
