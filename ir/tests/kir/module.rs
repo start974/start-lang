@@ -87,7 +87,7 @@ fn help_on_a_type_shows_a_type() {
 
         fn write(&self, ann: &Ann, text: &str, out: &mut impl std::fmt::Write) -> std::fmt::Result {
             match ann {
-                Ann::TyVar => write!(out, "[{text}]"),
+                Ann::TypeVariable => write!(out, "[{text}]"),
                 _ => out.write_str(text),
             }
         }

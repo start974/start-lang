@@ -49,7 +49,7 @@ $ startlang run three.snbx
    │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
-   │       Expected: pattern
+   │       Expected: expression_variable
    │       Found:    ":="
    │       Recovery: the command is skipped up to the next command
 ───╯

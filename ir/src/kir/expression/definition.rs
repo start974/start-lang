@@ -120,7 +120,7 @@ where
 
     fn pretty(&self) -> RcDoc<'_, Ann> {
         RcDoc::text(self.def.name())
-            .annotate(Ann::DefVar)
+            .annotate(Ann::DefinitionVariable)
             .append(RcDoc::space())
             .append(RcDoc::text(":").annotate(Ann::Operator))
             .append(RcDoc::softline())

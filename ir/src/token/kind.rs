@@ -1,6 +1,6 @@
 //! The kind of a token: what the lexer read.
 
-use super::{Command, Keyword};
+use super::{Keyword, Symbol};
 use num_bigint::BigUint;
 
 /// a number as written: its value, and its text
@@ -15,13 +15,9 @@ pub struct Number {
 pub enum TokenKind {
     Identifier(String),
     Keyword(Keyword),
-    Command(Command),
+    Symbol(Symbol),
     Number(Number),
     Character(char),
-    Colon,
-    EqDef,
-    LParen,
-    RParen,
     EndOfInput,
 }
 
@@ -30,13 +26,9 @@ impl std::fmt::Display for TokenKind {
         match self {
             TokenKind::Identifier(s) => write!(f, "{s}"),
             TokenKind::Keyword(keyword) => write!(f, "{keyword}"),
-            TokenKind::Command(command) => write!(f, "{command}"),
+            TokenKind::Symbol(symbol) => write!(f, "{symbol}"),
             TokenKind::Number(n) => write!(f, "{}", n.text),
             TokenKind::Character(c) => write!(f, "'{c}'"),
-            TokenKind::Colon => write!(f, ":"),
-            TokenKind::EqDef => write!(f, ":="),
-            TokenKind::LParen => write!(f, "("),
-            TokenKind::RParen => write!(f, ")"),
             TokenKind::EndOfInput => write!(f, "end of input"),
         }
     }

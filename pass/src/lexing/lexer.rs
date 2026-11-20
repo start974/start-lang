@@ -5,7 +5,7 @@ use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
 use ir::token;
-use ir::token::{Comment, DocComment, Number, Token, TokenKind, Trivia};
+use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
 
 // ===========================================================================
@@ -141,25 +141,38 @@ pub fn keyword<'src>() -> impl Parser<'src, &'src str, token::Keyword, Err<Error
 }
 
 // ===========================================================================
-// Command
+// Symbol
 // ===========================================================================
+/// lex an operator
+fn operator<'src>() -> impl Parser<'src, &'src str, Symbol, Err<ErrorChumsky<'src>>> {
+    choice((
+        just(":=").to(Symbol::EqDef),
+        just(':').to(Symbol::Colon),
+        just('(').to(Symbol::LParen),
+        just(')').to(Symbol::RParen),
+    ))
+}
+
 /// lex a command of a sandbox, `#` then its name, one token; another name, or
 /// none, is an error (`Custom::UnknownCommand`), the token skipped (`None`)
-/// ```ebnf
-/// COMMAND := "#" IDENTIFIER
-/// ```
-pub fn command<'src>()
--> impl Parser<'src, &'src str, Option<token::Command>, Err<ErrorChumsky<'src>>> {
+fn command<'src>() -> impl Parser<'src, &'src str, Option<Symbol>, Err<ErrorChumsky<'src>>> {
     just('#')
         .ignore_then(identifier().or_not())
         .validate(|name, e, emitter| {
-            let command = name.as_deref().and_then(token::Command::of);
+            let command = name.as_deref().and_then(Symbol::command);
             if command.is_none() {
                 emitter.emit(Rich::custom(e.span(), Custom::UnknownCommand.message()));
             }
             command
         })
-        .labelled("COMMAND")
+}
+
+/// lex a symbol, `None` for an unknown command
+/// ```ebnf
+/// SYMBOL := ":=" | ":" | "(" | ")" | "#eval" | "#check" | "#help"
+/// ```
+pub fn symbol<'src>() -> impl Parser<'src, &'src str, Option<Symbol>, Err<ErrorChumsky<'src>>> {
+    operator().map(Some).or(command()).labelled("SYMBOL")
 }
 
 // ===========================================================================
@@ -342,12 +355,12 @@ fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'s
 /// lex character
 /// ```ebnf
 /// CHAR := "'" CHAR_LIT "'"
-/// CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <TAB>>
+/// CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <HT>>
 /// ```
 /// in error, the character kept (`Custom::UnescapedCharacter`) or lexed as
 /// `REPLACEMENT_CHARACTER` (`Custom::EmptyCharacter`):
 /// ```ebnf
-/// UNESCAPED_CHARACTER := "'" ("'" | <LF> | <CR> | <TAB>) "'"
+/// UNESCAPED_CHARACTER := "'" ("'" | <LF> | <CR> | <HT>) "'"
 /// EMPTY_CHARACTER := "''"
 /// ```
 pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
@@ -366,19 +379,6 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
         .delimited_by(quote, quote)
         .or(empty)
         .labelled("CHAR")
-}
-
-// ===========================================================================
-// Operator
-// ===========================================================================
-/// lex operators
-pub fn operator<'src>() -> impl Parser<'src, &'src str, TokenKind, Err<ErrorChumsky<'src>>> {
-    choice((
-        just(":=").to(TokenKind::EqDef),
-        just(':').to(TokenKind::Colon),
-        just('(').to(TokenKind::LParen),
-        just(')').to(TokenKind::RParen),
-    ))
 }
 
 // ===========================================================================
@@ -404,12 +404,11 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
     // recovery never reads inside them
     let token = end_of_input().not().ignore_then(
         choice((
-            operator().map(Some),
-            command().map(|command| command.map(TokenKind::Command)),
             keyword()
                 .map(TokenKind::Keyword)
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
+            symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
             number().map_with(|value, e| {
                 Some(TokenKind::Number(Number {
                     value,

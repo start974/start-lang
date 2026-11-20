@@ -208,13 +208,9 @@ fn number(value: u32, text: &str) -> TokenKind {
 #[test]
 fn base_prefix_without_digit_is_read_as_zero() {
     for (text, base, digits) in [
-        (
-            "0x",
-            "hexadecimal",
-            "- \"0\"…\"9\"\n- \"a\"…\"f\"\n- \"A\"…\"F\"",
-        ),
-        ("0o", "octal", r#""0"…"7""#),
-        ("0b", "binary", "- \"0\"\n- \"1\""),
+        ("0x", "hexadecimal", "- [0..9]\n- [A..F]\n- [a..f]"),
+        ("0o", "octal", "[0..7]"),
+        ("0b", "binary", "[0..1]"),
     ] {
         let (messages, tokens) = only_error(text);
         // the digits of its base, in the note
@@ -329,11 +325,11 @@ fn each_lexing_error_its_code_and_title() {
 
 #[test]
 fn a_command_is_one_token() {
-    use ir::token::Command;
+    use ir::token::Symbol;
     assert_eq!(
         tokens("#eval eval"),
         vec![
-            TokenKind::Command(Command::Eval),
+            TokenKind::Symbol(Symbol::Eval),
             // without `#`, a name
             TokenKind::Identifier("eval".into()),
             TokenKind::EndOfInput,

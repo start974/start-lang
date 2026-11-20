@@ -198,7 +198,7 @@ fn definitions_with_their_types() {
 #[test]
 fn a_command_or_a_character_found_with_its_token_name() {
     let [_, _, found] = only_error("#eval #check a");
-    assert_eq!(found.as_deref(), Some("COMMAND \"#check\""));
+    assert_eq!(found.as_deref(), Some("\"#check\""));
     let [_, _, found] = only_error("#eval 1 'c'");
     assert_eq!(found.as_deref(), Some("CHAR \"'c'\""));
 }

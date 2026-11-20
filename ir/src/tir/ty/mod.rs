@@ -45,7 +45,7 @@ impl Pretty for Type {
 
     fn pretty(&self) -> RcDoc<'_, Ann> {
         match self {
-            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate(Ann::BuiltinType),
+            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate(Ann::TypeBuiltin),
         }
     }
 }

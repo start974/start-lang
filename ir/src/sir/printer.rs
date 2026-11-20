@@ -19,12 +19,12 @@ pub enum Ann {
     Keyword,
     Operator,
     /// the name defined: `a` in `def a := …`
-    DefVar,
+    DefinitionVariable,
     /// a use in an expression, the argument of `help`
-    ExprVar,
+    ExpressionVariable,
     /// a type name: defined and used
-    TyVar,
-    BuiltinType,
+    TypeVariable,
+    TypeBuiltin,
     Number,
     Character,
     Boolean,
@@ -87,7 +87,7 @@ impl Pretty for Expression {
 
     fn pretty(&self) -> Doc<'_> {
         match &self.kind {
-            ExpressionKind::Variable(var) => text(var.value.as_str(), Ann::ExprVar),
+            ExpressionKind::Variable(var) => text(var.value.as_str(), Ann::ExpressionVariable),
             ExpressionKind::Constant(c) => c.pretty(),
             ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty())
@@ -105,7 +105,7 @@ impl Pretty for Pattern {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Pattern::Variable(var) => text(var.value.as_str(), Ann::DefVar),
+            Pattern::Variable(var) => text(var.value.as_str(), Ann::DefinitionVariable),
         }
     }
 }
@@ -142,8 +142,8 @@ impl Pretty for Type {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Type::Builtin(b) => text(b.value.source_name(), Ann::BuiltinType),
-            Type::Variable(var) => text(var.value.as_str(), Ann::TyVar),
+            Type::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
+            Type::Variable(var) => text(var.value.as_str(), Ann::TypeVariable),
         }
     }
 }
@@ -153,7 +153,7 @@ impl Pretty for TypeDefinition {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        text(self.name.value.as_str(), Ann::TyVar)
+        text(self.name.value.as_str(), Ann::TypeVariable)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
             .append(Doc::softline().append(self.ty.pretty().group()).nest(2))
@@ -190,7 +190,7 @@ impl Pretty for Command {
             Command::Definition(def) => return def.pretty(),
             Command::Eval(expr) => ("eval", expr.pretty()),
             Command::TypeOf(expr) => ("typeof", expr.pretty()),
-            Command::Help(var) => ("help", text(var.value.as_str(), Ann::ExprVar)),
+            Command::Help(var) => ("help", text(var.value.as_str(), Ann::ExpressionVariable)),
         };
         item(None, text(keyword, Ann::Keyword), content)
     }

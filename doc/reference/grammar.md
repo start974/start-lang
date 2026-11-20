@@ -8,7 +8,8 @@ Special characters:
 - _<END>_ is the end of the source
 - _<IDENT>_ is an identifier as defined by
   [Unicode Standard Annex #31](https://www.unicode.org/reports/tr31/)
-- _<LF>_, _<CR>_, _<TAB>_ are the line feed, the carriage return and the tab
+- _<HT>_, _<LF>_, _<CR>_ are the control characters of the ASCII table 9, 10
+  and 13: horizontal tab, new line, carriage return
 
 Text in quotes is written as is, nothing is escaped in it: `"\"` is one
 backslash, `"""` one double quote.
@@ -18,19 +19,26 @@ Names: a rule in lowercase (`expression`), a token in uppercase
 the same names in `Expected` and `Found`. Each rule is described just before
 its definition.
 
-`display as …` after a rule is the role it is shown with by the formatter
-and the printer (its color); it is not part of the grammar.
+A `~` before the name of a rule marks a silent rule: when an error expects it
+alone, it shows what is inside the rule instead of its name, one item of the
+list per alternative (`DIGIT_HEX` is shown as `[0..9]`, `[A..F]`, `[a..f]`);
+in a longer item (`"\x" DIGIT_HEX{2}`) the name stays. The `~` is written
+only where the rule is defined, not where it is used.
+
+A rule named as a role (`expression_variable`, `type_variable`, `type_builtin`,
+`boolean`, `number`, `character`) is shown with that role by the formatter
+and the printer (its color, a style of the theme of the same name); this is
+not part of the grammar.
 
 ## Lexer
 
 - `tokens`: the whole source, as tokens
-- `TOKEN`: a name, a keyword, a command, a number, a character or an
-  operator
+- `TOKEN`: a name, a keyword, a symbol, a number or a character
 - `EOI`: the end of the source
 
 ```ebnf
 tokens := trivia(TOKEN)* trivia(EOI)
-TOKEN := IDENTIFIER | KEYWORD | COMMAND | NUMBER | CHAR | OPERATOR
+TOKEN := IDENTIFIER | KEYWORD | SYMBOL | NUMBER | CHAR
 EOI := <END>
 ```
 
@@ -50,7 +58,7 @@ feed are dropped.
 trivia(rule) := (BLANK_LINES | WS* COMMENT | WS* DOC)* WS* rule
 BLANK_LINES := (INLINE_WS* NEWLINE){2,}
 WS := INLINE_WS | NEWLINE
-INLINE_WS := " " | <TAB>
+INLINE_WS := " " | <HT>
 NEWLINE := <LF> | <CR> <LF>
 ```
 
@@ -81,20 +89,26 @@ A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
 
 ### Keyword
 
-- `KEYWORD`: a reserved word
+- `KEYWORD`: a reserved word, one that could be a name
 
 ```ebnf
 KEYWORD := "def" | "type" | "nat" | "bool" | "char" | "true" | "false"
 ```
 
-### Command
+### Symbol
 
-- `COMMAND`: a command of a sandbox, `#` and its name in one token; another
-  name is an error (`LEX-003`)
+- `SYMBOL`: what is written in quotes and could not be a name: an operator,
+  or a command of a sandbox, `#` and its name in one token; another name is
+  an error (`LEX-003`)
 
 ```ebnf
-COMMAND := "#eval" | "#check" | "#help"
+SYMBOL := ":=" | ":" | "(" | ")" | "#eval" | "#check" | "#help"
 ```
+
+The parser never uses `KEYWORD` or `SYMBOL`: it writes the text itself in
+quotes (`"def"`, `":="`). An error shows a symbol found as its text
+(`"#eval"`) and a keyword with its name (`KEYWORD "nat"`, as it cannot be
+told from a name by its text).
 
 ### Number
 
@@ -103,7 +117,7 @@ COMMAND := "#eval" | "#check" | "#help"
   10, 16, 8 or 2
 - `NUMBER_F(D)`: digits `D`, separated by `_`
 - `DIGIT`, `DIGIT_HEX`, `DIGIT_OCT`, `DIGIT_BIT`: a digit of base 10, 16, 8
-  or 2
+  or 2, silent rules
 
 ```ebnf
 NUMBER := NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT
@@ -115,10 +129,10 @@ NUMBER_BIT := "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 
 NUMBER_F(D) := D ("_"* D)*
 
-DIGIT := [0..9]
-DIGIT_HEX := DIGIT | [A..F] | [a..f]
-DIGIT_OCT := [0..7]
-DIGIT_BIT := [0..1]
+~DIGIT := [0..9]
+~DIGIT_HEX := DIGIT | [A..F] | [a..f]
+~DIGIT_OCT := [0..7]
+~DIGIT_BIT := [0..1]
 ```
 
 ### Character
@@ -131,7 +145,7 @@ DIGIT_BIT := [0..1]
 ```ebnf
 CHAR := "'" CHAR_LIT "'"
 
-CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <TAB>>
+CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <HT>>
 
 ESCAPE_CHAR := "\"
     ( "\" | """ | "'" | "n" | "r" | "t"
@@ -139,59 +153,46 @@ ESCAPE_CHAR := "\"
     | "u{" DIGIT_HEX+ "}" )
 ```
 
-### Operator
-
-- `OPERATOR`: an operator
-
-```ebnf
-OPERATOR := ":=" | ":" | "(" | ")"
-```
-
 ## Parser
 
-A word in quotes is a keyword; a word in quotes starting with `#` is a
-command (`#eval`, `#check`, `#help`); other text in quotes is an `OPERATOR`.
+Text in quotes is a `KEYWORD` or a `SYMBOL` of the lexer, written as is.
 
 ### Constant
 
 - `constant`: `true`, `false`, a number or a character
+- `boolean`: `true` or `false`
+- `number`: a number
+- `character`: a character
 
 ```ebnf
-constant :=
-| "true" | "false"                  display as constant
-| NUMBER                            display as number
-| CHAR                              display as character
-```
+constant := boolean | number | character
 
-### Pattern
-
-- `pattern`: the name defined
-
-```ebnf
-pattern := IDENTIFIER               display as def_var
+boolean := "true" | "false"
+number := NUMBER
+character := CHAR
 ```
 
 ### Type
 
 - `type`: a type
-- `type_var`: a type name
+- `type_variable`: a type variable
 - `type_builtin`: a built-in type, `nat`, `bool` or `char`
 
 ```ebnf
 type :=
 | type_builtin
-| type_var
+| type_variable
 
-type_var := IDENTIFIER              display as ty_var
-type_builtin := "nat" | "bool" | "char"   display as builtin
+type_variable := IDENTIFIER
+type_builtin := "nat" | "bool" | "char"
 ```
 
 ### Type definition
 
-- `type_def`: a type name and the type it stands for
+- `type_definition`: a type name and the type it stands for
 
 ```ebnf
-type_def := type_var ":=" type
+type_definition := type_variable ":=" type
 ```
 
 ### Expression
@@ -199,7 +200,7 @@ type_def := type_var ":=" type
 - `expression`: an expression
 - `expression@1`: an expression, with its type after `:` or not
 - `expression@0`: an expression in parentheses, a name or a constant
-- `expr_var`: the name of an expression
+- `expression_variable`: an expression variable
 
 ```ebnf
 expression := expression@1
@@ -210,18 +211,18 @@ expression@1 :=
 
 expression@0 :=
 | "(" expression ")"
-| expr_var
+| expression_variable
 | constant
 
-expr_var := IDENTIFIER              display as expr_var
+expression_variable := IDENTIFIER
 ```
 
 ### Expression definition
 
-- `expr_def`: a name, its type or not, and its value
+- `expression_definition`: a name, its type or not, and its value
 
 ```ebnf
-expr_def := pattern (":" type)? ":=" expression
+expression_definition := expression_variable (":" type)? ":=" expression
 ```
 
 ### Command
@@ -229,17 +230,14 @@ expr_def := pattern (":" type)? ":=" expression
 - `command`: a command, a definition (`def`, `type`) or `#eval`, `#check`,
   `#help`; it has no end mark: it ends where the next command starts, or at
   the end of the source
-- `help_var`: the name to explain
 
 ```ebnf
 command :=
-| "def" expr_def
-| "type" type_def
+| "def" expression_definition
+| "type" type_definition
 | "#eval" expression
 | "#check" expression
-| "#help" help_var
-
-help_var := IDENTIFIER              display as expr_var
+| "#help" expression_variable
 ```
 
 ### File

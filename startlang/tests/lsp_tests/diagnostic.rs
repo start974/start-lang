@@ -27,7 +27,7 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
         related[..3],
         [
             "Expected: \"'\"",
-            "Found: \"\\n\"",
+            "Found: <LF> (new line)",
             "Recovery: the character is skipped"
         ]
     );

@@ -95,7 +95,7 @@ $ startlang run wrong_name.snbx
    │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
-   │       Expected: pattern
+   │       Expected: expression_variable
    │       Found:    NUMBER "1"
    │       Recovery: the command is skipped up to the next command
 ───╯
@@ -135,7 +135,7 @@ $ startlang run just_keyword.snbx
    │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
-   │       Expected: pattern
+   │       Expected: expression_variable
    │       Found:    KEYWORD "def"
    │       Recovery: the command is skipped up to the next command
 ───╯
@@ -149,7 +149,7 @@ $ startlang run just_keyword.snbx
    │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
-   │       Expected: pattern
+   │       Expected: expression_variable
    │       Found:    EOI
    │       Recovery: the command is left out
 ───╯

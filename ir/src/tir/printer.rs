@@ -23,12 +23,12 @@ pub enum Ann {
     Keyword,
     Operator,
     /// the definition: `a@0.0` in `def a@0.0 := …`; the module in its header
-    DefVar,
+    DefinitionVariable,
     /// a use in an expression, the argument of `help expr`
-    ExprVar,
+    ExpressionVariable,
     /// a type: defined and used
-    TyVar,
-    BuiltinType,
+    TypeVariable,
+    TypeBuiltin,
     Number,
     Character,
     Boolean,
@@ -76,7 +76,9 @@ impl PrettyIn for Expression {
     {
         match self {
             Expression::Constant(c) => constant(c),
-            Expression::Variable(var, _) => text(reference(names, var.value), Ann::ExprVar),
+            Expression::Variable(var, _) => {
+                text(reference(names, var.value), Ann::ExpressionVariable)
+            }
         }
     }
 }
@@ -89,8 +91,8 @@ impl PrettyIn for TypeAnnotation {
         N: Names + ?Sized,
     {
         match self {
-            TypeAnnotation::Builtin(b) => text(b.value.source_name(), Ann::BuiltinType),
-            TypeAnnotation::Variable(var) => text(reference(names, var.value), Ann::TyVar),
+            TypeAnnotation::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
+            TypeAnnotation::Variable(var) => text(reference(names, var.value), Ann::TypeVariable),
         }
     }
 }
@@ -113,7 +115,7 @@ impl PrettyIn for ExprDef {
             .append(self.annotation().pretty_in(names))
             .nest(4)
             .group();
-        let content = text(reference(names, self.id()), Ann::DefVar)
+        let content = text(reference(names, self.id()), Ann::DefinitionVariable)
             .append(ty)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
@@ -134,7 +136,7 @@ impl PrettyIn for TypeDef {
     where
         N: Names + ?Sized,
     {
-        let content = text(reference(names, self.id()), Ann::TyVar)
+        let content = text(reference(names, self.id()), Ann::TypeVariable)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
             .append(
@@ -159,14 +161,24 @@ impl PrettyIn for Command {
         N: Names + ?Sized,
     {
         let (keyword, content) = match self {
-            Command::DefineType(id) => ("define", text(reference(names, *id), Ann::TyVar)),
-            Command::DefineExpr(id) => ("define", text(reference(names, *id), Ann::DefVar)),
-            Command::Eval(id) => ("eval", text(reference(names, *id), Ann::ExprVar)),
-            Command::TypeOf(id) => ("typeof", text(reference(names, *id), Ann::ExprVar)),
-            Command::HelpType(var) => ("help type", text(reference(names, var.value), Ann::TyVar)),
-            Command::HelpExpr(var) => {
-                ("help expr", text(reference(names, var.value), Ann::ExprVar))
-            }
+            Command::DefineType(id) => ("define", text(reference(names, *id), Ann::TypeVariable)),
+            Command::DefineExpr(id) => (
+                "define",
+                text(reference(names, *id), Ann::DefinitionVariable),
+            ),
+            Command::Eval(id) => ("eval", text(reference(names, *id), Ann::ExpressionVariable)),
+            Command::TypeOf(id) => (
+                "typeof",
+                text(reference(names, *id), Ann::ExpressionVariable),
+            ),
+            Command::HelpType(var) => (
+                "help type",
+                text(reference(names, var.value), Ann::TypeVariable),
+            ),
+            Command::HelpExpr(var) => (
+                "help expr",
+                text(reference(names, var.value), Ann::ExpressionVariable),
+            ),
         };
         item(None, text(keyword, Ann::Keyword), content)
     }
@@ -183,7 +195,10 @@ impl PrettyIn for Module {
     {
         let header = text("module", Ann::Keyword)
             .append(Doc::space())
-            .append(text(format!("{}@{}", self.name(), self.id()), Ann::DefVar));
+            .append(text(
+                format!("{}@{}", self.name(), self.id()),
+                Ann::DefinitionVariable,
+            ));
         let header = match doc_of(self) {
             Some(doc) => header.append(Doc::hardline()).append(doc),
             None => header,

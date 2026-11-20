@@ -132,7 +132,9 @@ impl Custom {
             Custom::WithoutDigit(base) | Custom::InvalidDigit(base) => base.digits(),
             Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
             Custom::UnknownCommand => {
-                return Message::items(token::Command::ALL.map(|command| format!("\"{command}\"")));
+                return Message::items(
+                    token::Symbol::COMMANDS.map(|command| format!("\"{command}\"")),
+                );
             }
             Custom::EmptyCharacter => return Message::nil(),
         };

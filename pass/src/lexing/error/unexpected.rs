@@ -85,9 +85,15 @@ fn expected(err: &ErrorChumsky<'_>) -> Message {
     }
 }
 
-/// the character found, or `EOI`
+/// the character found (a control character as `<LF> (new line)`, the names of
+/// the grammar), or `EOI`
 fn found(err: &ErrorChumsky<'_>) -> Message {
     err.found().map_or(Message::items([grammar::EOI]), |found| {
-        Message::items([format!("\"{}\"", found.to_string().escape_default())])
+        Message::items([match *found {
+            '\t' => "<HT> (horizontal tab)".to_string(),
+            '\n' => "<LF> (new line)".to_string(),
+            '\r' => "<CR> (carriage return)".to_string(),
+            found => format!("\"{found}\""),
+        }])
     })
 }

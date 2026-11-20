@@ -5,16 +5,16 @@
 use crate::location::{FileKind, SourceId, Span, Spanned};
 
 mod around;
-mod command;
 mod keyword;
 mod kind;
 pub mod printer;
+mod symbol;
 mod trivia;
 
 use around::Around;
-pub use command::Command;
 pub use keyword::Keyword;
 pub use kind::{Number, TokenKind};
+pub use symbol::Symbol;
 pub use trivia::{Comment, DocComment, Trivia};
 
 // ============================================================================

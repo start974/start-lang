@@ -22,12 +22,12 @@ pub enum Ann {
     Keyword,
     Operator,
     /// the definition: `a@0.0` in `def a@0.0 := …`; the module in its header
-    DefVar,
+    DefinitionVariable,
     /// a use in an expression, the argument of `help`
-    ExprVar,
+    ExpressionVariable,
     /// a type: defined and used
-    TyVar,
-    BuiltinType,
+    TypeVariable,
+    TypeBuiltin,
     Number,
     Character,
     Boolean,
@@ -103,7 +103,9 @@ impl PrettyIn for Expression {
         N: Names + ?Sized,
     {
         match self.kind() {
-            ExpressionKind::Variable(var) => text(reference(names, var.value), Ann::ExprVar),
+            ExpressionKind::Variable(var) => {
+                text(reference(names, var.value), Ann::ExpressionVariable)
+            }
             ExpressionKind::Constant(c) => c.pretty(),
             ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty_in(names))
@@ -125,8 +127,8 @@ impl PrettyIn for Type {
         N: Names + ?Sized,
     {
         match self.kind() {
-            TypeKind::Builtin(b) => text(b.value.source_name(), Ann::BuiltinType),
-            TypeKind::Variable(var) => text(reference(names, var.value), Ann::TyVar),
+            TypeKind::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
+            TypeKind::Variable(var) => text(reference(names, var.value), Ann::TypeVariable),
             TypeKind::Error(_) => text("<error>", Ann::Error),
         }
     }
@@ -159,7 +161,7 @@ impl PrettyIn for ExprDef {
                 .group(),
             None => Doc::nil(),
         };
-        let content = text(reference(names, self.id()), Ann::DefVar)
+        let content = text(reference(names, self.id()), Ann::DefinitionVariable)
             .append(ty)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
@@ -180,7 +182,7 @@ impl PrettyIn for TypeDef {
     where
         N: Names + ?Sized,
     {
-        let content = text(reference(names, self.id()), Ann::TyVar)
+        let content = text(reference(names, self.id()), Ann::TypeVariable)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
             .append(
@@ -206,16 +208,26 @@ impl PrettyIn for Command {
         N: Names + ?Sized,
     {
         let (keyword, content) = match self.kind() {
-            CommandKind::DefineType(id) => ("define", text(reference(names, *id), Ann::TyVar)),
-            CommandKind::DefineExpr(id) => ("define", text(reference(names, *id), Ann::DefVar)),
-            CommandKind::Eval(id) => ("eval", text(reference(names, *id), Ann::ExprVar)),
-            CommandKind::TypeOf(id) => ("typeof", text(reference(names, *id), Ann::ExprVar)),
-            CommandKind::HelpType(var) => {
-                ("help type", text(reference(names, var.value), Ann::TyVar))
+            CommandKind::DefineType(id) => {
+                ("define", text(reference(names, *id), Ann::TypeVariable))
             }
-            CommandKind::HelpExpr(var) => {
-                ("help expr", text(reference(names, var.value), Ann::ExprVar))
-            }
+            CommandKind::DefineExpr(id) => (
+                "define",
+                text(reference(names, *id), Ann::DefinitionVariable),
+            ),
+            CommandKind::Eval(id) => ("eval", text(reference(names, *id), Ann::ExpressionVariable)),
+            CommandKind::TypeOf(id) => (
+                "typeof",
+                text(reference(names, *id), Ann::ExpressionVariable),
+            ),
+            CommandKind::HelpType(var) => (
+                "help type",
+                text(reference(names, var.value), Ann::TypeVariable),
+            ),
+            CommandKind::HelpExpr(var) => (
+                "help expr",
+                text(reference(names, var.value), Ann::ExpressionVariable),
+            ),
             // shortcut: its `sir` without look, a document of another IR;
             // annotated as a whole once a theme can render both
             CommandKind::LeftOut(cmd) => {
@@ -239,7 +251,10 @@ impl PrettyIn for Module {
     {
         let header = text("module", Ann::Keyword)
             .append(Doc::space())
-            .append(text(format!("{}@{}", self.name(), self.id()), Ann::DefVar));
+            .append(text(
+                format!("{}@{}", self.name(), self.id()),
+                Ann::DefinitionVariable,
+            ));
         let header = match doc_of(self) {
             Some(doc) => header.append(Doc::hardline()).append(doc),
             None => header,

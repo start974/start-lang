@@ -13,7 +13,7 @@ $ startlang format lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "/n"
+   │       Found:    <LF> (new line)
    │       Recovery: the character is skipped
 ───╯
 
@@ -57,7 +57,7 @@ $ startlang format --print lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "/n"
+   │       Found:    <LF> (new line)
    │       Recovery: the character is skipped
 ───╯
 
@@ -100,7 +100,7 @@ $ startlang format --diff lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "/n"
+   │       Found:    <LF> (new line)
    │       Recovery: the character is skipped
 ───╯
 

@@ -75,7 +75,7 @@ impl Message {
     }
 
     /// one item: an element named by the grammar or the code (`"*)"`,
-    /// `DIGIT_HEX`, `IDENTIFIER "x"`), its text as written, quotes included
+    /// `[0..1]`, `IDENTIFIER "x"`), its text as written, quotes included
     /// for a literal
     pub fn item(text: impl Display) -> Self {
         Self(vec![MessageKind::Item {

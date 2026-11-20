@@ -11,7 +11,7 @@ pub use crate::printer::{Pretty, Printer};
 /// what a piece of the tokens is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ann {
-    /// `IDENTIFIER`, `KEYWORD`, `COMMAND`, `NUMBER`, `CHAR`, `OPERATOR`, `END_OF_INPUT`, and the
+    /// `IDENTIFIER`, `KEYWORD`, `NUMBER`, `CHAR`, `END_OF_INPUT`, and the
     /// parentheses around the value
     Kind,
     Identifier,
@@ -114,12 +114,9 @@ impl Pretty for TokenKind {
         let (kind, value) = match self {
             TokenKind::Identifier(s) => ("IDENTIFIER", text(s.as_str(), Ann::Identifier)),
             TokenKind::Keyword(keyword) => ("KEYWORD", text(keyword.name(), Ann::Identifier)),
-            TokenKind::Command(command) => ("COMMAND", text(command.to_string(), Ann::Identifier)),
             TokenKind::Number(n) => ("NUMBER", text(n.text.as_str(), Ann::Number)),
             TokenKind::Character(c) => ("CHAR", text(character(*c), Ann::Character)),
-            TokenKind::Colon | TokenKind::EqDef | TokenKind::LParen | TokenKind::RParen => {
-                return text(format!("\"{self}\""), Ann::Operator);
-            }
+            TokenKind::Symbol(_) => return text(format!("\"{self}\""), Ann::Operator),
             TokenKind::EndOfInput => return text("END_OF_INPUT", Ann::Kind),
         };
         text(kind, Ann::Kind)

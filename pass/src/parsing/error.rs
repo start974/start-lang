@@ -81,18 +81,15 @@ impl Diagnostic for Error {
     }
 }
 
-/// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `EOI`
+/// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `"#eval"`, `EOI`
 fn found(found: Option<&TokenKind>) -> Message {
     let named = |name: &str, token: &TokenKind| Message::items([format!("{name} \"{token}\"")]);
     match found {
         None | Some(TokenKind::EndOfInput) => Message::items([grammar::EOI]),
         Some(token @ TokenKind::Identifier(_)) => named("IDENTIFIER", token),
         Some(token @ TokenKind::Keyword(_)) => named("KEYWORD", token),
-        Some(token @ TokenKind::Command(_)) => named("COMMAND", token),
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
-        Some(
-            token @ (TokenKind::Colon | TokenKind::EqDef | TokenKind::LParen | TokenKind::RParen),
-        ) => Message::items([format!("\"{token}\"")]),
+        Some(token @ TokenKind::Symbol(_)) => Message::items([format!("\"{token}\"")]),
     }
 }

@@ -24,18 +24,18 @@ KEYWORD(nat)
 ":"
 IDENTIFIER(N1)
 ")"
-COMMAND(#help)
+"#help"
 IDENTIFIER(b)
-COMMAND(#check)
+"#check"
 IDENTIFIER(b)
-COMMAND(#eval)
+"#eval"
 IDENTIFIER(b)
 
 KEYWORD(def)
 IDENTIFIER(c)
 ":="
 CHAR('c')
-COMMAND(#eval)
+"#eval"
 IDENTIFIER(c)
 END_OF_INPUT
 b : nat

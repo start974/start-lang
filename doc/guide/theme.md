@@ -20,15 +20,15 @@ keyword:
 operator:
   fg: "red"
 
-def_var:
+definition_variable:
   fg: "blue"
   styles:
     - "bold"
 
-expr_var:
+expression_variable:
   fg: "blue"
 
-ty_var:
+type_variable:
   fg: "yellow"
   styles:
     - "italic"
@@ -98,9 +98,9 @@ Theme can set somme expression or keyword of language:
 - **operator** operator of language
     - `:=`
     - `:`
-- **def_var** variable in definition
-- **expr_var** variable in expression
-- **ty_var** variable in type
+- **definition_variable** variable in definition
+- **expression_variable** variable in expression
+- **type_variable** variable in type
 - **number** numbers in expression
 
 ## Example
@@ -114,19 +114,19 @@ keyword:
 operator:
   fg: [255, 0, 0]
 
-def_var:
+definition_variable:
   fg: "blue"
   styles:
     - "bold"
     - "underline"
 
-expr_var:
+expression_variable:
   fg:
     - 0
     - 0
     - 255
 
-ty_var:
+type_variable:
   fg: "yellow"
   styles:
     - "italic"

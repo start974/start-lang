@@ -4,7 +4,7 @@ use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::token::printer::character;
 use ir::token::printer::{Ann, Printer};
 use ir::token::{
-    Command, Comment, DocComment, Keyword, Number, Token, TokenKind, TokenStream, Trivia,
+    Comment, DocComment, Keyword, Number, Symbol, Token, TokenKind, TokenStream, Trivia,
 };
 use std::fmt;
 
@@ -122,20 +122,15 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
         keywords,
         ["def", "type", "nat", "bool", "char", "true", "false"]
     );
-    let commands = Command::ALL.map(|c| c.to_string());
+    let commands = Symbol::COMMANDS.map(|c| c.to_string());
     assert_eq!(commands, ["#eval", "#check", "#help"]);
     assert_eq!(
-        Command::ALL.map(|c| Command::of(c.name())),
-        Command::ALL.map(Some)
+        Symbol::COMMANDS.map(|c| Symbol::command(&c.text()[1..])),
+        Symbol::COMMANDS.map(Some)
     );
-    assert_eq!(Command::of("evl"), None);
-    let operators = [
-        TokenKind::Colon,
-        TokenKind::EqDef,
-        TokenKind::LParen,
-        TokenKind::RParen,
-    ]
-    .map(|op| op.to_string());
+    assert_eq!(Symbol::command("evl"), None);
+    let operators =
+        [Symbol::Colon, Symbol::EqDef, Symbol::LParen, Symbol::RParen].map(|op| op.to_string());
     assert_eq!(operators, [":", ":=", "(", ")"]);
 }
 
@@ -144,13 +139,13 @@ fn kinds() -> Vec<TokenKind> {
     vec![
         TokenKind::Identifier("a".into()),
         TokenKind::Keyword(Keyword::Def),
-        TokenKind::Command(Command::Eval),
+        TokenKind::Symbol(Symbol::Eval),
         TokenKind::Number(Number {
             value: 255u8.into(),
             text: "0xff".into(),
         }),
         TokenKind::Character('c'),
-        TokenKind::LParen,
+        TokenKind::Symbol(Symbol::LParen),
         TokenKind::EndOfInput,
     ]
 }
@@ -180,7 +175,7 @@ fn a_stream_one_token_per_line_with_its_comments() {
     let stream = TokenStream::new(SourceId::Unknown, FileKind::Code, tokens);
     assert_eq!(
         Plain.string_of(&stream),
-        "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\nCOMMAND(#eval)\nNUMBER(0xff)\n\
+        "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\n\"#eval\"\nNUMBER(0xff)\n\
          CHAR('c')\n\"(\"\nEND_OF_INPUT"
     );
     assert_eq!(

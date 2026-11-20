@@ -32,10 +32,10 @@ impl Base {
     /// its digits, for the note
     pub(super) fn digits(self) -> &'static [&'static str] {
         match self {
-            Base::Hex => &[r#""0"…"9""#, r#""a"…"f""#, r#""A"…"F""#],
-            Base::Oct => &[r#""0"…"7""#],
-            Base::Bin => &[r#""0""#, r#""1""#],
-            Base::Dec => &[r#""0"…"9""#],
+            Base::Hex => &["[0..9]", "[A..F]", "[a..f]"],
+            Base::Oct => &["[0..7]"],
+            Base::Bin => &["[0..1]"],
+            Base::Dec => &["[0..9]"],
         }
     }
 }

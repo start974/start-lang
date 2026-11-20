@@ -15,7 +15,7 @@ $ startlang run char_unclosed1.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "/n"
+   │       Found:    <LF> (new line)
    │       Recovery: the character is skipped
 ───╯
 

@@ -16,9 +16,9 @@ pub enum Ann {
     Keyword,
     Operator,
     /// the global defined, the value made: `#0.0` in `global #0.0 := …`
-    DefVar,
+    DefinitionVariable,
     /// a global used in an expression
-    ExprVar,
+    ExpressionVariable,
     Number,
     Character,
     Boolean,
@@ -51,7 +51,7 @@ impl Pretty for Expression {
     fn pretty(&self) -> Doc<'_> {
         match self {
             Expression::Constant(c) => c.pretty(),
-            Expression::Global(id) => text(format!("#{id}"), Ann::ExprVar),
+            Expression::Global(id) => text(format!("#{id}"), Ann::ExpressionVariable),
         }
     }
 }
@@ -61,7 +61,7 @@ impl Pretty for Global {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        let content = text(format!("#{}", self.id), Ann::DefVar)
+        let content = text(format!("#{}", self.id), Ann::DefinitionVariable)
             .append(Doc::space())
             .append(text(format!("(* {} *)", self.symbol), Ann::Comment))
             .append(Doc::space())
@@ -76,7 +76,7 @@ impl Pretty for Output {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        let content = text(format!("#{}", self.id), Ann::DefVar)
+        let content = text(format!("#{}", self.id), Ann::DefinitionVariable)
             .append(Doc::space())
             .append(text(":=", Ann::Operator))
             .append(Doc::line().append(self.expr.pretty()).nest(2));

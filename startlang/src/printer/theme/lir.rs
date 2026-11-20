@@ -9,8 +9,8 @@ use std::fmt;
 pub struct Theme {
     keyword: Style,
     operator: Style,
-    def_var: Style,
-    expr_var: Style,
+    definition_variable: Style,
+    expression_variable: Style,
     number: Style,
     character: Style,
     boolean: Style,
@@ -23,8 +23,8 @@ impl Theme {
         Self {
             keyword: Style::rgb(0xf9, 0x26, 0x72),
             operator: Style::rgb(0xf9, 0x26, 0x72),
-            def_var: Style::rgb(0xa6, 0xe2, 0x2e),
-            expr_var: Style::rgb(0xf8, 0xf8, 0xf2),
+            definition_variable: Style::rgb(0xa6, 0xe2, 0x2e),
+            expression_variable: Style::rgb(0xf8, 0xf8, 0xf2),
             number: Style::rgb(0xae, 0x81, 0xff),
             character: Style::rgb(0xe6, 0xdb, 0x74),
             boolean: Style::rgb(0xae, 0x81, 0xff),
@@ -37,8 +37,8 @@ impl Theme {
         let style = match ann {
             Ann::Keyword => self.keyword,
             Ann::Operator => self.operator,
-            Ann::DefVar => self.def_var,
-            Ann::ExprVar => self.expr_var,
+            Ann::DefinitionVariable => self.definition_variable,
+            Ann::ExpressionVariable => self.expression_variable,
             Ann::Number => self.number,
             Ann::Character => self.character,
             Ann::Boolean => self.boolean,

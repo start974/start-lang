@@ -1,7 +1,7 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
 use ir::location::{FileKind, SourceId};
-use ir::token::{Keyword, Token, TokenKind};
+use ir::token::{Keyword, Symbol, Token, TokenKind};
 
 use ir::pir;
 
@@ -12,7 +12,7 @@ pub type Extra<'a> = chumsky::extra::Err<chumsky::error::Rich<'a, &'a Token<Toke
 // Operator
 // ===========================================================================
 pub fn operator<'tokens, I, Op>(
-    op: TokenKind,
+    op: Symbol,
     res: Op,
 ) -> impl Parser<'tokens, I, Token<Op>, Extra<'tokens>>
 where
@@ -20,7 +20,7 @@ where
     Op: Clone,
 {
     any()
-        .filter(move |token: &&Token<TokenKind>| token.value == op)
+        .filter(move |token: &&Token<TokenKind>| token.value == TokenKind::Symbol(op))
         .map(move |token| token.with_value(res.clone()))
 }
 
@@ -28,10 +28,9 @@ where
 // Pattern
 // ===========================================================================
 
-/// parse pattern
+/// parse the var defined
 /// ```ebnf
-/// pattern :=
-/// | IDENTIFIER
+/// expression_variable := IDENTIFIER
 /// ```
 pub fn pattern<'tokens, I>() -> impl Parser<'tokens, I, pir::Pattern, Extra<'tokens>>
 where
@@ -39,7 +38,7 @@ where
 {
     let variable = variable().map(pir::Pattern::from);
 
-    variable.labelled("pattern")
+    variable.labelled("expression_variable")
 }
 
 // ===========================================================================
@@ -48,10 +47,10 @@ where
 
 /// parse constant
 /// ```ebnf
-/// constant :=
-/// | "true" | "false"
-/// | NUMBER
-/// | CHAR
+/// constant := boolean | number | character
+/// boolean := "true" | "false"
+/// number := NUMBER
+/// character := CHAR
 /// ```
 pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'tokens>>
 where
@@ -112,9 +111,9 @@ where
     let variable = variable().map(Expression::Variable);
     let parens = {
         let l_paren =
-            operator(TokenKind::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
+            operator(Symbol::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
         let r_paren =
-            operator(TokenKind::RParen, pir::expression::parenthesis::RParen).labelled("\")\"");
+            operator(Symbol::RParen, pir::expression::parenthesis::RParen).labelled("\")\"");
         l_paren
             .then(expr.map(Box::new))
             .then(r_paren)
@@ -141,7 +140,7 @@ fn expression1<'tokens, I>(
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let colon = operator(TokenKind::Colon, pir::expression::definition::Colon).labelled("\":\"");
+    let colon = operator(Symbol::Colon, pir::expression::definition::Colon).labelled("\":\"");
     let type_restriction = (expr0.clone())
         .then(colon)
         .then(ty())
@@ -170,20 +169,20 @@ where
 
 /// parse expression definition
 /// ```ebnf
-/// expr_def := pattern (":" type)? ":=" expression
+/// expression_definition := expression_variable (":" type)? ":=" expression
 /// ```
-pub fn expr_def<'tokens, I>() -> impl Parser<'tokens, I, pir::ExpressionDefinition, Extra<'tokens>>
+pub fn expression_definition<'tokens, I>()
+-> impl Parser<'tokens, I, pir::ExpressionDefinition, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::expression::definition::{ExpressionDefinition, TypedBy};
 
     let typed_by = {
-        let colon =
-            operator(TokenKind::Colon, pir::expression::definition::Colon).labelled("\":\"");
+        let colon = operator(Symbol::Colon, pir::expression::definition::Colon).labelled("\":\"");
         colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
     };
-    let eq_def = operator(TokenKind::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
+    let eq_def = operator(Symbol::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
     pattern()
         .then(typed_by.or_not())
         .then(eq_def)
@@ -203,13 +202,13 @@ where
 // ===========================================================================
 /// parse type variable
 /// ```ebnf
-/// type_var := IDENTIFIER
+/// type_variable := IDENTIFIER
 /// ```
 pub fn ty_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    variable().labelled("type_var")
+    variable().labelled("type_variable")
 }
 
 /// parse type builtin
@@ -238,7 +237,7 @@ where
 /// ```ebnf
 /// type :=
 /// | type_builtin
-/// | type_var
+/// | type_variable
 /// ```
 pub fn ty<'tokens, I>() -> impl Parser<'tokens, I, pir::Type, Extra<'tokens>>
 where
@@ -252,13 +251,13 @@ where
 
 /// parse type definition
 /// ```ebnf
-/// type_def := type_var ":=" type
+/// type_definition := type_variable ":=" type
 /// ```
-pub fn type_def<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Extra<'tokens>>
+pub fn type_definition<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let eq_def = operator(TokenKind::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
+    let eq_def = operator(Symbol::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
     ty_var()
         .then(eq_def)
         .then(ty())
@@ -270,13 +269,13 @@ where
 // ===========================================================================
 /// parse help variable
 /// ```ebnf
-/// help_var := IDENTIFIER
+/// expression_variable := IDENTIFIER
 /// ```
 pub fn help_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    variable().labelled("help_var")
+    variable().labelled("expression_variable")
 }
 // ===========================================================================
 // Command
@@ -298,7 +297,7 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token {value: TokenKind::Command(ir::token::Command::Eval), ..} =>
+        token @ &Token {value: TokenKind::Symbol(Symbol::Eval), ..} =>
             token.with_value(pir::command::Eval),
     }
 }
@@ -308,7 +307,7 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token {value: TokenKind::Command(ir::token::Command::Check), ..} =>
+        token @ &Token {value: TokenKind::Symbol(Symbol::Check), ..} =>
             token.with_value(pir::command::Check),
     }
 }
@@ -318,7 +317,7 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token {value: TokenKind::Command(ir::token::Command::Help), ..} =>
+        token @ &Token {value: TokenKind::Symbol(Symbol::Help), ..} =>
             token.with_value(pir::command::Help),
     }
 }
@@ -336,11 +335,11 @@ where
 /// parse a command, ended by the next command or the end of input
 /// ```ebnf
 /// command :=
-/// | "def" expr_def
-/// | "type" type_def
+/// | "def" expression_definition
+/// | "type" type_definition
 /// | "#eval" expr
 /// | "#check" expr
-/// | "#help" help_var
+/// | "#help" expression_variable
 /// ```
 pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tokens>>
 where
@@ -350,10 +349,10 @@ where
 
     choice((
         kw_def()
-            .then(expr_def().map(Box::new))
+            .then(expression_definition().map(Box::new))
             .map(|(keyword, def)| Command::ExpressionDefinition { keyword, def }),
         kw_type()
-            .then(type_def().map(Box::new))
+            .then(type_definition().map(Box::new))
             .map(|(keyword, def)| Command::TypeDefinition { keyword, def }),
         kw_eval()
             .then(expression().map(Box::new))

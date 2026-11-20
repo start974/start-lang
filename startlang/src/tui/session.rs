@@ -147,7 +147,10 @@ impl Session {
             tir::Command::DefineType(_) => return None,
             tir::Command::DefineExpr(id) => {
                 let def = &tir[*id];
-                self.render(typed(Doc::text(def.name()).annotate(Ann::DefVar), def.ty()))
+                self.render(typed(
+                    Doc::text(def.name()).annotate(Ann::DefinitionVariable),
+                    def.ty(),
+                ))
             }
             tir::Command::Eval(id) => {
                 let value = values.get(*id);

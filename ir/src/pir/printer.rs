@@ -22,12 +22,12 @@ pub enum Ann {
     Keyword,
     Operator,
     /// the name defined: `a` in `def a := …`
-    DefVar,
+    DefinitionVariable,
     /// a use in an expression, the argument of `Help`
-    ExprVar,
+    ExpressionVariable,
     /// a type name: defined and used
-    TyVar,
-    BuiltinType,
+    TypeVariable,
+    TypeBuiltin,
     Number,
     Character,
     Boolean,
@@ -132,7 +132,7 @@ impl Pretty for command::Eval {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        text(crate::token::Command::Eval.to_string(), Ann::Keyword)
+        text(crate::token::Symbol::Eval.to_string(), Ann::Keyword)
     }
 }
 
@@ -140,7 +140,7 @@ impl Pretty for command::Check {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        text(crate::token::Command::Check.to_string(), Ann::Keyword)
+        text(crate::token::Symbol::Check.to_string(), Ann::Keyword)
     }
 }
 
@@ -148,7 +148,7 @@ impl Pretty for command::Help {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        text(crate::token::Command::Help.to_string(), Ann::Keyword)
+        text(crate::token::Symbol::Help.to_string(), Ann::Keyword)
     }
 }
 
@@ -213,7 +213,7 @@ impl Pretty for Expression {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Expression::Variable(var) => name(var, Ann::ExprVar),
+            Expression::Variable(var) => name(var, Ann::ExpressionVariable),
             Expression::Constant(constant) => constant.pretty(),
             Expression::Paren(paren) => Doc::nil()
                 .append(node(&paren.l_paren))
@@ -235,7 +235,7 @@ impl Pretty for Pattern {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Pattern::Variable(var) => name(var, Ann::DefVar),
+            Pattern::Variable(var) => name(var, Ann::DefinitionVariable),
         }
     }
 }
@@ -278,8 +278,8 @@ impl Pretty for Type {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Type::Variable(var) => name(var, Ann::TyVar),
-            Type::Builtin(b) => token(b, text(b.value.source_name(), Ann::BuiltinType), true),
+            Type::Variable(var) => name(var, Ann::TypeVariable),
+            Type::Builtin(b) => token(b, text(b.value.source_name(), Ann::TypeBuiltin), true),
         }
     }
 }
@@ -290,7 +290,7 @@ impl Pretty for TypeDefinition {
     fn pretty(&self) -> Doc<'_> {
         let doc_ty = Doc::softline().append(self.ty.pretty().group()).nest(2);
         Doc::nil()
-            .append(name(&self.name, Ann::TyVar))
+            .append(name(&self.name, Ann::TypeVariable))
             .append(Doc::space())
             .append(node(&self.eq_def))
             .append(doc_ty)
@@ -310,7 +310,7 @@ impl Pretty for Command {
             Command::TypeDefinition { keyword, def } => (node(keyword), def.pretty()),
             Command::Eval { keyword, expr } => (node(keyword), expr.pretty()),
             Command::TypeOf { keyword, expr } => (node(keyword), expr.pretty()),
-            Command::Help { keyword, var } => (node(keyword), name(var, Ann::ExprVar)),
+            Command::Help { keyword, var } => (node(keyword), name(var, Ann::ExpressionVariable)),
         };
         Doc::nil()
             .append(doc_keyword)

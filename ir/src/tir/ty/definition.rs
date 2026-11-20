@@ -61,7 +61,7 @@ where
 
     fn pretty(&self) -> RcDoc<'_, Ann> {
         RcDoc::text(self.def.name())
-            .annotate(Ann::DefVar)
+            .annotate(Ann::DefinitionVariable)
             .append(RcDoc::space())
             .append(RcDoc::text(":=").annotate(Ann::Operator))
             .append(RcDoc::softline())
@@ -78,10 +78,10 @@ where
 {
     match ty {
         TypeAnnotation::Builtin(builtin) => {
-            RcDoc::text(builtin.value.source_name()).annotate(Ann::BuiltinType)
+            RcDoc::text(builtin.value.source_name()).annotate(Ann::TypeBuiltin)
         }
         TypeAnnotation::Variable(var) => {
-            RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TyVar)
+            RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TypeVariable)
         }
     }
 }
