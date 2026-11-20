@@ -1,7 +1,5 @@
 use super::{Error, Mode, diff::print_diff};
-use crate::error;
 use crate::printer::Printer;
-use crate::utils::load;
 use diagnostic::Diagnostic as _;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
@@ -9,6 +7,7 @@ use ir::pir::{
     self,
     printer::{Plain, Printer as _},
 };
+use pass::common;
 use pass::formatting::Formatting as _;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
@@ -38,7 +37,10 @@ impl Formatter {
         };
         // nothing read yet: the errors of the file have no place in it
         formatter.printer.add_source(formatter.source_id(), "");
-        let (kind, content) = load(path, |err| formatter.fail(err));
+        let (kind, content) = common::read(path).unwrap_or_else(|err| {
+            formatter.fail(err.into());
+            (FileKind::Sandbox, String::new())
+        });
         formatter
             .printer
             .add_source(formatter.source_id(), &content);
@@ -89,8 +91,10 @@ impl Formatter {
         let formatted = Plain.string_of(&pir_file.format());
 
         match mode {
-            Mode::Overwrite if std::fs::write(&self.path, &formatted).is_err() => {
-                self.fail(error::write_file(&self.path).into())
+            Mode::Overwrite => {
+                if let Err(err) = common::write(&self.path, &formatted) {
+                    self.fail(common::Error::from(err).into());
+                }
             }
             Mode::Diff if print_diff(&self.content, &formatted) => {
                 self.err_code = 1;

@@ -20,7 +20,8 @@ use location::Spanned;
 
 /// an error of a pass: each part of what it says
 pub trait Diagnostic: Spanned {
-    /// its code: one per kind of error, a hundred per pass
+    /// its code: one per kind of error, a hundred per pass (`1xx` the common
+    /// errors), one thousand and more for the errors of a tool
     fn code(&self) -> i32;
 
     /// its title, the header

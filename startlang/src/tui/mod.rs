@@ -8,8 +8,8 @@ mod session;
 mod terminal;
 
 pub use error::Error;
+use error::NoTerminal;
 
-use crate::error::NoTerminal;
 use crate::printer::Printer;
 use app::App;
 use diagnostic::printer::ErrorPrinter as _;

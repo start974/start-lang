@@ -2,12 +2,18 @@
 
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-/// a file whose extension gives no kind (102): at no place of a source, its
-/// header and its help only
+/// a file whose extension gives no kind (102): at no place of a source, its header and its help only
 #[derive(Debug, Clone)]
-pub struct UnknownExtension(pub(super) PathBuf);
+pub struct UnknownExtension(PathBuf);
+
+impl UnknownExtension {
+    /// the file at `path`
+    pub fn new(path: &Path) -> Self {
+        Self(path.to_path_buf())
+    }
+}
 
 impl Spanned for UnknownExtension {
     fn span(&self) -> Span {

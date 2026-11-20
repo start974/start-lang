@@ -5,12 +5,12 @@ mod error;
 pub use error::Error;
 
 use crate::printer::Printer;
-use crate::utils::load;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::FileKind;
 use ir::location::SourceId;
 use ir::{kir, tir};
 use pass::codegen::Generating as _;
+use pass::common;
 use pass::execution::{Executing as _, Values, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
@@ -74,7 +74,10 @@ impl Compiler {
         let mut printer = Printer::new();
         // nothing read yet: the errors of the file have no place in it
         printer.add_source(source.clone(), "");
-        let (kind, content) = load(path, |err: Error| printer.fail(&err, &source));
+        let (kind, content) = common::read(path).unwrap_or_else(|err| {
+            printer.fail(&Error::from(err), &source);
+            (FileKind::Sandbox, String::new())
+        });
         printer.add_source(source.clone(), &content);
         let mut compiler = Self {
             source,

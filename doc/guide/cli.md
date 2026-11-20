@@ -11,7 +11,7 @@ startlang <COMMAND>
 | Command | Description |
 |---------|-------------|
 | `run [--debug <phases>] <path>` | Interprets a file. Exit code `0` on success, non-zero on error |
-| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error 131 otherwise) |
+| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error 1301 otherwise) |
 | `format <path>` | Formats a file (see below) |
 | `lsp` | Starts the language server on stdio |
 | `--help`, `--version` | |

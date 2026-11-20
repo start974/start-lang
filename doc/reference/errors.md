@@ -2,56 +2,26 @@
 
 [← Home](../Home.md)
 
-Every error has a code; its hundreds tell what reports it: `1xx` the tools,
-then one hundred per pass, in the order of the pipeline. A pass with errors
-stops the next ones: only the errors of the first pass that fails are
-printed. The exit code of `startlang run` is the code of the error if there
-is only one (modulo 256: 504 gives 248), `1` if there are several.
+Every error has a code; its thousands and hundreds tell what reports it:
+`1xx` the errors common to every tool, then one hundred per pass, in the
+order of the pipeline (`2xx` to `9xx`), and `1xxx` the errors of one tool,
+one hundred per tool. A pass with errors stops the next ones: only the errors
+of the first pass that fails are printed. The exit code of `startlang run` is
+the code of the error if there is only one (modulo 256: 504 gives 248, 1301
+gives 21), `1` if there are several.
 
 Each page gives an example, as `startlang run` prints it, and how to fix it.
 
-## 1xx — Tools
+## 1xx — Common
 
-`run`, `format`, `tui`, the LSP: the files and the terminal, before any pass.
-
-Ten codes per tool:
-
-### 10x — Loading a source
-
-Common to every tool that reads a file: `run`, `format`, the LSP.
+Not a pass (`pass::common`): what every tool can fail on, a file read or
+written, before and after the passes.
 
 | Code | Error | Why |
 |------|-------|-----|
 | [101](./errors/101.md) | Cannot read file | The file given to `run`, `format` or the LSP does not exist, or it cannot be read (permissions). |
 | [102](./errors/102.md) | Unknown file extension | The file is neither a file of code (`.scod`) nor a sandbox (`.snbx`); the old `.st` included. |
-
-### 11x — `run`
-
-Running a file.
-
-None yet.
-
-### 12x — `format`
-
-Formatting a file.
-
-| Code | Error | Why |
-|------|-------|-----|
-| [121](./errors/121.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
-
-### 13x — `tui`
-
-The interactive session.
-
-| Code | Error | Why |
-|------|-------|-----|
-| [131](./errors/131.md) | The TUI needs a terminal | `startlang tui` was started with its input or output redirected: the interactive session draws in a terminal. |
-
-### 14x — `lsp`
-
-The language server.
-
-None yet.
+| [103](./errors/103.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
 
 ## 2xx — Lexing
 
@@ -118,5 +88,30 @@ None yet.
 ## 9xx — Execution
 
 The code run by the vm.
+
+None yet.
+
+## 1xxx — Tools
+
+The errors of one tool, one hundred codes per tool: `11xx` `run`, `12xx`
+`format`, `13xx` `tui`, `14xx` `lsp`.
+
+### 11xx — `run`
+
+None yet.
+
+### 12xx — `format`
+
+None yet.
+
+### 13xx — `tui`
+
+The interactive session.
+
+| Code | Error | Why |
+|------|-------|-----|
+| [1301](./errors/1301.md) | The TUI needs a terminal | `startlang tui` was started with its input or output redirected: the interactive session draws in a terminal. |
+
+### 14xx — `lsp`
 
 None yet.

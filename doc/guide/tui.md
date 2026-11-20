@@ -111,7 +111,7 @@ in the working directory when you quit; the next session starts with them.
 - The TUI uses the mouse (for the wheel): to select text in the terminal,
   hold **Shift** while dragging.
 - `startlang tui` needs a terminal: with its input or output redirected, it
-  stops with error 131.
+  stops with error 1301.
 
 Not done yet: completion (Tab) and search in the history (Ctrl+R), see the
 [design](../design/tooling.md#repl).

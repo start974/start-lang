@@ -1,16 +1,45 @@
-//! The errors of `startlang tui`: no terminal (131), then every pass on an
+//! The errors of `startlang tui`: no terminal (1301), then every pass on an
 //! input.
 
-use crate::error::NoTerminal;
-use diagnostic::Diagnostic;
-use location::Spanned;
+use diagnostic::{Diagnostic, Message};
+use location::{Span, Spanned};
 use pass::{lexing, lowering, parsing, resolution, type_checking};
+
+/// `startlang tui` started without a terminal (stdin or stdout redirected)
+/// (1301): at no place of a source, its header and its help only
+#[derive(Debug, Clone)]
+pub struct NoTerminal;
+
+impl Spanned for NoTerminal {
+    fn span(&self) -> Span {
+        Span::default()
+    }
+}
+
+impl Diagnostic for NoTerminal {
+    fn code(&self) -> i32 {
+        1301
+    }
+
+    fn title(&self) -> Message {
+        Message::text("The TUI needs a terminal.")
+    }
+
+    /// no place in a source: no text under it
+    fn text(&self) -> Message {
+        Message::nil()
+    }
+
+    fn help(&self) -> Message {
+        Message::text("run `startlang tui` in a terminal, without redirecting its input or output")
+    }
+}
 
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
 pub enum Error {
-    /// started without a terminal (131)
+    /// started without a terminal (1301)
     NoTerminal(NoTerminal),
     Lexing(lexing::Error),
     Parsing(parsing::Error),

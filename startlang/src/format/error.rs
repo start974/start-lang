@@ -1,40 +1,23 @@
-//! The errors of `startlang format`: its file (101, 102, 121), then the
+//! The errors of `startlang format`: the common ones (its file), then the
 //! passes it chains.
 
-use crate::error::{ReadFile, UnknownExtension, WriteFile};
 use diagnostic::Diagnostic;
 use location::Spanned;
-use pass::{lexing, parsing};
+use pass::{common, lexing, parsing};
 
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
 pub enum Error {
-    /// the file cannot be read (101)
-    ReadFile(ReadFile),
-    /// the extension of the file gives no kind (102)
-    UnknownExtension(UnknownExtension),
-    /// the file cannot be written (121)
-    WriteFile(WriteFile),
+    /// reading or writing the file (101, 102, 103)
+    Common(common::Error),
     Lexing(lexing::Error),
     Parsing(parsing::Error),
 }
 
-impl From<ReadFile> for Error {
-    fn from(err: ReadFile) -> Self {
-        Error::ReadFile(err)
-    }
-}
-
-impl From<UnknownExtension> for Error {
-    fn from(err: UnknownExtension) -> Self {
-        Error::UnknownExtension(err)
-    }
-}
-
-impl From<WriteFile> for Error {
-    fn from(err: WriteFile) -> Self {
-        Error::WriteFile(err)
+impl From<common::Error> for Error {
+    fn from(err: common::Error) -> Self {
+        Error::Common(err)
     }
 }
 

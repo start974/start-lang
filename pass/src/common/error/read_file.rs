@@ -2,12 +2,18 @@
 
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-/// a file that cannot be read (101): at no place of a source, its header and
-/// its help only
+/// a file that cannot be read (101): at no place of a source, its header and its help only
 #[derive(Debug, Clone)]
-pub struct ReadFile(pub(super) PathBuf);
+pub struct ReadFile(PathBuf);
+
+impl ReadFile {
+    /// the file at `path`
+    pub fn new(path: &Path) -> Self {
+        Self(path.to_path_buf())
+    }
+}
 
 impl Spanned for ReadFile {
     fn span(&self) -> Span {

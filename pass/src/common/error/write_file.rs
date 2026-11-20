@@ -1,13 +1,19 @@
-//! A file that cannot be written (121).
+//! A file that cannot be written (103).
 
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-/// a file that cannot be written (121): at no place of a source, its header
-/// and its help only
+/// a file that cannot be written (103): at no place of a source, its header and its help only
 #[derive(Debug, Clone)]
-pub struct WriteFile(pub(super) PathBuf);
+pub struct WriteFile(PathBuf);
+
+impl WriteFile {
+    /// the file at `path`
+    pub fn new(path: &Path) -> Self {
+        Self(path.to_path_buf())
+    }
+}
 
 impl Spanned for WriteFile {
     fn span(&self) -> Span {
@@ -17,7 +23,7 @@ impl Spanned for WriteFile {
 
 impl Diagnostic for WriteFile {
     fn code(&self) -> i32 {
-        121
+        103
     }
 
     fn title(&self) -> Message {

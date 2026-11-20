@@ -12,14 +12,16 @@
 //! `kir.type_check(&env)`, `tir.generate()` (no error), `lir.execute(&mut vm)`
 //! (no error). The resolution, inference and type checking envs and the vm
 //! keep their state between modules (a file, an input of the TUI); each
-//! tool (`startlang/src/run.rs`, the TUI, the LSP) chains the passes on a
+//! tool (`startlang/src/run/mod.rs`, the TUI, the LSP) chains the passes on a
 //! text, and prints the representations `--debug` asks for. The formatter
 //! alone chains `lexing`, `parsing` and `formatting` (`pir` → `pir`), then
 //! prints `pir`. Each pass has its error; a tool holds those of the passes
 //! it chains in its own, each one turned into it by `From`:
-//! `Partial::and_then` turns those of the next pass.
+//! `Partial::and_then` turns those of the next pass. `common` is no pass: the
+//! errors of reading and writing a file, which every tool can give.
 
 pub mod codegen;
+pub mod common;
 pub mod execution;
 pub mod formatting;
 pub mod inference;

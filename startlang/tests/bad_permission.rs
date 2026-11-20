@@ -56,11 +56,11 @@ mod format {
             0o444,
             |path| vec!["format", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 121);
+                assert_eq!(output.status.code().unwrap(), 103);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
                     format!(
-                        "[121] Error: Cannot write file \"{path}\".\nHelp: check that the directory exists and that you can write in it\n"
+                        "[103] Error: Cannot write file \"{path}\".\nHelp: check that the directory exists and that you can write in it\n"
                     )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");

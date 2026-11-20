@@ -3,12 +3,12 @@
 //! diagnostics at their place.
 
 use super::{Error, backend::Backend, document::Document, position_memo::PositionMemo};
-use crate::utils::kind_of;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;
+use pass::common;
 use pass::execution::{Executing as _, Vm};
 use pass::inference::{Env, Inferring as _};
 use pass::lexing::Lexing as _;
@@ -27,13 +27,12 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let errors = |memo: &mut PositionMemo, errs: Vec<Error>| -> Vec<_> {
         errs.iter().map(|err| error(memo, url, err)).collect()
     };
-    let kind = match kind_of(std::path::Path::new(url.path())) {
+    let path = std::path::Path::new(url.path());
+    let kind = match common::kind_of(path) {
         Ok(kind) => kind,
         Err(err) => {
-            return (
-                vec![error(&mut memo, url, &Error::from(err))],
-                Document::default(),
-            );
+            let err = Error::from(common::Error::from(err));
+            return (vec![error(&mut memo, url, &err)], Document::default());
         }
     };
     // lexing
