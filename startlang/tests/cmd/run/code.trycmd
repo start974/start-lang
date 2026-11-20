@@ -18,7 +18,7 @@ $ startlang run twice.scod
 [RES-004] Error: Name defined twice.
    ╭─[ twice.scod:2:5 ]
    │
- 2 │ def a := 2.
+ 2 │ def a := 2
    │     ┬  
    │     ╰── a is already defined in this file.
    │ 
@@ -38,7 +38,7 @@ $ startlang run cycle.scod
 [RES-005] Error: Cycle of definitions.
    ╭─[ cycle.scod:1:5 ]
    │
- 1 │ def a := b.
+ 1 │ def a := b
    │     ┬  
    │     ╰── a → b → a: each one uses the next.
    │ 
@@ -55,7 +55,7 @@ $ startlang run kind.scod
 [RES-003] Error: Wrong kind of name.
    ╭─[ kind.scod:2:10 ]
    │
- 2 │ def a := T.
+ 2 │ def a := T
    │          ┬  
    │          ╰── T is a type, used as an expression.
    │ 
@@ -75,7 +75,7 @@ $ startlang run unknown.scod
 [RES-002] Error: Name not found.
    ╭─[ unknown.scod:1:10 ]
    │
- 1 │ def a := x.
+ 1 │ def a := x
    │          ┬  
    │          ╰── Variable x not found.
    │ 
@@ -95,7 +95,7 @@ $ startlang run typing.scod
 [TYP-002] Error: Type mismatch.
    ╭─[ typing.scod:1:17 ]
    │
- 1 │ def a : bool := 1.
+ 1 │ def a : bool := 1
    │                 ┬  
    │                 ╰── Found type nat.
    │ 
@@ -113,20 +113,36 @@ $ startlang run typing.scod
 
 ```
 $ startlang run parsing.scod
-? 2
+? 1
 [PAR-002] Error: Parsing error
+   ╭─[ parsing.scod:1:1 ]
+   │
+ 1 │ def a := .
+   │ │ 
+   │ ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - command
+   │                 - EOI
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+[LEX-002] Error: Unexpected character
    ╭─[ parsing.scod:1:10 ]
    │
  1 │ def a := .
    │          ┬  
-   │          ╰── unexpected token.
+   │          ╰── unexpected character.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: remove or replace this character
    │ 
    │ Note: 
-   │       Expected: expression
+   │       Expected: TOKEN
    │       Found:    "."
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the character is skipped
 ───╯
 
 ```

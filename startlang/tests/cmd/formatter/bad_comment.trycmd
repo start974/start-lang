@@ -10,24 +10,22 @@ $ startlang format --print bad_comment.snbx
 def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
-(* comment 6 *)
-.
-#eval (* #eval var a *) a (* #eval last comment *).
+(* comment 6 *) #eval (* #eval var a *) a
+(* #eval last comment *)
 def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
   
-  a.
+  a
 (** doc type *)
 type (* comment 1 *)
   N1 (* comment 2 *)
   := (* comment 3 *) nat
 (* comment 4 *)
-.
 
 #check (* type of a *)
-  a.
+  a
 
 ```
 
@@ -41,44 +39,42 @@ $ startlang format --diff bad_comment.snbx
    3    3 | 
    4    4 | (* comment with lines *)
    5    5 | (** doc *)
-   6      - def (* comment1 *) a (* comment2 *) : (* comment 3 *) nat (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *).
-   7      - #eval (* #eval var a *) a (* #eval last comment*).
+   6      - def (* comment1 *) a (* comment2 *) : (* comment 3 *) nat (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *)
+   7      - #eval (* #eval var a *) a (* #eval last comment*)
    8      - def b : nat :=
    9      -   (* many comment
   10      - 
         6 + def (* comment1 *)
         7 +   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
         8 +   := (* comment 5 *) 3
-        9 + (* comment 6 *)
-       10 + .
-       11 + #eval (* #eval var a *) a (* #eval last comment *).
-       12 + def b : nat := (* many comment
-  11   13 |   bla bla bla
-  12   14 |   bla bla bla blaaa
+        9 + (* comment 6 *) #eval (* #eval var a *) a
+       10 + (* #eval last comment *)
+       11 + def b : nat := (* many comment
+  11   12 |   bla bla bla
+  12   13 |   bla bla bla blaaa
   13      - 
-  14   15 |   end of many comment *)
+  14   14 |   end of many comment *)
   15      - 
   16      - 
   17      - 
   18      - 
-       16 +   
-  19   17 |   a.
+       15 +   
+  19   16 |   a
   20      - 
-  21   18 | (** doc type *)
+  21   17 | (** doc type *)
   22      - type (* comment 1 *) N1 (* comment 2 *) :=
-       19 + type (* comment 1 *)
-       20 +   N1 (* comment 2 *)
-       21 +   := (* comment 3 *) nat
-       22 + (* comment 4 *)
-       23 + .
-  23   24 | 
+  23      - 
   24      - 
-  25      - (* comment 3 *) nat (* comment 4*).
+  25      - (* comment 3 *) nat (* comment 4*)
   26      - 
   27      - 
-  28      - #check (* type of a *) a.
-  29      - 
-       25 + #check (* type of a *)
-       26 +   a.
+  28      - #check (* type of a *) a
+       18 + type (* comment 1 *)
+       19 +   N1 (* comment 2 *)
+       20 +   := (* comment 3 *) nat
+       21 + (* comment 4 *)
+  29   22 | 
+       23 + #check (* type of a *)
+       24 +   a
 
 ```

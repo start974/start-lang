@@ -1,8 +1,8 @@
-type N := nat.
+type N := nat
 (** the answer *)
-def a : N := (42 : nat).
-def b := true.
-def c := 'c'.
-#eval a.
-#check b.
-#help a.
+def a : N := (42 : nat)
+def b := true
+def c := 'c'
+#eval a
+#check b
+#help a

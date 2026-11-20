@@ -4,7 +4,7 @@ use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::token::printer::character;
 use ir::token::printer::{Ann, Printer};
 use ir::token::{
-    Command, Comment, DocComment, Keyword, Number, Operator, Token, TokenKind, TokenStream, Trivia,
+    Command, Comment, DocComment, Keyword, Number, Token, TokenKind, TokenStream, Trivia,
 };
 use std::fmt;
 
@@ -130,10 +130,10 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
     );
     assert_eq!(Command::of("evl"), None);
     let operators = [
-        Operator::Colon,
-        Operator::EqDef,
-        Operator::LParen,
-        Operator::RParen,
+        TokenKind::Colon,
+        TokenKind::EqDef,
+        TokenKind::LParen,
+        TokenKind::RParen,
     ]
     .map(|op| op.to_string());
     assert_eq!(operators, [":", ":=", "(", ")"]);
@@ -150,7 +150,7 @@ fn kinds() -> Vec<TokenKind> {
             text: "0xff".into(),
         }),
         TokenKind::Character('c'),
-        TokenKind::Operator(Operator::LParen),
+        TokenKind::LParen,
         TokenKind::EndOfInput,
     ]
 }
@@ -181,7 +181,7 @@ fn a_stream_one_token_per_line_with_its_comments() {
     assert_eq!(
         Plain.string_of(&stream),
         "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\nCOMMAND(#eval)\nNUMBER(0xff)\n\
-         CHAR('c')\nOPERATOR(()\nEND_OF_INPUT"
+         CHAR('c')\n\"(\"\nEND_OF_INPUT"
     );
     assert_eq!(
         (stream.source(), stream.kind()),

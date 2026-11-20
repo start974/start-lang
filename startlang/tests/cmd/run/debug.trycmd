@@ -88,7 +88,7 @@ digraph "error" {
 [RES-002] Error: Name not found.
    ╭─[ error.snbx:2:7 ]
    │
- 2 │ #eval b.
+ 2 │ #eval b
    │       ┬  
    │       ╰── Variable b not found.
    │ 
@@ -151,12 +151,10 @@ eval #0.1 := #0.0
 $ startlang run --debug codegen,lexing,type-checking ok.snbx
 KEYWORD(def)
 IDENTIFIER(a)
-OPERATOR(:=)
+":="
 NUMBER(1)
-OPERATOR(.)
 COMMAND(#eval)
 IDENTIFIER(a)
-OPERATOR(.)
 END_OF_INPUT
 module ok@0
 
@@ -186,14 +184,14 @@ resolution and the type checking print nothing.
 ```
 $ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
 ? 2
-def a := 1.
-#eval b.
+def a := 1
+#eval b
 def a := 1
 eval b
 [RES-002] Error: Name not found.
    ╭─[ error.snbx:2:7 ]
    │
- 2 │ #eval b.
+ 2 │ #eval b
    │       ┬  
    │       ╰── Variable b not found.
    │ 

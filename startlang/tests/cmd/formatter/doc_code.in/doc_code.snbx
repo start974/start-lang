@@ -1,24 +1,24 @@
 (** a block with no tag:
     ```
-    #eval ((a)).
+    #eval ((a))
     ```
 *)
-def a := 1000.
+def a := 1000
 (** a block tagged startlang:
     ```startlang
-    def c   :=   (true : bool).
+    def c   :=   (true : bool)
     ```
 *)
-def b := a.
+def b := a
 (** a block of another language, kept:
     ```sh
     startlang   run   a.snbx
     ```
 *)
-def c := b.
+def c := b
 (** a block with an error, kept:
     ```
-    #eval ((a.
+    #eval ((a
     ```
 *)
-def d := c.
+def d := c

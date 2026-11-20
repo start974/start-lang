@@ -83,7 +83,7 @@ fn comments_after_a_token_go_before_the_next() {
     let tokens = lex("#eval (* x *) 1\n(* c *) def b := 2");
     assert!(tokens.iter().all(|token| token.trailing().is_empty()));
     assert_eq!(tokens[1].leading(), vec![Comment::from(" x ").into()]);
-    assert_eq!(tokens[3].leading(), vec![Comment::from(" c ").into()]);
+    assert_eq!(tokens[2].leading(), vec![Comment::from(" c ").into()]);
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn every_lexing_error_is_reported() {
     }
     // the tokens around the errors are kept
     let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
-    assert_eq!(tokens.len(), 9);
+    assert_eq!(tokens.len(), 7);
     assert_eq!(tokens.last(), Some(&TokenKind::EndOfInput));
 }
 

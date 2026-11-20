@@ -1,7 +1,7 @@
-def a := 3.
-#help a.
-#eval a.
+def a := 3
+#help a
+#eval a
 
-type N1 := nat.
+type N1 := nat
 (** b is Natural number *)
-def b : nat := (a : nat) : N1.
+def b : nat := (a : nat) : N1

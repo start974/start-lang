@@ -5,7 +5,7 @@ $ startlang format lexer.snbx
 [LEX-002] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ #eval '1.
+ 1 │ #eval '1
    │         ┬  
    │         ╰── unexpected character.
    │ 
@@ -13,7 +13,7 @@ $ startlang format lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "."
+   │       Found:    "/n"
    │       Recovery: the character is skipped
 ───╯
 
@@ -29,14 +29,14 @@ $ startlang format parser.snbx
    │       │ 
    │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected:
    │                 - ":"
    │                 - ":="
    │       Found:    EOI
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -49,7 +49,7 @@ $ startlang format --print lexer.snbx
 [LEX-002] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ #eval '1.
+ 1 │ #eval '1
    │         ┬  
    │         ╰── unexpected character.
    │ 
@@ -57,7 +57,7 @@ $ startlang format --print lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "."
+   │       Found:    "/n"
    │       Recovery: the character is skipped
 ───╯
 
@@ -73,14 +73,14 @@ $ startlang format --print parser.snbx
    │       │ 
    │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected:
    │                 - ":"
    │                 - ":="
    │       Found:    EOI
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -92,7 +92,7 @@ $ startlang format --diff lexer.snbx
 [LEX-002] Error: Unexpected character
    ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ #eval '1.
+ 1 │ #eval '1
    │         ┬  
    │         ╰── unexpected character.
    │ 
@@ -100,7 +100,7 @@ $ startlang format --diff lexer.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "."
+   │       Found:    "/n"
    │       Recovery: the character is skipped
 ───╯
 
@@ -116,14 +116,14 @@ $ startlang format --diff parser.snbx
    │       │ 
    │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected:
    │                 - ":"
    │                 - ":="
    │       Found:    EOI
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is left out
 ───╯
 
 ```

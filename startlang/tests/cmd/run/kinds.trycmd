@@ -21,9 +21,9 @@ $ startlang run command.scod
 [LOW-002] Error: Command outside a sandbox.
    ╭─[ command.scod:2:1 ]
    │
- 2 │ #eval a.
-   │ ────┬───  
-   │     ╰───── A file of code (`.scod`) has no command.
+ 2 │ #eval a
+   │ ───┬───  
+   │    ╰───── A file of code (`.scod`) has no command.
    │ 
    │ Help: write the commands (`#eval`, `#check`, `#help`) in a `.snbx`, or in the TUI
    │ 

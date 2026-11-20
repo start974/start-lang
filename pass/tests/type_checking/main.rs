@@ -113,7 +113,7 @@ fn builtin(kind: BuiltinType) -> String {
 #[test]
 fn constants_and_variables() {
     assert_eq!(
-        type_source("def a := 3.\n#eval a.\n#eval 'c'.\n#eval true."),
+        type_source("def a := 3\n#eval a\n#eval 'c'\n#eval true"),
         Ok(vec![
             builtin(BuiltinType::Nat),
             builtin(BuiltinType::Nat),
@@ -127,7 +127,7 @@ fn constants_and_variables() {
 fn a_use_of_a_type_definition_is_its_type() {
     let char = builtin(BuiltinType::Char);
     assert_eq!(
-        type_source("type T := char.\ndef c : T := 'x'.\n#eval (c : T)."),
+        type_source("type T := char\ndef c : T := 'x'\n#eval (c : T)"),
         Ok(vec![char.clone(), char.clone(), char])
     );
 }
@@ -136,7 +136,7 @@ fn a_use_of_a_type_definition_is_its_type() {
 fn restriction_unfolds_the_type_and_leaves_the_expression() {
     let mut session = Session::default();
     let module = session
-        .typed("type T := char.\n#eval ('x' : T).")
+        .typed("type T := char\n#eval ('x' : T)")
         .ok()
         .unwrap();
     let tir::Command::Eval(id) = &module.commands()[1] else {
@@ -145,13 +145,13 @@ fn restriction_unfolds_the_type_and_leaves_the_expression() {
     let expr = module[*id].body();
     assert_eq!(expr.ty(), &tir::Type::Builtin(BuiltinType::Char));
     // `e : ty` leaves `e`: the span of `'x'`
-    assert_eq!((expr.span().start(), expr.span().end()), (23, 26));
+    assert_eq!((expr.span().start(), expr.span().end()), (22, 25));
 }
 
 #[test]
 fn every_type_error() {
     assert_eq!(
-        type_source("#eval 3 : char.\ndef c : bool := 'x'."),
+        type_source("#eval 3 : char\ndef c : bool := 'x'"),
         Err(vec![2, 2])
     );
 }
@@ -160,7 +160,7 @@ fn every_type_error() {
 fn no_cascade_from_a_broken_definition() {
     // only the original errors: the uses of `a` and `b` fail silently
     assert_eq!(
-        type_source("def a : char := 1.\n#eval a.\ndef b := a.\n#check b.\n#eval 2 : bool."),
+        type_source("def a : char := 1\n#eval a\ndef b := a\n#check b\n#eval 2 : bool"),
         Err(vec![2, 2])
     );
 }
@@ -168,17 +168,17 @@ fn no_cascade_from_a_broken_definition() {
 #[test]
 fn input_forgotten_after_an_error() {
     let mut session = Session::default();
-    assert!(session.run("def a := 1.\n#eval 1 : char.").is_err());
+    assert!(session.run("def a := 1\n#eval 1 : char").is_err());
     // `a` was not kept: the input had an error
-    assert_eq!(session.run("#eval a."), Err(vec![2]));
-    assert!(session.run("def a := 1.").is_ok());
-    assert_eq!(session.run("#eval a."), Ok(vec![builtin(BuiltinType::Nat)]));
+    assert_eq!(session.run("#eval a"), Err(vec![2]));
+    assert!(session.run("def a := 1").is_ok());
+    assert_eq!(session.run("#eval a"), Ok(vec![builtin(BuiltinType::Nat)]));
 }
 
 #[test]
 fn documentation_of_the_definitions() {
     let module = Session::default()
-        .typed("(** the answer *) def a := 42.\n#help a.")
+        .typed("(** the answer *) def a := 42\n#help a")
         .ok()
         .unwrap();
     let a = &module.exprs()[0];
@@ -194,7 +194,7 @@ fn documentation_of_the_definitions() {
 fn definition_as_in_the_kir() {
     let mut session = Session::default();
     let module = session
-        .typed("type T := nat.\n(** the answer *) def a : T := 42.")
+        .typed("type T := nat\n(** the answer *) def a : T := 42")
         .ok()
         .unwrap();
     let tir::Command::DefineExpr(id) = &module.commands()[1] else {
@@ -203,7 +203,7 @@ fn definition_as_in_the_kir() {
     let def = &module[*id];
     assert_eq!(def.name(), "a");
     assert_eq!(def.doc().lines(), ["the answer".to_string()]);
-    assert_eq!((def.span().start(), def.span().end()), (37, 38));
+    assert_eq!((def.span().start(), def.span().end()), (36, 37));
     assert_eq!(def.ty(), &tir::Type::Builtin(BuiltinType::Nat));
     assert_eq!(def.id().to_string(), "0.0");
     let t = &module.types()[0];
@@ -216,7 +216,7 @@ fn definition_as_in_the_kir() {
 #[test]
 fn typed_commands_kept_with_errors() {
     let errors = Session::default()
-        .typed("#eval 1.\n#eval 1 : char.\n#check 'c'.")
+        .typed("#eval 1\n#eval 1 : char\n#check 'c'")
         .err()
         .unwrap_or_default();
     assert_eq!(errors.len(), 1);
@@ -242,12 +242,12 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
 fn a_forward_use_checked() {
     let nat = tir::Type::Builtin(BuiltinType::Nat);
     assert_eq!(
-        forward("def a := b.\ndef b := 1."),
+        forward("def a := b\ndef b := 1"),
         Ok(vec![nat.clone(), nat])
     );
     let char_ = tir::Type::Builtin(BuiltinType::Char);
     assert_eq!(
-        forward("type A := B.\ntype B := char.\ndef c : A := 'x'."),
+        forward("type A := B\ntype B := char\ndef c : A := 'x'"),
         Ok(vec![char_])
     );
 }
@@ -255,7 +255,7 @@ fn a_forward_use_checked() {
 #[test]
 fn a_cycle_stops_before_the_type_checking() {
     // an error of the resolution: the type checking never sees it
-    assert_eq!(forward("def a := b.\ndef b := a."), Err(vec![5]));
+    assert_eq!(forward("def a := b\ndef b := a"), Err(vec![5]));
 }
 
 #[test]
@@ -263,7 +263,7 @@ fn a_forward_type_kept() {
     let sir = lowered(
         SourceId::File("m.scod".into()),
         FileKind::Code,
-        "type A := B.\ntype B := char.",
+        "type A := B\ntype B := char",
     );
     let tir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
@@ -280,7 +280,7 @@ fn a_forward_type_kept() {
 #[test]
 fn a_type_kept_as_given() {
     let module = Session::default()
-        .typed("type T := nat.\ndef a : T := 1.\ndef b := 2.")
+        .typed("type T := nat\ndef a : T := 1\ndef b := 2")
         .ok()
         .unwrap();
     let t = module.types()[0].id();
@@ -293,7 +293,7 @@ fn a_type_kept_as_given() {
 #[test]
 fn an_inferred_type_checked() {
     // `a : nat`, inferred, used where a `char` is written
-    assert_eq!(type_source("def a := 1.\ndef b : char := a."), Err(vec![2]));
+    assert_eq!(type_source("def a := 1\ndef b : char := a"), Err(vec![2]));
 }
 
 #[test]
@@ -301,7 +301,7 @@ fn the_env_unchanged_by_a_module() {
     let sir = lowered(
         SourceId::Tui(1),
         FileKind::Sandbox,
-        "type T := bool.\ndef a : T := true.",
+        "type T := bool\ndef a : T := true",
     );
     let kir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
@@ -317,7 +317,7 @@ fn the_env_unchanged_by_a_module() {
 
 #[test]
 fn the_error_says_both_types() {
-    let errors = Session::default().typed("#eval 3 : char.").err().unwrap();
+    let errors = Session::default().typed("#eval 3 : char").err().unwrap();
     let printer = Plain::default();
     let [err] = &errors[..] else {
         panic!("one error")
@@ -347,5 +347,5 @@ fn the_error_says_both_types() {
 
 #[test]
 fn a_check_and_a_help_of_a_type() {
-    assert!(type_source("type T := nat.\n#check 1.\n#help T.").is_ok());
+    assert!(type_source("type T := nat\n#check 1\n#help T").is_ok());
 }

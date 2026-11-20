@@ -15,24 +15,22 @@ $ startlang format --print good_comment.snbx
 def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
-(* comment 6 *)
-.
-#eval (* #eval var a *) a (* #eval last comment *).
+(* comment 6 *) #eval (* #eval var a *) a
+(* #eval last comment *)
 
 def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
-  a.
+  a
 (** doc type *)
 type (* comment 1 *)
   N1 (* comment 2 *)
   := (* comment 3 *) nat
 (* comment 4 *)
-.
 
 #check (* type of a *)
-  a.
+  a
 ```
 
 # Format diff
@@ -47,23 +45,21 @@ $ startlang format --diff good_comment.snbx
    6    6 | def (* comment1 *)
    7    7 |   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
    8    8 |   := (* comment 5 *) 3
-   9    9 | (* comment 6 *)
-  10   10 | .
-  11   11 | #eval (* #eval var a *) a (* #eval last comment *).
-  12   12 | 
-  13   13 | def b : nat := (* many comment
-  14   14 |   bla bla bla
-  15   15 |   bla bla bla blaaa
-  16   16 |   end of many comment *)
-  17   17 |   a.
-  18   18 | (** doc type *)
-  19   19 | type (* comment 1 *)
-  20   20 |   N1 (* comment 2 *)
-  21   21 |   := (* comment 3 *) nat
-  22   22 | (* comment 4 *)
-  23   23 | .
-  24   24 | 
-  25   25 | #check (* type of a *)
-  26   26 |   a.
+   9    9 | (* comment 6 *) #eval (* #eval var a *) a
+  10   10 | (* #eval last comment *)
+  11   11 | 
+  12   12 | def b : nat := (* many comment
+  13   13 |   bla bla bla
+  14   14 |   bla bla bla blaaa
+  15   15 |   end of many comment *)
+  16   16 |   a
+  17   17 | (** doc type *)
+  18   18 | type (* comment 1 *)
+  19   19 |   N1 (* comment 2 *)
+  20   20 |   := (* comment 3 *) nat
+  21   21 | (* comment 4 *)
+  22   22 | 
+  23   23 | #check (* type of a *)
+  24   24 |   a
 
 ```

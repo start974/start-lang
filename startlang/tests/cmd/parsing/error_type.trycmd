@@ -10,12 +10,12 @@ $ startlang run not_end.snbx
    │        │ 
    │        ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: ":="
    │       Found:    EOI
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -25,16 +25,16 @@ $ startlang run no_eq_def.snbx
 [PAR-002] Error: Parsing error
    ╭─[ no_eq_def.snbx:1:8 ]
    │
- 1 │ type N nat.
+ 1 │ type N nat
    │        ─┬─  
    │         ╰─── unexpected token.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: ":="
    │       Found:    KEYWORD "nat"
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is skipped up to the next command
 ───╯
 
 ```
@@ -45,16 +45,16 @@ $ startlang run no_space.snbx
 [PAR-002] Error: Parsing error
    ╭─[ no_space.snbx:1:1 ]
    │
- 1 │ typeN := nat.
+ 1 │ typeN := nat
    │ ──┬──  
    │   ╰──── unexpected token.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: command
    │       Found:    IDENTIFIER "typeN"
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is skipped up to the next command
 ───╯
 
 ```
@@ -66,16 +66,16 @@ $ startlang run wrong_name.snbx
 [PAR-002] Error: Parsing error
    ╭─[ wrong_name.snbx:1:6 ]
    │
- 1 │ type 1 := nat.
+ 1 │ type 1 := nat
    │      ┬  
    │      ╰── unexpected token.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: type_var
    │       Found:    NUMBER "1"
-   │       Recovery: the command is skipped up to the next "."
+   │       Recovery: the command is skipped up to the next command
 ───╯
 
 ```
@@ -84,32 +84,32 @@ $ startlang run wrong_name.snbx
 $ startlang run just_keyword.snbx
 ? 1
 [PAR-002] Error: Parsing error
-   ╭─[ just_keyword.snbx:1:5 ]
+   ╭─[ just_keyword.snbx:2:1 ]
    │
- 1 │ type.
-   │     ┬  
-   │     ╰── unexpected token.
+ 2 │ type
+   │ ──┬─  
+   │   ╰─── unexpected token.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: type_var
-   │       Found:    "."
-   │       Recovery: the command is skipped up to the next "."
+   │       Found:    KEYWORD "type"
+   │       Recovery: the command is skipped up to the next command
 ───╯
 [PAR-002] Error: Parsing error
-   ╭─[ just_keyword.snbx:2:5 ]
+   ╭─[ just_keyword.snbx:2:6 ]
    │
- 2 │ type.
-   │     ┬  
-   │     ╰── unexpected token.
+ 2 │ type
+   │      │ 
+   │      ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
    │       Expected: type_var
-   │       Found:    "."
-   │       Recovery: the command is skipped up to the next "."
+   │       Found:    EOI
+   │       Recovery: the command is left out
 ───╯
 
 ```

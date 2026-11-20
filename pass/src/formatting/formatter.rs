@@ -10,8 +10,7 @@ use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
 use ir::pir::printer::{Plain, Printer as _};
 use ir::pir::{
-    self, Command, CommandKind, Constant, Expression, ExpressionDefinition, Pattern, Type,
-    TypeDefinition,
+    self, Command, Constant, Expression, ExpressionDefinition, Pattern, Type, TypeDefinition,
 };
 use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
@@ -28,35 +27,24 @@ impl Formatting for pir::File {
 
 impl Formatting for Command {
     fn format(self) -> Self {
-        Command {
-            kind: self.kind.format(),
-            dot: self.dot.format(),
-        }
-    }
-}
-
-impl Formatting for CommandKind {
-    fn format(self) -> Self {
         match self {
-            CommandKind::ExpressionDefinition { keyword, def } => {
-                CommandKind::ExpressionDefinition {
-                    keyword: keyword.format(),
-                    def: Box::new(def.format()),
-                }
-            }
-            CommandKind::TypeDefinition { keyword, def } => CommandKind::TypeDefinition {
+            Command::ExpressionDefinition { keyword, def } => Command::ExpressionDefinition {
                 keyword: keyword.format(),
                 def: Box::new(def.format()),
             },
-            CommandKind::Eval { keyword, expr } => CommandKind::Eval {
+            Command::TypeDefinition { keyword, def } => Command::TypeDefinition {
+                keyword: keyword.format(),
+                def: Box::new(def.format()),
+            },
+            Command::Eval { keyword, expr } => Command::Eval {
                 keyword: keyword.format(),
                 expr: Box::new(expr.format()),
             },
-            CommandKind::TypeOf { keyword, expr } => CommandKind::TypeOf {
+            Command::TypeOf { keyword, expr } => Command::TypeOf {
                 keyword: keyword.format(),
                 expr: Box::new(expr.format()),
             },
-            CommandKind::Help { keyword, var } => CommandKind::Help {
+            Command::Help { keyword, var } => Command::Help {
                 keyword: keyword.format(),
                 var: Box::new(var.format()),
             },

@@ -1,7 +1,7 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
 use ir::location::{FileKind, SourceId};
-use ir::token::{Keyword, Operator, Token, TokenKind};
+use ir::token::{Keyword, Token, TokenKind};
 
 use ir::pir;
 
@@ -12,16 +12,16 @@ pub type Extra<'a> = chumsky::extra::Err<chumsky::error::Rich<'a, &'a Token<Toke
 // Operator
 // ===========================================================================
 pub fn operator<'tokens, I, Op>(
-    op: Operator,
+    op: TokenKind,
     res: Op,
 ) -> impl Parser<'tokens, I, Token<Op>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
     Op: Clone,
 {
-    select! {token @ &Token { value: TokenKind::Operator(ref token_op), ..} if token_op == &op =>
-            token.with_value(res.clone())
-    }
+    any()
+        .filter(move |token: &&Token<TokenKind>| token.value == op)
+        .map(move |token| token.with_value(res.clone()))
 }
 
 // ===========================================================================
@@ -111,8 +111,10 @@ where
     let constant = constant().map(Expression::Constant);
     let variable = variable().map(Expression::Variable);
     let parens = {
-        let l_paren = operator(Operator::LParen, pir::operator::LParen).labelled("\"(\"");
-        let r_paren = operator(Operator::RParen, pir::operator::RParen).labelled("\")\"");
+        let l_paren =
+            operator(TokenKind::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
+        let r_paren =
+            operator(TokenKind::RParen, pir::expression::parenthesis::RParen).labelled("\")\"");
         l_paren
             .then(expr.map(Box::new))
             .then(r_paren)
@@ -139,7 +141,7 @@ fn expression1<'tokens, I>(
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let colon = operator(Operator::Colon, pir::operator::Colon).labelled("\":\"");
+    let colon = operator(TokenKind::Colon, pir::expression::definition::Colon).labelled("\":\"");
     let type_restriction = (expr0.clone())
         .then(colon)
         .then(ty())
@@ -177,10 +179,11 @@ where
     use pir::expression::definition::{ExpressionDefinition, TypedBy};
 
     let typed_by = {
-        let colon = operator(Operator::Colon, pir::operator::Colon).labelled("\":\"");
+        let colon =
+            operator(TokenKind::Colon, pir::expression::definition::Colon).labelled("\":\"");
         colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
     };
-    let eq_def = operator(Operator::EqDef, pir::operator::EqDef).labelled("\":=\"");
+    let eq_def = operator(TokenKind::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
     pattern()
         .then(typed_by.or_not())
         .then(eq_def)
@@ -255,7 +258,7 @@ pub fn type_def<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Ex
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let eq_def = operator(Operator::EqDef, pir::operator::EqDef).labelled("\":=\"");
+    let eq_def = operator(TokenKind::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
     ty_var()
         .then(eq_def)
         .then(ty())
@@ -330,53 +333,39 @@ where
     }
 }
 
-/// parse command
+/// parse a command, ended by the next command or the end of input
 /// ```ebnf
-/// cmd_kind :=
+/// command :=
 /// | kw_def expr_def
 /// | kw_type type_def
 /// | kw_eval expr
 /// | kw_typeof expr
 /// | kw_help help_var
 /// ```
-pub fn cmd_kind<'tokens, I>() -> impl Parser<'tokens, I, pir::CommandKind, Extra<'tokens>>
-where
-    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
-{
-    use pir::command::CommandKind;
-
-    choice((
-        kw_def()
-            .then(expr_def().map(Box::new))
-            .map(|(keyword, def)| CommandKind::ExpressionDefinition { keyword, def }),
-        kw_type()
-            .then(type_def().map(Box::new))
-            .map(|(keyword, def)| CommandKind::TypeDefinition { keyword, def }),
-        kw_eval()
-            .then(expression().map(Box::new))
-            .map(|(keyword, expr)| CommandKind::Eval { keyword, expr }),
-        kw_typeof()
-            .then(expression().map(Box::new))
-            .map(|(keyword, expr)| CommandKind::TypeOf { keyword, expr }),
-        kw_help()
-            .then(help_var().map(Box::new))
-            .map(|(keyword, var)| CommandKind::Help { keyword, var }),
-    ))
-}
-
-/// parse command with dot
-/// ```ebnf
-/// command := cmd_kind "."
-/// ```
 pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let dot = operator(Operator::Dot, pir::operator::Dot).labelled("\".\"");
-    cmd_kind()
-        .then(dot)
-        .map(|(kind, dot)| pir::Command { kind, dot })
-        .labelled("command")
+    use pir::Command;
+
+    choice((
+        kw_def()
+            .then(expr_def().map(Box::new))
+            .map(|(keyword, def)| Command::ExpressionDefinition { keyword, def }),
+        kw_type()
+            .then(type_def().map(Box::new))
+            .map(|(keyword, def)| Command::TypeDefinition { keyword, def }),
+        kw_eval()
+            .then(expression().map(Box::new))
+            .map(|(keyword, expr)| Command::Eval { keyword, expr }),
+        kw_typeof()
+            .then(expression().map(Box::new))
+            .map(|(keyword, expr)| Command::TypeOf { keyword, expr }),
+        kw_help()
+            .then(help_var().map(Box::new))
+            .map(|(keyword, var)| Command::Help { keyword, var }),
+    ))
+    .labelled("command")
 }
 
 // ===========================================================================
@@ -400,8 +389,9 @@ where
 // File
 // ===========================================================================
 
-/// parse a whole file; a broken command is skipped up to the next `.` (its
-/// error is recorded) and parsing goes on with the next command
+/// parse a whole file; a broken command is skipped up to the next command
+/// keyword or the end of input (its error is recorded) and parsing goes on
+/// with the next command
 /// ```ebnf
 /// file := command* EOI
 /// ```
@@ -412,16 +402,26 @@ pub fn file<'tokens, I>(
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let dot = operator(Operator::Dot, pir::operator::Dot).ignored();
-    // a command is only tried before the end of input, so the recovery always
-    // skips something
+    // where the next command starts (not consumed)
+    let next = choice((
+        kw_def().ignored(),
+        kw_type().ignored(),
+        kw_eval().ignored(),
+        kw_typeof().ignored(),
+        kw_help().ignored(),
+        end_of_input().ignored(),
+    ))
+    .rewind();
+    // the broken command is skipped from its first token (its own keyword
+    // would end the skip at once), up to the next command
+    let skipped = any()
+        .ignored()
+        .then(any().and_is(next.not()).repeated())
+        .map(|_| None);
+    // a command is only tried before the end of input
     let command = end_of_input()
         .not()
-        .ignore_then(command().map(Some).recover_with(skip_until(
-            any().ignored(),
-            dot.or(end_of_input().ignored().rewind()),
-            || None,
-        )));
+        .ignore_then(command().map(Some).recover_with(via_parser(skipped)));
     command
         .repeated()
         .collect::<Vec<_>>()

@@ -2,29 +2,29 @@
 
 ```
 $ startlang run --debug parsing debuging.snbx
-type N1 := nat.
+type N1 := nat
 
 type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
-    N1.
+    N1
 
 def long_number : N1 :=
-  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
+  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 
-def n := (3 : nat).
-def n := 3 : nat.
-def n := ((3 : nat)).
+def n := (3 : nat)
+def n := 3 : nat
+def n := ((3 : nat))
 
 def c :
     LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
-  long_number.
+  long_number
 
-#eval long_number.
+#eval long_number
 
-#check n.
+#check n
 
-def b := true.
+def b := true
 
-def c := '//'.
+def c := '//'
 
 333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 nat

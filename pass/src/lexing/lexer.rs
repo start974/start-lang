@@ -372,12 +372,12 @@ pub fn character<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<
 // Operator
 // ===========================================================================
 /// lex operators
-pub fn operator<'src>() -> impl Parser<'src, &'src str, token::Operator, Err<ErrorChumsky<'src>>> {
+pub fn operator<'src>() -> impl Parser<'src, &'src str, TokenKind, Err<ErrorChumsky<'src>>> {
     choice((
-        just(":=").to(token::Operator::EqDef),
-        just(':').to(token::Operator::Colon),
-        just('(').to(token::Operator::LParen),
-        just(')').to(token::Operator::RParen),
+        just(":=").to(TokenKind::EqDef),
+        just(':').to(TokenKind::Colon),
+        just('(').to(TokenKind::LParen),
+        just(')').to(TokenKind::RParen),
     ))
 }
 
@@ -404,7 +404,7 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
     // recovery never reads inside them
     let token = end_of_input().not().ignore_then(
         choice((
-            operator().map(|op| Some(TokenKind::Operator(op))),
+            operator().map(Some),
             command().map(|command| command.map(TokenKind::Command)),
             keyword()
                 .map(TokenKind::Keyword)

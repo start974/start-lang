@@ -64,7 +64,7 @@ fn rendered_expected_found_recovery_aligned_in_the_note() {
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
-    printer.add_source(source.clone(), "Eval 2.");
+    printer.add_source(source.clone(), "Eval 2");
     let rendered = printer.render(&error, &source);
     let tail: Vec<_> = rendered.lines().rev().take(5).collect();
     assert_eq!(
@@ -92,7 +92,7 @@ fn a_list_under_its_name_from_the_next_line() {
     };
     let source = SourceId::Unknown;
     let mut printer = Plain::default();
-    printer.add_source(source.clone(), "def a 2.");
+    printer.add_source(source.clone(), "def a 2");
     let rendered = printer.render(&error, &source);
     let lines: Vec<_> = rendered.lines().collect();
     let at = lines.iter().position(|line| line.ends_with("Expected:"));

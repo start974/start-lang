@@ -7,7 +7,7 @@ $ startlang run def_expr_type_not_found.snbx
 [RES-002] Error: Name not found.
    ╭─[ def_expr_type_not_found.snbx:1:9 ]
    │
- 1 │ def a : Not_defined := 4.
+ 1 │ def a : Not_defined := 4
    │         ─────┬─────  
    │              ╰─────── Type Not_defined not found.
    │ 
@@ -27,7 +27,7 @@ $ startlang run var_not_found.snbx
 [RES-002] Error: Name not found.
    ╭─[ var_not_found.snbx:1:7 ]
    │
- 1 │ #eval not_defined.
+ 1 │ #eval not_defined
    │       ─────┬─────  
    │            ╰─────── Variable not_defined not found.
    │ 
@@ -46,7 +46,7 @@ $ startlang run def_type_not_found.snbx
 [RES-002] Error: Name not found.
    ╭─[ def_type_not_found.snbx:1:11 ]
    │
- 1 │ type T := Not_definied.
+ 1 │ type T := Not_definied
    │           ──────┬─────  
    │                 ╰─────── Type Not_definied not found.
    │ 
@@ -66,7 +66,7 @@ $ startlang run type_mismatch.snbx
 [TYP-002] Error: Type mismatch.
    ╭─[ type_mismatch.snbx:5:16 ]
    │
- 5 │ def c : nat := b.
+ 5 │ def c : nat := b
    │                ┬  
    │                ╰── Found type bool.
    │ 
@@ -80,7 +80,7 @@ $ startlang run type_mismatch.snbx
 [TYP-002] Error: Type mismatch.
    ╭─[ type_mismatch.snbx:7:19 ]
    │
- 7 │ def c' : bool := (a : bool).
+ 7 │ def c' : bool := (a : bool)
    │                   ┬  
    │                   ╰── Found type nat.
    │ 
@@ -100,7 +100,7 @@ $ startlang run many_error_def.snbx
 [RES-002] Error: Name not found.
    ╭─[ many_error_def.snbx:1:9 ]
    │
- 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also.
+ 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also
    │         ───────┬──────  
    │                ╰──────── Type Type_not_exist not found.
    │ 
@@ -112,7 +112,7 @@ $ startlang run many_error_def.snbx
 [RES-002] Error: Name not found.
    ╭─[ many_error_def.snbx:1:40 ]
    │
- 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also.
+ 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also
    │                                        ─────────┬─────────  
    │                                                 ╰─────────── Type Type_not_exist_also not found.
    │ 

@@ -20,14 +20,14 @@ fn parse(text: &str) -> Partial<pir::File, Error> {
 
 #[test]
 fn whole_file() {
-    let parsed = parse("def a := 1.\n#eval a.\n#eval (a : nat).");
+    let parsed = parse("def a := 1\n#eval a\n#eval (a : nat)");
     assert!(parsed.is_ok());
     assert_eq!(parsed.value.commands.len(), 3);
 }
 
 #[test]
 fn the_file_with_errors_keeps_the_other_commands() {
-    let parsed = parse("def := 1.\n#eval 2.");
+    let parsed = parse("def := 1\n#eval 2");
     assert_eq!(parsed.errors.len(), 1);
     assert_eq!(parsed.value.commands.len(), 1);
 }
@@ -35,7 +35,7 @@ fn the_file_with_errors_keeps_the_other_commands() {
 #[test]
 fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
     let source = SourceId::File("test.scod".into());
-    let file = "def a := 1."
+    let file = "def a := 1"
         .lex(source.clone(), FileKind::Code)
         .value
         .parse();
@@ -54,21 +54,21 @@ fn empty_file() {
 
 #[test]
 fn every_broken_command_is_reported() {
-    // `d.` and `def := 2.` are broken; parsing goes on after each one
-    let parsed = parse("#eval 1.\nd.\n#eval 2.\ndef := 2.\n#eval 3.");
+    // `d` and `def := 2` are broken; parsing goes on after each one
+    let parsed = parse("#eval 1\nd\n#eval 2\ndef := 2\n#eval 3");
     assert_eq!(parsed.errors.len(), 2);
     for err in &parsed.errors {
         let recovery = shown(err.recovery());
         assert_eq!(
             recovery.as_deref(),
-            Some("the command is skipped up to the next \".\"")
+            Some("the command is skipped up to the next command")
         );
     }
 }
 
 #[test]
 fn broken_command_up_to_the_end() {
-    let parsed = parse("#eval 1.\n#eval (2");
+    let parsed = parse("#eval 1\n#eval (2");
     assert_eq!(parsed.errors.len(), 1);
 }
 
@@ -87,66 +87,61 @@ fn only_error(text: &str) -> [Option<String>; 3] {
 
 #[test]
 fn a_keyword_is_never_a_name() {
-    let [_, _, found] = only_error("#help nat.");
+    let [_, _, found] = only_error("#help nat");
     assert_eq!(found.as_deref(), Some("KEYWORD \"nat\""));
-    let [_, _, found] = only_error("def true := 1.");
+    let [_, _, found] = only_error("def true := 1");
     assert_eq!(found.as_deref(), Some("KEYWORD \"true\""));
 }
 
 #[test]
 fn error_says_what_is_wrong_and_notes_expected_and_found() {
     assert_eq!(
-        only_error("#eval 1 2."),
+        only_error("#eval 1 2"),
         [
             Some("unexpected token.".into()),
-            Some("- \":\"\n- \".\"".into()),
+            Some("- \":\"\n- command".into()),
             Some("NUMBER \"2\"".into()),
         ]
     );
     assert_eq!(
-        only_error("#eval 1"),
+        only_error("#eval (1"),
         [
             Some("unexpected end of input.".into()),
-            Some("- \":\"\n- \".\"".into()),
+            Some("- \":\"\n- \")\"".into()),
             Some("EOI".into()),
         ]
     );
 }
 
 /// the commands of `text`, which has no error
-fn commands(text: &str) -> Vec<pir::CommandKind> {
+fn commands(text: &str) -> Vec<pir::Command> {
     let parsed = parse(text);
     assert!(parsed.is_ok(), "errors in {text}");
-    parsed
-        .value
-        .commands
-        .into_iter()
-        .map(|cmd| cmd.kind)
-        .collect()
+    parsed.value.commands
 }
 
 /// the expression of the only command of `text`, an `Eval`
 fn eval(text: &str) -> pir::Expression {
     match commands(text).pop() {
-        Some(pir::CommandKind::Eval { expr, .. }) => *expr,
+        Some(pir::Command::Eval { expr, .. }) => *expr,
         kind => panic!("not an Eval: {kind:?}"),
     }
 }
 
 #[test]
 fn every_command_with_each_keyword() {
-    use pir::CommandKind;
+    use pir::Command;
     let keywords: Vec<_> = commands(
-        "def a := 1. type T := nat.
-         #eval a. #check a. #help a.",
+        "def a := 1 type T := nat
+         #eval a #check a #help a",
     )
     .into_iter()
     .map(|kind| match kind {
-        CommandKind::ExpressionDefinition { keyword, .. } => format!("{:?}", keyword.value),
-        CommandKind::TypeDefinition { keyword, .. } => format!("{:?}", keyword.value),
-        CommandKind::Eval { keyword, .. } => format!("{:?}", keyword.value),
-        CommandKind::TypeOf { keyword, .. } => format!("{:?}", keyword.value),
-        CommandKind::Help { keyword, var } => format!("{:?} {}", keyword.value, var.value),
+        Command::ExpressionDefinition { keyword, .. } => format!("{:?}", keyword.value),
+        Command::TypeDefinition { keyword, .. } => format!("{:?}", keyword.value),
+        Command::Eval { keyword, .. } => format!("{:?}", keyword.value),
+        Command::TypeOf { keyword, .. } => format!("{:?}", keyword.value),
+        Command::Help { keyword, var } => format!("{:?} {}", keyword.value, var.value),
     })
     .collect();
     assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
@@ -155,21 +150,21 @@ fn every_command_with_each_keyword() {
 #[test]
 fn constants() {
     use pir::{Constant, Expression};
-    assert!(matches!(eval("#eval true."), Expression::Constant(Constant::Bool(b)) if b.value));
+    assert!(matches!(eval("#eval true"), Expression::Constant(Constant::Bool(b)) if b.value));
     assert!(matches!(
-        eval("#eval 42."),
+        eval("#eval 42"),
         Expression::Constant(Constant::Number(_))
     ));
     assert!(
-        matches!(eval("#eval 'c'."), Expression::Constant(Constant::Character(c)) if c.value == 'c')
+        matches!(eval("#eval 'c'"), Expression::Constant(Constant::Character(c)) if c.value == 'c')
     );
-    assert!(matches!(eval("#eval x."), Expression::Variable(x) if x.value == "x"));
+    assert!(matches!(eval("#eval x"), Expression::Variable(x) if x.value == "x"));
 }
 
 #[test]
 fn typed_expression_in_parentheses() {
     use pir::{Expression, Type};
-    let Expression::Paren(paren) = eval("#eval (1 : nat).") else {
+    let Expression::Paren(paren) = eval("#eval (1 : nat)") else {
         panic!("not in parentheses")
     };
     let Expression::Typed { expr, ty, .. } = *paren.inner else {
@@ -178,7 +173,7 @@ fn typed_expression_in_parentheses() {
     assert!(matches!(*expr, Expression::Constant(_)));
     assert!(matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Nat));
 
-    let Expression::Typed { ty, .. } = eval("#eval x : T.") else {
+    let Expression::Typed { ty, .. } = eval("#eval x : T") else {
         panic!("not typed")
     };
     assert!(matches!(ty, Type::Variable(t) if t.value == "T"));
@@ -186,14 +181,14 @@ fn typed_expression_in_parentheses() {
 
 #[test]
 fn definitions_with_their_types() {
-    use pir::{CommandKind, Type};
-    let mut kinds = commands("def a : bool := true. type T := char.").into_iter();
-    let Some(CommandKind::ExpressionDefinition { def, .. }) = kinds.next() else {
+    use pir::{Command, Type};
+    let mut kinds = commands("def a : bool := true type T := char").into_iter();
+    let Some(Command::ExpressionDefinition { def, .. }) = kinds.next() else {
         panic!("not an expression definition")
     };
     let typed_by = def.typed_by.expect("typed");
     assert!(matches!(typed_by.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Bool));
-    let Some(CommandKind::TypeDefinition { def, .. }) = kinds.next() else {
+    let Some(Command::TypeDefinition { def, .. }) = kinds.next() else {
         panic!("not a type definition")
     };
     assert_eq!(def.name.value, "T");
@@ -202,20 +197,20 @@ fn definitions_with_their_types() {
 
 #[test]
 fn a_command_or_a_character_found_with_its_token_name() {
-    let [_, _, found] = only_error("#eval #check.");
+    let [_, _, found] = only_error("#eval #check a");
     assert_eq!(found.as_deref(), Some("COMMAND \"#check\""));
-    let [_, _, found] = only_error("#eval 1 'c'.");
+    let [_, _, found] = only_error("#eval 1 'c'");
     assert_eq!(found.as_deref(), Some("CHAR \"'c'\""));
 }
 
 #[test]
 fn the_error_its_code_title_help_and_span() {
-    let err = parse("#eval 1 'c'.").errors.into_iter().next().unwrap();
+    let err = parse("#eval 1 'c'").errors.into_iter().next().unwrap();
     let header = Plain::default().message(&err.title(), Part::Head);
     assert_eq!((err.code(), header.as_str()), (2, "Parsing error"));
     assert_eq!(
         shown(err.help()).as_deref(),
-        Some("write one of the expected tokens here, or end the command before with \".\"")
+        Some("write one of the expected tokens here, or start the next command")
     );
     // the token found
     let span = err.span();

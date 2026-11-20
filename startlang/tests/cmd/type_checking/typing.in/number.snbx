@@ -1,13 +1,13 @@
-#check true.
-#check false.
+#check true
+#check false
 
-def a := true.
-def b : bool := a.
+def a := true
+def b : bool := a
 
-#check a.
+#check a
 
-type B1 := bool.
+type B1 := bool
 
-def c : B1 := b.
-#check c.
+def c : B1 := b
+#check c
 

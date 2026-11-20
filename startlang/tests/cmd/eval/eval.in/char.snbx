@@ -1,14 +1,14 @@
-#eval 'a'.
-#eval 'τ'.
-#eval '\\'.
-#eval '\''.
-#eval '\"'.
-#eval '\n'.
-#eval '\t'.
-#eval '\r'.
+#eval 'a'
+#eval 'τ'
+#eval '\\'
+#eval '\''
+#eval '\"'
+#eval '\n'
+#eval '\t'
+#eval '\r'
 
-#eval '\126'.
-#eval '\x7E'.
-#eval '\o176'.
+#eval '\126'
+#eval '\x7E'
+#eval '\o176'
 
-#eval '\u{007E}'.
+#eval '\u{007E}'

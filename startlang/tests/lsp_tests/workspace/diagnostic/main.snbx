@@ -1,11 +1,11 @@
-def a : not_exist_ty := 42.
+def a : not_exist_ty := 42
 
-def b := not_exist_var.
+def b := not_exist_var
 
-d.
-def parent := (a.
+d
+def parent := (a
 
-def char := 'x.
+def char := 'x
 
 
 parsing no continue

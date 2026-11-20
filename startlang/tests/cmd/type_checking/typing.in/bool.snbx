@@ -1,12 +1,12 @@
-#check 1.
+#check 1
 
-def a := 1.
-def b : nat := a.
+def a := 1
+def b : nat := a
 
-#check b.
+#check b
 
-type N1 := nat.
+type N1 := nat
 
-def c : N1 := b.
-#check c.
+def c : N1 := b
+#check c
 

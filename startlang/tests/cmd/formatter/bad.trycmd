@@ -1,12 +1,12 @@
 # Format print
 ```
 $ startlang format --print bad.snbx
-def a := 3.
+def a := 3
 
-type N1 := nat.
-def b : N1 := 42.
+type N1 := nat
+def b : N1 := 42
 
-#eval a.
+#eval a
 
 ```
 # Format diff
@@ -15,16 +15,16 @@ def b : N1 := 42.
 $ startlang format --diff bad.snbx
 ? 1
    1      - def a :=
-   2      -   3.
-        1 + def a := 3.
+   2      -   3
+        1 + def a := 3
    3    2 | 
-   4      - type N1:= nat.
+   4      - type N1:= nat
    5      - def b:N1 :=
-   6      -   42.
-        3 + type N1 := nat.
-        4 + def b : N1 := 42.
+   6      -   42
+        3 + type N1 := nat
+        4 + def b : N1 := 42
    7    5 | 
-   8    6 | #eval a.
+   8    6 | #eval a
    9      - 
   10      - 
 

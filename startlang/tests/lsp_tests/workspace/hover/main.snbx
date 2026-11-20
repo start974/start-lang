@@ -1,7 +1,7 @@
 (** Documentation of `N0`. *)
-type N0 := nat.
+type N0 := nat
 
 (** Documentation of `a`. *)
-def a : N0 := 1.
+def a : N0 := 1
 
-def b := a.
+def b := a

@@ -247,41 +247,41 @@ mod tests {
         assert_eq!(
             parts(
                 &mut session,
-                "type   N:=nat.\ndef a : N := 3.\n#eval a. #check a."
+                "type   N:=nat\ndef a : N := 3\n#eval a #check a"
             ),
             [
                 // a type definition has no summary
-                part("Code", "type N := nat."),
-                part("Code", "def a : N := 3."),
+                part("Code", "type N := nat"),
+                part("Code", "def a : N := 3"),
                 // the type of `a` is the one `N` stands for
                 part("Summary", "a : nat"),
                 // each command, then its summary
-                part("Code", "#eval a."),
+                part("Code", "#eval a"),
                 part("Summary", "3 : nat"),
-                part("Code", "#check a."),
+                part("Code", "#check a"),
                 part("Summary", "nat"),
             ]
         );
         assert_eq!(
-            parts(&mut session, "(** the answer *)\ndef b := 42.\n#help b."),
+            parts(&mut session, "(** the answer *)\ndef b := 42\n#help b"),
             [
-                part("Code", "(** the answer *)\ndef b := 42."),
+                part("Code", "(** the answer *)\ndef b := 42"),
                 part("Summary", "b : nat"),
-                part("Code", "#help b."),
+                part("Code", "#help b"),
                 part("Summary", "b : nat\n  the answer"),
             ]
         );
         // the type of a previous input, as written
         assert_eq!(
-            parts(&mut session, "#help a."),
-            [part("Code", "#help a."), part("Summary", "a : N")]
+            parts(&mut session, "#help a"),
+            [part("Code", "#help a"), part("Summary", "a : N")]
         );
     }
 
     #[test]
     fn line_numbers_going_on() {
         let mut session = session();
-        let output = session.run("def a := 1.\n#eval a.");
+        let output = session.run("def a := 1\n#eval a");
         let firsts: Vec<_> = output
             .parts
             .iter()
@@ -296,9 +296,9 @@ mod tests {
     #[test]
     fn each_input_its_own_source() {
         let mut session = session();
-        assert_eq!(session.run("def a := 1.").source, SourceId::Tui(1));
+        assert_eq!(session.run("def a := 1").source, SourceId::Tui(1));
         // a definition of an input is used by the next ones
-        let second = session.run("#eval a.");
+        let second = session.run("#eval a");
         assert_eq!(second.source, SourceId::Tui(2));
         assert!(matches!(second.parts.as_slice(), [_, Part::Summary(_)]));
     }
@@ -306,10 +306,10 @@ mod tests {
     #[test]
     fn errors_with_their_place_in_the_input() {
         let mut session = session();
-        session.run("#eval 1.");
-        let parts = parts(&mut session, "def a := 3.   #eval not_exits.");
+        session.run("#eval 1");
+        let parts = parts(&mut session, "def a := 3   #eval not_exits");
         // the input as typed, then its errors
-        assert_eq!(parts[0], part("Code", "def a := 3.   #eval not_exits."));
+        assert_eq!(parts[0], part("Code", "def a := 3   #eval not_exits"));
         let (kind, report) = &parts[1];
         assert_eq!(*kind, "Error");
         assert!(
@@ -317,15 +317,15 @@ mod tests {
             "{report}"
         );
         // in the second input, its first line
-        assert!(report.contains("input_2:1:21"), "{report}");
+        assert!(report.contains("input_2:1:20"), "{report}");
         assert_eq!(parts.len(), 2);
     }
 
     #[test]
     fn input_with_an_error_is_forgotten() {
         let mut session = session();
-        session.run("def a := 3. #eval not_exits.");
-        let parts = parts(&mut session, "#eval a.");
+        session.run("def a := 3 #eval not_exits");
+        let parts = parts(&mut session, "#eval a");
         assert!(parts[1].1.contains("Variable a not found."), "{parts:?}");
     }
 }

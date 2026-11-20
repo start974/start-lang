@@ -4,13 +4,11 @@
 pub mod command;
 pub mod expression;
 pub mod file;
-pub mod operator;
 pub mod printer;
 pub mod ty;
 pub mod variable;
 
 pub use command::Command;
-pub use command::CommandKind;
 pub use expression::Expression;
 pub use expression::constant::Constant;
 pub use expression::definition::ExpressionDefinition;

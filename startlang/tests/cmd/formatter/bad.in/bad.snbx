@@ -1,10 +1,10 @@
 def a :=
-  3.
+  3
 
-type N1:= nat.
+type N1:= nat
 def b:N1 :=
-  42.
+  42
 
-#eval a.
+#eval a
 
 

@@ -5,11 +5,11 @@
 
 use crate::pir::command;
 use crate::pir::expression::definition::TypedBy;
+use crate::pir::expression::definition::{Colon, EqDef};
+use crate::pir::expression::parenthesis::{LParen, RParen};
 use crate::pir::file::EndOfInput;
-use crate::pir::operator::{Colon, Dot, EqDef, LParen, RParen};
 use crate::pir::{
-    Command, CommandKind, Constant, Expression, ExpressionDefinition, File, Pattern, Type,
-    TypeDefinition,
+    Command, Constant, Expression, ExpressionDefinition, File, Pattern, Type, TypeDefinition,
 };
 use crate::token::printer::{character, comment, documentation};
 use crate::token::{Token, Trivia};
@@ -184,14 +184,6 @@ impl Pretty for RParen {
     }
 }
 
-impl Pretty for Dot {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        text(".", Ann::Operator)
-    }
-}
-
 impl Pretty for EndOfInput {
     type Ann = Ann;
 
@@ -309,36 +301,21 @@ impl Pretty for TypeDefinition {
 // Commands and file
 // ============================================================================
 
-impl Pretty for CommandKind {
+impl Pretty for Command {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
         let (doc_keyword, doc_content) = match self {
-            CommandKind::ExpressionDefinition { keyword, def } => (node(keyword), def.pretty()),
-            CommandKind::TypeDefinition { keyword, def } => (node(keyword), def.pretty()),
-            CommandKind::Eval { keyword, expr } => (node(keyword), expr.pretty()),
-            CommandKind::TypeOf { keyword, expr } => (node(keyword), expr.pretty()),
-            CommandKind::Help { keyword, var } => (node(keyword), name(var, Ann::ExprVar)),
+            Command::ExpressionDefinition { keyword, def } => (node(keyword), def.pretty()),
+            Command::TypeDefinition { keyword, def } => (node(keyword), def.pretty()),
+            Command::Eval { keyword, expr } => (node(keyword), expr.pretty()),
+            Command::TypeOf { keyword, expr } => (node(keyword), expr.pretty()),
+            Command::Help { keyword, var } => (node(keyword), name(var, Ann::ExprVar)),
         };
         Doc::nil()
             .append(doc_keyword)
             .append(Doc::softline())
             .append(doc_content.nest(2))
-    }
-}
-
-impl Pretty for Command {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        Doc::nil()
-            .append(self.kind.pretty())
-            .append(if self.dot.has_comment() {
-                Doc::line()
-            } else {
-                Doc::nil()
-            })
-            .append(token(&self.dot, self.dot.value.pretty(), false))
             .group()
     }
 }

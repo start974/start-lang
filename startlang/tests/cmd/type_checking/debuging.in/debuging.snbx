@@ -1,25 +1,25 @@
 
-type N1 := nat.
+type N1 := nat
 
 def long_number
     : N1 :=
-  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331.
+  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
 
-def a := (3 : nat).
-def n := 3 : nat.
-def n := ((a : nat)).
+def a := (3 : nat)
+def n := 3 : nat
+def n := ((a : nat))
 
 type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
-  N1.
+  N1
 
 def c
   : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
-  long_number.
+  long_number
 
-#eval long_number.
+#eval long_number
 
-def b := true.
-def c := '\\'.
-def t := true.
+def b := true
+def c := '\\'
+def t := true
 
-#check b.
+#check b

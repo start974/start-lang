@@ -1,13 +1,25 @@
 use crate::location::{Span, Spanned};
-use crate::pir::{Expression, Pattern, Type, operator};
+use crate::pir::{Expression, Pattern, Type};
 use crate::token::Token;
+
+// ============================================================================
+// Colon
+// ============================================================================
+#[derive(Debug, Clone)]
+pub struct Colon;
+
+// ============================================================================
+// Eq Def
+// ============================================================================
+#[derive(Debug, Clone)]
+pub struct EqDef;
 
 // ============================================================================
 // Optional Type
 // ============================================================================
 #[derive(Debug)]
 pub struct TypedBy {
-    pub colon: Token<operator::Colon>,
+    pub colon: Token<Colon>,
     pub ty: Type,
 }
 
@@ -18,7 +30,7 @@ pub struct TypedBy {
 pub struct ExpressionDefinition {
     pub pattern: Pattern,
     pub typed_by: Option<TypedBy>,
-    pub eq_def: Token<operator::EqDef>,
+    pub eq_def: Token<EqDef>,
     pub body: Expression,
 }
 

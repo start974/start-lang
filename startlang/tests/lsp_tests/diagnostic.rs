@@ -13,8 +13,8 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
     assert_eq!(d.severity, Some(DiagnosticSeverity::ERROR));
     assert_eq!(d.range.start.line, 7);
     assert_eq!(d.range.start.character, 14);
-    assert_eq!(d.range.end.line, 7);
-    assert_eq!(d.range.end.character, 15);
+    assert_eq!(d.range.end.line, 8);
+    assert_eq!(d.range.end.character, 0);
     assert_eq!(d.message, "unexpected character.");
     // the blocks, then the help
     let related: Vec<_> = d
@@ -27,7 +27,7 @@ fn test_error(diag: PublishDiagnosticsParams, uri: &Url) {
         related[..3],
         [
             "Expected: \"'\"",
-            "Found: \".\"",
+            "Found: \"\\n\"",
             "Recovery: the character is skipped"
         ]
     );

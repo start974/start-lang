@@ -6,21 +6,19 @@
 def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) nat (* comment 4 *)
   := (* comment 5 *) 3
-(* comment 6 *)
-.
-#eval (* #eval var a *) a (* #eval last comment *).
+(* comment 6 *) #eval (* #eval var a *) a
+(* #eval last comment *)
 
 def b : nat := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
-  a.
+  a
 (** doc type *)
 type (* comment 1 *)
   N1 (* comment 2 *)
   := (* comment 3 *) nat
 (* comment 4 *)
-.
 
 #check (* type of a *)
-  a.
+  a

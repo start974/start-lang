@@ -45,7 +45,7 @@ fn written_back_as_markdown() {
         ]),
         Block::Code {
             lang: Some("startlang".into()),
-            text: "#eval a.\n".into(),
+            text: "#eval a\n".into(),
         },
         Block::Raw("- a list".into()),
     ]);
@@ -56,7 +56,7 @@ fn written_back_as_markdown() {
             "[here](https://example.com)",
             "",
             "```startlang",
-            "#eval a.",
+            "#eval a",
             "```",
             "",
             "- a list",

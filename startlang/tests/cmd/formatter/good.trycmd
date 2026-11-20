@@ -8,13 +8,13 @@ $ startlang format overrite.snbx
 
 ```
 $ startlang format --print good.snbx
-def a := 3.
-#help a.
-#eval a.
+def a := 3
+#help a
+#eval a
 
-type N1 := nat.
+type N1 := nat
 (** b is Natural number *)
-def b : nat := (a : nat) : N1.
+def b : nat := (a : nat) : N1
 ```
 
 # Format diff
@@ -22,26 +22,26 @@ def b : nat := (a : nat) : N1.
 ```
 $ startlang format --diff good.snbx
 ? 1
-   1    1 | def a := 3.
-   2    2 | #help a.
-   3    3 | #eval a.
+   1    1 | def a := 3
+   2    2 | #help a
+   3    3 | #eval a
    4    4 | 
-   5    5 | type N1 := nat.
+   5    5 | type N1 := nat
    6    6 | (** b is Natural number *)
-   7      - def b : nat := (a : nat) : N1.
-        7 + def b : nat := (a : nat) : N1.
+   7      - def b : nat := (a : nat) : N1
+        7 + def b : nat := (a : nat) : N1
 
 ```
 
 ```
 $ startlang format --diff builtin.snbx
 ? 1
-   1    1 | type N1 := nat.
-   2    2 | type B1 := bool.
-   3    3 | type C1 := char.
+   1    1 | type N1 := nat
+   2    2 | type B1 := bool
+   3    3 | type C1 := char
    4    4 | 
-   5    5 | def true1 : B1 := true.
-   6    6 | def false1 : B1 := false.
+   5    5 | def true1 : B1 := true
+   6    6 | def false1 : B1 := false
    7      - 
 
 ```

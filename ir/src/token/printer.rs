@@ -117,7 +117,9 @@ impl Pretty for TokenKind {
             TokenKind::Command(command) => ("COMMAND", text(command.to_string(), Ann::Identifier)),
             TokenKind::Number(n) => ("NUMBER", text(n.text.as_str(), Ann::Number)),
             TokenKind::Character(c) => ("CHAR", text(character(*c), Ann::Character)),
-            TokenKind::Operator(op) => ("OPERATOR", text(op.to_string(), Ann::Operator)),
+            TokenKind::Colon | TokenKind::EqDef | TokenKind::LParen | TokenKind::RParen => {
+                return text(format!("\"{self}\""), Ann::Operator);
+            }
             TokenKind::EndOfInput => return text("END_OF_INPUT", Ann::Kind),
         };
         text(kind, Ann::Kind)

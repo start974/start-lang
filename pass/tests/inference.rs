@@ -83,7 +83,7 @@ fn types(module: &kir::Module) -> Vec<Option<String>> {
 #[test]
 fn types_filled_from_the_bodies() {
     assert_eq!(
-        infer("type T := char.\ndef a := 1.\ndef b := a.\ndef c := ('x' : T).\ndef d := c."),
+        infer("type T := char\ndef a := 1\ndef b := a\ndef c := ('x' : T)\ndef d := c"),
         "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
          def a@0.0 : nat := 1\ndef b@0.1 : nat := a@0.0\n\
          def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
@@ -94,7 +94,7 @@ fn types_filled_from_the_bodies() {
 #[test]
 fn a_written_type_kept() {
     assert_eq!(
-        infer("type T := bool.\ndef a : T := true.\ndef b := a."),
+        infer("type T := bool\ndef a : T := true\ndef b := a"),
         "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := bool\n\n(* --- expressions --- *)\n\
          def a@0.0 : T@0.0 := true\ndef b@0.1 : T@0.0 := a@0.0\n\n(* --- commands --- *)\n\
          define T@0.0\ndefine a@0.0\ndefine b@0.1"
@@ -108,9 +108,9 @@ fn the_type_of_a_previous_module() {
         &mut scope,
         &mut env,
         1,
-        "type T := bool.\ndef a := (true : T).",
+        "type T := bool\ndef a := (true : T)",
     );
-    let module = inferred(&mut scope, &mut env, 2, "def b := a.");
+    let module = inferred(&mut scope, &mut env, 2, "def b := a");
     // the type of `a`, as written there
     assert!(module.exprs()[0].ty().is_some());
     assert_eq!(module.exprs()[0].ty(), previous.exprs()[0].ty());
@@ -119,13 +119,8 @@ fn the_type_of_a_previous_module() {
 #[test]
 fn a_use_of_a_previous_module_printed_with_its_id() {
     let (mut scope, mut env) = (resolution::Env::default(), Env::default());
-    inferred(
-        &mut scope,
-        &mut env,
-        1,
-        "type T := bool.\ndef a : T := true.",
-    );
-    let module = inferred(&mut scope, &mut env, 2, "def b := a.");
+    inferred(&mut scope, &mut env, 1, "type T := bool\ndef a : T := true");
+    let module = inferred(&mut scope, &mut env, 2, "def b := a");
     // the names of the previous module taken from the env
     let shown = Plain.string_of(&In {
         value: &module,
@@ -136,7 +131,7 @@ fn a_use_of_a_previous_module_printed_with_its_id() {
 
 #[test]
 fn an_expression_definition_inferred() {
-    let module = resolved("def a : bool := true.\ndef b := a.");
+    let module = resolved("def a : bool := true\ndef b := a");
     let [a, b] = module.exprs() else {
         panic!("two definitions")
     };
@@ -155,7 +150,7 @@ fn an_expression_definition_inferred() {
 #[test]
 fn a_module_leaves_its_env_unchanged() {
     let env = Env::default();
-    let module = resolved("def a := true.\ndef b := a.").infer(&env);
+    let module = resolved("def a := true\ndef b := a").infer(&env);
     assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
     // its definitions declared in a sub env only
     assert!(
@@ -168,7 +163,7 @@ fn a_module_leaves_its_env_unchanged() {
 
 #[test]
 fn a_sub_env_sees_its_parent() {
-    let module = resolved("def a : bool := true.\ndef b : char := 'x'.");
+    let module = resolved("def a : bool := true\ndef b : char := 'x'");
     let [a, b] = module.exprs() else {
         panic!("two definitions")
     };
@@ -189,7 +184,7 @@ fn a_sub_env_sees_its_parent() {
 #[test]
 fn a_forward_use_inferred_first() {
     assert_eq!(
-        show(&forward("def a := b.\ndef b := 1.")),
+        show(&forward("def a := b\ndef b := 1")),
         "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : nat := 1\ndef a@0.1 : nat := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
     );
 }
@@ -198,9 +193,9 @@ fn a_forward_use_inferred_first() {
 fn a_type_left_empty() {
     // a body in error
     assert_eq!(
-        types(&forward("def a := x.\ndef b := 1.")),
+        types(&forward("def a := x\ndef b := 1")),
         [None, Some("nat".into())]
     );
     // a cycle
-    assert_eq!(types(&forward("def a := b.\ndef b := a.")), [None, None]);
+    assert_eq!(types(&forward("def a := b\ndef b := a")), [None, None]);
 }

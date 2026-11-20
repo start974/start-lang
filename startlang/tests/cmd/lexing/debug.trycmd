@@ -2,49 +2,41 @@
 $ startlang run --debug lexing debug.snbx
 KEYWORD(def)
 IDENTIFIER(a)
-OPERATOR(:=)
+":="
 NUMBER(3)
-OPERATOR(.)
 
 KEYWORD(type)
 IDENTIFIER(N1)
-OPERATOR(:=)
+":="
 KEYWORD(nat)
-OPERATOR(.)
 (** definition of is nat *)
 KEYWORD(def)
 IDENTIFIER(b)
-OPERATOR(:)
+":"
 KEYWORD(nat)
-OPERATOR(:=)
-OPERATOR(()
-OPERATOR(()
+":="
+"("
+"("
 IDENTIFIER(a)
-OPERATOR(:)
+":"
 KEYWORD(nat)
-OPERATOR())
-OPERATOR(:)
+")"
+":"
 IDENTIFIER(N1)
-OPERATOR())
-OPERATOR(.)
+")"
 COMMAND(#help)
 IDENTIFIER(b)
-OPERATOR(.)
 COMMAND(#check)
 IDENTIFIER(b)
-OPERATOR(.)
 COMMAND(#eval)
 IDENTIFIER(b)
-OPERATOR(.)
 
 KEYWORD(def)
 IDENTIFIER(c)
-OPERATOR(:=)
+":="
 CHAR('c')
-OPERATOR(.)
 COMMAND(#eval)
 IDENTIFIER(c)
-OPERATOR(.)
 END_OF_INPUT
 b : nat
   definition of is nat

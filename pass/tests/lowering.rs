@@ -120,10 +120,10 @@ fn doc(text: &str) -> Option<sir::Documentation> {
 
 #[test]
 fn a_command_in_a_file_of_code_left_out() {
-    let (file, errors) = lowered(FileKind::Code, "def x := 1.\n#eval x.\n#help x.").into_pair();
+    let (file, errors) = lowered(FileKind::Code, "def x := 1\n#eval x\n#help x").into_pair();
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
     // the whole command, keyword and dot
-    assert_eq!(codes, [(2, span(12..20)), (2, span(21..29))]);
+    assert_eq!(codes, [(2, span(11..18)), (2, span(19..26))]);
     let sir::Content::Code(defs) = file.content else {
         panic!("a file of code");
     };
@@ -132,7 +132,7 @@ fn a_command_in_a_file_of_code_left_out() {
 
 #[test]
 fn the_error_of_a_command_in_a_file_of_code() {
-    let errors = lowered(FileKind::Code, "#eval 1.").errors;
+    let errors = lowered(FileKind::Code, "#eval 1").errors;
     let printer = diagnostic::printer::Plain::default();
     let [title, text, recovery, help] = [
         (errors[0].title(), Part::Head),
@@ -154,21 +154,21 @@ fn the_error_of_a_command_in_a_file_of_code() {
 fn expressions() {
     let cases = [
         // an unknown name is no error here: nothing is resolved
-        ("#eval x.", var_e("x", 6..7)),
-        ("#eval 42.", number(42, 6..8)),
-        ("#eval true.", boolean(true, 6..10)),
-        ("#eval false.", boolean(false, 6..11)),
-        ("#eval 'c'.", character('c', 6..9)),
+        ("#eval x", var_e("x", 6..7)),
+        ("#eval 42", number(42, 6..8)),
+        ("#eval true", boolean(true, 6..10)),
+        ("#eval false", boolean(false, 6..11)),
+        ("#eval 'c'", character('c', 6..9)),
         // the parentheses only widen the span
         (
-            "#eval ((x)).",
+            "#eval ((x))",
             sir::Expression {
                 span: span(6..11),
                 ..var_e("x", 8..9)
             },
         ),
         (
-            "#eval x : T.",
+            "#eval x : T",
             expr(
                 sir::ExpressionKind::Typed {
                     expr: Box::new(var_e("x", 6..7)),
@@ -179,7 +179,7 @@ fn expressions() {
         ),
         // a typed expression in parentheses: the span of the parentheses
         (
-            "#eval (x : T).",
+            "#eval (x : T)",
             expr(
                 sir::ExpressionKind::Typed {
                     expr: Box::new(var_e("x", 7..8)),
@@ -188,7 +188,7 @@ fn expressions() {
                 6..13,
             ),
         ),
-        ("#eval (* one *) 1 (* still one *).", number(1, 16..17)),
+        ("#eval (* one *) 1 (* still one *)", number(1, 16..17)),
     ];
     for (src, expected) in cases {
         assert_eq!(last(src), sir::Command::Eval(expected), "{src}");
@@ -199,7 +199,7 @@ fn expressions() {
 fn definitions_and_help() {
     let cases = [
         (
-            "(** the answer *)\ndef a : nat := 42.",
+            "(** the answer *)\ndef a : nat := 42",
             sir::Command::Definition(sir::Definition::Expression(Box::new(
                 sir::ExpressionDefinition {
                     doc: doc("the answer"),
@@ -210,7 +210,7 @@ fn definitions_and_help() {
             ))),
         ),
         (
-            "type T := nat.",
+            "type T := nat",
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: None,
                 name: node("T".into(), 5..6),
@@ -218,14 +218,14 @@ fn definitions_and_help() {
             }))),
         ),
         (
-            "(** t *)\ntype T := nat.",
+            "(** t *)\ntype T := nat",
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: doc("t"),
                 name: node("T".into(), 14..15),
                 ty: builtin_t(BuiltinType::Nat, 19..22),
             }))),
         ),
-        ("#help y.", sir::Command::Help(node("y".into(), 6..7))),
+        ("#help y", sir::Command::Help(node("y".into(), 6..7))),
     ];
     for (src, expected) in cases {
         assert_eq!(last(src), expected, "{src}");
@@ -235,7 +235,7 @@ fn definitions_and_help() {
 #[test]
 fn source_order_kept() {
     // the redefinition and the use before the definition stay as written
-    let src = "#eval a.\ndef a := 1.\ndef a := 2.";
+    let src = "#eval a\ndef a := 1\ndef a := 2";
     assert_eq!(printed(src), "eval a\ndef a := 1\ndef a := 2");
 }
 
@@ -257,31 +257,26 @@ fn docs(src: &str) -> (Option<sir::Documentation>, Vec<Option<sir::Documentation
 fn documentation_of_the_module_or_of_the_definition() {
     let cases = [
         // stuck to the definition
-        ("(** d *)\ndef a := 1.", None, vec![doc("d")]),
+        ("(** d *)\ndef a := 1", None, vec![doc("d")]),
         // followed by a blank line: the module
-        ("(** m *)\n\ndef a := 1.", doc("m"), vec![None]),
-        (
-            "(** m *)\n\n(** d *)\ndef a := 1.",
-            doc("m"),
-            vec![doc("d")],
-        ),
+        ("(** m *)\n\ndef a := 1", doc("m"), vec![None]),
+        ("(** m *)\n\n(** d *)\ndef a := 1", doc("m"), vec![doc("d")]),
         // a comment is not documentation
-        ("(* c *)\n\ndef a := 1.", None, vec![None]),
-        ("(* c *)\ndef a := 1.", None, vec![None]),
+        ("(* c *)\n\ndef a := 1", None, vec![None]),
+        ("(* c *)\ndef a := 1", None, vec![None]),
         // before a command too
-        ("(** m *)\n\n#check a.", doc("m"), vec![]),
+        ("(** m *)\n\n#check a", doc("m"), vec![]),
         // a file with only its documentation
         ("(** m *)\n\n", doc("m"), vec![]),
-        // after the dot of `a`, on its line: attached to nothing (a
-        // warning, beta.6)
-        ("def a := 1. (** x *)\ndef b := 2.", None, vec![None, None]),
+        // after `a` on its line: before `b`, documents `b`
+        (
+            "def a := 1 (** x *)\ndef b := 2",
+            None,
+            vec![None, doc("x")],
+        ),
         // further down and separated from `b`: attached to nothing (a
         // warning, beta.6)
-        (
-            "def a := 1.\n(** x *)\n\ndef b := 2.",
-            None,
-            vec![None, None],
-        ),
+        ("def a := 1\n(** x *)\n\ndef b := 2", None, vec![None, None]),
     ];
     for (src, module, defs) in cases {
         assert_eq!(docs(src), (module, defs), "{src}");
@@ -310,7 +305,7 @@ fn empty_file() {
 
 #[test]
 fn printed_with_its_documentation() {
-    let src = "(** m *)\n\n(** d *)\ndef a := 1.\n#eval a.";
+    let src = "(** m *)\n\n(** d *)\ndef a := 1\n#eval a";
     assert_eq!(printed(src), "(** m *)\n\n(** d *)\ndef a := 1\neval a");
 }
 

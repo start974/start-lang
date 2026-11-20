@@ -1,6 +1,7 @@
 use crate::location::{Span, Spanned};
-use crate::pir::{Constant, Type, Variable, operator};
+use crate::pir::{Constant, Type, Variable};
 use crate::token::Token;
+use definition::Colon;
 use parenthesis::Paren;
 
 pub mod constant;
@@ -28,7 +29,7 @@ pub enum Expression {
     /// expression restricted to a type: `e : ty`
     Typed {
         expr: Box<Expression>,
-        colon: Token<operator::Colon>,
+        colon: Token<Colon>,
         ty: Type,
     },
 }

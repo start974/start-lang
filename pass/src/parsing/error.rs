@@ -70,11 +70,14 @@ impl Diagnostic for Error {
     }
 
     fn recovery(&self) -> Message {
-        Message::text("the command is skipped up to the next \".\"")
+        match self.end_of_input {
+            false => Message::text("the command is skipped up to the next command"),
+            true => Message::text("the command is left out"),
+        }
     }
 
     fn help(&self) -> Message {
-        Message::text("write one of the expected tokens here, or end the command before with \".\"")
+        Message::text("write one of the expected tokens here, or start the next command")
     }
 }
 
@@ -88,6 +91,8 @@ fn found(found: Option<&TokenKind>) -> Message {
         Some(token @ TokenKind::Command(_)) => named("COMMAND", token),
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
-        Some(token @ TokenKind::Operator(_)) => Message::items([format!("\"{token}\"")]),
+        Some(
+            token @ (TokenKind::Colon | TokenKind::EqDef | TokenKind::LParen | TokenKind::RParen),
+        ) => Message::items([format!("\"{token}\"")]),
     }
 }

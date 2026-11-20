@@ -1,22 +1,20 @@
 //! Tokens: a value of the source, its span and the trivia written before it
-//! (comments, blank lines); a `.` also keeps the comments written after it on
-//! its line. The lexer makes `Token<TokenKind>`s, pir keeps a
+//! (comments, blank lines). The lexer makes `Token<TokenKind>`s, pir keeps a
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
 use crate::location::{FileKind, SourceId, Span, Spanned};
-use num_bigint::BigUint;
 
 mod around;
 mod command;
 mod keyword;
-mod operator;
+mod kind;
 pub mod printer;
 mod trivia;
 
 use around::Around;
 pub use command::Command;
 pub use keyword::Keyword;
-pub use operator::Operator;
+pub use kind::{Number, TokenKind};
 pub use trivia::{Comment, DocComment, Trivia};
 
 // ============================================================================
@@ -184,42 +182,6 @@ impl<T> Spanned for Token<T> {
     }
 }
 
-// ============================================================================
-// Token kind
-// ============================================================================
-
-/// a number as written: its value, and its text
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Number {
-    pub value: BigUint,
-    /// as written, base prefix and `_` kept: `1_000`, `0x2A`
-    pub text: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TokenKind {
-    Identifier(String),
-    Keyword(Keyword),
-    Command(Command),
-    Number(Number),
-    Character(char),
-    Operator(Operator),
-    EndOfInput,
-}
-
-impl std::fmt::Display for TokenKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            TokenKind::Identifier(s) => write!(f, "{s}"),
-            TokenKind::Keyword(keyword) => write!(f, "{keyword}"),
-            TokenKind::Command(command) => write!(f, "{command}"),
-            TokenKind::Number(n) => write!(f, "{}", n.text),
-            TokenKind::Character(c) => write!(f, "'{c}'"),
-            TokenKind::Operator(op) => write!(f, "{op}"),
-            TokenKind::EndOfInput => write!(f, "end of input"),
-        }
-    }
-}
 /// the tokens of a source, in order
 pub struct TokenStream {
     /// the source they were lexed from

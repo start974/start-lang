@@ -7,7 +7,7 @@ $ startlang run char_unclosed1.snbx
 [LEX-002] Error: Unexpected character
    ╭─[ char_unclosed1.snbx:1:9 ]
    │
- 1 │ #eval '1.
+ 1 │ #eval '1
    │         ┬  
    │         ╰── unexpected character.
    │ 
@@ -15,7 +15,7 @@ $ startlang run char_unclosed1.snbx
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "."
+   │       Found:    "/n"
    │       Recovery: the character is skipped
 ───╯
 
@@ -25,17 +25,17 @@ $ startlang run char_unclosed1.snbx
 $ startlang run char_unclosed2.snbx
 ? 2
 [LEX-002] Error: Unexpected character
-   ╭─[ char_unclosed2.snbx:1:10 ]
+   ╭─[ char_unclosed2.snbx:2:1 ]
    │
- 1 │ #eval 1'.
-   │          ┬  
-   │          ╰── unexpected character.
+ 2 │ #eval 2
+   │ ┬  
+   │ ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
    │ Note: 
    │       Expected: "'"
-   │       Found:    "/n"
+   │       Found:    "#"
    │       Recovery: the character is skipped
 ───╯
 

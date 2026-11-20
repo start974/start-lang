@@ -1,10 +1,10 @@
 
 (** doc of N *)
-type N := nat.
+type N := nat
 
 (** doc of a *)
-def a : N := 1.
+def a : N := 1
 
-#eval a.
-#help a.
-#check a.
+#eval a
+#help a
+#check a

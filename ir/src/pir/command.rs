@@ -1,4 +1,4 @@
-use super::{Expression, ExpressionDefinition, TypeDefinition, Variable, operator};
+use super::{Expression, ExpressionDefinition, TypeDefinition, Variable};
 use crate::location::{Span, Spanned};
 use crate::token::Token;
 
@@ -21,11 +21,11 @@ pub struct Check;
 pub struct Help;
 
 // ============================================================================
-// Command Kind
+// Command
 // ============================================================================
 
 #[derive(Debug)]
-pub enum CommandKind {
+pub enum Command {
     ExpressionDefinition {
         keyword: Token<Definition>,
         def: Box<ExpressionDefinition>,
@@ -48,37 +48,22 @@ pub enum CommandKind {
     },
 }
 
-impl Spanned for CommandKind {
-    fn span(&self) -> Span {
-        let span_keyword = match self {
-            CommandKind::ExpressionDefinition { keyword, .. } => keyword.span(),
-            CommandKind::TypeDefinition { keyword, .. } => keyword.span(),
-            CommandKind::Eval { keyword, .. } => keyword.span(),
-            CommandKind::TypeOf { keyword, .. } => keyword.span(),
-            CommandKind::Help { keyword, .. } => keyword.span(),
-        };
-        let span_content = match self {
-            CommandKind::ExpressionDefinition { def, .. } => def.span(),
-            CommandKind::TypeDefinition { def, .. } => def.span(),
-            CommandKind::Eval { expr, .. } => expr.span(),
-            CommandKind::TypeOf { expr, .. } => expr.span(),
-            CommandKind::Help { var, .. } => var.span(),
-        };
-        span_keyword + span_content
-    }
-}
-
-// ============================================================================
-// Command
-// ============================================================================
-#[derive(Debug)]
-pub struct Command {
-    pub kind: CommandKind,
-    pub dot: Token<operator::Dot>,
-}
-
 impl Spanned for Command {
     fn span(&self) -> Span {
-        self.kind.span() + self.dot.span()
+        let span_keyword = match self {
+            Command::ExpressionDefinition { keyword, .. } => keyword.span(),
+            Command::TypeDefinition { keyword, .. } => keyword.span(),
+            Command::Eval { keyword, .. } => keyword.span(),
+            Command::TypeOf { keyword, .. } => keyword.span(),
+            Command::Help { keyword, .. } => keyword.span(),
+        };
+        let span_content = match self {
+            Command::ExpressionDefinition { def, .. } => def.span(),
+            Command::TypeDefinition { def, .. } => def.span(),
+            Command::Eval { expr, .. } => expr.span(),
+            Command::TypeOf { expr, .. } => expr.span(),
+            Command::Help { var, .. } => var.span(),
+        };
+        span_keyword + span_content
     }
 }

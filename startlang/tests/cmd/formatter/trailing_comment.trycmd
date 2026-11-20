@@ -1,12 +1,18 @@
-# Comments after the dot of a command
+# Comments after a command
 
-They stay on its line: a `(** … *)` there documents nothing after it.
+A command has no end mark: the comments after it on its line go before the
+next one, a `(** … *)` there documents it.
 
 ```
 $ startlang format --print trailing_comment.snbx
-def a := 1. (** not the doc of b *)
-def b := 2. (* note *) (* two *)
+def a := 1
+(** doc of b *)
+def b := 2
+(* note *)
+(* two *)
 (** doc of c *)
-def c := 3.
-#eval (* x *) a. (** end *)
+def c := 3
+#eval (* x *) a
+(* end *)
+
 ```

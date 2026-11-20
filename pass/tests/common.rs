@@ -72,10 +72,10 @@ fn the_kind_from_the_extension() {
 #[test]
 fn a_file_read_with_its_kind() {
     let path = dir("read").join("a.snbx");
-    std::fs::write(&path, "#eval 1.").unwrap();
+    std::fs::write(&path, "#eval 1").unwrap();
     assert_eq!(
         common::read(&path).unwrap(),
-        (FileKind::Sandbox, "#eval 1.".to_string())
+        (FileKind::Sandbox, "#eval 1".to_string())
     );
 }
 
@@ -92,8 +92,8 @@ fn a_file_not_read_without_a_kind_nor_when_missing() {
 fn a_file_written_or_not() {
     let dir = dir("write");
     let path = dir.join("a.snbx");
-    common::write(&path, "#eval 2.").unwrap();
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "#eval 2.");
+    common::write(&path, "#eval 2").unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "#eval 2");
     let err = common::write(&dir.join("none").join("a.snbx"), "").unwrap_err();
     assert_eq!(Error::from(err).code(), 4);
 }

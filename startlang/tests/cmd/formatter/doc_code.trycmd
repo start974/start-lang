@@ -5,27 +5,27 @@ $ startlang format --print doc_code.snbx
 (** a block with no tag:
 
 ```
-#eval a.
+#eval a
 ``` *)
-def a := 1_000.
+def a := 1_000
 (** a block tagged startlang:
 
 ```
-def c := true : bool.
+def c := true : bool
 ``` *)
-def b := a.
+def b := a
 (** a block of another language, kept:
 
 ```sh
 startlang   run   a.snbx
 ``` *)
-def c := b.
+def c := b
 (** a block with an error, kept:
 
 ```
-#eval ((a.
+#eval ((a
 ``` *)
-def d := c.
+def d := c
 ````
 
 ```
@@ -33,25 +33,25 @@ $ startlang format --diff doc_code.snbx
 ? 1
    1    1 | (** a block with no tag:
    2      -     ```
-   3      -     #eval ((a)).
+   3      -     #eval ((a))
    4      -     ```
    5      - *)
-   6      - def a := 1000.
+   6      - def a := 1000
         2 + 
         3 + ```
-        4 + #eval a.
+        4 + #eval a
         5 + ``` *)
-        6 + def a := 1_000.
+        6 + def a := 1_000
    7    7 | (** a block tagged startlang:
    8      -     ```startlang
-   9      -     def c   :=   (true : bool).
+   9      -     def c   :=   (true : bool)
   10      -     ```
   11      - *)
         8 + 
         9 + ```
-       10 + def c := true : bool.
+       10 + def c := true : bool
        11 + ``` *)
-  12   12 | def b := a.
+  12   12 | def b := a
   13   13 | (** a block of another language, kept:
   14      -     ```sh
   15      -     startlang   run   a.snbx
@@ -61,17 +61,17 @@ $ startlang format --diff doc_code.snbx
        15 + ```sh
        16 + startlang   run   a.snbx
        17 + ``` *)
-  18   18 | def c := b.
+  18   18 | def c := b
   19   19 | (** a block with an error, kept:
   20      -     ```
-  21      -     #eval ((a.
+  21      -     #eval ((a
   22      -     ```
   23      - *)
-  24      - def d := c.
+  24      - def d := c
        20 + 
        21 + ```
-       22 + #eval ((a.
+       22 + #eval ((a
        23 + ``` *)
-       24 + def d := c.
+       24 + def d := c
 
 ```

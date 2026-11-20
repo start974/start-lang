@@ -1,2 +1,2 @@
-type T := nat.
-def a := T.
+type T := nat
+def a := T
