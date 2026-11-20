@@ -87,27 +87,17 @@ IDENTIFIER := <IDENT> "'"*
 
 A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
 
-### Keyword
+### Keyword and symbol
 
-- `KEYWORD`: a reserved word, one that could be a name
-
-```ebnf
-KEYWORD := "def" | "type" | "nat" | "bool" | "char" | "true" | "false"
-```
-
-### Symbol
-
+- `KEYWORD`: a reserved word, one that could be a name, matched whole (never
+  the start of a name: `types`, `def'`)
 - `SYMBOL`: what is written in quotes and could not be a name: an operator,
   or a command of a sandbox, `#` and its name in one token; another name is
   an error (`LEX-003`)
 
-```ebnf
-SYMBOL := ":=" | ":" | "(" | ")" | "#eval" | "#check" | "#help"
-```
-
 The parser never uses `KEYWORD` or `SYMBOL`: it writes the text itself in
 quotes (`"def"`, `":="`). An error shows a symbol found as its text
-(`"#eval"`) and a keyword with its name (`KEYWORD "nat"`, as it cannot be
+(`"#eval"`) and a keyword with its name (`KEYWORD "u8"`, as it cannot be
 told from a name by its text).
 
 ### Number

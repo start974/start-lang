@@ -221,9 +221,6 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
-        token @ &Token { value: TokenKind::Keyword(Keyword::Nat), ..} =>
-            token.with_value(pir::ty::BuiltinType::Nat),
-
         token @ &Token { value: TokenKind::Keyword(Keyword::Bool), ..} =>
             token.with_value(pir::ty::BuiltinType::Bool),
 

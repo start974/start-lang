@@ -111,7 +111,12 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
     let keywords = [
         Keyword::Def,
         Keyword::Type,
-        Keyword::Nat,
+        Keyword::U8,
+        Keyword::U16,
+        Keyword::U32,
+        Keyword::U64,
+        Keyword::U128,
+        Keyword::Usize,
         Keyword::Bool,
         Keyword::Char,
         Keyword::True,
@@ -120,7 +125,10 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
     .map(|k| k.to_string());
     assert_eq!(
         keywords,
-        ["def", "type", "nat", "bool", "char", "true", "false"]
+        [
+            "def", "type", "u8", "u16", "u32", "u64", "u128", "usize", "bool", "char", "true",
+            "false"
+        ]
     );
     let commands = Symbol::COMMANDS.map(|c| c.to_string());
     assert_eq!(commands, ["#eval", "#check", "#help"]);

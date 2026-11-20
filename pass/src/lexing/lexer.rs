@@ -118,19 +118,20 @@ pub fn identifier<'src>() -> impl Parser<'src, &'src str, String, Err<ErrorChums
 // ===========================================================================
 // Keyword
 // ===========================================================================
-/// lex a keyword: each one matched exactly, never the start of a name
-/// (`types`, `def'`)
-/// ```ebnf
-/// KEYWORD := ("def" | "type" | "nat" | "bool" | "char" | "true" | "false")
-///     <not followed by an IDENTIFIER character or "'">
-/// ```
+/// lex a keyword: a reserved word, matched whole, never the start of a name
+/// (`types`, `def'`): not followed by an IDENTIFIER character or `'`
 pub fn keyword<'src>() -> impl Parser<'src, &'src str, token::Keyword, Err<ErrorChumsky<'src>>> {
     use token::Keyword;
     let name_goes_on = any().filter(|c: &char| c.is_ident_continue() || *c == '\'');
     choice((
         just("def").to(Keyword::Def),
         just("type").to(Keyword::Type),
-        just("nat").to(Keyword::Nat),
+        just("u8").to(Keyword::U8),
+        just("u16").to(Keyword::U16),
+        just("u32").to(Keyword::U32),
+        just("u64").to(Keyword::U64),
+        just("u128").to(Keyword::U128),
+        just("usize").to(Keyword::Usize),
         just("bool").to(Keyword::Bool),
         just("char").to(Keyword::Char),
         just("true").to(Keyword::True),
@@ -167,10 +168,8 @@ fn command<'src>() -> impl Parser<'src, &'src str, Option<Symbol>, Err<ErrorChum
         })
 }
 
-/// lex a symbol, `None` for an unknown command
-/// ```ebnf
-/// SYMBOL := ":=" | ":" | "(" | ")" | "#eval" | "#check" | "#help"
-/// ```
+/// lex a symbol: an operator, or a command (`#` and its name), `None` for an
+/// unknown command
 pub fn symbol<'src>() -> impl Parser<'src, &'src str, Option<Symbol>, Err<ErrorChumsky<'src>>> {
     operator().map(Some).or(command()).labelled("SYMBOL")
 }
