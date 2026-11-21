@@ -13,6 +13,9 @@ use diagnostic::{Diagnostic, Message};
 use location::Spanned;
 use std::path::Path;
 
+/// the tag of the errors of this pass
+const TAG: &str = "COM";
+
 /// `text`, then `path` quoted and important, then `.`
 fn about(text: &str, path: &Path) -> Message {
     Message::text(text)

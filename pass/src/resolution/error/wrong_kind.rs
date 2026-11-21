@@ -2,6 +2,7 @@
 //! round (503).
 
 use super::REPLACED;
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
@@ -43,7 +44,7 @@ impl Spanned for WrongKind {
 
 impl Diagnostic for WrongKind {
     fn tag(&self) -> &'static str {
-        "RES"
+        TAG
     }
 
     fn code(&self) -> u8 {

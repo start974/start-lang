@@ -1,5 +1,6 @@
 //! A name that resolves to no definition (501).
 
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
@@ -46,7 +47,7 @@ impl Spanned for NotFound {
 
 impl Diagnostic for NotFound {
     fn tag(&self) -> &'static str {
-        "RES"
+        TAG
     }
 
     fn code(&self) -> u8 {

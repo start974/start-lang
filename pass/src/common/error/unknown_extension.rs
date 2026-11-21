@@ -1,5 +1,6 @@
 //! A file whose extension gives no kind (102).
 
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use std::path::{Path, PathBuf};
@@ -23,7 +24,7 @@ impl Spanned for UnknownExtension {
 
 impl Diagnostic for UnknownExtension {
     fn tag(&self) -> &'static str {
-        "COM"
+        TAG
     }
 
     fn code(&self) -> u8 {

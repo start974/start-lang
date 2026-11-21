@@ -1,5 +1,6 @@
 //! Definitions that use each other (505).
 
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::sir;
@@ -28,7 +29,7 @@ impl Spanned for Cycle {
 
 impl Diagnostic for Cycle {
     fn tag(&self) -> &'static str {
-        "RES"
+        TAG
     }
 
     fn code(&self) -> u8 {

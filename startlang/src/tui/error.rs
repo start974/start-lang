@@ -16,9 +16,12 @@ impl Spanned for NoTerminal {
     }
 }
 
+/// the tag of the errors of this pass
+const TAG: &str = "TUI";
+
 impl Diagnostic for NoTerminal {
     fn tag(&self) -> &'static str {
-        "TUI"
+        TAG
     }
 
     fn code(&self) -> u8 {

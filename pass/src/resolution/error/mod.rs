@@ -15,6 +15,9 @@ pub use wrong_kind::WrongKind;
 use diagnostic::Diagnostic;
 use location::Spanned;
 
+/// the tag of the errors of this pass
+const TAG: &str = "RES";
+
 // what is done with an error (`recovery`)
 /// a name that resolves to nothing
 pub(super) const REPLACED: &str = "the name is replaced by an error, not checked further";

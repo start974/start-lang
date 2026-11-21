@@ -1,4 +1,5 @@
 use super::LeftOut;
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::builtin::{UInt, Unsigned};
 use ir::location::{Span, Spanned};
@@ -45,7 +46,7 @@ impl Spanned for OutOfRange {
 
 impl Diagnostic for OutOfRange {
     fn tag(&self) -> &'static str {
-        "TYP"
+        TAG
     }
 
     fn code(&self) -> u8 {

@@ -13,6 +13,9 @@ use chumsky::error::RichReason;
 use diagnostic::Diagnostic;
 use location::Spanned;
 
+/// the tag of the errors of this pass
+const TAG: &str = "LEX";
+
 /// an error of the lexing: each kind a `Diagnostic` of its own, the
 /// variant at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]

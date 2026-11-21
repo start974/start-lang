@@ -1,5 +1,6 @@
 //! A name defined a second time in a file of code (504).
 
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
@@ -28,7 +29,7 @@ impl Spanned for DefinedTwice {
 
 impl Diagnostic for DefinedTwice {
     fn tag(&self) -> &'static str {
-        "RES"
+        TAG
     }
 
     fn code(&self) -> u8 {

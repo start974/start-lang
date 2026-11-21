@@ -1,4 +1,5 @@
 use super::LeftOut;
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::tir;
@@ -52,7 +53,7 @@ impl Spanned for Mismatch {
 
 impl Diagnostic for Mismatch {
     fn tag(&self) -> &'static str {
-        "TYP"
+        TAG
     }
 
     fn code(&self) -> u8 {

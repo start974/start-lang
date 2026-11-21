@@ -12,6 +12,9 @@ use ir::builtin::{UInt, Unsigned};
 use ir::location::{Span, Spanned};
 use ir::tir;
 
+/// the tag of the errors of this pass
+const TAG: &str = "TYP";
+
 /// an error of a definition: its command is left out
 pub(super) trait LeftOut {
     /// `self`, the error of a definition

@@ -23,9 +23,12 @@ impl Spanned for Error {
     }
 }
 
+/// the tag of the errors of this pass
+const TAG: &str = "LOW";
+
 impl Diagnostic for Error {
     fn tag(&self) -> &'static str {
-        "LOW"
+        TAG
     }
 
     fn code(&self) -> u8 {

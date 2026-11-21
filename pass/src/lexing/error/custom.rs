@@ -1,5 +1,6 @@
 //! The errors the lexer reports itself (202–210).
 
+use super::TAG;
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use diagnostic::{Diagnostic, Message};
@@ -197,7 +198,7 @@ impl Spanned for CustomError {
 
 impl Diagnostic for CustomError {
     fn tag(&self) -> &'static str {
-        "LEX"
+        TAG
     }
 
     fn code(&self) -> u8 {

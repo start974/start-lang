@@ -1,5 +1,6 @@
 //! A character that starts no token, or the end of input (201).
 
+use super::TAG;
 use crate::lexing::ErrorChumsky;
 use crate::utils::grammar;
 use chumsky::error::RichPattern;
@@ -35,7 +36,7 @@ impl Spanned for Unexpected {
 
 impl Diagnostic for Unexpected {
     fn tag(&self) -> &'static str {
-        "LEX"
+        TAG
     }
 
     fn code(&self) -> u8 {
