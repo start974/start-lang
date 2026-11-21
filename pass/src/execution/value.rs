@@ -57,12 +57,12 @@ fn grouped(digits: &str) -> String {
 impl From<&lir::Constant> for Value {
     fn from(c: &lir::Constant) -> Self {
         match c {
-            lir::Constant::U8(n) => Self::U8(n.clone()),
-            lir::Constant::U16(n) => Self::U16(n.clone()),
-            lir::Constant::U32(n) => Self::U32(n.clone()),
-            lir::Constant::U64(n) => Self::U64(n.clone()),
+            lir::Constant::U8(n) => Self::U8(*n),
+            lir::Constant::U16(n) => Self::U16(*n),
+            lir::Constant::U32(n) => Self::U32(*n),
+            lir::Constant::U64(n) => Self::U64(*n),
             lir::Constant::U128(n) => Self::U128(n.clone()),
-            lir::Constant::Usize(n) => Self::Usize(n.clone()),
+            lir::Constant::Usize(n) => Self::Usize(*n),
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Char(c) => Self::Char(*c),
         }

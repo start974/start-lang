@@ -3,8 +3,6 @@
 
 mod ty;
 mod uint;
-mod unsigned;
 
 pub use ty::BuiltinType;
-pub use uint::{ParseUIntError, UInt};
-pub use unsigned::Unsigned;
+pub use uint::{ParseUIntError, UInt, Unsigned};

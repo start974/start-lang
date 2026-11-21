@@ -31,7 +31,7 @@ impl ExprDef {
     /// no documentation
     pub fn new(id: ExprId, name: Name, body: Expression) -> Self {
         let annotation = Node {
-            value: body.ty().clone(),
+            value: body.ty(),
             span: body.span(),
         };
         ExprDef {

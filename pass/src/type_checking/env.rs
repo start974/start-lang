@@ -27,7 +27,7 @@ impl Env<'_> {
             self.declare_type(def.id(), ty);
         }
         for def in module.exprs() {
-            self.declare_expr(def.id(), def.ty().clone());
+            self.declare_expr(def.id(), def.ty());
         }
     }
 

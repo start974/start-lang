@@ -1,38 +1,25 @@
-//! Diagnostics of the typing errors (codes 7xx; 501, an unknown name, is
-//! found by the resolution).
-
+use super::LeftOut;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::tir;
 
-/// an error of the type checking: the type `found` restricted to the
-/// incompatible type `expected`, written at `span` (701)
+/// the type `found` restricted to the incompatible type `expected` (002)
 #[derive(Debug, Clone)]
-pub struct Error {
-    expected: tir::Type,
-    found: tir::Type,
+pub struct Mismatch {
     span: Span,
     /// the error of a definition: its command is left out
     left_out: bool,
+    expected: tir::Type,
+    found: tir::Type,
 }
 
-/// the type `found` was restricted to the incompatible type `expected`,
-/// written at `span`
-pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> Error {
-    Error {
-        expected: expected.clone(),
-        found: found.clone(),
-        span,
-        left_out: false,
-    }
-}
-
-impl Error {
-    /// the error of a definition: its command is left out
-    pub(super) fn left_out(self) -> Self {
-        Error {
-            left_out: true,
-            ..self
+impl Mismatch {
+    pub(super) fn new(expected: tir::Type, found: tir::Type, span: Span) -> Self {
+        Mismatch {
+            span,
+            left_out: false,
+            expected,
+            found,
         }
     }
 }
@@ -44,13 +31,26 @@ fn ty(ty: &tir::Type) -> Message {
     }
 }
 
-impl Spanned for Error {
+impl LeftOut for Mismatch {
+    fn left_out(self) -> Self {
+        Mismatch {
+            left_out: true,
+            ..self
+        }
+    }
+
+    fn is_left_out(&self) -> bool {
+        self.left_out
+    }
+}
+
+impl Spanned for Mismatch {
     fn span(&self) -> Span {
         self.span
     }
 }
 
-impl Diagnostic for Error {
+impl Diagnostic for Mismatch {
     fn tag(&self) -> &'static str {
         "TYP"
     }
@@ -78,10 +78,7 @@ impl Diagnostic for Error {
     }
 
     fn recovery(&self) -> Message {
-        match self.left_out {
-            true => Message::text("the command is left out"),
-            false => Message::nil(),
-        }
+        LeftOut::recovery(self)
     }
 
     fn help(&self) -> Message {

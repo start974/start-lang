@@ -1,6 +1,6 @@
 //! `Type`: each kind, built in its scope
 
-use ir::builtin::BuiltinType;
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeKind, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
@@ -25,7 +25,10 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 fn module() -> (Module, TypeId) {
     let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
     let n = module.declare_type(node("N".to_string(), 0, 1));
-    module.define_type(n, Type::builtin(node(BuiltinType::Nat, 5, 8)));
+    module.define_type(
+        n,
+        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 5, 8)),
+    );
     module.define();
     (module, n)
 }
@@ -33,7 +36,7 @@ fn module() -> (Module, TypeId) {
 #[test]
 fn a_builtin_as_written() {
     let (module, _) = module();
-    let nat = Type::builtin(node(BuiltinType::Nat, 3, 6));
+    let nat = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 3, 6));
     let shown = In {
         value: &nat,
         names: &module,

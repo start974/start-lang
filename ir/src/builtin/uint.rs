@@ -1,13 +1,14 @@
-use super::Unsigned;
 use std::str::FromStr;
 
 // ============================================================================
 // Unsigned integer
 // ============================================================================
 
-/// an unsigned integer, stored in the smallest type that holds it: `U8` up to
-/// 255, `U16` up to 65535, and so on up to `u128::MAX`; built by `From` and
-/// `from_str_radix`, which keep that, so two equal values are equal as `UInt`
+/// an unsigned integer with its type, the size of its variant: `From` and
+/// `from_str_radix` store it in the smallest type that holds it (`U8` up to
+/// 255, `U16` up to 65535, and so on up to `u128::MAX`, never `Usize`),
+/// `upcast` gives it another type; two equal values of different types are
+/// not equal
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum UInt {
     U8(u8),
@@ -15,6 +16,7 @@ pub enum UInt {
     U32(u32),
     U64(u64),
     U128(Box<u128>),
+    Usize(usize),
 }
 
 impl UInt {
@@ -49,21 +51,25 @@ impl UInt {
             UInt::U128(v) => UInt::U128(Box::new(
                 v.checked_mul(radix.into())?.checked_add(digit.into())?,
             )),
+            UInt::Usize(v) => {
+                UInt::Usize(v.checked_mul(radix as usize)?.checked_add(digit as usize)?)
+            }
         })
     }
 
-    /// the same value in the next type, none for a `U128`
+    /// the same value in the next type, none for a `U128` (a `Usize` is not
+    /// read: a number is read in the smallest type)
     fn widen(self) -> Option<UInt> {
         match self {
             UInt::U8(v) => Some(UInt::U16(v.into())),
             UInt::U16(v) => Some(UInt::U32(v.into())),
             UInt::U32(v) => Some(UInt::U64(v.into())),
             UInt::U64(v) => Some(UInt::U128(Box::new(v.into()))),
-            UInt::U128(_) => None,
+            UInt::U128(_) | UInt::Usize(_) => None,
         }
     }
 
-    /// the type it is stored in, the smallest that holds it
+    /// the type it is stored in
     pub fn ty(&self) -> Unsigned {
         match self {
             UInt::U8(_) => Unsigned::U8,
@@ -71,6 +77,7 @@ impl UInt {
             UInt::U32(_) => Unsigned::U32,
             UInt::U64(_) => Unsigned::U64,
             UInt::U128(_) => Unsigned::U128,
+            UInt::Usize(_) => Unsigned::Usize,
         }
     }
 
@@ -82,6 +89,21 @@ impl UInt {
             UInt::U32(v) => (*v).into(),
             UInt::U64(v) => (*v).into(),
             UInt::U128(v) => **v,
+            UInt::Usize(v) => *v as u128,
+        }
+    }
+
+    /// the same value in the type `ty` (larger, or smaller if it fits); none if
+    /// it does not fit
+    pub fn upcast(&self, ty: Unsigned) -> Option<UInt> {
+        let v = self.get();
+        match ty {
+            Unsigned::U8 => u8::try_from(v).ok().map(UInt::U8),
+            Unsigned::U16 => u16::try_from(v).ok().map(UInt::U16),
+            Unsigned::U32 => u32::try_from(v).ok().map(UInt::U32),
+            Unsigned::U64 => u64::try_from(v).ok().map(UInt::U64),
+            Unsigned::U128 => Some(UInt::U128(Box::new(v))),
+            Unsigned::Usize => usize::try_from(v).ok().map(UInt::Usize),
         }
     }
 }
@@ -142,5 +164,52 @@ impl From<u64> for UInt {
 impl From<u128> for UInt {
     fn from(value: u128) -> UInt {
         u64::try_from(value).map_or(UInt::U128(Box::new(value)), UInt::from)
+    }
+}
+
+// ============================================================================
+// Unsigned
+// ============================================================================
+
+/// an unsigned integer type, a keyword: `u8` … `usize`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Unsigned {
+    /// unsigned integer of 8 bits
+    U8,
+    /// unsigned integer of 16 bits
+    U16,
+    /// unsigned integer of 32 bits
+    U32,
+    /// unsigned integer of 64 bits
+    U64,
+    /// unsigned integer of 128 bits
+    U128,
+    /// unsigned integer of the size of a pointer
+    Usize,
+}
+
+impl Unsigned {
+    /// name as written in the source
+    pub fn source_name(self) -> &'static str {
+        match self {
+            Unsigned::U8 => "u8",
+            Unsigned::U16 => "u16",
+            Unsigned::U32 => "u32",
+            Unsigned::U64 => "u64",
+            Unsigned::U128 => "u128",
+            Unsigned::Usize => "usize",
+        }
+    }
+
+    /// the largest value of the type (for `usize`, the one of the host)
+    pub fn max(self) -> u128 {
+        match self {
+            Unsigned::U8 => u8::MAX.into(),
+            Unsigned::U16 => u16::MAX.into(),
+            Unsigned::U32 => u32::MAX.into(),
+            Unsigned::U64 => u64::MAX.into(),
+            Unsigned::U128 => u128::MAX,
+            Unsigned::Usize => usize::MAX as u128,
+        }
     }
 }

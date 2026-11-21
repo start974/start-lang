@@ -46,6 +46,7 @@ impl From<UInt> for Constant {
             UInt::U32(v) => v.into(),
             UInt::U64(v) => v.into(),
             UInt::U128(v) => (*v).into(),
+            UInt::Usize(v) => v.into(),
         }
     }
 }

@@ -1,6 +1,6 @@
 //! `tir`: a typed module, its definitions, its commands
 
-use ir::builtin::BuiltinType;
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::tir::printer::{In, Plain, Printer};
@@ -25,12 +25,12 @@ fn three() -> Expression {
     Expression::Constant(Constant::Number(node(3u8.into())))
 }
 
-/// the types of `T`, `U`: `nat`
+/// the types of `T`, `U`: `u8`
 struct Types;
 
 impl TypeEnv for Types {
     fn ty(&self, _: TypeId) -> Option<&Type> {
-        Some(BuiltinType::Nat.into())
+        Some(&Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)))
     }
 }
 
@@ -44,7 +44,7 @@ fn definitions_by_id_printed_as_given() {
     let b = ids.declare_expr(node("b".to_string()));
     let eval = ids.declare_expr(Name::fresh());
     let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
-    let nat = TypeAnnotation::Builtin(node(BuiltinType::Nat));
+    let nat = TypeAnnotation::Builtin(node(BuiltinType::Unsigned(Unsigned::U8)));
     let of_t = TypeAnnotation::Variable(node(t));
     let name = |name: &str| Name::from(node(name.to_string()));
     m.ty(TypeDef::new(t, name("T"), nat).with_doc(doc.clone()));
@@ -93,7 +93,10 @@ fn definitions_by_id_printed_as_given() {
     };
     assert_eq!(Plain.string_of(&help(a)), "a : nat\n  d");
     assert_eq!(Plain.string_of(&help(b)), "b : T");
-    assert_eq!(m[b].ty(), &Type::Builtin(BuiltinType::Nat));
+    assert_eq!(
+        m[b].ty(),
+        Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+    );
     let help = |id| TypeHelp {
         def: &m[id],
         names: &m,
@@ -113,7 +116,7 @@ fn a_body_of_another_type_refused() {
         refused.err(),
         Some(Mismatch {
             expected: Type::Builtin(BuiltinType::Char),
-            found: Type::Builtin(BuiltinType::Nat),
+            found: Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)),
             span: Span::default(),
         })
     );
@@ -165,7 +168,7 @@ fn every_expression_and_command_printed() {
     );
     assert_eq!(
         (use_a.span(), use_a.ty()),
-        (Span::new(9, 10), &Type::Builtin(BuiltinType::Char))
+        (Span::new(9, 10), Type::Builtin(BuiltinType::Char))
     );
     m.expr(ExprDef::new(b, name("b"), use_a));
     m.expr(ExprDef::new(
@@ -203,11 +206,14 @@ fn a_type_given_at_the_span_of_its_node() {
         span: Span::new(1, 5),
     });
     assert_eq!(given.span(), Span::new(1, 5));
-    let types: Vec<&Type> = [BuiltinType::Nat, BuiltinType::Bool, BuiltinType::Char]
-        .map(Into::into)
-        .into();
-    let printed: Vec<_> = types.iter().map(|ty| Plain.string_of(*ty)).collect();
-    assert_eq!(printed, ["nat", "bool", "char"]);
+    let types = [
+        BuiltinType::Unsigned(Unsigned::U8),
+        BuiltinType::Bool,
+        BuiltinType::Char,
+    ]
+    .map(Type::Builtin);
+    let printed: Vec<_> = types.iter().map(|ty| Plain.string_of(ty)).collect();
+    assert_eq!(printed, ["u8", "bool", "char"]);
     let mut ids = kir::Module::new(ModuleId(0), source());
     let t = ids.declare_type(node("T".to_string()));
     let mut name = Name::from(node("T".to_string()));

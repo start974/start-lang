@@ -1,6 +1,6 @@
 //! `Constant`: its type, its printing
 
-use ir::builtin::BuiltinType;
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::printer::{Plain, Printer as _};
 use ir::kir::{Constant, Node};
 use ir::location::Span;
@@ -15,7 +15,10 @@ fn node<T>(value: T) -> Node<T> {
 #[test]
 fn type_and_printing() {
     let constants = [
-        (Constant::Number(node(3u8.into())), BuiltinType::Nat),
+        (
+            Constant::Number(node(3u8.into())),
+            BuiltinType::Unsigned(Unsigned::U8),
+        ),
         (Constant::Bool(node(true)), BuiltinType::Bool),
         (Constant::Character(node('c')), BuiltinType::Char),
     ];

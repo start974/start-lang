@@ -1,8 +1,8 @@
 //! `ExprDef`: an expression declared, then defined
 
 use crate::AnyScope;
-use ir::builtin::BuiltinType;
 use ir::builtin::UInt;
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
@@ -28,7 +28,10 @@ fn an_expression_declared_then_defined() {
     let doc: Documentation = vec!["d".to_string()].into();
     let id = module.declare_expr(node("a".to_string(), 0, 1));
     module.set_doc_of(id, doc.clone());
-    module.type_expr(id, Type::builtin(node(BuiltinType::Nat, 4, 7)));
+    module.type_expr(
+        id,
+        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 4, 7)),
+    );
     module.define_expr(id, three(11, 12));
     module.command(Command::define_expr(&module, id));
     module.define();
@@ -86,7 +89,10 @@ fn help_its_type_as_written_then_its_doc() {
     let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
     let a = module.declare_expr(node("a".to_string(), 0, 1));
     module.set_doc_of(a, vec!["d".to_string()].into());
-    module.type_expr(a, Type::builtin(node(BuiltinType::Nat, 4, 7)));
+    module.type_expr(
+        a,
+        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 4, 7)),
+    );
     module.define_expr(a, three(11, 12));
     let b = module.declare_expr(node("b".to_string(), 13, 14));
     module.define_expr(b, Expression::variable(&AnyScope, node(a, 18, 19)));
@@ -102,7 +108,11 @@ fn help_its_type_as_written_then_its_doc() {
     assert_eq!(help(b), "b : ");
     assert_eq!(
         module[a].ty(),
-        Some(&Type::builtin(node(BuiltinType::Nat, 4, 7)))
+        Some(&Type::builtin(node(
+            BuiltinType::Unsigned(Unsigned::U8),
+            4,
+            7
+        )))
     );
     assert_eq!(module[b].ty(), None);
     let name = module[a].name_node();

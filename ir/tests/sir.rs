@@ -1,5 +1,6 @@
 //! `sir`: its documentation, its printing
 
+use ir::builtin::Unsigned;
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::sir::documentation::{Block, Documentation, Inline};
 use ir::sir::printer::{Plain, Printer as _};
@@ -91,7 +92,11 @@ fn def_a() -> Definition {
     Definition::Expression(Box::new(ExpressionDefinition {
         doc: doc("a"),
         pattern: Pattern::Variable(node("a".into(), 4, 5)),
-        ty: Some(Type::Builtin(node(BuiltinType::Nat, 8, 11))),
+        ty: Some(Type::Builtin(node(
+            BuiltinType::Unsigned(Unsigned::U8),
+            8,
+            11,
+        ))),
         body,
     }))
 }

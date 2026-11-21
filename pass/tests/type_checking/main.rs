@@ -5,6 +5,7 @@ mod env;
 
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic, ResultErrors as _};
+use ir::builtin::Unsigned;
 use ir::kir::{Documented as _, Named as _};
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -115,8 +116,8 @@ fn constants_and_variables() {
     assert_eq!(
         type_source("def a := 3\n#eval a\n#eval 'c'\n#eval true"),
         Ok(vec![
-            builtin(BuiltinType::Nat),
-            builtin(BuiltinType::Nat),
+            builtin(BuiltinType::Unsigned(Unsigned::U8)),
+            builtin(BuiltinType::Unsigned(Unsigned::U8)),
             builtin(BuiltinType::Char),
             builtin(BuiltinType::Bool)
         ])
@@ -143,7 +144,7 @@ fn restriction_unfolds_the_type_and_leaves_the_expression() {
         panic!("an #eval");
     };
     let expr = module[*id].body();
-    assert_eq!(expr.ty(), &tir::Type::Builtin(BuiltinType::Char));
+    assert_eq!(expr.ty(), tir::Type::Builtin(BuiltinType::Char));
     // `e : ty` leaves `e`: the span of `'x'`
     assert_eq!((expr.span().start(), expr.span().end()), (22, 25));
 }
@@ -172,7 +173,10 @@ fn input_forgotten_after_an_error() {
     // `a` was not kept: the input had an error
     assert_eq!(session.run("#eval a"), Err(vec![2]));
     assert!(session.run("def a := 1").is_ok());
-    assert_eq!(session.run("#eval a"), Ok(vec![builtin(BuiltinType::Nat)]));
+    assert_eq!(
+        session.run("#eval a"),
+        Ok(vec![builtin(BuiltinType::Unsigned(Unsigned::U8))])
+    );
 }
 
 #[test]
@@ -204,12 +208,18 @@ fn definition_as_in_the_kir() {
     assert_eq!(def.name(), "a");
     assert_eq!(def.doc().lines(), ["the answer".to_string()]);
     assert_eq!((def.span().start(), def.span().end()), (36, 37));
-    assert_eq!(def.ty(), &tir::Type::Builtin(BuiltinType::Nat));
+    assert_eq!(
+        def.ty(),
+        tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+    );
     assert_eq!(def.id().to_string(), "0.0");
     let t = &module.types()[0];
     assert_eq!(
         (t.name(), session.env.ty(t.id())),
-        ("T", Some(&tir::Type::Builtin(BuiltinType::Nat)))
+        (
+            "T",
+            Some(&tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)))
+        )
     );
 }
 
@@ -240,7 +250,7 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
 
 #[test]
 fn a_forward_use_checked() {
-    let nat = tir::Type::Builtin(BuiltinType::Nat);
+    let nat = tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8));
     assert_eq!(
         forward("def a := b\ndef b := 1"),
         Ok(vec![nat.clone(), nat])
@@ -287,7 +297,10 @@ fn a_type_kept_as_given() {
     let [a, b] = [&module.exprs()[0], &module.exprs()[1]];
     assert!(matches!(a.annotation(), tir::TypeAnnotation::Variable(var) if var.value == t));
     assert!(matches!(b.annotation(), tir::TypeAnnotation::Builtin(_)));
-    assert_eq!(a.ty(), &tir::Type::Builtin(BuiltinType::Nat));
+    assert_eq!(
+        a.ty(),
+        tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+    );
 }
 
 #[test]
