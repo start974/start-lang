@@ -17,7 +17,7 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     }
 }
 
-fn nat(start: u32, end: u32) -> Type {
+fn unsigned(start: u32, end: u32) -> Type {
     Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), start, end))
 }
 
@@ -27,7 +27,7 @@ fn a_type_declared_then_defined() {
     let doc: Documentation = vec!["d".to_string()].into();
     let id = module.declare_type(node("N".to_string(), 0, 1));
     module.set_doc_of(id, doc.clone());
-    module.define_type(id, nat(5, 8));
+    module.define_type(id, unsigned(5, 8));
     module.command(Command::define_type(&module, id));
     module.define();
 
@@ -35,14 +35,14 @@ fn a_type_declared_then_defined() {
     assert_eq!((n.id(), id.to_string()), (id, "0.0".to_string()));
     assert_eq!(n.name(), "N");
     assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 1)));
-    assert_eq!(n.ty(), &nat(5, 8));
+    assert_eq!(n.ty(), &unsigned(5, 8));
     let shown = In {
         value: &module,
         names: &module,
     };
     assert_eq!(
         Plain.string_of(&shown),
-        "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := nat\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
+        "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := u8\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
     );
 }
 
@@ -60,8 +60,8 @@ fn documented_again_the_last_wins() {
 fn defined_twice() {
     let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
     let id = module.declare_type(node("N".to_string(), 0, 1));
-    module.define_type(id, nat(0, 1));
-    module.define_type(id, nat(0, 1));
+    module.define_type(id, unsigned(0, 1));
+    module.define_type(id, unsigned(0, 1));
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn help_its_type_as_written_then_its_doc() {
     let mut module = Module::new(ModuleId(0), SourceId::File("m".into()));
     let n = module.declare_type(node("N".to_string(), 0, 1));
     module.set_doc_of(n, vec!["d".to_string()].into());
-    module.define_type(n, nat(5, 8));
+    module.define_type(n, unsigned(5, 8));
     let m = module.declare_type(node("M".to_string(), 9, 10));
     module.define_type(m, Type::variable(&crate::AnyScope, node(n, 14, 15)));
     let e = module.declare_type(node("E".to_string(), 16, 17));
@@ -96,7 +96,7 @@ fn help_its_type_as_written_then_its_doc() {
             names: &module,
         })
     };
-    assert_eq!(help(n), "N := nat\n  d");
+    assert_eq!(help(n), "N := u8\n  d");
     assert_eq!(help(m), "M := N");
     assert_eq!(help(e), "E := <error>");
 }

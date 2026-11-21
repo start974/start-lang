@@ -3,9 +3,9 @@
 
 (* comment with lines *)
 (** doc *)
-def (* comment1 *) a (* comment2 *) : (* comment 3 *) nat (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *)
+def (* comment1 *) a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *)
 #eval (* #eval var a *) a (* #eval last comment*)
-def b : nat :=
+def b : u16 :=
   (* many comment
 
   bla bla bla
@@ -22,7 +22,7 @@ def b : nat :=
 type (* comment 1 *) N1 (* comment 2 *) :=
 
 
-(* comment 3 *) nat (* comment 4*)
+(* comment 3 *) u16 (* comment 4*)
 
 
 #check (* type of a *) a

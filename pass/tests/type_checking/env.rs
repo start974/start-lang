@@ -22,21 +22,21 @@ fn a_sub_env_sees_its_parent() {
     let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
     let a = module.declare_expr(name("a"));
     let t = module.declare_type(name("T"));
-    let (nat, char_) = (
+    let (unsigned, char_) = (
         tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)),
         tir::Type::Builtin(BuiltinType::Char),
     );
     let mut env = Env::default();
-    env.declare_expr(a, nat.clone());
+    env.declare_expr(a, unsigned);
     env.sub(|sub| {
-        sub.declare_type(t, char_.clone());
+        sub.declare_type(t, char_);
         // the parent seen, a declaration of the sub env shadows it
-        assert_eq!(sub.expr(a), Some(&nat));
-        sub.declare_expr(a, char_.clone());
+        assert_eq!(sub.expr(a), Some(&unsigned));
+        sub.declare_expr(a, char_);
         assert_eq!(sub.expr(a), Some(&char_));
         assert_eq!(sub.ty(t), Some(&char_));
     });
     // the parent unchanged
-    assert_eq!(env.expr(a), Some(&nat));
+    assert_eq!(env.expr(a), Some(&unsigned));
     assert_eq!(env.ty(t), None);
 }

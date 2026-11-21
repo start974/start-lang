@@ -1,12 +1,12 @@
-def a : nat := 1
+def a : u16 := 1
 
 def b : bool := true
 
-def c : nat := b
+def c : u16 := b
 
 def c' : bool := (a : bool)
 
-type N1 := nat
+type N1 := u16
 
 def d : N1 := c
 

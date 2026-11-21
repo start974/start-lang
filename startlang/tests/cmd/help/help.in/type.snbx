@@ -1,4 +1,4 @@
-type N0 := nat
+type N0 := u16
 #help N0
 
 (** document of a N*)
@@ -9,7 +9,7 @@ type N1 := N0
   lines 1
   lines 2
 *)
-type N2 := nat
+type N2 := u16
 #help N2
 
 

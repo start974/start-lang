@@ -200,30 +200,30 @@ fn expressions() {
 fn definitions_and_help() {
     let cases = [
         (
-            "(** the answer *)\ndef a : nat := 42",
+            "(** the answer *)\ndef a : u16 := 42",
             sir::Command::Definition(sir::Definition::Expression(Box::new(
                 sir::ExpressionDefinition {
                     doc: doc("the answer"),
                     pattern: var_p("a", 22..23),
-                    ty: Some(builtin_t(BuiltinType::Unsigned(Unsigned::U8), 26..29)),
+                    ty: Some(builtin_t(BuiltinType::Unsigned(Unsigned::U16), 26..29)),
                     body: number(42, 33..35),
                 },
             ))),
         ),
         (
-            "type T := nat",
+            "type T := u16",
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: None,
                 name: node("T".into(), 5..6),
-                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U8), 10..13),
+                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U16), 10..13),
             }))),
         ),
         (
-            "(** t *)\ntype T := nat",
+            "(** t *)\ntype T := u16",
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: doc("t"),
                 name: node("T".into(), 14..15),
-                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U8), 19..22),
+                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U16), 19..22),
             }))),
         ),
         ("#help y", sir::Command::Help(node("y".into(), 6..7))),

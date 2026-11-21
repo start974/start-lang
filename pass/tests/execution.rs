@@ -22,7 +22,7 @@ fn global(id: ExprId, init: Expression) -> Global {
     }
 }
 
-fn nat(n: u8) -> Value {
+fn unsigned(n: u8) -> Value {
     Value::U8(n)
 }
 
@@ -42,9 +42,9 @@ fn the_globals_in_order_then_main() {
     };
     let mut vm = Vm::default();
     let values = module.execute(&mut vm);
-    assert_eq!(values.get(e), &nat(3));
+    assert_eq!(values.get(e), &unsigned(3));
     // the globals kept, not `main`
-    assert_eq!(vm.eval(&Expression::Global(b)), nat(3));
+    assert_eq!(vm.eval(&Expression::Global(b)), unsigned(3));
     assert_eq!(
         vm.eval(&Expression::Constant(Constant::Char('x'))),
         Value::Char('x')

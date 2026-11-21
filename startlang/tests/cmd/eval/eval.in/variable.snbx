@@ -1,5 +1,5 @@
-def a := 4
+def a : u16 := 4
 #eval a
 
-def b : nat := (a : nat) : nat
+def b : u16 := (a : u16) : u16
 #eval b

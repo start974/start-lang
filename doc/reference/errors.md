@@ -92,6 +92,7 @@ The types of the expressions, checked.
 | Tag | Error | Why |
 |-----|-------|-----|
 | [TYP-002](./errors/TYP-002.md) | Type mismatch | An expression whose type is not the one expected: by an annotation (`: T`), or by the type written on a definition. |
+| [TYP-003](./errors/TYP-003.md) | Number out of range | A number that does not fit the integer type expected: by an annotation (`: T`), or by the type written on a definition. |
 
 ## GEN — Codegen
 

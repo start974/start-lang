@@ -25,7 +25,7 @@ $ startlang run no_eq_def.snbx
 [PAR-002] Error: Parsing error
    ╭─[ no_eq_def.snbx:1:8 ]
    │
- 1 │ type N nat
+ 1 │ type N u16
    │        ─┬─  
    │         ╰─── unexpected token.
    │ 
@@ -33,7 +33,7 @@ $ startlang run no_eq_def.snbx
    │ 
    │ Note: 
    │       Expected: ":="
-   │       Found:    KEYWORD "nat"
+   │       Found:    KEYWORD "u16"
    │       Recovery: the command is skipped up to the next command
 ───╯
 
@@ -45,7 +45,7 @@ $ startlang run no_space.snbx
 [PAR-002] Error: Parsing error
    ╭─[ no_space.snbx:1:1 ]
    │
- 1 │ typeN := nat
+ 1 │ typeN := u16
    │ ──┬──  
    │   ╰──── unexpected token.
    │ 
@@ -66,7 +66,7 @@ $ startlang run wrong_name.snbx
 [PAR-002] Error: Parsing error
    ╭─[ wrong_name.snbx:1:6 ]
    │
- 1 │ type 1 := nat
+ 1 │ type 1 := u16
    │      ┬  
    │      ╰── unexpected token.
    │ 

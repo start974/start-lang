@@ -1,11 +1,11 @@
 #check 1
 
-def a := 1
-def b : nat := a
+def a : u16 := 1
+def b : u16 := a
 
 #check b
 
-type N1 := nat
+type N1 := u16
 
 def c : N1 := b
 #check c

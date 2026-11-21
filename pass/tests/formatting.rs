@@ -121,7 +121,7 @@ fn a_comment_at_the_end_on_its_own_line() {
 
 #[test]
 fn other_commands_unchanged() {
-    assert_eq!(formatted("type T := nat"), "type T := nat");
+    assert_eq!(formatted("type T := u8"), "type T := u8");
     assert_eq!(formatted("#help (* c *) a"), "#help (* c *) a");
 }
 

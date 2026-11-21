@@ -68,13 +68,13 @@ $ startlang run two_typing.snbx
    │
  1 │ def a : bool := 1
    │                 ┬  
-   │                 ╰── Found type nat.
+   │                 ╰── Found type u8.
    │ 
-   │ Help: change this expression so that its type is bool, not nat
+   │ Help: change this expression so that its type is bool, not u8
    │ 
    │ Note: 
    │       Expected: bool
-   │       Found:    nat
+   │       Found:    u8
    │       Recovery: the command is left out
 ───╯
 [TYP-002] Error: Type mismatch.
@@ -82,13 +82,13 @@ $ startlang run two_typing.snbx
    │
  3 │ def b : bool := 3
    │                 ┬  
-   │                 ╰── Found type nat.
+   │                 ╰── Found type u8.
    │ 
-   │ Help: change this expression so that its type is bool, not nat
+   │ Help: change this expression so that its type is bool, not u8
    │ 
    │ Note: 
    │       Expected: bool
-   │       Found:    nat
+   │       Found:    u8
    │       Recovery: the command is left out
 ───╯
 

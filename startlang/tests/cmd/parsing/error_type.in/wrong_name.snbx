@@ -1,1 +1,1 @@
-type 1 := nat
+type 1 := u16

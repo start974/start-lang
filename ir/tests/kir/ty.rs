@@ -36,13 +36,13 @@ fn module() -> (Module, TypeId) {
 #[test]
 fn a_builtin_as_written() {
     let (module, _) = module();
-    let nat = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 3, 6));
+    let unsigned = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 3, 6));
     let shown = In {
-        value: &nat,
+        value: &unsigned,
         names: &module,
     };
-    assert_eq!(Plain.string_of(&shown), "nat");
-    assert_eq!(nat.span(), Span::new(3, 6));
+    assert_eq!(Plain.string_of(&shown), "u8");
+    assert_eq!(unsigned.span(), Span::new(3, 6));
 }
 
 #[test]

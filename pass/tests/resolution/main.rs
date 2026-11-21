@@ -192,7 +192,7 @@ fn uses_resolved_to_their_definition() {
     type Evaluated = fn(&kir::Module) -> kir::Expression;
     let cases: [(&str, Evaluated); 2] = [
         ("def x := 1\n#eval x", |m| var_e(m, 0, 17..18)),
-        ("type T := nat\ndef x := 1\n#eval x : T", |m| {
+        ("type T := u16\ndef x := 1\n#eval x : T", |m| {
             kir::Expression::typed(var_e(m, 0, 31..32), var_t(m, 0, 35..36))
         }),
     ];
@@ -207,7 +207,7 @@ fn uses_resolved_to_their_definition() {
         ("def x := 1\n#help x", |m| {
             kir::CommandKind::HelpExpr(reference(expr_id(m, 0), 17..18))
         }),
-        ("type T := nat\n#help T", |m| {
+        ("type T := u16\n#help T", |m| {
             kir::CommandKind::HelpType(reference(type_id(m, 0), 20..21))
         }),
     ];
@@ -220,7 +220,7 @@ fn uses_resolved_to_their_definition() {
 
 #[test]
 fn ids_per_kind() {
-    let module = resolve("type T := nat\ndef x := 1\ntype U := nat\ndef y := 2");
+    let module = resolve("type T := u16\ndef x := 1\ntype U := u16\ndef y := 2");
     let m = &module;
     let names = [
         module.name_of(type_id(m, 0)),
@@ -251,7 +251,7 @@ fn ids_per_kind() {
 #[test]
 fn definitions_with_their_documentation() {
     let module = resolve(
-        "(** the answer *)\ndef a := 42\n(* not a doc *)\ntype T := nat\n(** a type *)\ntype U := nat",
+        "(** the answer *)\ndef a := 42\n(* not a doc *)\ntype T := u16\n(** a type *)\ntype U := u16",
     );
     let a = &module[expr_id(&module, 0)];
     assert_eq!((a.name(), a.span()), ("a", span(22..23)));
@@ -288,11 +288,11 @@ fn errors_of_names() {
         // a use before its definition
         ("#eval a\ndef a := 1", &[2]),
         // one namespace: a name of the wrong kind
-        ("type T := nat\n#eval T", &[3]),
+        ("type T := u16\n#eval T", &[3]),
         ("def a := 1\ndef b : a := 1", &[3]),
         // the last definition of `N` is an expression
-        ("type N := nat\ndef N := 1\ndef x : N := 2", &[3]),
-        ("def a := 1\ntype a := nat\n#eval a", &[3]),
+        ("type N := u16\ndef N := 1\ndef x : N := 2", &[3]),
+        ("def a := 1\ntype a := u16\n#eval a", &[3]),
     ];
     for (src, codes) in cases {
         let found: Vec<_> = errors(src).iter().map(|err| err.code()).collect();
@@ -302,7 +302,7 @@ fn errors_of_names() {
 
 #[test]
 fn wrong_kind_says_what_the_name_is() {
-    let text = shown(&errors("type T := nat\n#eval T"));
+    let text = shown(&errors("type T := u16\n#eval T"));
     assert!(text.contains("is a type, used as an expression"), "{text}");
     let text = shown(&errors("def a := 1\ndef b : a := 1"));
     assert!(text.contains("is an expression, used as a type"), "{text}");
@@ -370,7 +370,7 @@ fn a_name_in_error_replaced_without_cascade() {
 
 #[test]
 fn shadowed_help_shows_the_definition_in_force() {
-    let module = resolve("def a := 1\n#help a\ntype a := nat\n#help a");
+    let module = resolve("def a := 1\n#help a\ntype a := u16\n#help a");
     let kinds: Vec<_> = module.commands().iter().map(kir::Command::kind).collect();
     assert_eq!(
         kinds[1],
@@ -385,7 +385,7 @@ fn shadowed_help_shows_the_definition_in_force() {
 #[test]
 fn forward_references() {
     // a use before its definition, of an expression and of a type
-    let (m, codes) = forward("def c := a\ndef a := b\ndef b : T := 1\ntype T := nat");
+    let (m, codes) = forward("def c := a\ndef a := b\ndef b : T := 1\ntype T := u16");
     assert_eq!(codes, []);
     // the ids in the order of the graph: `b`, then `a`, then `c`
     assert_eq!(m[expr_id(&m, 2)].body(), &var_e(&m, 1, 9..10));
@@ -423,7 +423,7 @@ fn forward_name_defined_once() {
     // `a`, `c` and `d`
     assert_eq!(m.exprs().len(), 3);
     // whatever its kind
-    let (m, codes) = forward("def a := 1\ntype a := nat\ntype T := a");
+    let (m, codes) = forward("def a := 1\ntype a := u16\ntype T := a");
     assert_eq!(codes, [4, 3]);
     assert_eq!(m.types().len(), 1);
     assert_eq!(m[type_id(&m, 0)].ty(), &kir::Type::error(span(35..36)));
@@ -546,7 +546,7 @@ fn previous_modules_put_their_last_definitions_in_scope() {
         &mut resolver,
         SANDBOX,
         input(0),
-        "def T := 1\ntype T := nat",
+        "def T := 1\ntype T := u16",
     );
     assert!(first.is_ok());
     // with errors: not defined, its names not in scope
@@ -601,7 +601,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
         ),
         (
             SANDBOX,
-            "type T := nat\n#eval T",
+            "type T := u16\n#eval T",
             3,
             20..21,
             "Wrong kind of name.",
@@ -658,7 +658,7 @@ fn a_check_and_every_constant() {
 fn the_definitions_of_the_modules_kept_by_their_ids() {
     let mut env = Env::default();
     let source = |name: &str| SourceId::File(name.into());
-    let first = resolve_in(&mut env, SANDBOX, source("a"), "def a := 1\ntype T := nat").value;
+    let first = resolve_in(&mut env, SANDBOX, source("a"), "def a := 1\ntype T := u16").value;
     let (expr, ty) = (expr_id(&first, 0), type_id(&first, 0));
     assert_eq!(
         (env.def_expr(expr).map(|d| d.name()), env.name_of(expr)),

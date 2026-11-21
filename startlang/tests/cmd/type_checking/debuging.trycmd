@@ -5,16 +5,15 @@ $ startlang run --debug type-checking debuging.snbx
 module debuging@0
 
 (* --- types --- *)
-type N1@0.0 := nat
+type N1@0.0 := u128
 type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
   N1@0.0
 
 (* --- expressions --- *)
-def long_number@0.0 : N1@0.0 :=
-  333333333333333333333333333333333333333333333333333333331
-def a@0.1 : nat := 3
-def n@0.2 : nat := 3
-def n@0.3 : nat := a@0.1
+def long_number@0.0 : N1@0.0 := 340282366920938463463374607431768211455
+def a@0.1 : u16 := 3
+def n@0.2 : u16 := 3
+def n@0.3 : u16 := a@0.1
 def c@0.4
     : LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN@0.1 :=
   long_number@0.0
@@ -37,7 +36,7 @@ define b@0.5
 define c@0.6
 define t@0.7
 typeof _@0.9
-333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
+340_282_366_920_938_463_463_374_607_431_768_211_455
 bool
 
 ```

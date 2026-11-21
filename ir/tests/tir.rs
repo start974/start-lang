@@ -44,10 +44,10 @@ fn definitions_by_id_printed_as_given() {
     let b = ids.declare_expr(node("b".to_string()));
     let eval = ids.declare_expr(Name::fresh());
     let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
-    let nat = TypeAnnotation::Builtin(node(BuiltinType::Unsigned(Unsigned::U8)));
+    let unsigned = TypeAnnotation::Builtin(node(BuiltinType::Unsigned(Unsigned::U8)));
     let of_t = TypeAnnotation::Variable(node(t));
     let name = |name: &str| Name::from(node(name.to_string()));
-    m.ty(TypeDef::new(t, name("T"), nat).with_doc(doc.clone()));
+    m.ty(TypeDef::new(t, name("T"), unsigned).with_doc(doc.clone()));
     // `U := T`, as given
     m.ty(TypeDef::new(u, name("U"), of_t.clone()));
     m.expr(ExprDef::new(a, name("a"), three()).with_doc(doc));
@@ -80,9 +80,9 @@ fn definitions_by_id_printed_as_given() {
     assert_eq!(
         Plain.string_of(&shown),
         "module m@0\n(** m *)\n\n\
-         (* --- types --- *)\n(** d *)\ntype T@0.0 := nat\ntype U@0.1 := T@0.0\n\n\
-         (* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\ndef b@0.1 : T@0.0 := 3\n\
-         def _@0.2 : nat := 3\n\n\
+         (* --- types --- *)\n(** d *)\ntype T@0.0 := u8\ntype U@0.1 := T@0.0\n\n\
+         (* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\ndef b@0.1 : T@0.0 := 3\n\
+         def _@0.2 : u8 := 3\n\n\
          (* --- commands --- *)\ndefine T@0.0\ndefine U@0.1\ndefine a@0.0\ndefine b@0.1\n\
          eval _@0.2\nhelp type T@0.0"
     );
@@ -91,7 +91,7 @@ fn definitions_by_id_printed_as_given() {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.string_of(&help(a)), "a : nat\n  d");
+    assert_eq!(Plain.string_of(&help(a)), "a : u8\n  d");
     assert_eq!(Plain.string_of(&help(b)), "b : T");
     assert_eq!(
         m[b].ty(),
@@ -101,7 +101,7 @@ fn definitions_by_id_printed_as_given() {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.string_of(&help(t)), "T := nat\n  d");
+    assert_eq!(Plain.string_of(&help(t)), "T := u8\n  d");
     assert_eq!(Plain.string_of(&help(u)), "U := T");
 }
 

@@ -1,22 +1,22 @@
 ```
 $ startlang run definition.snbx
-test0 : nat
-test1 : nat
+test0 : u8
+test1 : u8
   document of a test
-test2 : nat
+test2 : u8
   document of a test with many lines:
   lines 1
   lines 2
-test3 : nat
+test3 : u8
 
 ```
 
 ```
 $ startlang run type.snbx
-N0 := nat
+N0 := u16
 N1 := N0
   document of a N
-N2 := nat
+N2 := u16
   document of a N with many lines:
   lines 1
   lines 2
@@ -30,7 +30,7 @@ $ startlang run builtin.snbx
 [PAR-002] Error: Parsing error
    ╭─[ builtin.snbx:2:7 ]
    │
- 2 │ #help nat
+ 2 │ #help u16
    │       ─┬─  
    │        ╰─── unexpected token.
    │ 
@@ -38,7 +38,7 @@ $ startlang run builtin.snbx
    │ 
    │ Note: 
    │       Expected: expression_variable
-   │       Found:    KEYWORD "nat"
+   │       Found:    KEYWORD "u16"
    │       Recovery: the command is skipped up to the next command
 ───╯
 

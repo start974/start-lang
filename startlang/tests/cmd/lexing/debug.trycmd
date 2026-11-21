@@ -2,24 +2,26 @@
 $ startlang run --debug lexing debug.snbx
 KEYWORD(def)
 IDENTIFIER(a)
+":"
+KEYWORD(u16)
 ":="
 NUMBER(3)
 
 KEYWORD(type)
 IDENTIFIER(N1)
 ":="
-KEYWORD(nat)
-(** definition of is nat *)
+KEYWORD(u16)
+(** definition of is u16 *)
 KEYWORD(def)
 IDENTIFIER(b)
 ":"
-KEYWORD(nat)
+KEYWORD(u16)
 ":="
 "("
 "("
 IDENTIFIER(a)
 ":"
-KEYWORD(nat)
+KEYWORD(u16)
 ")"
 ":"
 IDENTIFIER(N1)
@@ -38,9 +40,9 @@ CHAR('c')
 "#eval"
 IDENTIFIER(c)
 END_OF_INPUT
-b : nat
-  definition of is nat
-nat
+b : u16
+  definition of is u16
+u16
 3
 'c'
 

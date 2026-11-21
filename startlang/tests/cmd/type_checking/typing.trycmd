@@ -11,9 +11,9 @@ bool
 
 ```
 $ startlang run bool.snbx
-nat
-nat
-nat
+u8
+u16
+u16
 
 ```
 

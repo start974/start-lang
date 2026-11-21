@@ -46,7 +46,7 @@ fn target(graph: &Graph<'_>, start: u32, end: u32) -> Option<Target> {
 #[test]
 fn forward_a_use_before_its_definition() {
     let sir = file(
-        "def a : T := b\ndef b := 1\ntype T := nat\ndef c := a",
+        "def a : T := b\ndef b := 1\ntype T := u16\ndef c := a",
         FileKind::Code,
     );
     let graph = Graph::new(&sir, &Env::default());
@@ -69,7 +69,7 @@ fn forward_a_use_before_its_definition() {
 
 #[test]
 fn forward_a_cycle_and_itself() {
-    let sir = file("def a := b\ndef b := a\ndef c := (c : nat)", FileKind::Code);
+    let sir = file("def a := b\ndef b := a\ndef c := (c : u16)", FileKind::Code);
     let graph = Graph::new(&sir, &Env::default()).value;
     assert_eq!(
         edges(&graph),
@@ -91,7 +91,7 @@ fn order(src: &str, kind: FileKind) -> (Vec<String>, Vec<u8>) {
 #[test]
 fn order_after_the_uses_else_in_source_order() {
     let (names, codes) = order(
-        "def a : T := b\ndef c := 1\ndef b := 1\ntype T := nat",
+        "def a : T := b\ndef c := 1\ndef b := 1\ntype T := u16",
         FileKind::Code,
     );
     assert_eq!((names, codes), (strings(&["T", "b", "a", "c"]), vec![]));
@@ -105,7 +105,7 @@ fn a_cycle_in_source_order_with_its_error() {
     assert_eq!(order("def a := b\ndef b := a", FileKind::Code).1, [5]);
     let types = "def a : T := 1\ntype T := U\ntype U := T";
     assert_eq!(order(types, FileKind::Code).1, [5]);
-    let (names, codes) = order("def a := (a : nat)", FileKind::Code);
+    let (names, codes) = order("def a := (a : u16)", FileKind::Code);
     assert_eq!((names, codes), (strings(&["a"]), vec![5]));
     // the cycle `a → b → a`, reported on `a`, not on `c`
     let sir = file("def c := a\ndef a := b\ndef b := a", FileKind::Code);
@@ -130,7 +130,7 @@ fn forward_a_name_defined_once() {
     assert_eq!(edges(&graph.value), [("a", vec![]), ("c", vec!["a"])]);
     assert_eq!(target(&graph.value, 31, 32), Some(Target::Vertex(0)));
     // whatever its kind
-    let sir = file("def a := 1\ntype a := nat", FileKind::Code);
+    let sir = file("def a := 1\ntype a := u16", FileKind::Code);
     assert_eq!(codes(&Graph::new(&sir, &Env::default())), [4]);
 }
 
@@ -187,11 +187,11 @@ fn a_previous_module_shadowed_by_the_file() {
 
 #[test]
 fn errors_of_the_names() {
-    let sir = file("type T := nat\ndef a : a := T\ndef b := x", FileKind::Code);
+    let sir = file("type T := u16\ndef a : a := T\ndef b := x", FileKind::Code);
     let graph = Graph::new(&sir, &Env::default());
     assert_eq!(codes(&graph), [3, 3, 2]);
     // a help of either kind
-    let sir = file("type T := nat\n#help y\n#help T", FileKind::Sandbox);
+    let sir = file("type T := u16\n#help y\n#help T", FileKind::Sandbox);
     let graph = Graph::new(&sir, &Env::default());
     assert_eq!(codes(&graph), [2]);
     assert_eq!(target(&graph.value, 28, 29), Some(Target::Vertex(0)));

@@ -198,7 +198,7 @@ fn documentation_of_the_definitions() {
 fn definition_as_in_the_kir() {
     let mut session = Session::default();
     let module = session
-        .typed("type T := nat\n(** the answer *) def a : T := 42")
+        .typed("type T := u8\n(** the answer *) def a : T := 42")
         .ok()
         .unwrap();
     let tir::Command::DefineExpr(id) = &module.commands()[1] else {
@@ -207,7 +207,7 @@ fn definition_as_in_the_kir() {
     let def = &module[*id];
     assert_eq!(def.name(), "a");
     assert_eq!(def.doc().lines(), ["the answer".to_string()]);
-    assert_eq!((def.span().start(), def.span().end()), (36, 37));
+    assert_eq!((def.span().start(), def.span().end()), (35, 36));
     assert_eq!(
         def.ty(),
         tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
@@ -244,16 +244,16 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
         .map(|kir| kir.infer(&inference::Env::default()))
         .then(|kir| kir.type_check(&Env::default()))
-        .map(|tir| tir.exprs().iter().map(|def| def.ty().clone()).collect())
+        .map(|tir| tir.exprs().iter().map(|def| def.ty()).collect())
         .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
 }
 
 #[test]
 fn a_forward_use_checked() {
-    let nat = tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8));
+    let unsigned = tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8));
     assert_eq!(
         forward("def a := b\ndef b := 1"),
-        Ok(vec![nat.clone(), nat])
+        Ok(vec![unsigned, unsigned])
     );
     let char_ = tir::Type::Builtin(BuiltinType::Char);
     assert_eq!(
@@ -290,7 +290,7 @@ fn a_forward_type_kept() {
 #[test]
 fn a_type_kept_as_given() {
     let module = Session::default()
-        .typed("type T := nat\ndef a : T := 1\ndef b := 2")
+        .typed("type T := u8\ndef a : T := 1\ndef b := 2")
         .ok()
         .unwrap();
     let t = module.types()[0].id();
@@ -305,7 +305,7 @@ fn a_type_kept_as_given() {
 
 #[test]
 fn an_inferred_type_checked() {
-    // `a : nat`, inferred, used where a `char` is written
+    // `a : u8`, inferred, used where a `char` is written
     assert_eq!(type_source("def a := 1\ndef b : char := a"), Err(vec![2]));
 }
 
@@ -348,10 +348,10 @@ fn the_error_says_both_types() {
         (
             2,
             "Type mismatch.".into(),
-            "Found type nat.".into(),
+            "Found type u8.".into(),
             "char".into(),
-            "nat".into(),
-            "change this expression so that its type is char, not nat".into()
+            "u8".into(),
+            "change this expression so that its type is char, not u8".into()
         )
     );
     // the number, the thing to change
@@ -360,5 +360,66 @@ fn the_error_says_both_types() {
 
 #[test]
 fn a_check_and_a_help_of_a_type() {
-    assert!(type_source("type T := nat\n#check 1\n#help T").is_ok());
+    assert!(type_source("type T := u8\n#check 1\n#help T").is_ok());
+}
+
+fn unsigned(ty: Unsigned) -> String {
+    builtin(BuiltinType::Unsigned(ty))
+}
+
+#[test]
+fn a_number_takes_the_type_expected() {
+    // the type written on a definition, behind a type definition, `usize`,
+    // and `e : ty`
+    assert_eq!(
+        type_source(
+            "def a : u16 := 42\ntype N := u32\ndef n : N := 7\ndef u : usize := 9\n#eval (1 : u64)"
+        ),
+        Ok(vec![
+            unsigned(Unsigned::U16),
+            unsigned(Unsigned::U32),
+            unsigned(Unsigned::U32),
+            unsigned(Unsigned::Usize),
+            unsigned(Unsigned::U64),
+        ])
+    );
+}
+
+#[test]
+fn a_number_without_a_type_expected_has_the_smallest_type() {
+    assert_eq!(
+        type_source("def a := 255\ndef b := 256\n#eval 70000"),
+        Ok(vec![
+            unsigned(Unsigned::U8),
+            unsigned(Unsigned::U16),
+            unsigned(Unsigned::U32),
+        ])
+    );
+}
+
+#[test]
+fn a_number_out_of_range_is_an_error() {
+    // TYP-003: the largest value of each type fits, the next one does not
+    assert_eq!(
+        type_source("def a : u8 := 255"),
+        Ok(vec![unsigned(Unsigned::U8)])
+    );
+    assert_eq!(type_source("def a : u8 := 256"), Err(vec![3]));
+    assert_eq!(type_source("#eval (65536 : u16)"), Err(vec![3]));
+    assert_eq!(type_source("type N := u8\ndef a : N := 300"), Err(vec![3]));
+}
+
+#[test]
+fn a_number_for_another_type_is_a_mismatch() {
+    assert_eq!(type_source("def a : bool := 1"), Err(vec![2]));
+}
+
+#[test]
+fn no_coercion_between_definitions() {
+    // `a : u8` is not a `u16`: only a number written takes the type expected
+    assert_eq!(type_source("def a := 1\ndef b : u16 := a"), Err(vec![2]));
+    assert_eq!(
+        type_source("def a : u16 := 1\ndef b : u16 := a"),
+        Ok(vec![unsigned(Unsigned::U16), unsigned(Unsigned::U16)])
+    );
 }

@@ -1,7 +1,7 @@
 def a :=
   3
 
-type N1:= nat
+type N1:= u16
 def b:N1 :=
   42
 

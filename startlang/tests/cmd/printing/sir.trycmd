@@ -7,7 +7,7 @@ of the module and of a definition: keywords in lowercase, no final `.`.
 $ startlang run --debug lowering all.snbx
 (** a module *)
 
-type N := nat
+type N := u16
 (** the answer *)
 def a : N := 42
 def b := (true : bool)
@@ -18,7 +18,7 @@ help N
 help a
 42
 bool
-N := nat
+N := u16
 a : N
   the answer
 

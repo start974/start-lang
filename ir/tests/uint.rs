@@ -1,4 +1,4 @@
-use ir::builtin::{ParseUIntError, UInt};
+use ir::builtin::{ParseUIntError, UInt, Unsigned};
 
 #[test]
 fn a_string_is_parsed_into_the_smallest_type() {
@@ -60,4 +60,41 @@ fn a_number_has_the_type_it_is_stored_in() {
 #[test]
 fn a_number_takes_16_bytes() {
     assert_eq!(std::mem::size_of::<UInt>(), 16);
+}
+
+#[test]
+fn a_number_given_another_type_when_it_fits() {
+    let forty_two = UInt::from(42u8);
+    // larger, and smaller back
+    assert_eq!(forty_two.upcast(Unsigned::U16), Some(UInt::U16(42)));
+    assert_eq!(
+        forty_two.upcast(Unsigned::U128),
+        Some(UInt::U128(Box::new(42)))
+    );
+    assert_eq!(forty_two.upcast(Unsigned::Usize), Some(UInt::Usize(42)));
+    assert_eq!(UInt::U16(42).upcast(Unsigned::U8), Some(UInt::U8(42)));
+    // the type is part of the value
+    assert_ne!(UInt::U8(42), UInt::U16(42));
+    assert_eq!(UInt::U16(42).get(), 42);
+    assert_eq!(UInt::Usize(42).ty(), Unsigned::Usize);
+}
+
+#[test]
+fn a_number_that_does_not_fit_has_no_other_type() {
+    assert_eq!(UInt::from(256u16).upcast(Unsigned::U8), None);
+    assert_eq!(UInt::from(u128::MAX).upcast(Unsigned::U64), None);
+    assert_eq!(
+        UInt::from(u128::MAX).upcast(Unsigned::U128),
+        Some(UInt::from(u128::MAX))
+    );
+}
+
+#[test]
+fn the_largest_value_of_each_type() {
+    assert_eq!(Unsigned::U8.max(), 255);
+    assert_eq!(Unsigned::U16.max(), 65_535);
+    assert_eq!(Unsigned::U32.max(), 4_294_967_295);
+    assert_eq!(Unsigned::U64.max(), u128::from(u64::MAX));
+    assert_eq!(Unsigned::U128.max(), u128::MAX);
+    assert_eq!(Unsigned::Usize.max(), usize::MAX as u128);
 }

@@ -138,8 +138,8 @@ impl Session {
             .collect()
     }
 
-    /// the summary of a command of `tir`: `a : nat`, `3 : nat` (the value
-    /// of an `Eval` in `values`), `nat`, or the help (of a
+    /// the summary of a command of `tir`: `a : u8`, `3 : u8` (the value
+    /// of an `Eval` in `values`), `u8`, or the help (of a
     /// definition of any input); none for a type definition
     fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
         let resolver = &self.passes.resolver;
@@ -250,28 +250,28 @@ mod tests {
         assert_eq!(
             parts(
                 &mut session,
-                "type   N:=nat\ndef a : N := 3\n#eval a #check a"
+                "type   N:=u8\ndef a : N := 3\n#eval a #check a"
             ),
             [
                 // a type definition has no summary
-                part("Code", "type N := nat"),
+                part("Code", "type N := u8"),
                 part("Code", "def a : N := 3"),
                 // the type of `a` is the one `N` stands for
-                part("Summary", "a : nat"),
+                part("Summary", "a : u8"),
                 // each command, then its summary
                 part("Code", "#eval a"),
-                part("Summary", "3 : nat"),
+                part("Summary", "3 : u8"),
                 part("Code", "#check a"),
-                part("Summary", "nat"),
+                part("Summary", "u8"),
             ]
         );
         assert_eq!(
             parts(&mut session, "(** the answer *)\ndef b := 42\n#help b"),
             [
                 part("Code", "(** the answer *)\ndef b := 42"),
-                part("Summary", "b : nat"),
+                part("Summary", "b : u8"),
                 part("Code", "#help b"),
-                part("Summary", "b : nat\n  the answer"),
+                part("Summary", "b : u8\n  the answer"),
             ]
         );
         // the type of a previous input, as written

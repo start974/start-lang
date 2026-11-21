@@ -41,18 +41,18 @@ fn each_kind_built_with_its_span() {
     assert_eq!(c.kind(), &ExpressionKind::Constant(three));
     assert_eq!(c.span(), Span::new(4, 5));
     assert_eq!(shown(&c, &module), "3");
-    let nat = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 8, 11));
-    let typed = Expression::typed(c.clone(), nat.clone());
+    let unsigned = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 8, 11));
+    let typed = Expression::typed(c.clone(), unsigned.clone());
     assert_eq!(
         typed.kind(),
         &ExpressionKind::Typed {
             expr: Box::new(c),
-            ty: nat
+            ty: unsigned
         }
     );
     // from the expression to the type
     assert_eq!(typed.span(), Span::new(4, 11));
-    assert_eq!(shown(&typed, &module), "(3 : nat)");
+    assert_eq!(shown(&typed, &module), "(3 : u8)");
     let error = Expression::error(Span::new(12, 13));
     assert_eq!(error.kind(), &ExpressionKind::Error(Span::new(12, 13)));
     assert_eq!(error.span(), Span::new(12, 13));

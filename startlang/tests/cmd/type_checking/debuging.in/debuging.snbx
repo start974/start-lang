@@ -1,13 +1,13 @@
 
-type N1 := nat
+type N1 := u128
 
 def long_number
     : N1 :=
-  333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_333_331
+  340_282_366_920_938_463_463_374_607_431_768_211_455
 
-def a := (3 : nat)
-def n := 3 : nat
-def n := ((a : nat))
+def a : u16 := (3 : u16)
+def n := 3 : u16
+def n := ((a : u16))
 
 type LongType_NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN :=
   N1

@@ -66,14 +66,14 @@ $ startlang run type_mismatch.snbx
 [TYP-002] Error: Type mismatch.
    ╭─[ type_mismatch.snbx:5:16 ]
    │
- 5 │ def c : nat := b
+ 5 │ def c : u16 := b
    │                ┬  
    │                ╰── Found type bool.
    │ 
-   │ Help: change this expression so that its type is nat, not bool
+   │ Help: change this expression so that its type is u16, not bool
    │ 
    │ Note: 
-   │       Expected: nat
+   │       Expected: u16
    │       Found:    bool
    │       Recovery: the command is left out
 ───╯
@@ -82,13 +82,13 @@ $ startlang run type_mismatch.snbx
    │
  7 │ def c' : bool := (a : bool)
    │                   ┬  
-   │                   ╰── Found type nat.
+   │                   ╰── Found type u16.
    │ 
-   │ Help: change this expression so that its type is bool, not nat
+   │ Help: change this expression so that its type is bool, not u16
    │ 
    │ Note: 
    │       Expected: bool
-   │       Found:    nat
+   │       Found:    u16
    │       Recovery: the command is left out
 ───╯
 
@@ -120,6 +120,27 @@ $ startlang run many_error_def.snbx
    │ 
    │ Note: 
    │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## Number out of range
+```
+$ startlang run out_of_range.snbx
+? 3
+[TYP-003] Error: Number out of range.
+   ╭─[ out_of_range.snbx:2:15 ]
+   │
+ 2 │ def b : u8 := 256
+   │               ─┬─  
+   │                ╰─── The number 256 does not fit u8.
+   │ 
+   │ Help: write a number up to 255, or a larger type
+   │ 
+   │ Note: 
+   │       Expected: a number up to 255
+   │       Found:    256
+   │       Recovery: the command is left out
 ───╯
 
 ```

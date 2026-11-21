@@ -1,6 +1,6 @@
 #help Not_exists
 
-type N := nat
+type N := u16
 
 (* N is type and definition *)
 def N : N := 3

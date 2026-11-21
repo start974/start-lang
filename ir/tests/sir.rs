@@ -76,7 +76,7 @@ fn doc(line: &str) -> Option<Documentation> {
     Some(vec![line.to_string()].into())
 }
 
-/// `def a : nat := (1 : T)`, documented
+/// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
     let one = Expression {
         kind: ExpressionKind::Constant(Constant::Number(node(1u8.into(), 16, 17))),
@@ -135,7 +135,7 @@ fn a_sandbox_printed_its_commands_in_order() {
     };
     assert_eq!(
         Plain.string_of(&file),
-        "(** m *)\n\n(** a *)\ndef a : nat := (1 : T)\ntype T := bool\neval 'c'\ntypeof true\nhelp a"
+        "(** m *)\n\n(** a *)\ndef a : u8 := (1 : T)\ntype T := bool\neval 'c'\ntypeof true\nhelp a"
     );
 }
 

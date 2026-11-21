@@ -4,9 +4,9 @@
 
 ```
 $ startlang run --debug lowering sir.snbx
-type N := nat
+type N := u16
 (** the answer *)
-def a : N := (42 : nat)
+def a : N := (42 : u16)
 def b := true
 def c := 'c'
 eval a
@@ -26,11 +26,11 @@ $ startlang run --debug resolution sir.snbx
 module sir@0
 
 (* --- types --- *)
-type N@0.0 := nat
+type N@0.0 := u16
 
 (* --- expressions --- *)
 (** the answer *)
-def a@0.0 : N@0.0 := (42 : nat)
+def a@0.0 : N@0.0 := (42 : u16)
 def b@0.1 := true
 def c@0.2 := 'c'
 def _@0.3 := a@0.0
@@ -107,11 +107,11 @@ $ startlang run --debug inference sir.snbx
 module sir@0
 
 (* --- types --- *)
-type N@0.0 := nat
+type N@0.0 := u16
 
 (* --- expressions --- *)
 (** the answer *)
-def a@0.0 : N@0.0 := (42 : nat)
+def a@0.0 : N@0.0 := (42 : u16)
 def b@0.1 : bool := true
 def c@0.2 : char := 'c'
 def _@0.3 : N@0.0 := a@0.0
@@ -161,8 +161,8 @@ module ok@0
 (* --- types --- *)
 
 (* --- expressions --- *)
-def a@0.0 : nat := 1
-def _@0.1 : nat := a@0.0
+def a@0.0 : u8 := 1
+def _@0.1 : u8 := a@0.0
 
 (* --- commands --- *)
 define a@0.0

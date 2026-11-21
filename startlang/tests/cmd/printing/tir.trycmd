@@ -10,7 +10,7 @@ module all@0
 (** a module *)
 
 (* --- types --- *)
-type N@0.0 := nat
+type N@0.0 := u16
 
 (* --- expressions --- *)
 (** the answer *)
@@ -31,7 +31,7 @@ help type N@0.0
 help expr a@0.0
 42
 bool
-N := nat
+N := u16
 a : N
   the answer
 
@@ -48,7 +48,7 @@ module empty@0
 (* --- types --- *)
 
 (* --- expressions --- *)
-def a@0.0 : nat := 1
+def a@0.0 : u8 := 1
 
 (* --- commands --- *)
 define a@0.0

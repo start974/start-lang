@@ -1,2 +1,2 @@
-type T := nat
+type T := u16
 def a := T

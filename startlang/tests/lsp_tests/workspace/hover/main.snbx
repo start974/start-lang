@@ -1,5 +1,5 @@
 (** Documentation of `N0`. *)
-type N0 := nat
+type N0 := u16
 
 (** Documentation of `a`. *)
 def a : N0 := 1

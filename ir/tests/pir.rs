@@ -25,7 +25,7 @@ fn name(text: &str, start: u32) -> Token<String> {
     tok(text.to_string(), start, start + text.len() as u32)
 }
 
-/// `def a : nat := (1_000 : T)`, documented
+/// `def a : u8 := (1_000 : T)`, documented
 fn def_a() -> Command {
     let number = Number {
         value: 1000u32.into(),
@@ -113,7 +113,7 @@ fn printed_back_with_its_comments() {
     assert_eq!(
         Plain.string_of(&file()),
         "(** a doc *)\n\
-         def a : nat := (1_000 : T)\n\
+         def a : u8 := (1_000 : T)\n\
          (* T *) type T := bool\n\
          \n\
          #eval 'c'\n\

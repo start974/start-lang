@@ -47,7 +47,7 @@ fn an_expression_declared_then_defined() {
     };
     assert_eq!(
         Plain.string_of(&shown),
-        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : nat := 3\n\n(* --- commands --- *)\ndefine a@0.0"
+        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\n\n(* --- commands --- *)\ndefine a@0.0"
     );
 }
 
@@ -103,7 +103,7 @@ fn help_its_type_as_written_then_its_doc() {
             names: &module,
         })
     };
-    assert_eq!(help(a), "a : nat\n  d");
+    assert_eq!(help(a), "a : u8\n  d");
     // no type written: none shown (the space after `:` kept)
     assert_eq!(help(b), "b : ");
     assert_eq!(

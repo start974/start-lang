@@ -1,6 +1,6 @@
 //! `Generating`: the `lir::Module` of a `tir::Module`
 
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::Unsigned;
 use ir::kir::{self, ExprStore as _};
 use ir::location::{SourceId, Span};
 use ir::{lir, tir};
