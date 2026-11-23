@@ -4,22 +4,23 @@ use crate::Integer;
 
 impl Integer {
     /// by sign, then by size (the longer is the larger, the smaller if
-    /// negative), then by the bytes from the last: the sign byte, then
-    /// unsigned ones
+    /// negative), then by the bytes from the last: for two numbers of the
+    /// same sign and size, the order of the bytes as unsigned is the one of
+    /// the numbers, the sign byte included
     pub(crate) fn compare(&self, other: &Integer) -> Ordering {
-        let key = |x: &Integer| {
-            let len = x.size() as isize * if x.is_negative() { -1 } else { 1 };
-            let bytes = x.bytes.iter().rev().enumerate().map(|(i, &b)| {
-                if i == 0 {
-                    i16::from(b)
-                } else {
-                    i16::from(b as u8)
-                }
-            });
-            (!x.is_negative(), len, bytes.collect::<Vec<_>>())
-        };
-        key(self).cmp(&key(other))
+        let negative = self.is_negative();
+        let size = self.size().cmp(&other.size());
+        other
+            .is_negative()
+            .cmp(&negative)
+            .then(if negative { size.reverse() } else { size })
+            .then_with(|| top_down(self).cmp(top_down(other)))
     }
+}
+
+/// the bytes of `x` as unsigned, the last first
+fn top_down(x: &Integer) -> impl Iterator<Item = u8> + '_ {
+    x.bytes.iter().rev().map(|&b| b as u8)
 }
 
 impl Ord for Integer {

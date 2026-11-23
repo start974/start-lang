@@ -54,3 +54,29 @@ macro_rules! from_limbs {
 }
 
 from_limbs!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);
+
+/// the limbs of a number, little-endian two's complement, of each primitive
+/// integer type `$t`: its bytes extended by the sign to fill the last limb
+/// (the inverse of `FromIterator`)
+macro_rules! into_limbs {
+    ($($t:ident)*) => {$(
+        impl From<&Integer> for Vec<$t> {
+            fn from(number: &Integer) -> Vec<$t> {
+                let width = size_of::<$t>();
+                let bytes = number.extended(number.size().next_multiple_of(width));
+                bytes
+                    .chunks_exact(width)
+                    .map(|chunk| <$t>::from_le_bytes(chunk.try_into().expect("a whole limb")))
+                    .collect()
+            }
+        }
+
+        impl From<Integer> for Vec<$t> {
+            fn from(number: Integer) -> Vec<$t> {
+                Vec::from(&number)
+            }
+        }
+    )*};
+}
+
+into_limbs!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);

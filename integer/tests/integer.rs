@@ -400,3 +400,54 @@ fn big_numbers_round_trip() {
     assert_eq!(a.div_rem(&y), (x.clone(), r));
     assert_eq!(x.to_string(), "123456789".repeat(300));
 }
+
+#[test]
+fn into_limbs() {
+    assert_eq!(Vec::<u8>::from(int("255")), [255, 0]);
+    assert_eq!(Vec::<i8>::from(int("255")), [-1, 0]);
+    assert_eq!(Vec::<u16>::from(int("65535")), [0xFFFF, 0]);
+    assert_eq!(Vec::<u32>::from(int("-1")), [u32::MAX]);
+    assert_eq!(Vec::<i64>::from(int("-2")), [-2]);
+    assert_eq!(Vec::<u64>::from(int("0")), [0]);
+    let limbs: Vec<u128> = int("340282366920938463463374607431768211456").into();
+    assert_eq!(limbs, [0, 1]);
+    for s in [
+        "0",
+        "1",
+        "-1",
+        "255",
+        "-256",
+        "70000",
+        &"9".repeat(60),
+        &format!("-{}", "7".repeat(60)),
+    ] {
+        let n = int(s);
+        assert_eq!(Vec::<u8>::from(&n).into_iter().collect::<Integer>(), n);
+        assert_eq!(Vec::<i16>::from(&n).into_iter().collect::<Integer>(), n);
+        assert_eq!(Vec::<u32>::from(&n).into_iter().collect::<Integer>(), n);
+        assert_eq!(
+            Vec::<i64>::from(n.clone()).into_iter().collect::<Integer>(),
+            n
+        );
+        assert_eq!(Vec::<usize>::from(&n).into_iter().collect::<Integer>(), n);
+    }
+}
+
+/// numbers split by the display, with zeros at the edges of the parts
+#[test]
+fn display_of_big_numbers() {
+    for zeros in [18, 19, 38, 600, 1200, 5000, 20000] {
+        let power = format!("1{}", "0".repeat(zeros));
+        assert_eq!(int(&power).to_string(), power);
+        assert_eq!((-int(&power)).to_string(), format!("-{power}"));
+        let below = "9".repeat(zeros);
+        assert_eq!(int(&below).to_string(), below);
+        let above = format!("1{}1", "0".repeat(zeros));
+        assert_eq!(int(&above).to_string(), above);
+    }
+    let mixed: String = (0..9000)
+        .map(|i| ["0", "0", "0", "7", "9", "1"][i * i % 6])
+        .collect();
+    let mixed = format!("5{mixed}");
+    assert_eq!(int(&mixed).to_string(), mixed);
+}

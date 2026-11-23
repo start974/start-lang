@@ -102,7 +102,8 @@ told from a name by its text).
 
 ### Number
 
-- `NUMBER`: a number
+- `NUMBER`: a number, with the type of its suffix if it has one
+- `SUFFIX`: the type of a number, written right after its digits (`42u8`)
 - `NUMBER_DEC`, `NUMBER_HEX`, `NUMBER_OCT`, `NUMBER_BIT`: a number in base
   10, 16, 8 or 2
 - `NUMBER_F(D)`: digits `D`, separated by `_`
@@ -110,7 +111,9 @@ told from a name by its text).
   or 2, silent rules
 
 ```ebnf
-NUMBER := NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT
+NUMBER := (NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT) SUFFIX?
+
+SUFFIX := "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
 
 NUMBER_DEC := NUMBER_F(DIGIT)
 NUMBER_HEX := "0" ("x" | "X") NUMBER_F(DIGIT_HEX)

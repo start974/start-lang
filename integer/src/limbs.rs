@@ -1,5 +1,4 @@
 use crate::Integer;
-use crate::bytes::trimmed;
 
 /// The multiplication, the division and the display work on limbs: the
 /// absolute value as little-endian `u64`, which takes eight times fewer steps
@@ -8,16 +7,7 @@ impl Integer {
     /// its absolute value in `u64` limbs, without trailing zero limb (none
     /// for zero)
     pub(crate) fn limbs(&self) -> Vec<u64> {
-        let abs = self.abs();
-        let bytes = trimmed(&abs.extended(abs.size())).to_vec();
-        let mut limbs: Vec<u64> = bytes
-            .chunks(8)
-            .map(|chunk| {
-                let mut limb = [0; 8];
-                limb[..chunk.len()].copy_from_slice(chunk);
-                u64::from_le_bytes(limb)
-            })
-            .collect();
+        let mut limbs = Vec::<u64>::from(self.abs());
         while limbs.last() == Some(&0) {
             limbs.pop();
         }
