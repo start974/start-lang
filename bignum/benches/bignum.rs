@@ -10,8 +10,8 @@
 use std::hint::black_box;
 use std::time::Duration;
 
+use bignum::BInt;
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use bignum::Integer;
 
 /// the numbers of digits of the operands
 const SIZES: [usize; 4] = [100, 1_000, 10_000, 100_000];
@@ -21,16 +21,16 @@ const FEW: [usize; 2] = [100, 10_000];
 
 /// the operands of the cases, for a number of decimal digits
 struct Operands {
-    a: Integer,
-    b: Integer,
+    a: BInt,
+    b: BInt,
     /// a copy of `a`, to compare equal numbers
-    same: Integer,
+    same: BInt,
     /// `a * b`, twice as long
-    product: Integer,
+    product: BInt,
     /// `a` negated
-    negative: Integer,
+    negative: BInt,
     /// a number of a few bits, for the operators with a number
-    small: Integer,
+    small: BInt,
     /// `a` as text, in base 10, 16 and 2
     text: String,
     hex: String,
@@ -41,7 +41,7 @@ struct Operands {
 }
 
 /// a number of `digits` decimal digits, none zero, that depends on `seed`
-fn number(digits: usize, seed: usize) -> Integer {
+fn number(digits: usize, seed: usize) -> BInt {
     let text: String = (0..digits)
         .map(|i| char::from(b'1' + ((i * 7 + seed) % 9) as u8))
         .collect();
@@ -56,7 +56,7 @@ impl Operands {
             same: a.clone(),
             product: &a * &b,
             negative: -&a,
-            small: Integer::from(12345u32),
+            small: BInt::from(12345u32),
             text: a.to_string(),
             hex: limbs.iter().rev().map(|l| format!("{l:016x}")).collect(),
             binary: limbs.iter().rev().map(|l| format!("{l:064b}")).collect(),
@@ -95,9 +95,9 @@ fn arithmetic(c: &mut Criterion) {
     bench(c, "neg", &SIZES, |o| -&o.a);
     bench(c, "abs", &SIZES, |o| o.negative.abs());
     bench(c, "gcd", &SIZES[..3], |o| o.a.gcd(&o.b));
-    bench(c, "pow_10", &FEW, |o| o.a.pow(&Integer::from(10u8)));
-    bench(c, "pow_100", &FEW[..1], |o| o.a.pow(&Integer::from(100u8)));
-    let (base, exp) = (Integer::from(3u8), Integer::from(10_000u32));
+    bench(c, "pow_10", &FEW, |o| o.a.pow(&BInt::from(10u8)));
+    bench(c, "pow_100", &FEW[..1], |o| o.a.pow(&BInt::from(100u8)));
+    let (base, exp) = (BInt::from(3u8), BInt::from(10_000u32));
     c.bench_function("pow_3_10000", |bencher| {
         bencher.iter(|| black_box(&base).pow(black_box(&exp)))
     });
@@ -206,32 +206,28 @@ fn conversions(c: &mut Criterion) {
         o.a.limbs::<u64>().fold(0u64, u64::wrapping_add)
     });
     bench(c, "from_iter_u64", &FEW, |o| {
-        o.limbs.iter().copied().collect::<Integer>()
+        o.limbs.iter().copied().collect::<BInt>()
     });
-    bench(c, "from_vec_i8", &FEW, |o| Integer::from(o.bytes.clone()));
+    bench(c, "from_vec_i8", &FEW, |o| BInt::from(o.bytes.clone()));
     bench(c, "try_from_u64", &FEW, |o| u64::try_from(&o.small));
     bench(c, "try_from_i128", &FEW, |o| i128::try_from(&o.small));
     bench(c, "try_from_too_large", &FEW, |o| u8::try_from(&o.a));
-    bench(c, "from_u64", &FEW[..1], |_| Integer::from(123_456_789u64));
-    bench(c, "from_i128", &FEW[..1], |_| {
-        Integer::from(-123_456_789i128)
-    });
+    bench(c, "from_u64", &FEW[..1], |_| BInt::from(123_456_789u64));
+    bench(c, "from_i128", &FEW[..1], |_| BInt::from(-123_456_789i128));
     bench(c, "is_zero", &FEW, |o| o.a.is_zero());
     bench(c, "is_negative", &FEW, |o| o.negative.is_negative());
-    bench(c, "size", &FEW, |o| o.a.size() + o.a.as_bytes().len());
+    bench(c, "size", &FEW, |o| o.a.size() + o.a.to_bytes().len());
 }
 
 fn text(c: &mut Criterion) {
     bench(c, "display", &SIZES, |o| o.product.to_string());
-    bench(c, "parse", &SIZES, |o| o.text.parse::<Integer>());
-    bench(c, "parse_hex", &SIZES, |o| {
-        Integer::from_str_radix(&o.hex, 16)
-    });
+    bench(c, "parse", &SIZES, |o| o.text.parse::<BInt>());
+    bench(c, "parse_hex", &SIZES, |o| BInt::from_str_radix(&o.hex, 16));
     bench(c, "parse_binary", &FEW, |o| {
-        Integer::from_str_radix(&o.binary, 2)
+        BInt::from_str_radix(&o.binary, 2)
     });
     bench(c, "parse_negative", &FEW, |o| {
-        format!("-{}", o.text).parse::<Integer>()
+        format!("-{}", o.text).parse::<BInt>()
     });
 }
 

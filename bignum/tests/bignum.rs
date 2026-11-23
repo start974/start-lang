@@ -1,22 +1,22 @@
-use bignum::{Integer, ParseIntegerError, TryFromIntegerError};
+use bignum::{BInt, ParseIntegerError, TryFromIntegerError};
 
-fn int(s: &str) -> Integer {
+fn int(s: &str) -> BInt {
     s.parse().unwrap()
 }
 
 #[test]
 fn size_and_sign() {
-    assert_eq!(int("255").as_bytes(), [-1, 0]);
+    assert_eq!(int("255").to_bytes(), [-1, 0]);
     assert_eq!(int("127").size(), 1);
     assert_eq!(int("256").size(), 2);
     assert_eq!(int("0").size(), 1);
-    assert_eq!(int("-128").as_bytes(), [-128]);
-    assert_eq!(int("-129").as_bytes(), [0x7F, -1]);
+    assert_eq!(int("-128").to_bytes(), [-128]);
+    assert_eq!(int("-129").to_bytes(), [0x7F, -1]);
     assert!(int("-1").is_negative());
     assert!(!int("1").is_negative());
-    assert_eq!(Integer::from(128i32).size(), 2); // 0x80 0x00, sign byte
-    assert_eq!(Integer::from(-1i64).as_bytes(), [-1]);
-    assert_eq!(Integer::from(0xFFFFu16).size(), 3);
+    assert_eq!(BInt::from(128i32).size(), 2); // 0x80 0x00, sign byte
+    assert_eq!(BInt::from(-1i64).to_bytes(), [-1]);
+    assert_eq!(BInt::from(0xFFFFu16).size(), 3);
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn conversions() {
     assert_eq!(i8::try_from(&int("-128")), Ok(-128));
     assert_eq!(i8::try_from(&int("-129")), Err(TryFromIntegerError));
     assert_eq!(i64::try_from(&int("-129")), Ok(-129));
-    assert_eq!(u16::try_from(&Integer::from(300i32)), Ok(300));
+    assert_eq!(u16::try_from(&BInt::from(300i32)), Ok(300));
     assert_eq!(u128::try_from(&int(&u128::MAX.to_string())), Ok(u128::MAX));
     assert_eq!(i128::try_from(&int(&i128::MIN.to_string())), Ok(i128::MIN));
     assert!(u128::try_from(&int("340282366920938463463374607431768211456")).is_err());
@@ -36,18 +36,12 @@ fn conversions() {
 
 #[test]
 fn parsing() {
-    assert_eq!(Integer::from_str_radix("ff", 16), Ok(Integer::from(255u8)));
-    assert_eq!(
-        Integer::from_str_radix("-ff", 16),
-        Ok(Integer::from(-255i16))
-    );
-    assert_eq!(int("-0").as_bytes(), [0]);
-    assert_eq!("".parse::<Integer>(), Err(ParseIntegerError::Empty));
-    assert_eq!("-".parse::<Integer>(), Err(ParseIntegerError::Empty));
-    assert_eq!(
-        "1a".parse::<Integer>(),
-        Err(ParseIntegerError::InvalidDigit)
-    );
+    assert_eq!(BInt::from_str_radix("ff", 16), Ok(BInt::from(255u8)));
+    assert_eq!(BInt::from_str_radix("-ff", 16), Ok(BInt::from(-255i16)));
+    assert_eq!(int("-0").to_bytes(), [0]);
+    assert_eq!("".parse::<BInt>(), Err(ParseIntegerError::Empty));
+    assert_eq!("-".parse::<BInt>(), Err(ParseIntegerError::Empty));
+    assert_eq!("1a".parse::<BInt>(), Err(ParseIntegerError::InvalidDigit));
 }
 
 #[test]
@@ -68,9 +62,9 @@ fn arithmetic() {
         -(1 << 70),
     ];
     for &a in &values {
-        assert_eq!(i128::try_from(&-&Integer::from(a)), Ok(-a));
+        assert_eq!(i128::try_from(&-&BInt::from(a)), Ok(-a));
         for &b in &values {
-            let (x, y) = (Integer::from(a), Integer::from(b));
+            let (x, y) = (BInt::from(a), BInt::from(b));
             assert_eq!(i128::try_from(&(&x + &y)), Ok(a + b), "{a} + {b}");
             if let Some(p) = a.checked_mul(b) {
                 assert_eq!(i128::try_from(&(&x * &y)), Ok(p), "{a} * {b}");
@@ -116,7 +110,7 @@ fn subtraction_and_division() {
     ];
     for &a in &values {
         for &b in &values {
-            let (x, y) = (Integer::from(a), Integer::from(b));
+            let (x, y) = (BInt::from(a), BInt::from(b));
             assert_eq!(i128::try_from(&(&x - &y)), Ok(a - b), "{a} - {b}");
             assert_eq!((x < y), a < b, "{a} < {b}");
             if b != 0 {
@@ -165,7 +159,7 @@ fn bit_operators_and_owned_forms() {
         -(1 << 70) - 1,
     ];
     for &a in &values {
-        let x = Integer::from(a);
+        let x = BInt::from(a);
         assert_eq!(i128::try_from(&!&x), Ok(!a), "!{a}");
         assert_eq!(i128::try_from(&-x.clone()), Ok(-a));
         for bits in [0, 1, 3, 8, 13, 16, 40] {
@@ -181,25 +175,22 @@ fn bit_operators_and_owned_forms() {
             );
         }
         for &b in &values {
-            let y = Integer::from(b);
+            let y = BInt::from(b);
             assert_eq!(i128::try_from(&(&x & &y)), Ok(a & b), "{a} & {b}");
             assert_eq!(i128::try_from(&(&x | &y)), Ok(a | b), "{a} | {b}");
             assert_eq!(i128::try_from(&(&x ^ &y)), Ok(a ^ b), "{a} ^ {b}");
         }
     }
-    let mut n = Integer::from(6u8);
-    n += Integer::from(4u8);
-    n *= &Integer::from(3u8);
-    n -= Integer::from(5u8);
-    n /= Integer::from(5u8);
-    n %= Integer::from(4u8);
+    let mut n = BInt::from(6u8);
+    n += BInt::from(4u8);
+    n *= &BInt::from(3u8);
+    n -= BInt::from(5u8);
+    n /= BInt::from(5u8);
+    n %= BInt::from(4u8);
     n <<= 4;
     n >>= 1;
     assert_eq!(u8::try_from(&n), Ok(8));
-    assert_eq!(
-        u8::try_from(&(Integer::from(2u8) + Integer::from(3u8))),
-        Ok(5)
-    );
+    assert_eq!(u8::try_from(&(BInt::from(2u8) + BInt::from(3u8))), Ok(5));
 }
 
 #[test]
@@ -216,7 +207,7 @@ fn power() {
     ] {
         let expected = a.pow(e);
         assert_eq!(
-            i128::try_from(&Integer::from(a).pow(&Integer::from(e))),
+            i128::try_from(&BInt::from(a).pow(&BInt::from(e))),
             Ok(expected),
             "{a}^{e}"
         );
@@ -306,8 +297,8 @@ fn zero_is_unique() {
     let zeros = [
         int("0"),
         int("-0"),
-        Integer::from(0u64),
-        Integer::from(0i128),
+        BInt::from(0u64),
+        BInt::from(0i128),
         &big - &big,
         &big + &neg,
         &big * 0u8,
@@ -322,7 +313,7 @@ fn zero_is_unique() {
         &int("5") >> 3usize,
         -&int("0"),
         !&int("-1"),
-        big.gcd(&Integer::from(0u8)) - &big,
+        big.gcd(&BInt::from(0u8)) - &big,
         int("0").pow(&int("5")),
         &neg.abs() + &neg,
         &(&big * &big) / &(&big * &big) - 1u8,
@@ -331,35 +322,29 @@ fn zero_is_unique() {
     for (i, z) in zeros.iter().enumerate() {
         // the last one is -1, not 0
         let expected = if i == zeros.len() - 1 { [-1i8] } else { [0] };
-        assert_eq!(z.as_bytes(), expected, "zero number {i}");
+        assert_eq!(z.to_bytes(), expected, "zero number {i}");
     }
-    assert!(Integer::from(vec![0i8, 0, 0]).is_zero());
+    assert!(BInt::from(vec![0i8, 0, 0]).is_zero());
 }
 
 #[test]
 fn from_limbs() {
-    assert_eq!([0xFFFFu16].into_iter().collect::<Integer>(), int("-1"));
+    assert_eq!([0xFFFFu16].into_iter().collect::<BInt>(), int("-1"));
+    assert_eq!([0xFFFFu16, 0].into_iter().collect::<BInt>(), int("65535"));
+    assert_eq!([0u32, 1].into_iter().collect::<BInt>(), int("4294967296"));
     assert_eq!(
-        [0xFFFFu16, 0].into_iter().collect::<Integer>(),
-        int("65535")
+        [u64::MAX, 0].into_iter().collect::<BInt>(),
+        BInt::from(u64::MAX)
     );
-    assert_eq!(
-        [0u32, 1].into_iter().collect::<Integer>(),
-        int("4294967296")
-    );
-    assert_eq!(
-        [u64::MAX, 0].into_iter().collect::<Integer>(),
-        Integer::from(u64::MAX)
-    );
-    assert_eq!([-2i64].into_iter().collect::<Integer>(), int("-2"));
-    assert_eq!([1u8, 0, 0, 0].into_iter().collect::<Integer>(), int("1"));
-    assert_eq!(Vec::<u8>::new().into_iter().collect::<Integer>(), int("0"));
-    assert_eq!(Integer::from(Vec::<i8>::new()), int("0"));
+    assert_eq!([-2i64].into_iter().collect::<BInt>(), int("-2"));
+    assert_eq!([1u8, 0, 0, 0].into_iter().collect::<BInt>(), int("1"));
+    assert_eq!(Vec::<u8>::new().into_iter().collect::<BInt>(), int("0"));
+    assert_eq!(BInt::from(Vec::<i8>::new()), int("0"));
 }
 
 /// a pseudo-random number of `len` bytes (a linear congruential generator),
 /// with limbs often full of ones or zeros, the cases of the long division
-fn random(seed: &mut u64, len: usize) -> Integer {
+fn random(seed: &mut u64, len: usize) -> BInt {
     let bytes = (0..len).map(|_| {
         *seed = seed
             .wrapping_mul(6364136223846793005)
@@ -424,11 +409,11 @@ fn into_limbs() {
         &format!("-{}", "7".repeat(60)),
     ] {
         let n = int(s);
-        assert_eq!(n.limbs::<u8>().collect::<Integer>(), n);
-        assert_eq!(n.limbs::<i16>().collect::<Integer>(), n);
-        assert_eq!(n.limbs::<u32>().collect::<Integer>(), n);
-        assert_eq!(n.limbs::<i64>().collect::<Integer>(), n);
-        assert_eq!(n.limbs::<usize>().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<u8>().collect::<BInt>(), n);
+        assert_eq!(n.limbs::<i16>().collect::<BInt>(), n);
+        assert_eq!(n.limbs::<u32>().collect::<BInt>(), n);
+        assert_eq!(n.limbs::<i64>().collect::<BInt>(), n);
+        assert_eq!(n.limbs::<usize>().collect::<BInt>(), n);
     }
 }
 
@@ -461,9 +446,9 @@ fn limb_edges() {
         })
         .collect();
     for &a in &edges {
-        assert_eq!(i128::try_from(&-Integer::from(a)), Ok(-a), "-{a}");
+        assert_eq!(i128::try_from(&-BInt::from(a)), Ok(-a), "-{a}");
         for &b in &edges {
-            let (x, y) = (Integer::from(a), Integer::from(b));
+            let (x, y) = (BInt::from(a), BInt::from(b));
             assert_eq!(i128::try_from(&(&x + &y)), Ok(a + b), "{a} + {b}");
             assert_eq!(i128::try_from(&(&x - &y)), Ok(a - b), "{a} - {b}");
         }
