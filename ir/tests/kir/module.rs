@@ -42,7 +42,7 @@ fn ty_var(id: TypeId) -> Type {
 }
 
 fn yes() -> Expression {
-    Expression::constant(Constant::Bool(node(true)))
+    Expression::constant(node(Constant::Bool(true)))
 }
 
 #[test]

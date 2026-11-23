@@ -1,28 +1,28 @@
-use crate::builtin::BuiltinType;
-use crate::builtin::UInt;
-use crate::kir::Node;
-use crate::location::Spanned;
+use crate::builtin::{BuiltinType, Unsigned};
+use bignum::BUint;
 
 // ============================================================================
 // Constant
 // ============================================================================
 
-/// constant, with its span; `tir` keeps it as it is
-#[derive(Debug, Clone, PartialEq, Eq, Spanned)]
+/// constant value, its span the one of its expression; a number is typed by
+/// `tir`
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
     /// `true`, `false`
-    Bool(Node<bool>),
-    Number(Node<UInt>),
-    Character(Node<char>),
+    Bool(bool),
+    Number(BUint),
+    Character(char),
 }
 
 impl Constant {
-    /// type of the constant: a number has the smallest type that holds it
-    pub fn ty(&self) -> BuiltinType {
+    /// type of the constant: a number has the smallest type that holds it,
+    /// none if it is above `u128::MAX`
+    pub fn ty(&self) -> Option<BuiltinType> {
         match self {
-            Constant::Number(n) => n.value.ty().into(),
-            Constant::Bool(_) => BuiltinType::Bool,
-            Constant::Character(_) => BuiltinType::Char,
+            Constant::Number(n) => Unsigned::smallest(n).map(BuiltinType::from),
+            Constant::Bool(_) => Some(BuiltinType::Bool),
+            Constant::Character(_) => Some(BuiltinType::Char),
         }
     }
 }

@@ -64,7 +64,7 @@ impl From<&lir::Constant> for Value {
             lir::Constant::U128(n) => Self::U128(n.clone()),
             lir::Constant::Usize(n) => Self::Usize(*n),
             lir::Constant::Bool(b) => Self::Bool(*b),
-            lir::Constant::Char(c) => Self::Char(*c),
+            lir::Constant::Character(c) => Self::Char(*c),
         }
     }
 }

@@ -46,7 +46,7 @@ fn the_globals_in_order_then_main() {
     // the globals kept, not `main`
     assert_eq!(vm.eval(&Expression::Global(b)), unsigned(3));
     assert_eq!(
-        vm.eval(&Expression::Constant(Constant::Char('x'))),
+        vm.eval(&Expression::Constant(Constant::Character('x'))),
         Value::Char('x')
     );
 }

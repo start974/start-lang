@@ -87,9 +87,9 @@ impl Pretty for Constant {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Constant::Bool(b) => text(b.value.to_string(), Ann::Boolean),
-            Constant::Number(n) => text(n.value.to_string(), Ann::Number),
-            Constant::Character(c) => text(character(c.value), Ann::Character),
+            Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
+            Constant::Number(n) => text(n.to_string(), Ann::Number),
+            Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }
 }
@@ -106,7 +106,7 @@ impl PrettyIn for Expression {
             ExpressionKind::Variable(var) => {
                 text(reference(names, var.value), Ann::ExpressionVariable)
             }
-            ExpressionKind::Constant(c) => c.pretty(),
+            ExpressionKind::Constant(c) => c.value.pretty(),
             ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty_in(names))
                 .append(Doc::space())

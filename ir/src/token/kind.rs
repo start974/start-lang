@@ -1,12 +1,12 @@
 //! The kind of a token: what the lexer read.
 
 use super::{Keyword, Symbol};
-use crate::builtin::UInt;
+use bignum::BUint;
 
 /// a number as written: its value, and its text
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Number {
-    pub value: UInt,
+    pub value: BUint,
     /// as written, base prefix and `_` kept: `1_000`, `0x2A`
     pub text: String,
 }

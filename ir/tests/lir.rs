@@ -1,6 +1,5 @@
 //! `lir`: the printing of a module, its constants
 
-use ir::builtin::UInt;
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
 use ir::lir::printer::{Plain, Pretty, Printer as _};
 use ir::lir::{Constant, Expression, Global, Module, Output};
@@ -17,8 +16,8 @@ where
 fn a_constant_of_each_type() {
     assert_eq!(printed(&Constant::U8(42)), "42");
     assert_eq!(printed(&Constant::Bool(true)), "true");
-    assert_eq!(printed(&Constant::Char('c')), "'c'");
-    assert_eq!(printed(&Constant::Char('\'')), "'\\''");
+    assert_eq!(printed(&Constant::Character('c')), "'c'");
+    assert_eq!(printed(&Constant::Character('\'')), "'\\''");
 }
 
 #[test]
@@ -65,25 +64,7 @@ fn a_global_of_a_previous_module_and_an_empty_main() {
 }
 
 #[test]
-fn a_constant_from_a_value() {
-    assert_eq!(Constant::from(7u16), Constant::U16(7));
-    assert_eq!(Constant::from(7usize), Constant::Usize(7));
-    assert_eq!(Constant::from(7u128), Constant::U128(Box::new(7)));
-    assert_eq!(Constant::from(true), Constant::Bool(true));
-    assert_eq!(Constant::from('c'), Constant::Char('c'));
-}
-
-#[test]
-fn a_constant_from_a_number_keeps_its_type() {
-    assert_eq!(Constant::from(UInt::from(42u32)), Constant::U8(42));
-    assert_eq!(Constant::from(UInt::from(300u32)), Constant::U16(300));
-    assert_eq!(
-        Constant::from(UInt::from(u128::MAX)),
-        Constant::from(u128::MAX)
-    );
-}
-
-#[test]
-fn a_constant_takes_16_bytes() {
-    assert_eq!(std::mem::size_of::<Constant>(), 16);
+fn a_constant_is_the_one_of_tir() {
+    let constant: ir::tir::Constant = Constant::U16(7);
+    assert_eq!(constant.ty(), ir::builtin::Unsigned::U16.into());
 }

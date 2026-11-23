@@ -22,7 +22,7 @@ fn source() -> SourceId {
 }
 
 fn three() -> Expression {
-    Expression::Constant(Constant::Number(node(3u8.into())))
+    Expression::Constant(node(Constant::U8(3)))
 }
 
 /// the types of `T`, `U`: `u8`
@@ -155,7 +155,7 @@ fn every_expression_and_command_printed() {
     let c = ids.declare_expr(node("c".to_string()));
     let mut m = Module::new(ModuleId(0), source());
     let name = |name: &str| Name::from(node(name.to_string()));
-    let char_ = Expression::Constant(Constant::Character(node('x')));
+    let char_ = Expression::Constant(node(Constant::Character('x')));
     let mut a_name = name("a");
     a_name.set_span(Span::new(4, 5));
     m.expr(ExprDef::new(a, a_name, char_));
@@ -174,7 +174,7 @@ fn every_expression_and_command_printed() {
     m.expr(ExprDef::new(
         c,
         name("c"),
-        Expression::Constant(Constant::Bool(node(true))),
+        Expression::Constant(node(Constant::Bool(true))),
     ));
     m.command(Command::TypeOf(b));
     m.command(Command::HelpExpr(node(a)));
@@ -220,4 +220,9 @@ fn a_type_given_at_the_span_of_its_node() {
     name.set_span(Span::new(5, 6));
     // the span of its name
     assert_eq!(TypeDef::new(t, name, given).span(), Span::new(5, 6));
+}
+
+#[test]
+fn a_constant_takes_two_pointers() {
+    assert!(std::mem::size_of::<Constant>() <= 2 * std::mem::size_of::<usize>());
 }

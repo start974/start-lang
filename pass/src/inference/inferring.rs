@@ -48,7 +48,7 @@ impl Inferring for &kir::Expression {
     fn infer(self, env: &Env) -> Option<kir::Type> {
         match self.kind() {
             kir::ExpressionKind::Constant(c) => Some(kir::Type::builtin(kir::Node {
-                value: c.ty(),
+                value: c.value.ty()?,
                 span: c.span(),
             })),
             kir::ExpressionKind::Variable(var) => env.expr(var.value).cloned(),

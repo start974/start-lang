@@ -1,7 +1,7 @@
 //! `Expression`: each kind, built in its scope
 
 use crate::AnyScope;
-use ir::builtin::UInt;
+use bignum::BUint;
 use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
@@ -36,7 +36,7 @@ fn each_kind_built_with_its_span() {
     assert_eq!(var.kind(), &ExpressionKind::Variable(node(x, 1, 2)));
     assert_eq!(var.span(), Span::new(1, 2));
     assert_eq!(shown(&var, &module), "x@0.0");
-    let three = Constant::Number(node(UInt::from(3u8), 4, 5));
+    let three = node(Constant::Number(BUint::from(3u8)), 4, 5);
     let c = Expression::constant(three.clone());
     assert_eq!(c.kind(), &ExpressionKind::Constant(three));
     assert_eq!(c.span(), Span::new(4, 5));

@@ -58,12 +58,17 @@ where
 // Expressions and types
 // ============================================================================
 
-/// `c`: a constant of `kir`, kept by `tir`
+/// `c`: a constant
 fn constant(c: &Constant) -> Doc<'_> {
     match c {
-        Constant::Bool(b) => text(b.value.to_string(), Ann::Boolean),
-        Constant::Number(n) => text(n.value.to_string(), Ann::Number),
-        Constant::Character(c) => text(character(c.value), Ann::Character),
+        Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
+        Constant::U8(n) => text(n.to_string(), Ann::Number),
+        Constant::U16(n) => text(n.to_string(), Ann::Number),
+        Constant::U32(n) => text(n.to_string(), Ann::Number),
+        Constant::U64(n) => text(n.to_string(), Ann::Number),
+        Constant::U128(n) => text(n.to_string(), Ann::Number),
+        Constant::Usize(n) => text(n.to_string(), Ann::Number),
+        Constant::Character(c) => text(character(*c), Ann::Character),
     }
 }
 
@@ -75,7 +80,7 @@ impl PrettyIn for Expression {
         N: Names + ?Sized,
     {
         match self {
-            Expression::Constant(c) => constant(c),
+            Expression::Constant(c) => constant(&c.value),
             Expression::Variable(var, _) => {
                 text(reference(names, var.value), Ann::ExpressionVariable)
             }

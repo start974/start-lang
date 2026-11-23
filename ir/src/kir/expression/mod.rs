@@ -15,7 +15,7 @@ pub enum ExpressionKind {
     Variable(Node<ExprId>),
 
     /// constant
-    Constant(Constant),
+    Constant(Node<Constant>),
 
     /// expression restricted to a type: `e : ty`
     Typed { expr: Box<Expression>, ty: Type },
@@ -43,7 +43,7 @@ impl Expression {
     }
 
     /// the constant `c`
-    pub fn constant(c: Constant) -> Self {
+    pub fn constant(c: Node<Constant>) -> Self {
         Expression(ExpressionKind::Constant(c))
     }
 

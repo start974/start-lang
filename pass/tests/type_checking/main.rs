@@ -158,6 +158,18 @@ fn every_type_error() {
 }
 
 #[test]
+fn a_number_above_the_largest_type_is_an_error() {
+    // 2^128: no type holds it, with or without an expected type
+    let big = "340282366920938463463374607431768211456";
+    assert_eq!(
+        type_source(&format!(
+            "#eval {big}\ndef a := {big}\ndef b : u128 := {big}"
+        )),
+        Err(vec![3, 3, 3])
+    );
+}
+
+#[test]
 fn no_cascade_from_a_broken_definition() {
     // only the original errors: the uses of `a` and `b` fail silently
     assert_eq!(

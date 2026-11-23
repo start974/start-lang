@@ -6,10 +6,11 @@
 use super::env::Env;
 use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
+use bignum::BUint;
 use diagnostic::{ResultErrors as _, all};
-use ir::builtin::{BuiltinType, UInt};
+use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
-use ir::location::{Spanned as _, SpannedSet as _};
+use ir::location::{Span, Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
 use std::collections::HashMap;
 
@@ -114,7 +115,12 @@ impl TypeChecking for &kir::ExprDef {
     type Output = Result<tir::ExprDef>;
 
     fn type_check(self, env: &Env) -> Result<tir::ExprDef> {
-        let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
+        let Some(ty) = self.ty() else {
+            // no type was found: the body says why (a number above `u128::MAX`),
+            // else it was already reported
+            return Err(self.body().type_check(env).err().unwrap_or_else(reported));
+        };
+        let ty = ty.type_check(env)?;
         let body = check(self.body(), env.unfold(&ty), env)?;
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
@@ -130,26 +136,33 @@ impl TypeChecking for &kir::ExprDef {
 /// found by the caller
 fn check(expr: &kir::Expression, expected: tir::Type, env: &Env) -> Result<tir::Expression> {
     match (expr.kind(), expected) {
-        (kir::ExpressionKind::Constant(kir::Constant::Number(n)), tir::Type::Builtin(expected)) => {
-            number(n, expected)
-        }
+        (
+            kir::ExpressionKind::Constant(kir::Node {
+                value: kir::Constant::Number(n),
+                span,
+            }),
+            tir::Type::Builtin(BuiltinType::Unsigned(ty)),
+        ) => number(n, *span, ty),
         _ => expr.type_check(env),
     }
 }
 
-/// the number `n` in the type `expected` if it is an unsigned integer type,
-/// else in its own
-fn number(n: &kir::Node<UInt>, expected: BuiltinType) -> Result<tir::Expression> {
-    let ty = match expected {
-        BuiltinType::Unsigned(ty) => ty,
-        _ => n.value.ty(),
-    };
-    let value = (n.value.upcast(ty))
-        .ok_or_else(|| vec![error::out_of_range(n.value.clone(), ty, n.span())])?;
-    let span = n.span();
-    Ok(tir::Expression::Constant(kir::Constant::Number(
-        kir::Node { value, span },
-    )))
+/// the expression of the constant `value`, written at `span`
+fn constant(value: tir::Constant, span: Span) -> tir::Expression {
+    tir::Expression::Constant(tir::Node { value, span })
+}
+
+/// the number `n`, written at `span`, in the type `ty`
+fn number(n: &BUint, span: Span, ty: Unsigned) -> Result<tir::Expression> {
+    tir::Constant::number(n, ty)
+        .map(|value| constant(value, span))
+        .ok_or_else(|| vec![error::out_of_range(n.clone(), ty, span)])
+}
+
+/// the smallest unsigned integer type that holds `n`; above `u128::MAX` there
+/// is none, it does not fit the largest
+fn smallest(n: &BUint, span: Span) -> std::result::Result<Unsigned, Vec<Error>> {
+    Unsigned::smallest(n).ok_or_else(|| vec![error::out_of_range(n.clone(), Unsigned::U128, span)])
 }
 
 /// the expression with its type: a variable has the type of its definition,
@@ -159,7 +172,11 @@ impl TypeChecking for &kir::Expression {
 
     fn type_check(self, env: &Env) -> Result<tir::Expression> {
         match self.kind() {
-            kir::ExpressionKind::Constant(c) => Ok(tir::Expression::Constant(c.clone())),
+            kir::ExpressionKind::Constant(c) => match &c.value {
+                kir::Constant::Number(n) => number(n, c.span, smallest(n, c.span)?),
+                kir::Constant::Bool(b) => Ok(constant(tir::Constant::Bool(*b), c.span)),
+                kir::Constant::Character(ch) => Ok(constant(tir::Constant::Character(*ch), c.span)),
+            },
             kir::ExpressionKind::Variable(var) => {
                 let ty = env.expr(var.value).cloned().ok_or_else(reported)?;
                 Ok(tir::Expression::Variable(var.clone(), ty))

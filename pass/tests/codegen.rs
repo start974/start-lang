@@ -14,7 +14,7 @@ fn node<T>(value: T) -> kir::Node<T> {
 }
 
 fn one() -> tir::Expression {
-    tir::Expression::Constant(tir::Constant::Number(node(1u8.into())))
+    tir::Expression::Constant(node(tir::Constant::U8(1)))
 }
 
 #[test]
@@ -71,8 +71,8 @@ fn each_constant_its_type_erased() {
     let [t, c] = ["t", "c"].map(|name| ids.declare_expr(node(name.to_string())));
     let mut tir = tir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
     let constants = [
-        (t, tir::Constant::Bool(node(true))),
-        (c, tir::Constant::Character(node('c'))),
+        (t, node(tir::Constant::Bool(true))),
+        (c, node(tir::Constant::Character('c'))),
     ];
     for (id, constant) in constants {
         let body = tir::Expression::Constant(constant);
@@ -84,7 +84,7 @@ fn each_constant_its_type_erased() {
         inits,
         [
             lir::Expression::Constant(lir::Constant::Bool(true)),
-            lir::Expression::Constant(lir::Constant::Char('c')),
+            lir::Expression::Constant(lir::Constant::Character('c')),
         ]
     );
 }

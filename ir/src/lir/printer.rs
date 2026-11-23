@@ -45,7 +45,7 @@ impl Pretty for Constant {
             Constant::U128(n) => text(n.to_string(), Ann::Number),
             Constant::Usize(n) => text(n.to_string(), Ann::Number),
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-            Constant::Char(c) => text(character(*c), Ann::Character),
+            Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }
 }

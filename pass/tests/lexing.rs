@@ -1,9 +1,9 @@
 //! `Lexing`: the tokens of a source, its errors read by `Diagnostic`
 
+use bignum::BUint;
 use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic as _, Message};
-use ir::builtin::UInt;
 use ir::location::{FileKind, SourceId, Spanned as _};
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, TokenStream, Trivia};
 use pass::lexing::{Error, Lexing};
@@ -312,11 +312,6 @@ fn each_lexing_error_its_code_and_title() {
         ("(* a", 4, "Comment not closed"),
         ("0x", 5, "Number without digit"),
         ("0b12", 6, "Invalid digit"),
-        (
-            "340282366920938463463374607431768211456",
-            10,
-            "Number too large",
-        ),
         (r"'\q'", 7, "Invalid escape"),
         ("'''", 8, "Unescaped character"),
         ("''", 9, "Empty character"),
@@ -403,7 +398,7 @@ fn numbers_in_every_base_with_underscores() {
     let numbers: Vec<_> = tokens(written)
         .into_iter()
         .filter_map(|token| match token {
-            TokenKind::Number(n) => Some((u32::try_from(n.value.get()).unwrap(), n.text)),
+            TokenKind::Number(n) => Some((u32::try_from(&n.value).unwrap(), n.text)),
             _ => None,
         })
         .collect();
@@ -542,39 +537,27 @@ fn an_error_spans_what_it_covers() {
 }
 
 #[test]
-fn a_number_above_the_largest_integer_is_read_as_it() {
-    let max = u128::MAX.to_string();
+fn a_number_has_no_largest_value() {
+    let big = "340282366920938463463374607431768211456";
+    assert!(lexed(big).errors.is_empty());
     assert_eq!(
-        tokens(&max)[0],
+        tokens(big)[0],
         TokenKind::Number(Number {
-            value: UInt::from(u128::MAX),
-            text: max.clone()
+            value: big.parse().unwrap(),
+            text: big.into()
         })
     );
-    let (messages, tokens) = only_error("340282366920938463463374607431768211456");
-    assert_eq!(
-        messages[0].as_deref(),
-        Some("number above the largest integer.")
-    );
-    assert_eq!(
-        messages[1].as_deref(),
-        Some("the number is read as the largest integer, `u128::MAX`")
-    );
-    assert!(matches!(&tokens[0].value, TokenKind::Number(n) if n.value == UInt::from(u128::MAX)));
 }
 
 #[test]
-fn a_number_is_stored_in_the_smallest_type() {
+fn a_number_is_read_whole() {
     for (text, expected) in [
-        ("255", UInt::U8(255)),
-        ("256", UInt::U16(256)),
-        ("0xFFFF", UInt::U16(65535)),
-        ("65536", UInt::U32(65536)),
-        ("4294967296", UInt::U64(4294967296)),
-        ("18446744073709551616", UInt::from(18446744073709551616u128)),
+        ("255", 255u128),
+        ("0xFFFF", 65535),
+        ("18446744073709551616", 18446744073709551616),
     ] {
         assert!(
-            matches!(&tokens(text)[0], TokenKind::Number(n) if n.value == expected),
+            matches!(&tokens(text)[0], TokenKind::Number(n) if n.value == BUint::from(expected)),
             "{text}"
         );
     }

@@ -1,6 +1,6 @@
-use crate::builtin::UInt;
 use crate::location::Spanned;
 use crate::sir::Node;
+use bignum::BUint;
 
 // ============================================================================
 // Constant
@@ -9,6 +9,6 @@ use crate::sir::Node;
 pub enum Constant {
     /// `true` / `false`
     Bool(Node<bool>),
-    Number(Node<UInt>),
+    Number(Node<BUint>),
     Character(Node<char>),
 }

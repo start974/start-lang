@@ -7,8 +7,9 @@ mod out_of_range;
 pub use mismatch::Mismatch;
 pub use out_of_range::OutOfRange;
 
+use bignum::BUint;
 use diagnostic::{Diagnostic, Message};
-use ir::builtin::{UInt, Unsigned};
+use ir::builtin::Unsigned;
 use ir::location::{Span, Spanned};
 use ir::tir;
 
@@ -49,7 +50,7 @@ pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> E
 }
 
 /// the number `value`, written at `span`, is above the largest of `ty`
-pub fn out_of_range(value: UInt, ty: Unsigned, span: Span) -> Error {
+pub fn out_of_range(value: BUint, ty: Unsigned, span: Span) -> Error {
     OutOfRange::new(value, ty, span).into()
 }
 

@@ -1,10 +1,10 @@
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use crate::lexing::error::{Custom, TOKEN};
+use bignum::BUint;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
-use ir::builtin::{ParseUIntError, UInt};
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 
@@ -223,12 +223,11 @@ fn digits_of(rest: &str, radix: u32) -> (String, Option<usize>) {
 /// ```
 /// in error, the number read up to it: a character not a digit of its base
 /// (`Custom::InvalidDigit`), or no digit after the prefix
-/// (`Custom::WithoutDigit`, read as 0), or a number above `u128::MAX`
-/// (`Custom::TooLarge`, read as `u128::MAX`)
+/// (`Custom::WithoutDigit`, read as 0)
 fn number_in<'src>(
     prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
     base: Base,
-) -> impl Parser<'src, &'src str, UInt, Err<ErrorChumsky<'src>>> {
+) -> impl Parser<'src, &'src str, BUint, Err<ErrorChumsky<'src>>> {
     let rest = any()
         .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
         .repeated()
@@ -246,13 +245,9 @@ fn number_in<'src>(
             } else if digits.is_empty() {
                 emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
             }
-            UInt::from_str_radix(&digits, base.radix()).unwrap_or_else(|err| {
+            BUint::from_str_radix(&digits, base.radix()).unwrap_or_else(|_| {
                 // no digit, or an invalid one, is reported above: read as 0
-                if err != ParseUIntError::TooLarge {
-                    return UInt::from(0u8);
-                }
-                emitter.emit(Rich::custom(span, Custom::TooLarge.message()));
-                UInt::from(u128::MAX)
+                BUint::from(0u8)
             })
         })
 }
@@ -264,7 +259,7 @@ fn number_in<'src>(
 ///     | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
 ///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
-pub fn number<'src>() -> impl Parser<'src, &'src str, UInt, Err<ErrorChumsky<'src>>> {
+pub fn number<'src>() -> impl Parser<'src, &'src str, BUint, Err<ErrorChumsky<'src>>> {
     let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
     choice((
         number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),

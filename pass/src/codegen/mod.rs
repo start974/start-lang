@@ -41,19 +41,10 @@ impl Generating for tir::Module {
     }
 }
 
-/// the constant, its type erased
-fn constant(constant: &tir::Constant) -> lir::Constant {
-    match constant {
-        tir::Constant::Number(n) => n.value.clone().into(),
-        tir::Constant::Bool(b) => lir::Constant::Bool(b.value),
-        tir::Constant::Character(c) => lir::Constant::Char(c.value),
-    }
-}
-
 /// the expression: a use is of the global named by its id
 fn expression(expr: &tir::Expression) -> lir::Expression {
     match expr {
-        tir::Expression::Constant(c) => lir::Expression::Constant(constant(c)),
+        tir::Expression::Constant(c) => lir::Expression::Constant(c.value.clone()),
         tir::Expression::Variable(var, _) => lir::Expression::Global(var.value),
     }
 }

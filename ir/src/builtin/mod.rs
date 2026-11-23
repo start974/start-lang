@@ -1,8 +1,6 @@
-//! The types known by the compiler: `BuiltinType`, its unsigned integers
-//! (`Unsigned`) and the way a number is stored (`UInt`).
+//! The types known by the compiler: `BuiltinType` and its unsigned integers
+//! (`Unsigned`).
 
 mod ty;
-mod uint;
 
-pub use ty::BuiltinType;
-pub use uint::{ParseUIntError, UInt, Unsigned};
+pub use ty::{BuiltinType, Unsigned};

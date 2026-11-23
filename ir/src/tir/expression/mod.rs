@@ -1,6 +1,7 @@
 use crate::location::{Span, Spanned};
 use crate::tir::{Constant, ExprId, Node, Type, Typed};
 
+pub mod constant;
 pub mod definition;
 
 // ============================================================================
@@ -15,7 +16,7 @@ pub enum Expression {
     Variable(Node<ExprId>, Type),
 
     /// constant, of its builtin type
-    Constant(Constant),
+    Constant(Node<Constant>),
 }
 
 impl Spanned for Expression {
@@ -31,7 +32,7 @@ impl Typed for Expression {
     fn ty(&self) -> Type {
         match self {
             Expression::Variable(_, ty) => *ty,
-            Expression::Constant(c) => Type::Builtin(c.ty()),
+            Expression::Constant(c) => Type::Builtin(c.value.ty()),
         }
     }
 }

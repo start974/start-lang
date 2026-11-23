@@ -224,10 +224,11 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
 }
 
 /// the constant `c`: it has no name to resolve
-fn constant(c: &sir::Constant) -> kir::Constant {
-    match c {
-        sir::Constant::Bool(b) => kir::Constant::Bool(b.clone()),
-        sir::Constant::Number(n) => kir::Constant::Number(n.clone()),
-        sir::Constant::Character(c) => kir::Constant::Character(c.clone()),
-    }
+fn constant(c: &sir::Constant) -> kir::Node<kir::Constant> {
+    let (value, span) = match c {
+        sir::Constant::Bool(b) => (kir::Constant::Bool(b.value), b.span),
+        sir::Constant::Number(n) => (kir::Constant::Number(n.value.clone()), n.span),
+        sir::Constant::Character(c) => (kir::Constant::Character(c.value), c.span),
+    };
+    kir::Node { value, span }
 }

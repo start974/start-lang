@@ -1,7 +1,8 @@
 use super::LeftOut;
 use super::TAG;
+use bignum::BUint;
 use diagnostic::{Diagnostic, Message};
-use ir::builtin::{UInt, Unsigned};
+use ir::builtin::Unsigned;
 use ir::location::{Span, Spanned};
 
 /// the number `value` does not fit the type `ty` (003)
@@ -10,12 +11,12 @@ pub struct OutOfRange {
     span: Span,
     /// the error of a definition: its command is left out
     left_out: bool,
-    value: UInt,
+    value: BUint,
     ty: Unsigned,
 }
 
 impl OutOfRange {
-    pub(super) fn new(value: UInt, ty: Unsigned, span: Span) -> Self {
+    pub(super) fn new(value: BUint, ty: Unsigned, span: Span) -> Self {
         OutOfRange {
             span,
             left_out: false,

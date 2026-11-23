@@ -15,12 +15,12 @@ pub mod printer;
 pub mod ty;
 
 pub use crate::kir::{
-    Constant, Documented, ExprId, ModuleId, Name, NameKind, Named, NamedStore, Names, Node, Scope,
-    TypeId,
+    Documented, ExprId, ModuleId, Name, NameKind, Named, NamedStore, Names, Node, Scope, TypeId,
 };
 pub use crate::sir::Documentation;
 pub use command::Command;
 pub use expression::Expression;
+pub use expression::constant::Constant;
 pub use expression::definition::{ExprDef, ExprHelp};
 pub use module::Module;
 pub use ty::definition::{TypeDef, TypeHelp};

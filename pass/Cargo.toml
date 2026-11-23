@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 diagnostic = { path = "../diagnostic" }
+bignum = { path = "../bignum" }
 ir = { path = "../ir" }
 location = { path = "../location" }
 pretty = "0.12.5"
