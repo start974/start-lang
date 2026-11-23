@@ -5,7 +5,7 @@
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
-use ir::location::{Spanned as _, SpannedSet as _};
+use ir::location::{Span, Spanned as _, SpannedSet as _};
 use ir::sir;
 
 /// the scope of a use: the module being built, and the modules of the env
@@ -190,7 +190,7 @@ impl Builder<'_, '_> {
                 }
                 _ => kir::Expression::error(var.span),
             },
-            sir::ExpressionKind::Constant(c) => kir::Expression::constant(constant(c)),
+            sir::ExpressionKind::Constant(c) => constant(c),
             sir::ExpressionKind::Typed { expr, ty } => {
                 kir::Expression::typed(self.expr(expr, module), self.ty(ty, module))
             }
@@ -223,12 +223,25 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
     }
 }
 
-/// the constant `c`: it has no name to resolve
-fn constant(c: &sir::Constant) -> kir::Node<kir::Constant> {
-    let (value, span) = match c {
-        sir::Constant::Bool(b) => (kir::Constant::Bool(b.value), b.span),
-        sir::Constant::Number(n) => (kir::Constant::Number(n.value.clone()), n.span),
-        sir::Constant::Character(c) => (kir::Constant::Character(c.value), c.span),
-    };
-    kir::Node { value, span }
+/// the constant `c`: it has no name to resolve; a number with a suffix is the
+/// number typed by it, `42u8` is `(42 : u8)`, the type at the span of the suffix
+fn constant(c: &sir::Node<sir::Constant>) -> kir::Expression {
+    let node = |value, span| kir::Expression::constant(kir::Node { value, span });
+    match &c.value {
+        sir::Constant::Bool(b) => node(kir::Constant::Bool(*b), c.span),
+        sir::Constant::Character(ch) => node(kir::Constant::Character(*ch), c.span),
+        sir::Constant::Number(n, None) => node(kir::Constant::Number(n.clone()), c.span),
+        sir::Constant::Number(n, Some(ty)) => {
+            let split = c.span.end() - ty.source_name().len() as u32;
+            let number = node(
+                kir::Constant::Number(n.clone()),
+                Span::new(c.span.start(), split),
+            );
+            let ty = kir::Type::builtin(kir::Node {
+                value: (*ty).into(),
+                span: Span::new(split, c.span.end()),
+            });
+            kir::Expression::typed(number, ty)
+        }
+    }
 }

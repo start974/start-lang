@@ -4,6 +4,7 @@
 //! Each node builds a document annotated with what each piece is (`Ann`); a
 //! `Printer` lays it out and gives each annotation its look.
 
+use crate::builtin::Unsigned;
 use crate::sir::expression::ExpressionKind;
 use crate::sir::{
     Command, Constant, Content, Definition, Documentation, Expression, ExpressionDefinition, File,
@@ -74,9 +75,12 @@ impl Pretty for Constant {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
-            Constant::Bool(b) => text(b.value.to_string(), Ann::Boolean),
-            Constant::Number(n) => text(n.value.to_string(), Ann::Number),
-            Constant::Character(c) => text(character(c.value), Ann::Character),
+            Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
+            Constant::Number(n, suffix) => {
+                let suffix = suffix.map_or("", Unsigned::source_name);
+                text(format!("{n}{suffix}"), Ann::Number)
+            }
+            Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }
 }
@@ -88,7 +92,7 @@ impl Pretty for Expression {
     fn pretty(&self) -> Doc<'_> {
         match &self.kind {
             ExpressionKind::Variable(var) => text(var.value.as_str(), Ann::ExpressionVariable),
-            ExpressionKind::Constant(c) => c.pretty(),
+            ExpressionKind::Constant(c) => c.value.pretty(),
             ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty())
                 .append(Doc::space())

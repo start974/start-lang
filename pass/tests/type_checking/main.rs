@@ -158,6 +158,20 @@ fn every_type_error() {
 }
 
 #[test]
+fn a_suffix_forces_the_type_of_a_number() {
+    assert_eq!(
+        type_source("def a := 300u32\n#eval 42u8\n#eval (7u64 : u64)"),
+        Ok(vec![
+            unsigned(Unsigned::U32),
+            unsigned(Unsigned::U8),
+            unsigned(Unsigned::U64),
+        ])
+    );
+    // the number is not the type expected (002)
+    assert_eq!(type_source("def b : u16 := 1u8\n#eval 1u8"), Err(vec![2]));
+}
+
+#[test]
 fn a_number_above_the_largest_type_is_an_error() {
     // 2^128: no type holds it, with or without an expected type
     let big = "340282366920938463463374607431768211456";

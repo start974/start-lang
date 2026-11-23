@@ -150,6 +150,7 @@ fn kinds() -> Vec<TokenKind> {
         TokenKind::Symbol(Symbol::Eval),
         TokenKind::Number(Number {
             value: 255u8.into(),
+            suffix: None,
             text: "0xff".into(),
         }),
         TokenKind::Character('c'),

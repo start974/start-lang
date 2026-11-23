@@ -94,25 +94,22 @@ fn var_e(name: &str, range: Range<u32>) -> sir::Expression {
 
 /// the constant `c` at `range`, alone in its expression
 fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
-    expr(sir::ExpressionKind::Constant(c), range)
+    expr(sir::ExpressionKind::Constant(node(c, range.clone())), range)
 }
 
 /// the number `value` at `range`
 fn number(value: u8, range: Range<u32>) -> sir::Expression {
-    constant(
-        sir::Constant::Number(node(value.into(), range.clone())),
-        range,
-    )
+    constant(sir::Constant::Number(value.into(), None), range)
 }
 
 /// the boolean `value` at `range`
 fn boolean(value: bool, range: Range<u32>) -> sir::Expression {
-    constant(sir::Constant::Bool(node(value, range.clone())), range)
+    constant(sir::Constant::Bool(value), range)
 }
 
 /// the character `value` at `range`
 fn character(value: char, range: Range<u32>) -> sir::Expression {
-    constant(sir::Constant::Character(node(value, range.clone())), range)
+    constant(sir::Constant::Character(value), range)
 }
 
 fn doc(text: &str) -> Option<sir::Documentation> {
@@ -157,6 +154,14 @@ fn expressions() {
         // an unknown name is no error here: nothing is resolved
         ("#eval x", var_e("x", 6..7)),
         ("#eval 42", number(42, 6..8)),
+        // a suffix is kept on the number
+        (
+            "#eval 42u8",
+            constant(
+                sir::Constant::Number(42u8.into(), Some(Unsigned::U8)),
+                6..10,
+            ),
+        ),
         ("#eval true", boolean(true, 6..10)),
         ("#eval false", boolean(false, 6..11)),
         ("#eval 'c'", character('c', 6..9)),

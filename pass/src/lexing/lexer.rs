@@ -5,8 +5,10 @@ use bignum::BUint;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
+use ir::builtin::Unsigned;
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
+use std::num::IntErrorKind;
 
 // ===========================================================================
 // Comment
@@ -216,18 +218,55 @@ fn digits_of(rest: &str, radix: u32) -> (String, Option<usize>) {
     (digits, None)
 }
 
+/// the type written at the end of `rest`, and `rest` without it
+fn split_suffix(rest: &str) -> (&str, Option<Unsigned>) {
+    let suffix = Unsigned::ALL
+        .into_iter()
+        .find(|ty| rest.ends_with(ty.source_name()));
+    (
+        &rest[..rest.len() - suffix.map_or(0, |ty| ty.source_name().len())],
+        suffix,
+    )
+}
+
+/// the number of `digits` in base `radix`, as a `BUint`: read by the parser of
+/// the type of the `suffix` (`u8::from_str_radix` for `u8`), else by the one of
+/// `BUint`. No digit, or an invalid one, is read as 0 (reported by the
+/// caller); a number above the largest of the suffix is the error `Err(ty)`.
+fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BUint, Unsigned> {
+    let Some(ty) = suffix else {
+        return Ok(BUint::from_str_radix(digits, radix).unwrap_or_else(|_| BUint::from(0u8)));
+    };
+    let read = match ty {
+        Unsigned::U8 => u8::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::U16 => u16::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::U32 => u32::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::U64 => u64::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::U128 => u128::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::Usize => usize::from_str_radix(digits, radix).map(BUint::from),
+    };
+    match read {
+        Ok(value) => Ok(value),
+        Err(err) if *err.kind() == IntErrorKind::PosOverflow => Err(ty),
+        Err(_) => Ok(BUint::from(0u8)),
+    }
+}
+
 /// lex a number of `base`: `prefix`, then all the letters, digits and `_`
-/// that follow, so that a number is never split in two tokens
+/// that follow, so that a number is never split in two tokens; the last ones
+/// can be the name of an unsigned type, its suffix
 /// ```ebnf
 /// NUMBER_F(D) := D ("_"* D)*
+/// SUFFIX := "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
 /// ```
 /// in error, the number read up to it: a character not a digit of its base
 /// (`Custom::InvalidDigit`), or no digit after the prefix
-/// (`Custom::WithoutDigit`, read as 0)
+/// (`Custom::WithoutDigit`, read as 0), or a number above the largest of its
+/// suffix (`Custom::TooLarge`, read as it)
 fn number_in<'src>(
     prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
     base: Base,
-) -> impl Parser<'src, &'src str, BUint, Err<ErrorChumsky<'src>>> {
+) -> impl Parser<'src, &'src str, (BUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
     let rest = any()
         .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
         .repeated()
@@ -236,7 +275,8 @@ fn number_in<'src>(
         .ignore_then(rest)
         .validate(move |rest: &str, e, emitter| {
             let span: SimpleSpan = e.span();
-            let (digits, invalid) = digits_of(rest, base.radix());
+            let (written, suffix) = split_suffix(rest);
+            let (digits, invalid) = digits_of(written, base.radix());
             if let Some(i) = invalid {
                 let start = span.end - rest.len() + i;
                 let len = rest[i..].chars().next().map_or(1, char::len_utf8);
@@ -245,21 +285,24 @@ fn number_in<'src>(
             } else if digits.is_empty() {
                 emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
             }
-            BUint::from_str_radix(&digits, base.radix()).unwrap_or_else(|_| {
-                // no digit, or an invalid one, is reported above: read as 0
-                BUint::from(0u8)
-            })
+            let value = read_as(suffix, &digits, base.radix()).unwrap_or_else(|ty| {
+                emitter.emit(Rich::custom(span, Custom::TooLarge(ty).message()));
+                BUint::from(ty.max())
+            });
+            (value, suffix)
         })
 }
 
-/// lex number: decimal, or hexadecimal, octal or binary after its prefix
+/// lex number: decimal, or hexadecimal, octal or binary after its prefix, then
+/// its suffix if it has one
 /// ```ebnf
 /// NUMBER := NUMBER_F(DIGIT)
 ///     | "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
 ///     | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
 ///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
-pub fn number<'src>() -> impl Parser<'src, &'src str, BUint, Err<ErrorChumsky<'src>>> {
+pub fn number<'src>()
+-> impl Parser<'src, &'src str, (BUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
     let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
     choice((
         number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),
@@ -411,9 +454,10 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
             symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
-            number().map_with(|value, e| {
+            number().map_with(|(value, suffix), e| {
                 Some(TokenKind::Number(Number {
                     value,
+                    suffix,
                     text: e.slice().to_string(),
                 }))
             }),

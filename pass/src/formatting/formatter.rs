@@ -5,6 +5,7 @@ use super::Formatting;
 use crate::lexing::Lexing as _;
 use crate::lowering::Lowering as _;
 use crate::parsing::Parsing as _;
+use ir::builtin::Unsigned;
 use ir::location::{FileKind, SourceId};
 use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
@@ -140,9 +141,13 @@ fn parenthesized(paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression 
 impl Formatting for Constant {
     fn format(self) -> Self {
         match self {
-            Constant::Number(n) => Constant::Number(n.format().map(|n| Number {
-                text: number(&n.text),
-                ..n
+            Constant::Number(n) => Constant::Number(n.format().map(|n| {
+                let suffix = n.suffix.map_or("", Unsigned::source_name);
+                let digits = &n.text[..n.text.len() - suffix.len()];
+                Number {
+                    text: number(digits) + suffix,
+                    ..n
+                }
             })),
             Constant::Bool(b) => Constant::Bool(b.format()),
             Constant::Character(c) => Constant::Character(c.format()),

@@ -14,7 +14,7 @@ pub enum ExpressionKind {
     /// use of a name, not resolved
     Variable(Node<String>),
 
-    Constant(Constant),
+    Constant(Node<Constant>),
 
     /// `(expr : ty)`
     Typed {

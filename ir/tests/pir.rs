@@ -29,6 +29,7 @@ fn name(text: &str, start: u32) -> Token<String> {
 fn def_a() -> Command {
     let number = Number {
         value: 1000u32.into(),
+        suffix: None,
         text: "1_000".to_string(),
     };
     let body = Expression::Paren(Paren {

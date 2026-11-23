@@ -67,6 +67,9 @@ fn numbers_with_their_base_grouped_again() {
     assert_eq!(formatted("#eval 0B1__0"), "#eval 0b10");
     assert_eq!(formatted("#eval 0o17777"), "#eval 0o17_777");
     assert_eq!(formatted("#eval 007"), "#eval 007");
+    // the suffix is not a digit
+    assert_eq!(formatted("#eval 1000000u32"), "#eval 1_000_000u32");
+    assert_eq!(formatted("#eval 0XFFFFu16"), "#eval 0xffffu16");
 }
 
 #[test]

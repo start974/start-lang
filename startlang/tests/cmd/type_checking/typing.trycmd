@@ -22,3 +22,12 @@ $ startlang run char.snbx
 char
 
 ```
+
+```
+$ startlang run suffix.snbx
+u8
+u32
+u64
+u128
+
+```

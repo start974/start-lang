@@ -1,0 +1,4 @@
+#check 1u8
+#check 300u32
+#check 65536u64
+#check 0xffu128

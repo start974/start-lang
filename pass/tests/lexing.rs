@@ -202,6 +202,7 @@ fn nested_comment_not_closed_is_one_error() {
 fn number(value: u32, text: &str) -> TokenKind {
     TokenKind::Number(Number {
         value: value.into(),
+        suffix: None,
         text: text.into(),
     })
 }
@@ -312,6 +313,7 @@ fn each_lexing_error_its_code_and_title() {
         ("(* a", 4, "Comment not closed"),
         ("0x", 5, "Number without digit"),
         ("0b12", 6, "Invalid digit"),
+        ("256u8", 10, "Number too large"),
         (r"'\q'", 7, "Invalid escape"),
         ("'''", 8, "Unescaped character"),
         ("''", 9, "Empty character"),
@@ -358,6 +360,7 @@ fn an_unknown_command_is_one_error_and_skipped() {
     // its comment goes to the next token
     let one = Number {
         value: 1u8.into(),
+        suffix: None,
         text: "1".into(),
     };
     assert_eq!(tokens[0].value, TokenKind::Number(one));
@@ -537,6 +540,55 @@ fn an_error_spans_what_it_covers() {
 }
 
 #[test]
+fn a_suffix_is_the_type_of_a_number() {
+    use ir::builtin::Unsigned;
+    for (text, value, suffix) in [
+        ("42u8", 42u32, Unsigned::U8),
+        ("300u16", 300, Unsigned::U16),
+        ("0xffu32", 255, Unsigned::U32),
+        ("0b101u64", 5, Unsigned::U64),
+        ("0o17u128", 15, Unsigned::U128),
+        ("1_000usize", 1000, Unsigned::Usize),
+    ] {
+        assert_eq!(
+            tokens(text)[0],
+            TokenKind::Number(Number {
+                value: value.into(),
+                suffix: Some(suffix),
+                text: text.into(),
+            }),
+            "{text}"
+        );
+    }
+    // another letter is still an invalid digit, and a suffix has digits
+    assert_eq!(tokens("42")[0], number(42, "42"));
+    assert_eq!(lexed("42i8").errors.len(), 1);
+    assert_eq!(lexed("0xu8").errors.len(), 1);
+}
+
+#[test]
+fn a_number_above_its_suffix_is_read_as_the_largest() {
+    use ir::builtin::Unsigned;
+    let (messages, tokens) = only_error("256u8");
+    assert_eq!(messages[0].as_deref(), Some("number above the largest u8."));
+    assert_eq!(
+        messages[1].as_deref(),
+        Some("the number is read as the largest of its type")
+    );
+    assert!(matches!(&tokens[0].value, TokenKind::Number(n)
+        if n.value == 255u8 && n.suffix == Some(Unsigned::U8)));
+    // the largest value fits, and a number with no suffix has no largest
+    assert!(lexed("255u8").errors.is_empty());
+    assert!(lexed("0xFFFF_FFFFu32").errors.is_empty());
+    assert_eq!(lexed("4294967296u32").errors.len(), 1);
+    assert!(
+        lexed("340282366920938463463374607431768211456")
+            .errors
+            .is_empty()
+    );
+}
+
+#[test]
 fn a_number_has_no_largest_value() {
     let big = "340282366920938463463374607431768211456";
     assert!(lexed(big).errors.is_empty());
@@ -544,6 +596,7 @@ fn a_number_has_no_largest_value() {
         tokens(big)[0],
         TokenKind::Number(Number {
             value: big.parse().unwrap(),
+            suffix: None,
             text: big.into()
         })
     );

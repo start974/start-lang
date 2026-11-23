@@ -1,14 +1,17 @@
-use crate::location::Spanned;
-use crate::sir::Node;
+use crate::builtin::Unsigned;
 use bignum::BUint;
 
 // ============================================================================
 // Constant
 // ============================================================================
-#[derive(Debug, Clone, PartialEq, Eq, Spanned)]
+
+/// constant value, its span the one of its expression
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Constant {
     /// `true` / `false`
-    Bool(Node<bool>),
-    Number(Node<BUint>),
-    Character(Node<char>),
+    Bool(bool),
+    /// the value of the number, and the type written after its digits, its
+    /// suffix (`42u8`)
+    Number(BUint, Option<Unsigned>),
+    Character(char),
 }

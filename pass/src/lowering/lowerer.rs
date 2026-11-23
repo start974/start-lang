@@ -112,15 +112,16 @@ fn ty(ty: &pir::Type) -> sir::Type {
 }
 
 /// `constant` lowered: its value, with its span
-fn constant(constant: &pir::Constant) -> sir::Constant {
-    match constant {
-        pir::Constant::Bool(b) => sir::Constant::Bool(b.into()),
-        pir::Constant::Number(n) => sir::Constant::Number(sir::Node {
-            value: n.value.value.clone(),
-            span: n.span,
-        }),
-        pir::Constant::Character(c) => sir::Constant::Character(c.into()),
-    }
+fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
+    let (value, span) = match constant {
+        pir::Constant::Bool(b) => (sir::Constant::Bool(b.value), b.span),
+        pir::Constant::Number(n) => (
+            sir::Constant::Number(n.value.value.clone(), n.value.suffix),
+            n.span,
+        ),
+        pir::Constant::Character(c) => (sir::Constant::Character(c.value), c.span),
+    };
+    sir::Node { value, span }
 }
 
 /// `expr` lowered: the parentheses dropped, a use of a name not resolved

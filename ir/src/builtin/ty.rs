@@ -54,6 +54,16 @@ pub enum Unsigned {
 }
 
 impl Unsigned {
+    /// every unsigned integer type
+    pub const ALL: [Unsigned; 6] = [
+        Unsigned::U8,
+        Unsigned::U16,
+        Unsigned::U32,
+        Unsigned::U64,
+        Unsigned::U128,
+        Unsigned::Usize,
+    ];
+
     /// name as written in the source
     pub fn source_name(self) -> &'static str {
         match self {

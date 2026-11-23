@@ -50,6 +50,7 @@ The text cut into tokens.
 | [LEX-007](./errors/LEX-007.md) | Invalid escape | A `\` in a character literal followed by no escape: an unknown letter, a number above 255, or a unicode value that is no character. |
 | [LEX-008](./errors/LEX-008.md) | Unescaped character | A quote, a line break or a tab written as is in a character literal: they are written as an escape. |
 | [LEX-009](./errors/LEX-009.md) | Empty character | A character literal with nothing between its quotes. |
+| [LEX-010](./errors/LEX-010.md) | Number too large | A number above the largest value of the type of its suffix (`256u8`): it is read as that largest value. |
 
 ## PAR — Parsing
 

@@ -79,7 +79,7 @@ fn doc(line: &str) -> Option<Documentation> {
 /// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
     let one = Expression {
-        kind: ExpressionKind::Constant(Constant::Number(node(1u8.into(), 16, 17))),
+        kind: ExpressionKind::Constant(node(Constant::Number(1u8.into(), None), 16, 17)),
         span: Span::new(16, 17),
     };
     let body = Expression {
@@ -110,7 +110,7 @@ fn type_t() -> Definition {
     }))
 }
 
-fn constant(c: Constant, span: Span) -> Expression {
+fn constant(c: Node<Constant>, span: Span) -> Expression {
     Expression {
         kind: ExpressionKind::Constant(c),
         span,
@@ -126,10 +126,10 @@ fn a_sandbox_printed_its_commands_in_order() {
             Command::Definition(def_a()),
             Command::Definition(type_t()),
             Command::Eval(constant(
-                Constant::Character(node('c', 0, 3)),
+                node(Constant::Character('c'), 0, 3),
                 Span::new(0, 3),
             )),
-            Command::TypeOf(constant(Constant::Bool(node(true, 0, 4)), Span::new(0, 4))),
+            Command::TypeOf(constant(node(Constant::Bool(true), 0, 4), Span::new(0, 4))),
             Command::Help(node("a".into(), 0, 1)),
         ]),
     };
@@ -163,7 +163,7 @@ fn a_node_from_a_token_its_value_and_span() {
     let token = Token::builder('x', Span::new(2, 3)).build();
     let from = Node::from(&token);
     assert_eq!((from.value, from.span()), ('x', Span::new(2, 3)));
-    let e = constant(Constant::Bool(node(false, 7, 12)), Span::new(7, 11));
+    let e = constant(node(Constant::Bool(false), 7, 12), Span::new(7, 11));
     assert_eq!(e.span(), Span::new(7, 11));
 }
 
