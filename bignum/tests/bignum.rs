@@ -1,4 +1,4 @@
-use integer::{Integer, ParseIntegerError, TryFromIntegerError};
+use bignum::{Integer, ParseIntegerError, TryFromIntegerError};
 
 fn int(s: &str) -> Integer {
     s.parse().unwrap()
@@ -403,13 +403,15 @@ fn big_numbers_round_trip() {
 
 #[test]
 fn into_limbs() {
-    assert_eq!(Vec::<u8>::from(int("255")), [255, 0]);
-    assert_eq!(Vec::<i8>::from(int("255")), [-1, 0]);
-    assert_eq!(Vec::<u16>::from(int("65535")), [0xFFFF, 0]);
-    assert_eq!(Vec::<u32>::from(int("-1")), [u32::MAX]);
-    assert_eq!(Vec::<i64>::from(int("-2")), [-2]);
-    assert_eq!(Vec::<u64>::from(int("0")), [0]);
-    let limbs: Vec<u128> = int("340282366920938463463374607431768211456").into();
+    assert_eq!(int("255").limbs::<u8>().collect::<Vec<_>>(), [255, 0]);
+    assert_eq!(int("255").limbs::<i8>().collect::<Vec<_>>(), [-1, 0]);
+    assert_eq!(int("65535").limbs::<u16>().collect::<Vec<_>>(), [0xFFFF, 0]);
+    assert_eq!(int("-1").limbs::<u32>().collect::<Vec<_>>(), [u32::MAX]);
+    assert_eq!(int("-2").limbs::<i64>().collect::<Vec<_>>(), [-2]);
+    assert_eq!(int("0").limbs::<u64>().collect::<Vec<_>>(), [0]);
+    let limbs: Vec<u128> = int("340282366920938463463374607431768211456")
+        .limbs()
+        .collect();
     assert_eq!(limbs, [0, 1]);
     for s in [
         "0",
@@ -422,14 +424,11 @@ fn into_limbs() {
         &format!("-{}", "7".repeat(60)),
     ] {
         let n = int(s);
-        assert_eq!(Vec::<u8>::from(&n).into_iter().collect::<Integer>(), n);
-        assert_eq!(Vec::<i16>::from(&n).into_iter().collect::<Integer>(), n);
-        assert_eq!(Vec::<u32>::from(&n).into_iter().collect::<Integer>(), n);
-        assert_eq!(
-            Vec::<i64>::from(n.clone()).into_iter().collect::<Integer>(),
-            n
-        );
-        assert_eq!(Vec::<usize>::from(&n).into_iter().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<u8>().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<i16>().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<u32>().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<i64>().collect::<Integer>(), n);
+        assert_eq!(n.limbs::<usize>().collect::<Integer>(), n);
     }
 }
 
@@ -450,4 +449,38 @@ fn display_of_big_numbers() {
         .collect();
     let mixed = format!("5{mixed}");
     assert_eq!(int(&mixed).to_string(), mixed);
+}
+
+#[test]
+fn limb_edges() {
+    let edges: Vec<i128> = [0u32, 1, 7, 8, 9, 31, 32, 33, 63, 64, 65, 100]
+        .into_iter()
+        .flat_map(|bits| {
+            let p = 1i128 << bits;
+            [p - 1, p, p + 1, -p + 1, -p, -p - 1]
+        })
+        .collect();
+    for &a in &edges {
+        assert_eq!(i128::try_from(&-Integer::from(a)), Ok(-a), "-{a}");
+        for &b in &edges {
+            let (x, y) = (Integer::from(a), Integer::from(b));
+            assert_eq!(i128::try_from(&(&x + &y)), Ok(a + b), "{a} + {b}");
+            assert_eq!(i128::try_from(&(&x - &y)), Ok(a - b), "{a} - {b}");
+        }
+    }
+}
+
+#[test]
+fn sums_of_big_numbers() {
+    let mut seed = 99;
+    for n in [1, 7, 8, 9, 15, 16, 17, 100, 1001] {
+        for m in [1, 8, 9, 64, 333] {
+            let (a, b) = (random(&mut seed, n), -&random(&mut seed, m));
+            assert_eq!(&(&a + &b) - &b, a, "{n} + {m}");
+            assert_eq!(&(&a - &b) + &b, a, "{n} - {m}");
+            assert_eq!(&a - &a, int("0"));
+            assert_eq!(-&(-&b), b);
+            assert_eq!(&b + &(-&b), int("0"));
+        }
+    }
 }

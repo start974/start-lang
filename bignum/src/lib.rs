@@ -8,13 +8,14 @@ mod cmp;
 mod convert;
 mod display;
 mod div;
-mod limbs;
+mod limb;
 mod mul;
 mod parse;
 mod pow;
 mod shift;
 
 pub use convert::TryFromIntegerError;
+pub use limb::Limb;
 pub use parse::ParseIntegerError;
 
 /// an integer of any size, in `bytes` little-endian and in two's complement,

@@ -1,6 +1,6 @@
 use crate::Integer;
 use crate::bytes::trimmed;
-use crate::limbs::trim;
+use crate::limb::trim;
 
 binary_operator!(Div div /, DivAssign div_assign, |a: &Integer, b: &Integer| a.div_rem(b).0);
 
@@ -94,7 +94,7 @@ fn reciprocal(b: &Integer, k: usize, threshold: usize) -> Integer {
 /// the division of the limbs of `a` by the ones of `b` (Knuth's algorithm
 /// D), as numbers
 fn long_division(a: &Integer, b: &Integer) -> (Integer, Integer) {
-    let (quotient, remainder) = div_rem_limbs(&a.limbs(), &b.limbs());
+    let (quotient, remainder) = div_rem_limbs(&a.abs_limbs(), &b.abs_limbs());
     (
         Integer::from_limbs(&quotient),
         Integer::from_limbs(&remainder),

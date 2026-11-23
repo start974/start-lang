@@ -11,7 +11,7 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use integer::Integer;
+use bignum::Integer;
 
 /// the numbers of digits of the operands
 const SIZES: [usize; 4] = [100, 1_000, 10_000, 100_000];
@@ -51,7 +51,7 @@ fn number(digits: usize, seed: usize) -> Integer {
 impl Operands {
     fn new(digits: usize) -> Operands {
         let (a, b) = (number(digits, 1), number(digits, 5));
-        let limbs = Vec::<u64>::from(&a);
+        let limbs: Vec<u64> = a.limbs().collect();
         Operands {
             same: a.clone(),
             product: &a * &b,
@@ -60,7 +60,7 @@ impl Operands {
             text: a.to_string(),
             hex: limbs.iter().rev().map(|l| format!("{l:016x}")).collect(),
             binary: limbs.iter().rev().map(|l| format!("{l:064b}")).collect(),
-            bytes: Vec::<i8>::from(&a),
+            bytes: a.limbs().collect(),
             limbs,
             a,
             b,
@@ -193,9 +193,18 @@ fn assignments(c: &mut Criterion) {
 }
 
 fn conversions(c: &mut Criterion) {
-    bench(c, "into_vec_u64", &FEW, |o| Vec::<u64>::from(&o.a));
-    bench(c, "into_vec_u8", &FEW, |o| Vec::<u8>::from(&o.a));
-    bench(c, "into_vec_i16", &FEW, |o| Vec::<i16>::from(&o.a));
+    bench(c, "limbs_u64", &FEW, |o| {
+        o.a.limbs::<u64>().collect::<Vec<_>>()
+    });
+    bench(c, "limbs_u8", &FEW, |o| {
+        o.a.limbs::<u8>().collect::<Vec<_>>()
+    });
+    bench(c, "limbs_i16", &FEW, |o| {
+        o.a.limbs::<i16>().collect::<Vec<_>>()
+    });
+    bench(c, "limbs_sum_u64", &FEW, |o| {
+        o.a.limbs::<u64>().fold(0u64, u64::wrapping_add)
+    });
     bench(c, "from_iter_u64", &FEW, |o| {
         o.limbs.iter().copied().collect::<Integer>()
     });

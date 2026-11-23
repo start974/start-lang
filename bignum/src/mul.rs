@@ -1,5 +1,5 @@
 use crate::Integer;
-use crate::limbs::trim;
+use crate::limb::trim;
 
 binary_operator!(Mul mul *, MulAssign mul_assign, Integer::multiply);
 
@@ -8,7 +8,7 @@ impl Integer {
     /// the sign
     pub(crate) fn multiply(&self, other: &Integer) -> Integer {
         let negative = self.is_negative() != other.is_negative();
-        let product = Integer::from_limbs(&karatsuba(&self.limbs(), &other.limbs()));
+        let product = Integer::from_limbs(&karatsuba(&self.abs_limbs(), &other.abs_limbs()));
         if negative { -&product } else { product }
     }
 }

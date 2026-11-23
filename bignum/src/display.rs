@@ -59,7 +59,7 @@ fn write_digits(number: &Integer, level: usize, powers: &[Integer], pad: bool, o
 
 /// a number in base 10, 19 digits at a time, by dividing its limbs by 10^19
 fn small_decimal(number: &Integer) -> String {
-    let mut limbs = number.limbs();
+    let mut limbs = number.abs_limbs();
     let mut chunks = Vec::new();
     while !limbs.is_empty() {
         chunks.push(divide_small(&mut limbs, CHUNK));
