@@ -3,7 +3,7 @@
 
 use diagnostic::{Diagnostic, Message};
 use location::{Span, Spanned};
-use pass::{lexing, lowering, parsing, resolution, type_checking};
+use pass::{inference, lexing, lowering, parsing, resolution, type_checking};
 
 /// `startlang tui` started without a terminal (stdin or stdout redirected)
 /// (TUI-002): at no place of a source, its header and its help only
@@ -52,6 +52,7 @@ pub enum Error {
     Parsing(parsing::Error),
     Lowering(lowering::Error),
     Resolution(resolution::Error),
+    Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
 
@@ -82,6 +83,12 @@ impl From<lowering::Error> for Error {
 impl From<resolution::Error> for Error {
     fn from(err: resolution::Error) -> Self {
         Error::Resolution(err)
+    }
+}
+
+impl From<inference::Error> for Error {
+    fn from(err: inference::Error) -> Self {
+        Error::Inference(err)
     }
 }
 

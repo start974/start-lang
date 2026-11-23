@@ -3,7 +3,7 @@
 
 use diagnostic::Diagnostic;
 use location::Spanned;
-use pass::{common, lexing, lowering, parsing, resolution, type_checking};
+use pass::{common, inference, lexing, lowering, parsing, resolution, type_checking};
 
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
@@ -15,6 +15,7 @@ pub enum Error {
     Parsing(parsing::Error),
     Lowering(lowering::Error),
     Resolution(resolution::Error),
+    Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
 
@@ -45,6 +46,12 @@ impl From<lowering::Error> for Error {
 impl From<resolution::Error> for Error {
     fn from(err: resolution::Error) -> Self {
         Error::Resolution(err)
+    }
+}
+
+impl From<inference::Error> for Error {
+    fn from(err: inference::Error) -> Self {
+        Error::Inference(err)
     }
 }
 

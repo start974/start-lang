@@ -5,7 +5,7 @@
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
-use ir::location::{Span, Spanned as _, SpannedSet as _};
+use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
 
 /// the scope of a use: the module being built, and the modules of the env
@@ -223,25 +223,16 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
     }
 }
 
-/// the constant `c`: it has no name to resolve; a number with a suffix is the
-/// number typed by it, `42u8` is `(42 : u8)`, the type at the span of the suffix
+/// the constant `c`: it has no name to resolve; the suffix of a number is its
+/// type, found by the inference
 fn constant(c: &sir::Node<sir::Constant>) -> kir::Expression {
-    let node = |value, span| kir::Expression::constant(kir::Node { value, span });
-    match &c.value {
-        sir::Constant::Bool(b) => node(kir::Constant::Bool(*b), c.span),
-        sir::Constant::Character(ch) => node(kir::Constant::Character(*ch), c.span),
-        sir::Constant::Number(n, None) => node(kir::Constant::Number(n.clone()), c.span),
-        sir::Constant::Number(n, Some(ty)) => {
-            let split = c.span.end() - ty.source_name().len() as u32;
-            let number = node(
-                kir::Constant::Number(n.clone()),
-                Span::new(c.span.start(), split),
-            );
-            let ty = kir::Type::builtin(kir::Node {
-                value: (*ty).into(),
-                span: Span::new(split, c.span.end()),
-            });
-            kir::Expression::typed(number, ty)
-        }
-    }
+    let value = match &c.value {
+        sir::Constant::Bool(b) => kir::Constant::Bool(*b),
+        sir::Constant::Number(n, suffix) => kir::Constant::Number(n.clone(), *suffix),
+        sir::Constant::Character(ch) => kir::Constant::Character(*ch),
+    };
+    kir::Expression::constant(kir::Node {
+        value,
+        span: c.span,
+    })
 }

@@ -1,5 +1,6 @@
 //! `Inferring`: the types of a `kir::Module` filled, in an `Env`
 
+use diagnostic::Diagnostic as _;
 use ir::kir;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::location::FileKind;
@@ -36,7 +37,9 @@ fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> 
         .resolve(scope)
         .into_result()
         .expect("no resolution error")
-        .infer(env);
+        .infer(env)
+        .into_result()
+        .expect("no inference error");
     env.keep(&module);
     scope.keep(module.clone());
     module
@@ -61,7 +64,7 @@ fn resolved(src: &str) -> kir::Module {
 
 /// `src`, a `.scod` file, resolved (with its errors) and inferred
 fn forward(src: &str) -> kir::Module {
-    resolved(src).infer(&Env::default())
+    resolved(src).infer(&Env::default()).value
 }
 
 /// `ty`, a type of `module`, printed
@@ -85,10 +88,29 @@ fn types_filled_from_the_bodies() {
     assert_eq!(
         infer("type T := char\ndef a := 1\ndef b := a\ndef c := ('x' : T)\ndef d := c"),
         "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
-         def a@0.0 : u8 := 1\ndef b@0.1 : u8 := a@0.0\n\
+         def a@0.0 : u8 := 1u8\ndef b@0.1 : u8 := a@0.0\n\
          def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
          define T@0.0\ndefine a@0.0\ndefine b@0.1\ndefine c@0.2\ndefine d@0.3"
     );
+}
+
+#[test]
+fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
+    assert_eq!(
+        types(&forward("def a := 1u32\ndef b := 1\ndef c := 300")),
+        [Some("u32".into()), Some("u8".into()), Some("u16".into())]
+    );
+}
+
+#[test]
+fn a_number_above_the_largest_type_has_none() {
+    let (module, errors) =
+        resolved("def a := 340282366920938463463374607431768211456\ndef b : u8 := 1")
+            .infer(&Env::default())
+            .into_pair();
+    // INF-002 for `a`, which stays without a type; `b` keeps the one written
+    assert_eq!(errors.iter().map(|err| err.code()).collect::<Vec<_>>(), [2]);
+    assert_eq!(types(&module), [None, Some("u8".into())]);
 }
 
 #[test]
@@ -130,27 +152,28 @@ fn a_use_of_a_previous_module_printed_with_its_id() {
 }
 
 #[test]
-fn an_expression_definition_inferred() {
-    let module = resolved("def a : bool := true\ndef b := a");
-    let [a, b] = module.exprs() else {
-        panic!("two definitions")
-    };
-    let env = Env::default();
-    // its written type
-    let ty = a.infer(&env).map(|ty| shown(&module, &ty));
-    assert_eq!(ty.as_deref(), Some("bool"));
-    // `a` not declared in `env`: unchanged by the inference of `a`
-    assert_eq!(b.infer(&env), None);
-    let mut sub = env.sub();
-    sub.declare(a.id(), a.ty().expect("written").clone());
-    let ty = b.infer(&sub).map(|ty| shown(&module, &ty));
-    assert_eq!(ty.as_deref(), Some("bool"));
+fn the_numbers_of_a_body_are_typed() {
+    // a body without a written type has its number typed, a written type
+    // leaves the body as it is (the number takes that type when checked)
+    let module = forward("def a := 1\ndef b : u16 := 2\ndef c := 3u32\ndef d := a");
+    assert_eq!(
+        show(&module)
+            .lines()
+            .filter(|line| line.starts_with("def "))
+            .collect::<Vec<_>>(),
+        [
+            "def a@0.0 : u8 := 1u8",
+            "def b@0.1 : u16 := 2",
+            "def c@0.2 : u32 := 3u32",
+            "def d@0.3 : u8 := a@0.0",
+        ]
+    );
 }
 
 #[test]
 fn a_module_leaves_its_env_unchanged() {
     let env = Env::default();
-    let module = resolved("def a := true\ndef b := a").infer(&env);
+    let module = resolved("def a := true\ndef b := a").infer(&env).value;
     assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
     // its definitions declared in a sub env only
     assert!(
@@ -185,7 +208,7 @@ fn a_sub_env_sees_its_parent() {
 fn a_forward_use_inferred_first() {
     assert_eq!(
         show(&forward("def a := b\ndef b := 1")),
-        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : u8 := 1\ndef a@0.1 : u8 := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
+        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : u8 := 1u8\ndef a@0.1 : u8 := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
     );
 }
 

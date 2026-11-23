@@ -161,4 +161,9 @@ pub trait ExprStore {
     /// the declared expression definition `id` stands for `body`; panics if
     /// it is already defined
     fn define_expr(&mut self, id: ExprId, body: Expression);
+
+    /// the defined expression definition `id` stands for `body` instead: the
+    /// inference, which types the numbers of a body; panics if it is
+    /// declared only
+    fn redefine_expr(&mut self, id: ExprId, body: Expression);
 }

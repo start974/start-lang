@@ -19,7 +19,7 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 }
 
 fn three(start: u32, end: u32) -> Expression {
-    Expression::constant(node(Constant::Number(BUint::from(3u8)), start, end))
+    Expression::constant(node(Constant::Number(BUint::from(3u8), None), start, end))
 }
 
 #[test]

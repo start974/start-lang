@@ -20,5 +20,5 @@ pub trait TypeChecking {
     type Output;
 
     /// check `self` in `env`
-    fn type_check(self, env: &Env) -> Self::Output;
+    fn type_check(self, env: &Env) -> Result<Self::Output, Vec<Error>>;
 }

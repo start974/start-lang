@@ -198,6 +198,10 @@ impl ExprStore for Module {
     fn define_expr(&mut self, id: ExprId, body: Expression) {
         self.expr_mut(id).state.define(body);
     }
+
+    fn redefine_expr(&mut self, id: ExprId, body: Expression) {
+        self.expr_mut(id).state.redefine(body);
+    }
 }
 
 /// its type definitions, in the order of their declarations

@@ -6,6 +6,7 @@
 //! document annotated with what each piece is (`Ann`); a `Printer` lays it
 //! out and gives each annotation its look.
 
+use crate::builtin::Unsigned;
 use crate::kir::{
     Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module, Names,
     Type, TypeDef, TypeKind, reference,
@@ -88,7 +89,10 @@ impl Pretty for Constant {
     fn pretty(&self) -> Doc<'_> {
         match self {
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-            Constant::Number(n) => text(n.to_string(), Ann::Number),
+            Constant::Number(n, suffix) => {
+                let suffix = suffix.map_or("", Unsigned::source_name);
+                text(format!("{n}{suffix}"), Ann::Number)
+            }
             Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }

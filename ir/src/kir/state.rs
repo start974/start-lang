@@ -13,6 +13,15 @@ impl<T> State<T> {
         *self = State::Defined(value);
     }
 
+    /// defined again by `value`; panics if it is not defined
+    pub(super) fn redefine(&mut self, value: T) {
+        assert!(
+            !self.is_pending(),
+            "a definition defined to be defined again"
+        );
+        *self = State::Defined(value);
+    }
+
     /// declared only: not defined
     pub(super) fn is_pending(&self) -> bool {
         matches!(self, State::Declared)

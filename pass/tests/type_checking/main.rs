@@ -65,7 +65,11 @@ impl Session {
         let sir = lowered(SourceId::Tui(self.inputs), FileKind::Sandbox, src);
         Ok::<_, Vec<Error>>(sir)
             .then(|sir| sir.resolve(&self.resolver).into_result())
-            .map(|kir| kir.infer(&self.inference))
+            .then(|kir| {
+                kir.infer(&self.inference)
+                    .map_errors(Error::from)
+                    .into_result()
+            })
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()))
             .then(|kir| kir.type_check(&self.env))
@@ -73,17 +77,24 @@ impl Session {
     }
 }
 
-/// the errors of the passes these tests check: the resolution, the type
-/// checking
+/// the errors of the passes these tests check: the resolution, the inference,
+/// the type checking
 #[derive(Debug, Clone, Spanned, Diagnostic)]
 enum Error {
     Resolution(resolution::Error),
+    Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
 
 impl From<resolution::Error> for Error {
     fn from(err: resolution::Error) -> Self {
         Error::Resolution(err)
+    }
+}
+
+impl From<inference::Error> for Error {
+    fn from(err: inference::Error) -> Self {
+        Error::Inference(err)
     }
 }
 
@@ -173,14 +184,14 @@ fn a_suffix_forces_the_type_of_a_number() {
 
 #[test]
 fn a_number_above_the_largest_type_is_an_error() {
-    // 2^128: no type holds it, with or without an expected type
+    // 2^128: no type holds it, the inference finds none (INF-002)
     let big = "340282366920938463463374607431768211456";
     assert_eq!(
-        type_source(&format!(
-            "#eval {big}\ndef a := {big}\ndef b : u128 := {big}"
-        )),
-        Err(vec![3, 3, 3])
+        type_source(&format!("#eval {big}\ndef a := {big}")),
+        Err(vec![2, 2])
     );
+    // with a type expected, it does not fit it (TYP-003)
+    assert_eq!(type_source(&format!("def b : u128 := {big}")), Err(vec![3]));
 }
 
 #[test]
@@ -268,7 +279,11 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
     let sir = lowered(SourceId::File("m.scod".into()), FileKind::Code, src);
     Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .map(|kir| kir.infer(&inference::Env::default()))
+        .then(|kir| {
+            (kir.infer(&inference::Env::default()))
+                .map_errors(Error::from)
+                .into_result()
+        })
         .then(|kir| kir.type_check(&Env::default()))
         .map(|tir| tir.exprs().iter().map(|def| def.ty()).collect())
         .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
@@ -303,7 +318,11 @@ fn a_forward_type_kept() {
     );
     let tir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .map(|kir| kir.infer(&inference::Env::default()))
+        .then(|kir| {
+            (kir.infer(&inference::Env::default()))
+                .map_errors(Error::from)
+                .into_result()
+        })
         .then(|kir| kir.type_check(&Env::default()))
         .ok()
         .unwrap();
@@ -344,7 +363,11 @@ fn the_env_unchanged_by_a_module() {
     );
     let kir = Ok::<_, Vec<Error>>(sir)
         .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .map(|kir| kir.infer(&inference::Env::default()))
+        .then(|kir| {
+            (kir.infer(&inference::Env::default()))
+                .map_errors(Error::from)
+                .into_result()
+        })
         .ok()
         .unwrap();
     let env = Env::default();

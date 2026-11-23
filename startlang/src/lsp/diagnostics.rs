@@ -48,9 +48,11 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         .map_errors(Error::from)
         .into_pair();
     // inference
-    let kir = kir.infer(&Env::default());
+    let (kir, inferring) = (kir.infer(&Env::default()))
+        .map_errors(Error::from)
+        .into_pair();
     // the errors of the first pass that fails only: no cascade
-    let errs = [parsing, lowering, resolving]
+    let errs = [parsing, lowering, resolving, inferring]
         .into_iter()
         .find(|errs| !errs.is_empty())
         .unwrap_or_default();

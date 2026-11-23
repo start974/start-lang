@@ -6,11 +6,11 @@
 use super::env::Env;
 use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
-use bignum::BUint;
+use crate::inference::constant_type;
 use diagnostic::{ResultErrors as _, all};
 use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
-use ir::location::{Span, Spanned as _, SpannedSet as _};
+use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
 use std::collections::HashMap;
 
@@ -92,7 +92,7 @@ fn command(cmd: &kir::Command) -> Option<tir::Command> {
 /// could not build (already reported) gives no error here, its definition
 /// would be missing from the module (a bug of the caller)
 impl TypeChecking for &kir::Module {
-    type Output = Result<tir::Module>;
+    type Output = tir::Module;
 
     fn type_check(self, env: &Env) -> Result<tir::Module> {
         // in the order of the ids, each definition after the ones it uses
@@ -112,15 +112,10 @@ impl TypeChecking for &kir::Module {
 
 /// its body checked, given its type
 impl TypeChecking for &kir::ExprDef {
-    type Output = Result<tir::ExprDef>;
+    type Output = tir::ExprDef;
 
     fn type_check(self, env: &Env) -> Result<tir::ExprDef> {
-        let Some(ty) = self.ty() else {
-            // no type was found: the body says why (a number above `u128::MAX`),
-            // else it was already reported
-            return Err(self.body().type_check(env).err().unwrap_or_else(reported));
-        };
-        let ty = ty.type_check(env)?;
+        let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
         let body = check(self.body(), env.unfold(&ty), env)?;
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
@@ -130,53 +125,64 @@ impl TypeChecking for &kir::ExprDef {
     }
 }
 
-/// `expr` checked for the type `expected`, unfolded: a number takes it if
-/// it is an unsigned integer type the number fits (else `out_of_range`); a
-/// number for any other type is typed as it is written, the mismatch is
-/// found by the caller
+/// `expr` checked for the type `expected`, unfolded: a number the inference
+/// has not typed (it is written in a type, the inference does not go there)
+/// takes it if it is an unsigned integer type the number fits (else
+/// `out_of_range`); for any other type it has the type the inference gives
+/// it, the mismatch is found by the caller
 fn check(expr: &kir::Expression, expected: tir::Type, env: &Env) -> Result<tir::Expression> {
     match (expr.kind(), expected) {
         (
             kir::ExpressionKind::Constant(kir::Node {
-                value: kir::Constant::Number(n),
+                value: kir::Constant::Number(n, None),
                 span,
             }),
-            tir::Type::Builtin(BuiltinType::Unsigned(ty)),
-        ) => number(n, *span, ty),
+            expected,
+        ) => {
+            let ty = match expected {
+                tir::Type::Builtin(BuiltinType::Unsigned(ty)) => ty,
+                _ => match constant_type(&kir::Constant::Number(n.clone(), None)) {
+                    Some(BuiltinType::Unsigned(ty)) => ty,
+                    // above the largest type: it fits none
+                    _ => return Err(vec![error::out_of_range(n.clone(), Unsigned::U128, *span)]),
+                },
+            };
+            let value = tir::Constant::number(n, ty)
+                .ok_or_else(|| vec![error::out_of_range(n.clone(), ty, *span)])?;
+            Ok(tir::Expression::Constant(tir::Node { value, span: *span }))
+        }
         _ => expr.type_check(env),
     }
 }
 
-/// the expression of the constant `value`, written at `span`
-fn constant(value: tir::Constant, span: Span) -> tir::Expression {
-    tir::Expression::Constant(tir::Node { value, span })
-}
+/// the constant with its type: a number has the one the inference gave it (its
+/// suffix, else the smallest that holds it); without one the inference
+/// failed, its error is reported
+impl TypeChecking for &kir::Node<kir::Constant> {
+    type Output = tir::Node<tir::Constant>;
 
-/// the number `n`, written at `span`, in the type `ty`
-fn number(n: &BUint, span: Span, ty: Unsigned) -> Result<tir::Expression> {
-    tir::Constant::number(n, ty)
-        .map(|value| constant(value, span))
-        .ok_or_else(|| vec![error::out_of_range(n.clone(), ty, span)])
-}
-
-/// the smallest unsigned integer type that holds `n`; above `u128::MAX` there
-/// is none, it does not fit the largest
-fn smallest(n: &BUint, span: Span) -> std::result::Result<Unsigned, Vec<Error>> {
-    Unsigned::smallest(n).ok_or_else(|| vec![error::out_of_range(n.clone(), Unsigned::U128, span)])
+    fn type_check(self, _env: &Env) -> Result<tir::Node<tir::Constant>> {
+        let span = self.span;
+        let value = match &self.value {
+            // no type: the inference failed, its error is reported
+            kir::Constant::Number(_, None) => return Err(reported()),
+            kir::Constant::Number(n, Some(ty)) => tir::Constant::number(n, *ty)
+                .ok_or_else(|| vec![error::out_of_range(n.clone(), *ty, span)])?,
+            kir::Constant::Bool(b) => tir::Constant::Bool(*b),
+            kir::Constant::Character(c) => tir::Constant::Character(*c),
+        };
+        Ok(tir::Node { value, span })
+    }
 }
 
 /// the expression with its type: a variable has the type of its definition,
 /// a number the smallest type that holds it
 impl TypeChecking for &kir::Expression {
-    type Output = Result<tir::Expression>;
+    type Output = tir::Expression;
 
     fn type_check(self, env: &Env) -> Result<tir::Expression> {
         match self.kind() {
-            kir::ExpressionKind::Constant(c) => match &c.value {
-                kir::Constant::Number(n) => number(n, c.span, smallest(n, c.span)?),
-                kir::Constant::Bool(b) => Ok(constant(tir::Constant::Bool(*b), c.span)),
-                kir::Constant::Character(ch) => Ok(constant(tir::Constant::Character(*ch), c.span)),
-            },
+            kir::ExpressionKind::Constant(c) => c.type_check(env).map(tir::Expression::Constant),
             kir::ExpressionKind::Variable(var) => {
                 let ty = env.expr(var.value).cloned().ok_or_else(reported)?;
                 Ok(tir::Expression::Variable(var.clone(), ty))
@@ -194,7 +200,7 @@ impl TypeChecking for &kir::Expression {
 /// the type as given, without error: a use of a type definition `env` has
 /// (none for a broken one, already reported)
 impl TypeChecking for &kir::Type {
-    type Output = Result<tir::TypeAnnotation>;
+    type Output = tir::TypeAnnotation;
 
     fn type_check(self, env: &Env) -> Result<tir::TypeAnnotation> {
         match self.kind() {

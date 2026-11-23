@@ -83,7 +83,9 @@ Each name used, bound to its definition.
 
 The types left out, filled.
 
-None yet.
+| Tag | Error | Why |
+|-----|-------|-----|
+| [INF-002](./errors/INF-002.md) | Number out of range | A number with no type written, above the largest type, `u128::MAX`: no type holds it. |
 
 ## TYP — Type checking
 
