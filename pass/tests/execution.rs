@@ -76,3 +76,32 @@ fn a_global_used_before_its_definition() {
     let ids = ids(0, 1);
     Vm::default().eval(&Expression::Global(ids[0]));
 }
+
+#[test]
+fn a_signed_constant_is_a_signed_value() {
+    let ids = ids(0, 2);
+    let module = Module {
+        globals: vec![global(ids[0], Expression::Constant(Constant::I8(-5)))],
+        main: vec![Output {
+            id: ids[1],
+            expr: Expression::Global(ids[0]),
+        }],
+    };
+    assert_eq!(
+        module.execute(&mut Vm::default()).get(ids[1]),
+        &Value::I8(-5)
+    );
+    let vm = Vm::default();
+    for (c, v) in [
+        (Constant::I16(-1), Value::I16(-1)),
+        (Constant::I32(-1), Value::I32(-1)),
+        (Constant::I64(-1), Value::I64(-1)),
+        (
+            Constant::I128(Box::new(i128::MIN)),
+            Value::I128(Box::new(i128::MIN)),
+        ),
+        (Constant::Isize(-1), Value::Isize(-1)),
+    ] {
+        assert_eq!(vm.eval(&Expression::Constant(c)), v);
+    }
+}

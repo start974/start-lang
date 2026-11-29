@@ -36,6 +36,55 @@ $ startlang run number.snbx
 
 ```
 
+```
+$ startlang run signed.snbx
+-5
+-128
+-5
+127
+-1_000
+-2_147_483_648
+-9_223_372_036_854_775_808
+-170_141_183_460_469_231_731_687_303_715_884_105_728
+-1
+-42
+
+```
+
+```
+$ startlang run signed_out_of_range.snbx
+? 1
+[LOW-004] Error: Number out of range.
+   ╭─[ signed_out_of_range.snbx:1:7 ]
+   │
+ 1 │ #eval 128i8
+   │       ──┬──  
+   │         ╰──── The number 128 does not fit i8, the type of its suffix.
+   │ 
+   │ Help: write a number from -128 to 127, or the suffix of a larger type
+   │ 
+   │ Note: 
+   │       Expected: a number from -128 to 127
+   │       Found:    128
+   │       Recovery: the number is kept
+───╯
+[LOW-004] Error: Number out of range.
+   ╭─[ signed_out_of_range.snbx:2:7 ]
+   │
+ 2 │ #eval -129i8
+   │       ───┬──  
+   │          ╰──── The number -129 does not fit i8, the type of its suffix.
+   │ 
+   │ Help: write a number from -128 to 127, or the suffix of a larger type
+   │ 
+   │ Note: 
+   │       Expected: a number from -128 to 127
+   │       Found:    -129
+   │       Recovery: the number is kept
+───╯
+
+```
+
 ## Variable
 ```
 $ startlang run variable.snbx

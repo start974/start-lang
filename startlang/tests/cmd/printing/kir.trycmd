@@ -50,7 +50,7 @@ type N@0.0 := u16
 
 (* --- expressions --- *)
 (** the answer *)
-def a@0.0 : N@0.0 := 42
+def a@0.0 : N@0.0 := 42u16
 def b@0.1 : bool := (true : bool)
 def c@0.2 : char := 'c'
 def _@0.3 : N@0.0 := a@0.0
