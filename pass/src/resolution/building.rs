@@ -4,6 +4,7 @@
 
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
+use ir::builtin::Integer;
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
@@ -190,7 +191,7 @@ impl Builder<'_, '_> {
                 }
                 _ => kir::Expression::error(var.span),
             },
-            sir::ExpressionKind::Constant(c) => constant(c),
+            sir::ExpressionKind::Constant(c) => kir::Expression::constant(c.clone().map(constant)),
             sir::ExpressionKind::Typed { expr, ty } => {
                 kir::Expression::typed(self.expr(expr, module), self.ty(ty, module))
             }
@@ -223,18 +224,24 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
     }
 }
 
-/// the constant `c`: it has no name to resolve; the suffix of a number is its
-/// type, found by the inference
-fn constant(c: &sir::Node<sir::Constant>) -> kir::Expression {
-    let value = match &c.value {
-        sir::Constant::Bool(b) => kir::Constant::Bool(*b),
-        sir::Constant::Number { .. } => {
-            todo!("kir: a number is a BigInt, with a suffix of any integer")
-        }
-        sir::Constant::Character(ch) => kir::Constant::Character(*ch),
-    };
-    kir::Expression::constant(kir::Node {
-        value,
-        span: c.span,
-    })
+/// the constant `constant`: it has no name to resolve; a number with a suffix
+/// is an integer of its type (the lexer reads it up to the largest of its type,
+/// it fits), without one it has no type yet, found by the inference
+fn constant(constant: sir::Constant) -> kir::Constant {
+    match constant {
+        sir::Constant::Bool(b) => kir::Constant::Bool(b),
+        sir::Constant::Number {
+            value,
+            suffix: Some(Integer::Signed(ty)),
+        } => kir::Constant::signed(&value, ty),
+        sir::Constant::Number {
+            value,
+            suffix: Some(Integer::Unsigned(ty)),
+        } => kir::Constant::unsigned(&value.to_biguint().unwrap(), ty),
+        sir::Constant::Number {
+            value,
+            suffix: None,
+        } => value.into(),
+        sir::Constant::Character(c) => kir::Constant::Character(c),
+    }
 }

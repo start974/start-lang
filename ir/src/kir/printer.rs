@@ -6,7 +6,6 @@
 //! document annotated with what each piece is (`Ann`); a `Printer` lays it
 //! out and gives each annotation its look.
 
-use crate::builtin::Unsigned;
 use crate::kir::{
     Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module, Names,
     Type, TypeDef, TypeKind, reference,
@@ -83,16 +82,30 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
 // Expressions and types
 // ============================================================================
 
+/// the integer `n` and the type it is written in
+fn number<'a>(n: &impl std::fmt::Display, ty: &str) -> Doc<'a> {
+    text(format!("{n}{ty}"), Ann::Number)
+}
+
 impl Pretty for Constant {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
         match self {
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-            Constant::Number(n, suffix) => {
-                let suffix = suffix.map_or("", Unsigned::source_name);
-                text(format!("{n}{suffix}"), Ann::Number)
-            }
+            Constant::Number(n) => number(n, ""),
+            Constant::I8(n) => number(n, "i8"),
+            Constant::I16(n) => number(n, "i16"),
+            Constant::I32(n) => number(n, "i32"),
+            Constant::I64(n) => number(n, "i64"),
+            Constant::I128(n) => number(n, "i128"),
+            Constant::Isize(n) => number(n, "isize"),
+            Constant::U8(n) => number(n, "u8"),
+            Constant::U16(n) => number(n, "u16"),
+            Constant::U32(n) => number(n, "u32"),
+            Constant::U64(n) => number(n, "u64"),
+            Constant::U128(n) => number(n, "u128"),
+            Constant::Usize(n) => number(n, "usize"),
             Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }

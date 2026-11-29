@@ -46,7 +46,9 @@ impl Inferring for kir::Module {
 /// is above `u128::MAX`
 pub fn constant_type(constant: &kir::Constant) -> Option<BuiltinType> {
     match constant {
-        kir::Constant::Number(n, None) => Unsigned::smallest(n).map(BuiltinType::from),
+        kir::Constant::Number(_) => {
+            todo!("inference: the smallest type that holds a number without type")
+        }
         constant => constant.ty(),
     }
 }
@@ -56,22 +58,8 @@ pub fn constant_type(constant: &kir::Constant) -> Option<BuiltinType> {
 impl Inferring for kir::Node<kir::Constant> {
     fn infer(self, _env: &Env) -> Partial<kir::Node<kir::Constant>, Error> {
         match self.value {
-            kir::Constant::Number(n, None) => {
-                match constant_type(&kir::Constant::Number(n.clone(), None)) {
-                    Some(BuiltinType::Unsigned(ty)) => Partial::ok(kir::Node {
-                        value: kir::Constant::Number(n, Some(ty)),
-                        span: self.span,
-                    }),
-                    _ => {
-                        let err = OutOfRange::new(n.clone(), self.span);
-                        let value = kir::Constant::Number(n, None);
-                        Partial::ok(kir::Node {
-                            value,
-                            span: self.span,
-                        })
-                        .with_error(err.into())
-                    }
-                }
+            kir::Constant::Number(_) => {
+                todo!("inference: give a type to a number without type")
             }
             _ => Partial::ok(self),
         }

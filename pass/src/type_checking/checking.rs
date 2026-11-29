@@ -134,23 +134,11 @@ fn check(expr: &kir::Expression, expected: tir::Type, env: &Env) -> Result<tir::
     match (expr.kind(), expected) {
         (
             kir::ExpressionKind::Constant(kir::Node {
-                value: kir::Constant::Number(n, None),
-                span,
+                value: kir::Constant::Number(_),
+                ..
             }),
-            expected,
-        ) => {
-            let ty = match expected {
-                tir::Type::Builtin(BuiltinType::Unsigned(ty)) => ty,
-                _ => match constant_type(&kir::Constant::Number(n.clone(), None)) {
-                    Some(BuiltinType::Unsigned(ty)) => ty,
-                    // above the largest type: it fits none
-                    _ => return Err(vec![error::out_of_range(n.clone(), Unsigned::U128, *span)]),
-                },
-            };
-            let value = tir::Constant::number(n, ty)
-                .ok_or_else(|| vec![error::out_of_range(n.clone(), ty, *span)])?;
-            Ok(tir::Expression::Constant(tir::Node { value, span: *span }))
-        }
+            _,
+        ) => todo!("type checking: a number of a BigInt takes the type expected"),
         _ => expr.type_check(env),
     }
 }
@@ -165,11 +153,12 @@ impl TypeChecking for &kir::Node<kir::Constant> {
         let span = self.span;
         let value = match &self.value {
             // no type: the inference failed, its error is reported
-            kir::Constant::Number(_, None) => return Err(reported()),
-            kir::Constant::Number(n, Some(ty)) => tir::Constant::number(n, *ty)
-                .ok_or_else(|| vec![error::out_of_range(n.clone(), *ty, span)])?,
+            kir::Constant::Number(_) => {
+                return Err(reported());
+            }
             kir::Constant::Bool(b) => tir::Constant::Bool(*b),
             kir::Constant::Character(c) => tir::Constant::Character(*c),
+            _ => todo!("type checking: an integer of its type"),
         };
         Ok(tir::Node { value, span })
     }
