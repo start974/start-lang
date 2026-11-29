@@ -276,7 +276,7 @@ fn number_in<'src>(
             let (digits, invalid) = digits_of(written, base.radix());
             check_digits(emitter, base, span, rest, &digits, invalid);
             Number {
-                // TODO: `lowering` checks that the value fits the type of its suffix
+                // `lowering` checks that the value fits the type of its suffix
                 value: BigUint::parse_bytes(digits.as_bytes(), base.radix()).unwrap_or_default(),
                 suffix,
                 text: e.slice().to_string(),

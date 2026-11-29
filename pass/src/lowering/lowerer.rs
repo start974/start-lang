@@ -1,10 +1,12 @@
-use super::error::{CommandOutsideASandbox, WorkInProgress};
+use super::error::{CommandOutsideASandbox, OutOfRange, WorkInProgress};
 use super::{Error, Lowering};
 use diagnostic::Partial;
+use ir::builtin::Integer;
 use ir::location::{FileKind, Span, Spanned};
 use ir::sir::Node;
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
+use num_bigint::BigInt;
 
 /// its documentation and every command, in source order; in a file of code, a
 /// command other than a definition is an error (002), left out
@@ -86,22 +88,24 @@ impl Lowering for pir::Command {
     fn lower(&self) -> Partial<sir::Command, Error> {
         match self {
             pir::Command::ExpressionDefinition { keyword, def } => def.body.lower().map(|body| {
-                sir::Command::Definition(sir::Definition::Expression(Box::new(
-                    sir::ExpressionDefinition {
-                        doc: documentation(keyword),
-                        pattern: pattern(&def.pattern),
-                        ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
-                        body,
-                    },
-                )))
+                let def: sir::Definition = sir::ExpressionDefinition {
+                    doc: documentation(keyword),
+                    pattern: pattern(&def.pattern),
+                    ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
+                    body,
+                }
+                .into();
+                def.into()
             }),
-            pir::Command::TypeDefinition { keyword, def } => Partial::ok(sir::Command::Definition(
-                sir::Definition::Type(Box::new(sir::TypeDefinition {
+            pir::Command::TypeDefinition { keyword, def } => {
+                let def: sir::Definition = sir::TypeDefinition {
                     doc: documentation(keyword),
                     name: (&def.name).into(),
                     ty: ty(&def.ty),
-                })),
-            )),
+                }
+                .into();
+                Partial::ok(def.into())
+            }
             pir::Command::Eval { expr, .. } => expr.lower().map(sir::Command::Eval),
             pir::Command::TypeOf { expr, .. } => expr.lower().map(sir::Command::TypeOf),
             pir::Command::Help { var, .. } => Partial::ok(sir::Command::Help(var.as_ref().into())),
@@ -157,28 +161,60 @@ fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
     }
 }
 
+/// the error (004) if `value` does not fit the type of its suffix `ty`; the
+/// number itself is kept
+fn check(value: &BigInt, ty: Option<Integer>, span: Span) -> Partial<(), Error> {
+    match ty {
+        Some(ty) if !ty.holds(value) => {
+            Partial::err(Error::OutOfRange(OutOfRange::new(value.clone(), ty, span)))
+        }
+        _ => Partial::ok(()),
+    }
+}
+
+/// `node`, a number checked against its suffix
+fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
+    match &node.value {
+        sir::Constant::Number { value, suffix } => check(value, *suffix, node.span).map(|()| node),
+        _ => Partial::ok(node),
+    }
+}
+
+/// the operand of a minus: a number is not checked yet, the minus may bring it
+/// back into its type (`-128i8`)
+fn operand(expr: &pir::Expression) -> Partial<sir::Expression, Error> {
+    match expr {
+        pir::Expression::Constant(c) => Partial::ok(sir::Expression::Constant(constant(c))),
+        pir::Expression::Paren(paren) => operand(&paren.inner),
+        expr => expr.lower(),
+    }
+}
+
 /// `op operand` lowered, at `span`: `sir` has no operator, a `-` on a number is
-/// the negative number; on anything else it is an error (003), the minus left
-/// out
+/// the negative number, checked against its suffix; on anything else it is an
+/// error (003), the minus left out
 fn unary(
     op: &pir::expression::UnOp,
     operand: &pir::Expression,
     span: Span,
 ) -> Partial<sir::Expression, Error> {
-    operand.lower().and_then(|operand| match (op, operand) {
+    self::operand(operand).and_then(|operand| match (op, operand) {
         (
             pir::expression::UnOp::Minus,
             sir::Expression::Constant(Node {
                 value: sir::Constant::Number { value, suffix },
                 ..
             }),
-        ) => Partial::<_, Error>::ok(sir::Expression::Constant(Node {
-            value: sir::Constant::Number {
-                value: -value,
-                suffix,
-            },
-            span,
-        })),
+        ) => {
+            // the negative number is what is checked: `-128i8` fits `i8`
+            let value = -value;
+            check(&value, suffix, span).map(|()| {
+                sir::Expression::Constant(Node {
+                    value: sir::Constant::Number { value, suffix },
+                    span,
+                })
+            })
+        }
         (pir::expression::UnOp::Minus, operand) => {
             Partial::ok(operand).with_error(Error::WorkInProgress(WorkInProgress::new(span)))
         }
@@ -192,7 +228,7 @@ impl Lowering for pir::Expression {
     fn lower(&self) -> Partial<sir::Expression, Error> {
         match self {
             pir::Expression::Variable(var) => Partial::ok(sir::Expression::Variable(var.into())),
-            pir::Expression::Constant(c) => Partial::ok(sir::Expression::Constant(constant(c))),
+            pir::Expression::Constant(c) => checked(constant(c)).map(sir::Expression::Constant),
             pir::Expression::Paren(paren) => paren.inner.lower(),
             pir::Expression::UnOp { op, expr } => unary(&op.value, expr, op.span() + expr.span()),
             pir::Expression::Typed { expr, ty: t, .. } => {

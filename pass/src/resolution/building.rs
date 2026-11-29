@@ -225,8 +225,8 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
 }
 
 /// the constant `constant`: it has no name to resolve; a number with a suffix
-/// is an integer of its type (the lexer reads it up to the largest of its type,
-/// it fits), without one it has no type yet, found by the inference
+/// is an integer of its type (the `lowering` checked that it fits), without one
+/// it has no type yet, found by the inference
 fn constant(constant: sir::Constant) -> kir::Constant {
     match constant {
         sir::Constant::Bool(b) => kir::Constant::Bool(b),

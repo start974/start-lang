@@ -67,6 +67,7 @@ The commands checked against the kind of the file, and what the lowering does no
 |-----|-------|-----|
 | [LOW-002](./errors/LOW-002.md) | Command outside a sandbox | A command (`#eval`, `#check`, `#help`) in a file of code: a `.scod` holds definitions only. |
 | [LOW-003](./errors/LOW-003.md) | Work in progress | A unary minus on something other than a number (`-a`): the minus is left out. |
+| [LOW-004](./errors/LOW-004.md) | Number out of range | A number with a suffix that does not fit its type (`256u8`, `-5u8`): the number is kept. |
 
 ## RES — Resolution
 

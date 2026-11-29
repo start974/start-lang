@@ -337,3 +337,44 @@ fn a_minus_on_something_else_is_an_error_and_left_out() {
     assert!(matches!(cmds.pop(), Some(sir::Command::Eval(e))
         if matches!(e, sir::Expression::Variable(_))));
 }
+
+#[test]
+fn a_number_is_checked_against_its_suffix() {
+    let codes = |src: &str| {
+        let errors: Vec<_> = lowered(FileKind::Sandbox, src).into();
+        errors.iter().map(|err| err.code()).collect::<Vec<_>>()
+    };
+    // the largest and the smallest of the type fit, the minus brings 128 back
+    for src in [
+        "#eval 255u8",
+        "#eval 127i8",
+        "#eval -128i8",
+        "#eval -(128i8)",
+        "#eval 0x7FFF_FFFFi32",
+    ] {
+        assert_eq!(codes(src), [], "{src}");
+    }
+    // above the largest, below the smallest, a negative unsigned
+    for src in [
+        "#eval 256u8",
+        "#eval 128i8",
+        "#eval -129i8",
+        "#eval -5u8",
+        "#eval --128i8",
+    ] {
+        assert_eq!(codes(src), [4], "{src}");
+    }
+}
+
+#[test]
+fn a_number_out_of_its_suffix_is_kept() {
+    assert_eq!(printed_with_errors("#eval 256u8"), "eval 256u8");
+    assert_eq!(printed_with_errors("#eval -5u8"), "eval -5u8");
+    assert_eq!(printed_with_errors("#eval -200i8"), "eval -200i8");
+}
+
+/// `src` lowered with its errors, then printed
+fn printed_with_errors(src: &str) -> String {
+    let (file, _): (_, Vec<_>) = lowered(FileKind::Sandbox, src).into();
+    Plain.string_of(&file)
+}

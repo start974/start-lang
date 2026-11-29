@@ -33,6 +33,14 @@ impl Integer {
         }
     }
 
+    /// the smallest value of the type (for `isize`, the one of the host)
+    pub fn min(self) -> i128 {
+        match self {
+            Integer::Signed(signed) => signed.min(),
+            Integer::Unsigned(_) => 0,
+        }
+    }
+
     /// the largest value of the type (for `isize` and `usize`, the one of the host)
     pub fn max(self) -> u128 {
         match self {

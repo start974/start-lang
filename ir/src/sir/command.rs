@@ -11,6 +11,18 @@ pub enum Definition {
     Type(Box<TypeDefinition>),
 }
 
+impl From<ExpressionDefinition> for Definition {
+    fn from(def: ExpressionDefinition) -> Definition {
+        Definition::Expression(Box::new(def))
+    }
+}
+
+impl From<TypeDefinition> for Definition {
+    fn from(def: TypeDefinition) -> Definition {
+        Definition::Type(Box::new(def))
+    }
+}
+
 // ============================================================================
 // Command
 // ============================================================================
@@ -23,4 +35,10 @@ pub enum Command {
     TypeOf(Expression),
     /// the name asked for
     Help(Node<String>),
+}
+
+impl From<Definition> for Command {
+    fn from(def: Definition) -> Command {
+        Command::Definition(def)
+    }
 }
