@@ -1,7 +1,6 @@
 //! `ExprDef`: an expression declared, then defined
 
 use crate::AnyScope;
-use bignum::BUint;
 use ir::builtin::{BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
@@ -10,6 +9,7 @@ use ir::kir::{
 };
 use ir::kir::{ExprHelp, NameKind};
 use ir::location::{SourceId, Span, Spanned as _};
+use num_bigint::BigUint;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {
@@ -19,7 +19,7 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 }
 
 fn three(start: u32, end: u32) -> Expression {
-    Expression::constant(node(Constant::Number(BUint::from(3u8), None), start, end))
+    Expression::constant(node(Constant::Number(BigUint::from(3u8), None), start, end))
 }
 
 #[test]

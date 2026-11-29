@@ -1,5 +1,5 @@
 use crate::builtin::{BuiltinType, Unsigned};
-use bignum::BUint;
+use num_bigint::BigUint;
 
 // ============================================================================
 // Constant
@@ -24,7 +24,7 @@ pub enum Constant {
 
 impl Constant {
     /// the number `number` in the type `ty`; none if it does not fit
-    pub fn number(number: &BUint, ty: Unsigned) -> Option<Constant> {
+    pub fn number(number: &BigUint, ty: Unsigned) -> Option<Constant> {
         if !ty.holds(number) {
             return None;
         }

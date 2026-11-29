@@ -1,19 +1,19 @@
 use super::TAG;
-use bignum::BUint;
 use diagnostic::{Diagnostic, Message};
 use ir::builtin::Unsigned;
 use ir::location::{Span, Spanned};
+use num_bigint::BigUint;
 
 /// the number `value` is above the largest type, so no type is found for it
 /// (002)
 #[derive(Debug, Clone)]
 pub struct OutOfRange {
     span: Span,
-    value: BUint,
+    value: BigUint,
 }
 
 impl OutOfRange {
-    pub(in crate::inference) fn new(value: BUint, span: Span) -> Self {
+    pub(in crate::inference) fn new(value: BigUint, span: Span) -> Self {
         OutOfRange { span, value }
     }
 }

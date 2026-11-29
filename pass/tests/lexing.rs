@@ -1,11 +1,11 @@
 //! `Lexing`: the tokens of a source, its errors read by `Diagnostic`
 
-use bignum::BUint;
 use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic as _, Message};
 use ir::location::{FileKind, SourceId, Spanned as _};
 use ir::token::{Comment, DocComment, Number, Token, TokenKind, TokenStream, Trivia};
+use num_bigint::BigUint;
 use pass::lexing::{Error, Lexing};
 
 /// `text` lexed, with its errors
@@ -576,7 +576,7 @@ fn a_number_above_its_suffix_is_read_as_the_largest() {
         Some("the number is read as the largest of its type")
     );
     assert!(matches!(&tokens[0].value, TokenKind::Number(n)
-        if n.value == 255u8 && n.suffix == Some(Unsigned::U8)));
+        if n.value == BigUint::from(255u8) && n.suffix == Some(Unsigned::U8)));
     // the largest value fits, and a number with no suffix has no largest
     assert!(lexed("255u8").errors.is_empty());
     assert!(lexed("0xFFFF_FFFFu32").errors.is_empty());
@@ -610,7 +610,7 @@ fn a_number_is_read_whole() {
         ("18446744073709551616", 18446744073709551616),
     ] {
         assert!(
-            matches!(&tokens(text)[0], TokenKind::Number(n) if n.value == BUint::from(expected)),
+            matches!(&tokens(text)[0], TokenKind::Number(n) if n.value == BigUint::from(expected)),
             "{text}"
         );
     }

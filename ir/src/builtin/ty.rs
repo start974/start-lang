@@ -1,4 +1,4 @@
-use bignum::BUint;
+use num_bigint::BigUint;
 
 // ============================================================================
 // Builtin Type
@@ -88,15 +88,15 @@ impl Unsigned {
         }
     }
 
-    /// whether the number of bytes of `value` is at most the one of the type:
+    /// whether the number of bits of `value` is at most the ones of the type:
     /// it fits
-    pub fn holds(self, value: &BUint) -> bool {
-        value.size() <= self.size()
+    pub fn holds(self, value: &BigUint) -> bool {
+        value.bits() <= self.size() as u64 * 8
     }
 
     /// the smallest of `u8` … `u128` that holds `value` (never `usize`);
     /// none if it is above `u128::MAX`
-    pub fn smallest(value: &BUint) -> Option<Unsigned> {
+    pub fn smallest(value: &BigUint) -> Option<Unsigned> {
         [
             Unsigned::U8,
             Unsigned::U16,

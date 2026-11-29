@@ -39,10 +39,7 @@ fn smallest_unsigned_holding_a_number() {
 
 #[test]
 fn unsigned_holds_a_number_of_its_bytes() {
-    let number = |s: &str| s.parse::<bignum::BUint>().unwrap();
-    assert_eq!(number("0").size(), 0);
-    assert_eq!(number("255").size(), 1);
-    assert_eq!(number("256").size(), 2);
+    let number = |s: &str| s.parse::<num_bigint::BigUint>().unwrap();
     assert!(Unsigned::U8.holds(&number("255")));
     assert!(!Unsigned::U8.holds(&number("256")));
     assert!(Unsigned::U128.holds(&number("340282366920938463463374607431768211455")));

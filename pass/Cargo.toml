@@ -5,10 +5,10 @@ edition = "2024"
 
 [dependencies]
 diagnostic = { path = "../diagnostic" }
-bignum = { path = "../bignum" }
 ir = { path = "../ir" }
 location = { path = "../location" }
 pretty = "0.12.5"
 
 chumsky = "0.12.0"
 pulldown-cmark = { version = "0.13.6", default-features = false }
+num-bigint = "0.5.1"

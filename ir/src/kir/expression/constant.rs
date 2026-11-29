@@ -1,5 +1,5 @@
 use crate::builtin::{BuiltinType, Unsigned};
-use bignum::BUint;
+use num_bigint::BigUint;
 
 // ============================================================================
 // Constant
@@ -12,7 +12,7 @@ pub enum Constant {
     /// `true`, `false`
     Bool(bool),
     /// the value of the number, and the type of its suffix (`42u8`)
-    Number(BUint, Option<Unsigned>),
+    Number(BigUint, Option<Unsigned>),
     Character(char),
 }
 

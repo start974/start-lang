@@ -1,13 +1,13 @@
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use crate::lexing::error::{Custom, TOKEN};
-use bignum::BUint;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
 use ir::builtin::Unsigned;
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
+use num_bigint::BigUint;
 use std::num::IntErrorKind;
 
 // ===========================================================================
@@ -229,26 +229,26 @@ fn split_suffix(rest: &str) -> (&str, Option<Unsigned>) {
     )
 }
 
-/// the number of `digits` in base `radix`, as a `BUint`: read by the parser of
+/// the number of `digits` in base `radix`, as a `BigUint`: read by the parser of
 /// the type of the `suffix` (`u8::from_str_radix` for `u8`), else by the one of
-/// `BUint`. No digit, or an invalid one, is read as 0 (reported by the
+/// `BigUint`. No digit, or an invalid one, is read as 0 (reported by the
 /// caller); a number above the largest of the suffix is the error `Err(ty)`.
-fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BUint, Unsigned> {
+fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BigUint, Unsigned> {
     let Some(ty) = suffix else {
-        return Ok(BUint::from_str_radix(digits, radix).unwrap_or_else(|_| BUint::from(0u8)));
+        return Ok(BigUint::parse_bytes(digits.as_bytes(), radix).unwrap_or_default());
     };
     let read = match ty {
-        Unsigned::U8 => u8::from_str_radix(digits, radix).map(BUint::from),
-        Unsigned::U16 => u16::from_str_radix(digits, radix).map(BUint::from),
-        Unsigned::U32 => u32::from_str_radix(digits, radix).map(BUint::from),
-        Unsigned::U64 => u64::from_str_radix(digits, radix).map(BUint::from),
-        Unsigned::U128 => u128::from_str_radix(digits, radix).map(BUint::from),
-        Unsigned::Usize => usize::from_str_radix(digits, radix).map(BUint::from),
+        Unsigned::U8 => u8::from_str_radix(digits, radix).map(BigUint::from),
+        Unsigned::U16 => u16::from_str_radix(digits, radix).map(BigUint::from),
+        Unsigned::U32 => u32::from_str_radix(digits, radix).map(BigUint::from),
+        Unsigned::U64 => u64::from_str_radix(digits, radix).map(BigUint::from),
+        Unsigned::U128 => u128::from_str_radix(digits, radix).map(BigUint::from),
+        Unsigned::Usize => usize::from_str_radix(digits, radix).map(BigUint::from),
     };
     match read {
         Ok(value) => Ok(value),
         Err(err) if *err.kind() == IntErrorKind::PosOverflow => Err(ty),
-        Err(_) => Ok(BUint::from(0u8)),
+        Err(_) => Ok(BigUint::from(0u8)),
     }
 }
 
@@ -266,7 +266,7 @@ fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BUint, 
 fn number_in<'src>(
     prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
     base: Base,
-) -> impl Parser<'src, &'src str, (BUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
+) -> impl Parser<'src, &'src str, (BigUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
     let rest = any()
         .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
         .repeated()
@@ -287,7 +287,7 @@ fn number_in<'src>(
             }
             let value = read_as(suffix, &digits, base.radix()).unwrap_or_else(|ty| {
                 emitter.emit(Rich::custom(span, Custom::TooLarge(ty).message()));
-                BUint::from(ty.max())
+                BigUint::from(ty.max())
             });
             (value, suffix)
         })
@@ -302,7 +302,7 @@ fn number_in<'src>(
 ///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
 pub fn number<'src>()
--> impl Parser<'src, &'src str, (BUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
+-> impl Parser<'src, &'src str, (BigUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
     let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
     choice((
         number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),
