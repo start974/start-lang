@@ -1,6 +1,6 @@
 //! `Env`: a sub env sees its parent
 
-use ir::builtin::Unsigned;
+use ir::builtin::{Integer, Unsigned};
 use ir::kir;
 use ir::kir::{ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span};
@@ -23,7 +23,7 @@ fn a_sub_env_sees_its_parent() {
     let a = module.declare_expr(name("a"));
     let t = module.declare_type(name("T"));
     let (unsigned, char_) = (
-        tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)),
+        tir::Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
         tir::Type::Builtin(BuiltinType::Char),
     );
     let mut env = Env::default();

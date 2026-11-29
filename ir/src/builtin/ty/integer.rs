@@ -1,4 +1,4 @@
-use super::{Signed, Type, Unsigned};
+use super::{Signed, Unsigned};
 use num_bigint::BigInt;
 
 /// an integer type, signed or not: the type a number can be written in
@@ -77,14 +77,5 @@ impl From<Signed> for Integer {
 impl From<Unsigned> for Integer {
     fn from(unsigned: Unsigned) -> Integer {
         Integer::Unsigned(unsigned)
-    }
-}
-
-impl From<Integer> for Type {
-    fn from(integer: Integer) -> Type {
-        match integer {
-            Integer::Signed(signed) => Type::Signed(signed),
-            Integer::Unsigned(unsigned) => Type::Unsigned(unsigned),
-        }
     }
 }

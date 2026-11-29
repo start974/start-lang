@@ -1,7 +1,7 @@
 //! `pir`: the code as written, printed back with its comments; the span of
 //! each node
 
-use ir::builtin::Unsigned;
+use ir::builtin::{Integer, Unsigned};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::pir::command;
 use ir::pir::expression::Colon;
@@ -51,7 +51,11 @@ fn def_a() -> Command {
             pattern: name("a", 4).into(),
             typed_by: Some(TypedBy {
                 colon: tok(Colon, 6, 7),
-                ty: Type::Builtin(tok(BuiltinType::Unsigned(Unsigned::U8), 8, 11)),
+                ty: Type::Builtin(tok(
+                    BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+                    8,
+                    11,
+                )),
             }),
             eq_def: tok(EqDef, 12, 14),
             body,

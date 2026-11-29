@@ -4,7 +4,6 @@
 mod graph;
 
 use diagnostic::Diagnostic as _;
-use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::kir::{Documented as _, Named as _, NamedStore as _};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};

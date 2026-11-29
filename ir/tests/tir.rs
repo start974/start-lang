@@ -1,6 +1,6 @@
 //! `tir`: a typed module, its definitions, its commands
 
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::tir::printer::{In, Plain, Printer};
@@ -30,7 +30,9 @@ struct Types;
 
 impl TypeEnv for Types {
     fn ty(&self, _: TypeId) -> Option<&Type> {
-        Some(&Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)))
+        Some(&Type::Builtin(BuiltinType::Integer(Integer::Unsigned(
+            Unsigned::U8,
+        ))))
     }
 }
 
@@ -44,7 +46,8 @@ fn definitions_by_id_printed_as_given() {
     let b = ids.declare_expr(node("b".to_string()));
     let eval = ids.declare_expr(Name::fresh());
     let mut m = Module::new(ModuleId(0), source()).with_doc(vec!["m".to_string()].into());
-    let unsigned = TypeAnnotation::Builtin(node(BuiltinType::Unsigned(Unsigned::U8)));
+    let unsigned =
+        TypeAnnotation::Builtin(node(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))));
     let of_t = TypeAnnotation::Variable(node(t));
     let name = |name: &str| Name::from(node(name.to_string()));
     m.ty(TypeDef::new(t, name("T"), unsigned).with_doc(doc.clone()));
@@ -95,7 +98,7 @@ fn definitions_by_id_printed_as_given() {
     assert_eq!(Plain.string_of(&help(b)), "b : T");
     assert_eq!(
         m[b].ty(),
-        Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+        Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)))
     );
     let help = |id| TypeHelp {
         def: &m[id],
@@ -116,7 +119,7 @@ fn a_body_of_another_type_refused() {
         refused.err(),
         Some(Mismatch {
             expected: Type::Builtin(BuiltinType::Char),
-            found: Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)),
+            found: Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
             span: Span::default(),
         })
     );
@@ -207,7 +210,7 @@ fn a_type_given_at_the_span_of_its_node() {
     });
     assert_eq!(given.span(), Span::new(1, 5));
     let types = [
-        BuiltinType::Unsigned(Unsigned::U8),
+        BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
         BuiltinType::Bool,
         BuiltinType::Char,
     ]
@@ -236,5 +239,8 @@ fn a_number_in_a_signed_or_unsigned_type() {
     assert_eq!(number(-129, Signed::I8.into()), None);
     assert_eq!(number(255, Unsigned::U8.into()), Some(Constant::U8(255)));
     assert_eq!(number(-1, Unsigned::U8.into()), None);
-    assert_eq!(Constant::I16(-1).ty(), BuiltinType::Signed(Signed::I16));
+    assert_eq!(
+        Constant::I16(-1).ty(),
+        BuiltinType::Integer(Integer::Signed(Signed::I16))
+    );
 }

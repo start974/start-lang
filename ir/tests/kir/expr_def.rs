@@ -1,7 +1,7 @@
 //! `ExprDef`: an expression declared, then defined
 
 use crate::AnyScope;
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
@@ -30,7 +30,11 @@ fn an_expression_declared_then_defined() {
     module.set_doc_of(id, doc.clone());
     module.type_expr(
         id,
-        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 4, 7)),
+        Type::builtin(node(
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+            4,
+            7,
+        )),
     );
     module.define_expr(id, three(11, 12));
     module.command(Command::define_expr(&module, id));
@@ -91,7 +95,11 @@ fn help_its_type_as_written_then_its_doc() {
     module.set_doc_of(a, vec!["d".to_string()].into());
     module.type_expr(
         a,
-        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 4, 7)),
+        Type::builtin(node(
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+            4,
+            7,
+        )),
     );
     module.define_expr(a, three(11, 12));
     let b = module.declare_expr(node("b".to_string(), 13, 14));
@@ -109,7 +117,7 @@ fn help_its_type_as_written_then_its_doc() {
     assert_eq!(
         module[a].ty(),
         Some(&Type::builtin(node(
-            BuiltinType::Unsigned(Unsigned::U8),
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
             4,
             7
         )))

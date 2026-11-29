@@ -7,7 +7,6 @@ use super::env::Env;
 use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
 use diagnostic::{ResultErrors as _, all};
-use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
@@ -115,7 +114,7 @@ impl TypeChecking for &kir::ExprDef {
 
     fn type_check(self, env: &Env) -> Result<tir::ExprDef> {
         let ty = self.ty().ok_or_else(reported)?.type_check(env)?;
-        let body = check(self.body(), env.unfold(&ty), env)?;
+        let body = self.body().type_check(env)?;
         let def = tir::ExprDef::new(self.id(), self.name_node().clone(), body)
             .with_ty(ty, env)
             .map_err(|m| vec![error::unexpected_type(&m.expected, &m.found, m.span)])?
@@ -124,42 +123,37 @@ impl TypeChecking for &kir::ExprDef {
     }
 }
 
-/// `expr` checked for the type `expected`, unfolded: a number the inference
-/// has not typed (it is written in a type, the inference does not go there)
-/// takes it if it is an unsigned integer type the number fits (else
-/// `out_of_range`); for any other type it has the type the inference gives
-/// it, the mismatch is found by the caller
-fn check(expr: &kir::Expression, expected: tir::Type, env: &Env) -> Result<tir::Expression> {
-    match (expr, expected) {
-        (
-            kir::Expression::Constant(kir::Node {
-                value: kir::Constant::Number(_),
-                ..
-            }),
-            _,
-        ) => todo!("type checking: a number of a BigInt takes the type expected"),
-        _ => expr.type_check(env),
-    }
-}
-
-/// the constant with its type: a number has the one the inference gave it (its
-/// suffix, else the smallest that holds it); without one the inference
-/// failed, its error is reported
+/// the constant with its type: an integer has its own (the suffix, or the
+/// type the inference gave); a number without one has none, the inference
+/// failed and its error is reported
 impl TypeChecking for &kir::Node<kir::Constant> {
     type Output = tir::Node<tir::Constant>;
 
     fn type_check(self, _env: &Env) -> Result<tir::Node<tir::Constant>> {
-        let span = self.span;
+        use kir::Constant as K;
+        use tir::Constant as T;
         let value = match &self.value {
             // no type: the inference failed, its error is reported
-            kir::Constant::Number(_) => {
-                return Err(reported());
-            }
-            kir::Constant::Bool(b) => tir::Constant::Bool(*b),
-            kir::Constant::Character(c) => tir::Constant::Character(*c),
-            _ => todo!("type checking: an integer of its type"),
+            K::Number(_) => return Err(reported()),
+            K::Bool(b) => T::Bool(*b),
+            K::Character(c) => T::Character(*c),
+            K::I8(n) => T::I8(*n),
+            K::I16(n) => T::I16(*n),
+            K::I32(n) => T::I32(*n),
+            K::I64(n) => T::I64(*n),
+            K::I128(n) => T::I128(n.clone()),
+            K::Isize(n) => T::Isize(*n),
+            K::U8(n) => T::U8(*n),
+            K::U16(n) => T::U16(*n),
+            K::U32(n) => T::U32(*n),
+            K::U64(n) => T::U64(*n),
+            K::U128(n) => T::U128(n.clone()),
+            K::Usize(n) => T::Usize(*n),
         };
-        Ok(tir::Node { value, span })
+        Ok(tir::Node {
+            value,
+            span: self.span,
+        })
     }
 }
 
@@ -178,7 +172,7 @@ impl TypeChecking for &kir::Expression {
             kir::Expression::Typed { expr, ty } => {
                 let ty = ty.type_check(env)?;
                 let ty = env.unfold(&ty);
-                restrict(check(expr, ty, env)?, ty, env)
+                restrict(expr.type_check(env)?, ty, env)
             }
             kir::Expression::Error(_) => Err(reported()),
         }

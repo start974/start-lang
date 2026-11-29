@@ -1,6 +1,6 @@
 //! `Type`: each kind, built in its scope
 
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeKind, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
@@ -27,7 +27,11 @@ fn module() -> (Module, TypeId) {
     let n = module.declare_type(node("N".to_string(), 0, 1));
     module.define_type(
         n,
-        Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 5, 8)),
+        Type::builtin(node(
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+            5,
+            8,
+        )),
     );
     module.define();
     (module, n)
@@ -36,7 +40,11 @@ fn module() -> (Module, TypeId) {
 #[test]
 fn a_builtin_as_written() {
     let (module, _) = module();
-    let unsigned = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 3, 6));
+    let unsigned = Type::builtin(node(
+        BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+        3,
+        6,
+    ));
     let shown = In {
         value: &unsigned,
         names: &module,

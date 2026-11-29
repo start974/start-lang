@@ -127,20 +127,20 @@ $ startlang run many_error_def.snbx
 ## Number out of range
 ```
 $ startlang run out_of_range.snbx
-? 3
-[TYP-003] Error: Number out of range.
+? 2
+[INF-002] Error: Number out of range.
    ╭─[ out_of_range.snbx:2:15 ]
    │
  2 │ def b : u8 := 256
    │               ─┬─  
    │                ╰─── The number 256 does not fit u8.
    │ 
-   │ Help: write a number up to 255, or a larger type
+   │ Help: write a number from 0 to 255, or another type
    │ 
    │ Note: 
-   │       Expected: a number up to 255
+   │       Expected: a number from 0 to 255
    │       Found:    256
-   │       Recovery: the command is left out
+   │       Recovery: the number has no type
 ───╯
 
 ```

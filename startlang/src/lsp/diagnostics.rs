@@ -10,7 +10,7 @@ use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;
 use pass::common;
 use pass::execution::{Executing as _, Vm};
-use pass::inference::{Env, Inferring as _};
+use pass::inference::{Env, Infer as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
@@ -48,7 +48,9 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         .map_errors(Error::from)
         .into();
     // inference
-    let (kir, inferring): (_, Vec<_>) = (kir.infer(&Env::default())).map_errors(Error::from).into();
+    let (kir, inferring): (_, Vec<_>) = (kir.infer_forward(&Env::default()))
+        .map_errors(Error::from)
+        .into();
     // the errors of the first pass that fails only: no cascade
     let errs = [parsing, lowering, resolving, inferring]
         .into_iter()

@@ -86,7 +86,7 @@ The types left out, filled.
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [INF-002](./errors/INF-002.md) | Number out of range | A number with no type written, above `u128::MAX` or below `i128::MIN`: no type holds it. |
+| [INF-002](./errors/INF-002.md) | Number out of range | A number that no type holds: out of `i128` and `u128` with no type written, or out of the integer type written (`def a : u8 := 256`). |
 
 ## TYP — Type checking
 
@@ -95,7 +95,6 @@ The types of the expressions, checked.
 | Tag | Error | Why |
 |-----|-------|-----|
 | [TYP-002](./errors/TYP-002.md) | Type mismatch | An expression whose type is not the one expected: by an annotation (`: T`), or by the type written on a definition. |
-| [TYP-003](./errors/TYP-003.md) | Number out of range | A number that does not fit the integer type expected: by an annotation (`: T`), or by the type written on a definition. |
 
 ## GEN — Codegen
 

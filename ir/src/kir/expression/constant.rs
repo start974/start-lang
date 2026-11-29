@@ -1,4 +1,4 @@
-use crate::builtin::{Signed, Type as BuiltinType, Unsigned};
+use crate::builtin::{Integer, Signed, Type as BuiltinType, Unsigned};
 use num_bigint::{BigInt, BigUint};
 
 // ============================================================================
@@ -31,6 +31,16 @@ pub enum Constant {
 }
 
 impl Constant {
+    /// the number `value` in the integer type `ty`, signed or not; none if it
+    /// does not fit
+    pub fn number(value: &BigInt, ty: Integer) -> Option<Constant> {
+        ty.holds(value).then(|| match ty {
+            Integer::Signed(ty) => Constant::signed(value, ty),
+            // it holds the number: not negative
+            Integer::Unsigned(ty) => Constant::unsigned(value.magnitude(), ty),
+        })
+    }
+
     /// the number `value` in the signed type `ty`; panics if it does not fit
     pub fn signed(value: &BigInt, ty: Signed) -> Constant {
         match ty {

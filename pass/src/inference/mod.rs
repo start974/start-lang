@@ -14,11 +14,18 @@ mod inferring;
 pub use env::Env;
 pub use error::Error;
 
-/// `kir` → `kir`, on each node: `kir.infer(&env)`; `env` is unchanged,
-/// keeping the types of the module for the next ones is up to the caller
-/// (`Env::keep`)
-pub trait Inferring: Sized {
-    /// infer `self` in `env`: itself inferred, and every error found (a
+/// the types of a node, found both ways: forward, from the node itself
+/// (`infer`), and backward, from where it is written
+/// (`infer_as`). `env` is unchanged, keeping the
+/// types of a module for the next ones is up to the caller (`Env::keep`)
+pub trait Infer: Sized {
+    /// the type the node is written for
+    type Ty;
+
+    /// `self` with the types it gives itself, and every error found (a
     /// `Partial` already holds a `Vec` of them)
     fn infer(self, env: &Env) -> Partial<Self, Error>;
+
+    /// `self` with the type `expected` it is written for
+    fn infer_as(self, expected: Self::Ty, env: &Env) -> Partial<Self, Error>;
 }

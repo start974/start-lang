@@ -1,7 +1,7 @@
 //! `Expression`: each kind, built in its scope
 
 use crate::AnyScope;
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{Constant, ExprId, ExprStore, Expression, Module, ModuleId, Node, Scope, Type};
 use ir::location::{SourceId, Span, Spanned as _};
@@ -39,7 +39,11 @@ fn each_kind_built_with_its_span() {
     assert_eq!(c, Expression::Constant(three));
     assert_eq!(c.span(), Span::new(4, 5));
     assert_eq!(shown(&c, &module), "3");
-    let unsigned = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 8, 11));
+    let unsigned = Type::builtin(node(
+        BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+        8,
+        11,
+    ));
     let typed = Expression::typed(c.clone(), unsigned.clone());
     assert_eq!(
         typed,

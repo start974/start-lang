@@ -5,7 +5,7 @@ mod env;
 
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic, ResultErrors as _};
-use ir::builtin::Unsigned;
+use ir::builtin::{Integer, Signed, Unsigned};
 use ir::kir::{Documented as _, Named as _};
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -14,7 +14,7 @@ use ir::tir::TypeEnv as _;
 use ir::tir::Typed as _;
 use ir::tir::ty::BuiltinType;
 use location::Spanned;
-use pass::inference::{self, Inferring as _};
+use pass::inference::{self, Infer as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
@@ -122,8 +122,8 @@ fn constants_and_variables() {
     assert_eq!(
         type_source("def a := 3\n#eval a\n#eval 'c'\n#eval true"),
         Ok(vec![
-            builtin(BuiltinType::Unsigned(Unsigned::U8)),
-            builtin(BuiltinType::Unsigned(Unsigned::U8)),
+            builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
+            builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
             builtin(BuiltinType::Char),
             builtin(BuiltinType::Bool)
         ])
@@ -185,8 +185,8 @@ fn a_number_above_the_largest_type_is_an_error() {
         type_source(&format!("#eval {big}\ndef a := {big}")),
         Err(vec![2, 2])
     );
-    // with a type expected, it does not fit it (TYP-003)
-    assert_eq!(type_source(&format!("def b : u128 := {big}")), Err(vec![3]));
+    // with a type expected, it does not fit it (INF-002)
+    assert_eq!(type_source(&format!("def b : u128 := {big}")), Err(vec![2]));
 }
 
 #[test]
@@ -207,7 +207,9 @@ fn input_forgotten_after_an_error() {
     assert!(session.run("def a := 1").is_ok());
     assert_eq!(
         session.run("#eval a"),
-        Ok(vec![builtin(BuiltinType::Unsigned(Unsigned::U8))])
+        Ok(vec![builtin(BuiltinType::Integer(Integer::Unsigned(
+            Unsigned::U8
+        )))])
     );
 }
 
@@ -242,7 +244,7 @@ fn definition_as_in_the_kir() {
     assert_eq!((def.span().start(), def.span().end()), (35, 36));
     assert_eq!(
         def.ty(),
-        tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+        tir::Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)))
     );
     assert_eq!(def.id().to_string(), "0.0");
     let t = &module.types()[0];
@@ -250,7 +252,9 @@ fn definition_as_in_the_kir() {
         (t.name(), session.env.ty(t.id())),
         (
             "T",
-            Some(&tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8)))
+            Some(&tir::Type::Builtin(BuiltinType::Integer(
+                Integer::Unsigned(Unsigned::U8)
+            )))
         )
     );
 }
@@ -282,7 +286,7 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
 
 #[test]
 fn a_forward_use_checked() {
-    let unsigned = tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8));
+    let unsigned = tir::Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)));
     assert_eq!(
         forward("def a := b\ndef b := 1"),
         Ok(vec![unsigned, unsigned])
@@ -331,7 +335,7 @@ fn a_type_kept_as_given() {
     assert!(matches!(b.annotation(), tir::TypeAnnotation::Builtin(_)));
     assert_eq!(
         a.ty(),
-        tir::Type::Builtin(BuiltinType::Unsigned(Unsigned::U8))
+        tir::Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)))
     );
 }
 
@@ -362,7 +366,10 @@ fn the_env_unchanged_by_a_module() {
 
 #[test]
 fn the_error_says_both_types() {
-    let errors = Session::default().typed("#eval 3 : char").err().unwrap();
+    let errors = Session::default()
+        .typed("def a : u8 := 3\n#eval a : char")
+        .err()
+        .unwrap();
     let printer = Plain::default();
     let [err] = &errors[..] else {
         panic!("one error")
@@ -386,8 +393,8 @@ fn the_error_says_both_types() {
             "change this expression so that its type is char, not u8".into()
         )
     );
-    // the number, the thing to change
-    assert_eq!((err.span().start(), err.span().end()), (6, 7));
+    // the use of `a`, the thing to change
+    assert_eq!((err.span().start(), err.span().end()), (22, 23));
 }
 
 #[test]
@@ -396,7 +403,7 @@ fn a_check_and_a_help_of_a_type() {
 }
 
 fn unsigned(ty: Unsigned) -> String {
-    builtin(BuiltinType::Unsigned(ty))
+    builtin(BuiltinType::Integer(Integer::Unsigned(ty)))
 }
 
 #[test]
@@ -431,14 +438,49 @@ fn a_number_without_a_type_expected_has_the_smallest_type() {
 
 #[test]
 fn a_number_out_of_range_is_an_error() {
-    // TYP-003: the largest value of each type fits, the next one does not
+    // INF-002: the largest value of each type fits, the next one does not
     assert_eq!(
         type_source("def a : u8 := 255"),
         Ok(vec![unsigned(Unsigned::U8)])
     );
-    assert_eq!(type_source("def a : u8 := 256"), Err(vec![3]));
-    assert_eq!(type_source("#eval (65536 : u16)"), Err(vec![3]));
-    assert_eq!(type_source("type N := u8\ndef a : N := 300"), Err(vec![3]));
+    assert_eq!(type_source("def a : u8 := 256"), Err(vec![2]));
+    assert_eq!(type_source("#eval (65536 : u16)"), Err(vec![2]));
+    assert_eq!(type_source("type N := u8\ndef a : N := 300"), Err(vec![2]));
+}
+
+fn signed(ty: Signed) -> String {
+    builtin(BuiltinType::Integer(Integer::Signed(ty)))
+}
+
+#[test]
+fn a_negative_number_takes_a_signed_type() {
+    // inferred without type, written type, and the bounds of `i8`
+    assert_eq!(
+        type_source("def a := -5\ndef b : i16 := -300\ndef c : i8 := -128\ndef d : i8 := 127"),
+        Ok(vec![
+            signed(Signed::I8),
+            signed(Signed::I16),
+            signed(Signed::I8),
+            signed(Signed::I8),
+        ])
+    );
+    assert_eq!(type_source("def a : i8 := -129"), Err(vec![2]));
+    assert_eq!(type_source("def a : i8 := 128"), Err(vec![2]));
+    // a negative number fits no unsigned type
+    assert_eq!(type_source("def a : u8 := -1"), Err(vec![2]));
+}
+
+#[test]
+fn a_number_for_a_type_other_than_an_integer_is_a_mismatch() {
+    let errors = Session::default().typed("#eval 3 : char").err().unwrap();
+    let [err] = &errors[..] else {
+        panic!("one error")
+    };
+    let printer = Plain::default();
+    assert_eq!(
+        (err.code(), printer.message(&err.text(), Part::Text)),
+        (2, "Found type u8.".into())
+    );
 }
 
 #[test]

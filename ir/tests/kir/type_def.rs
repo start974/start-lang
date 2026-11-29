@@ -1,6 +1,6 @@
 //! `TypeDef`: a type declared, then defined
 
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::TypeHelp;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
@@ -18,7 +18,11 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 }
 
 fn unsigned(start: u32, end: u32) -> Type {
-    Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), start, end))
+    Type::builtin(node(
+        BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+        start,
+        end,
+    ))
 }
 
 #[test]

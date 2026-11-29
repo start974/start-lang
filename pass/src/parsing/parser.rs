@@ -221,7 +221,8 @@ where
 
 /// parse type builtin
 /// ```ebnf
-/// type_builtin := "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "bool" | "char"
+/// type_builtin := "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+///     | "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "bool" | "char"
 /// ```
 pub fn ty_builtin<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::ty::BuiltinType>, Extra<'tokens>>
@@ -229,6 +230,24 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
+        token @ &Token { value: TokenKind::Keyword(Keyword::I8), ..} =>
+            token.with_value(pir::ty::Signed::I8.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::I16), ..} =>
+            token.with_value(pir::ty::Signed::I16.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::I32), ..} =>
+            token.with_value(pir::ty::Signed::I32.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::I64), ..} =>
+            token.with_value(pir::ty::Signed::I64.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::I128), ..} =>
+            token.with_value(pir::ty::Signed::I128.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::Isize), ..} =>
+            token.with_value(pir::ty::Signed::Isize.into()),
+
         token @ &Token { value: TokenKind::Keyword(Keyword::U8), ..} =>
             token.with_value(pir::ty::Unsigned::U8.into()),
 

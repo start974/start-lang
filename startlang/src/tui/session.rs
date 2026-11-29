@@ -14,7 +14,7 @@ use ir::tir::{Named as _, Typed as _};
 use ir::{kir, pir, tir};
 use pass::codegen::Generating as _;
 use pass::execution::{Executing as _, Values, Vm};
-use pass::inference::{Env, Inferring as _};
+use pass::inference::{Env, Infer as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
@@ -61,7 +61,9 @@ impl Passes {
         let kir = sir.then(|sir| Result::from(sir.resolve(&self.resolver)));
         // inference
         let kir = kir
-            .and_then(|kir| Result::from(kir.infer(&self.inference).map_errors(Error::from)))
+            .and_then(|kir| {
+                Result::from(kir.infer_forward(&self.inference).map_errors(Error::from))
+            })
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()));
         // type checking, kept to format the commands

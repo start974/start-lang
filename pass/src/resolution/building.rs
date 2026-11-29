@@ -4,7 +4,6 @@
 
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
-use ir::builtin::Integer;
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
@@ -230,14 +229,12 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
 fn constant(constant: sir::Constant) -> kir::Constant {
     match constant {
         sir::Constant::Bool(b) => kir::Constant::Bool(b),
+        // the `lowering` checked that it fits: a number that does not stays as
+        // it is, its error is reported
         sir::Constant::Number {
             value,
-            suffix: Some(Integer::Signed(ty)),
-        } => kir::Constant::signed(&value, ty),
-        sir::Constant::Number {
-            value,
-            suffix: Some(Integer::Unsigned(ty)),
-        } => kir::Constant::unsigned(&value.to_biguint().unwrap(), ty),
+            suffix: Some(ty),
+        } => kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value)),
         sir::Constant::Number {
             value,
             suffix: None,

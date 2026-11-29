@@ -12,7 +12,7 @@ use ir::{kir, tir};
 use pass::codegen::Generating as _;
 use pass::common;
 use pass::execution::{Executing as _, Values, Vm};
-use pass::inference::{Env, Inferring as _};
+use pass::inference::{Env, Infer as _};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
@@ -147,7 +147,7 @@ impl Compiler {
         self.printer.debug_in(self.debug_resolution, &kir, &kir);
         // inference: typed where the bodies give the type
         let kir = Result::from(
-            kir.infer(&Env::default())
+            kir.infer_forward(&Env::default())
                 // even with errors: the definitions that could be typed
                 .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
                 .map_errors(Error::from),

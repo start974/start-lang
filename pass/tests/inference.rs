@@ -1,11 +1,11 @@
-//! `Inferring`: the types of a `kir::Module` filled, in an `Env`
+//! `Infer`: the types of a `kir::Module` filled, in an `Env`
 
 use diagnostic::Diagnostic as _;
 use ir::kir;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::location::FileKind;
 use ir::location::SourceId;
-use pass::inference::{Env, Inferring};
+use pass::inference::{Env, Infer};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
 use pass::parsing::Parsing as _;
@@ -125,6 +125,44 @@ fn a_number_no_type_holds_has_none() {
 }
 
 #[test]
+fn a_number_takes_the_type_written() {
+    // on a definition, behind a type definition, in `e : ty`, and a negative
+    // one in a signed type
+    let module = forward(
+        "type N := u32\ndef a : N := 7\ndef b := (300 : u64)\ndef c : i8 := -128\ndef d : bool := 1",
+    );
+    assert_eq!(
+        show(&module)
+            .lines()
+            .filter(|line| line.starts_with("def "))
+            .collect::<Vec<_>>(),
+        [
+            "def a@0.0 : N@0.0 := 7u32",
+            "def b@0.1 : u64 := (300u64 : u64)",
+            "def c@0.2 : i8 := -128i8",
+            // not an integer: the smallest type, the mismatch is for the checking
+            "def d@0.3 : bool := 1u8",
+        ]
+    );
+}
+
+#[test]
+fn a_number_out_of_the_type_written_has_none() {
+    let (module, errors): (_, Vec<_>) =
+        resolved("def a : u8 := 256\ndef b : u8 := -1\ndef c : i8 := 127")
+            .infer(&Env::default())
+            .into();
+    assert_eq!(
+        errors.iter().map(|err| err.code()).collect::<Vec<_>>(),
+        [2, 2]
+    );
+    assert_eq!(
+        types(&module),
+        [Some("u8".into()), Some("u8".into()), Some("i8".into())]
+    );
+}
+
+#[test]
 fn a_written_type_kept() {
     assert_eq!(
         infer("type T := bool\ndef a : T := true\ndef b := a"),
@@ -164,8 +202,8 @@ fn a_use_of_a_previous_module_printed_with_its_id() {
 
 #[test]
 fn the_numbers_of_a_body_are_typed() {
-    // a body without a written type has its number typed, a written type
-    // leaves the body as it is (the number takes that type when checked)
+    // a body without a written type has its number typed by the smallest type, a
+    // written type is the one its number takes
     let module = forward("def a := 1\ndef b : u16 := 2\ndef c := 3u32\ndef d := a");
     assert_eq!(
         show(&module)
@@ -174,7 +212,7 @@ fn the_numbers_of_a_body_are_typed() {
             .collect::<Vec<_>>(),
         [
             "def a@0.0 : u8 := 1u8",
-            "def b@0.1 : u16 := 2",
+            "def b@0.1 : u16 := 2u16",
             "def c@0.2 : u32 := 3u32",
             "def d@0.3 : u8 := a@0.0",
         ]

@@ -4,7 +4,7 @@
 use diagnostic::Diagnostic as _;
 use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part};
-use ir::builtin::Unsigned;
+use ir::builtin::{Integer, Unsigned};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::sir::printer::{Plain, Printer};
 use ir::token::DocComment;
@@ -190,7 +190,10 @@ fn definitions_and_help() {
                 sir::ExpressionDefinition {
                     doc: doc("the answer"),
                     pattern: var_p("a", 22..23),
-                    ty: Some(builtin_t(BuiltinType::Unsigned(Unsigned::U16), 26..29)),
+                    ty: Some(builtin_t(
+                        BuiltinType::Integer(Integer::Unsigned(Unsigned::U16)),
+                        26..29,
+                    )),
                     body: number(42, 33..35),
                 },
             ))),
@@ -200,7 +203,10 @@ fn definitions_and_help() {
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: None,
                 name: node("T".into(), 5..6),
-                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U16), 10..13),
+                ty: builtin_t(
+                    BuiltinType::Integer(Integer::Unsigned(Unsigned::U16)),
+                    10..13,
+                ),
             }))),
         ),
         (
@@ -208,7 +214,10 @@ fn definitions_and_help() {
             sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: doc("t"),
                 name: node("T".into(), 14..15),
-                ty: builtin_t(BuiltinType::Unsigned(Unsigned::U16), 19..22),
+                ty: builtin_t(
+                    BuiltinType::Integer(Integer::Unsigned(Unsigned::U16)),
+                    19..22,
+                ),
             }))),
         ),
         ("#help y", sir::Command::Help(node("y".into(), 6..7))),

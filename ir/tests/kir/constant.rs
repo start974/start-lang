@@ -1,6 +1,6 @@
 //! `Constant`: its type, its printing
 
-use ir::builtin::{Signed, Type as BuiltinType, Unsigned};
+use ir::builtin::{Integer, Signed, Type as BuiltinType, Unsigned};
 use ir::kir::Constant;
 use ir::kir::printer::{Plain, Printer as _};
 use num_bigint::BigInt;
@@ -20,8 +20,8 @@ fn type_and_printing() {
         types,
         [
             None,
-            Some(BuiltinType::Unsigned(Unsigned::U32)),
-            Some(BuiltinType::Signed(Signed::I8)),
+            Some(BuiltinType::Integer(Integer::Unsigned(Unsigned::U32))),
+            Some(BuiltinType::Integer(Integer::Signed(Signed::I8))),
             Some(BuiltinType::Bool),
             Some(BuiltinType::Char)
         ]
@@ -53,4 +53,25 @@ fn a_number_without_type_can_be_negative() {
     let number = Constant::from(BigInt::from(-3));
     assert_eq!(number.ty(), None);
     assert_eq!(Plain.string_of(&number), "-3");
+}
+
+#[test]
+fn a_number_in_a_signed_or_an_unsigned_type() {
+    assert_eq!(
+        Constant::number(&BigInt::from(-128), Integer::Signed(Signed::I8)),
+        Some(Constant::I8(-128))
+    );
+    assert_eq!(
+        Constant::number(&BigInt::from(255), Integer::Unsigned(Unsigned::U8)),
+        Some(Constant::U8(255))
+    );
+    // it does not fit: no constant
+    assert_eq!(
+        Constant::number(&BigInt::from(128), Integer::Signed(Signed::I8)),
+        None
+    );
+    assert_eq!(
+        Constant::number(&BigInt::from(-1), Integer::Unsigned(Unsigned::U8)),
+        None
+    );
 }

@@ -10,10 +10,8 @@ pub use unsigned::Unsigned;
 /// `bool`, `char`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Type {
-    /// signed integers
-    Signed(Signed),
-    /// unsigned integers
-    Unsigned(Unsigned),
+    /// integers, signed or not
+    Integer(Integer),
     /// booleans
     Bool,
     /// characters
@@ -24,22 +22,27 @@ impl Type {
     /// name as written in the source
     pub fn source_name(self) -> &'static str {
         match self {
-            Type::Signed(signed) => signed.source_name(),
-            Type::Unsigned(unsigned) => unsigned.source_name(),
+            Type::Integer(integer) => integer.source_name(),
             Type::Bool => "bool",
             Type::Char => "char",
         }
     }
 }
 
+impl From<Integer> for Type {
+    fn from(integer: Integer) -> Type {
+        Type::Integer(integer)
+    }
+}
+
 impl From<Signed> for Type {
     fn from(signed: Signed) -> Type {
-        Type::Signed(signed)
+        Type::Integer(signed.into())
     }
 }
 
 impl From<Unsigned> for Type {
     fn from(unsigned: Unsigned) -> Type {
-        Type::Unsigned(unsigned)
+        Type::Integer(unsigned.into())
     }
 }
