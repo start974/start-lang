@@ -252,10 +252,10 @@ impl<'a> Builder<'a, '_> {
 
     /// the uses of `expr`, edges of the vertex `from` if any
     fn expr(&mut self, expr: &'a sir::Expression, from: Option<usize>) {
-        match &expr.kind {
-            sir::ExpressionKind::Variable(var) => self.used(var, Expected::Expression, from),
-            sir::ExpressionKind::Constant(_) => {}
-            sir::ExpressionKind::Typed { expr, ty } => {
+        match expr {
+            sir::Expression::Variable(var) => self.used(var, Expected::Expression, from),
+            sir::Expression::Constant(_) => {}
+            sir::Expression::Typed { expr, ty } => {
                 self.expr(expr, from);
                 self.ty(ty, from);
             }

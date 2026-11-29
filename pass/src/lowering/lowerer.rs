@@ -1,11 +1,13 @@
+use super::error::{CommandOutsideASandbox, WorkInProgress};
 use super::{Error, Lowering as _};
 use diagnostic::Partial;
-use ir::location::{FileKind, Spanned};
+use ir::location::{FileKind, Span, Spanned};
+use ir::sir::Node;
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
 
 /// `file` lowered: its documentation and every command, in source order; in
-/// a file of code, a command other than a definition is an error (401), left
+/// a file of code, a command other than a definition is an error (002), left
 /// out
 pub fn file(file: &pir::File) -> Partial<sir::File, Error> {
     let first = match (file.commands.first(), &file.end) {
@@ -13,31 +15,38 @@ pub fn file(file: &pir::File) -> Partial<sir::File, Error> {
         (None, Some(end)) => end.leading(),
         (None, None) => &[][..],
     };
-    let mut errors = Vec::new();
     let content = match file.kind {
-        FileKind::Code => sir::Content::Code(
-            (file.commands.iter())
-                .filter_map(|cmd| definition(cmd, &mut errors))
-                .collect(),
-        ),
-        FileKind::Sandbox => sir::Content::Sandbox(file.commands.iter().map(command).collect()),
+        FileKind::Code => (file.commands.iter())
+            .map(definition)
+            .collect::<Partial<Vec<_>, _>>()
+            .map(|defs| sir::Content::Code(defs.into_iter().flatten().collect())),
+        FileKind::Sandbox => (file.commands.iter())
+            .map(command)
+            .collect::<Partial<Vec<_>, _>>()
+            .map(sir::Content::Sandbox),
     };
-    Partial::ok(sir::File {
+    content.map(|content| sir::File {
         source: file.source.clone(),
         module_doc: module_documentation(first),
         content,
     })
-    .with_errors(errors)
 }
 
-/// `cmd` lowered if it is a definition; otherwise its error in `errors`
-fn definition(cmd: &pir::Command, errors: &mut Vec<Error>) -> Option<sir::Definition> {
-    match command(cmd) {
-        sir::Command::Definition(def) => Some(def),
-        _ => {
-            errors.push(Error::command_outside_a_sandbox(cmd.span()));
-            None
+/// `cmd` lowered if it is a definition; otherwise left out, with its error
+fn definition(cmd: &pir::Command) -> Partial<Option<sir::Definition>, Error> {
+    let lowered = command(cmd);
+    match lowered.value {
+        sir::Command::Definition(def) => Partial {
+            value: Some(def),
+            errors: lowered.errors,
+        },
+        _ => Partial {
+            value: None,
+            errors: lowered.errors,
         }
+        .with_error(Error::CommandOutsideASandbox(CommandOutsideASandbox::new(
+            cmd.span(),
+        ))),
     }
 }
 
@@ -58,7 +67,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
         .iter()
         .position(|item| matches!(item, Trivia::DocComment(_)))?;
     match (&leading[first], leading.get(first + 1)) {
-        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.lower()),
+        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(doc.lower().value),
         _ => None,
     }
 }
@@ -66,33 +75,35 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
 /// documentation comment written just before a keyword
 fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
     match keyword.leading().last() {
-        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.lower()),
+        Some(Trivia::DocComment(doc_comment)) => Some(doc_comment.lower().value),
         _ => None,
     }
 }
 
 /// `cmd` lowered: the keyword variant dropped, the documentation of a
 /// definition kept
-fn command(cmd: &pir::Command) -> sir::Command {
+fn command(cmd: &pir::Command) -> Partial<sir::Command, Error> {
     match cmd {
-        pir::Command::ExpressionDefinition { keyword, def } => sir::Command::Definition(
-            sir::Definition::Expression(Box::new(sir::ExpressionDefinition {
-                doc: documentation(keyword),
-                pattern: pattern(&def.pattern),
-                ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
-                body: expression(&def.body),
-            })),
-        ),
-        pir::Command::TypeDefinition { keyword, def } => {
-            sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
+        pir::Command::ExpressionDefinition { keyword, def } => expression(&def.body).map(|body| {
+            sir::Command::Definition(sir::Definition::Expression(Box::new(
+                sir::ExpressionDefinition {
+                    doc: documentation(keyword),
+                    pattern: pattern(&def.pattern),
+                    ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
+                    body,
+                },
+            )))
+        }),
+        pir::Command::TypeDefinition { keyword, def } => Partial::ok(sir::Command::Definition(
+            sir::Definition::Type(Box::new(sir::TypeDefinition {
                 doc: documentation(keyword),
                 name: (&def.name).into(),
                 ty: ty(&def.ty),
-            })))
-        }
-        pir::Command::Eval { expr, .. } => sir::Command::Eval(expression(expr)),
-        pir::Command::TypeOf { expr, .. } => sir::Command::TypeOf(expression(expr)),
-        pir::Command::Help { var, .. } => sir::Command::Help(var.as_ref().into()),
+            })),
+        )),
+        pir::Command::Eval { expr, .. } => expression(expr).map(sir::Command::Eval),
+        pir::Command::TypeOf { expr, .. } => expression(expr).map(sir::Command::TypeOf),
+        pir::Command::Help { var, .. } => Partial::ok(sir::Command::Help(var.as_ref().into())),
     }
 }
 
@@ -120,21 +131,46 @@ fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
     }
 }
 
+/// `op operand` lowered, at `span`: `sir` has no operator, a `-` on a number is
+/// the negative number; on anything else it is an error (003), the minus left
+/// out
+fn unary(
+    op: &pir::expression::UnOp,
+    operand: &pir::Expression,
+    span: Span,
+) -> Partial<sir::Expression, Error> {
+    expression(operand).and_then(|operand| match (op, operand) {
+        (
+            pir::expression::UnOp::Minus,
+            sir::Expression::Constant(Node {
+                value: sir::Constant::Number { value, suffix },
+                ..
+            }),
+        ) => Partial::<_, Error>::ok(sir::Expression::Constant(Node {
+            value: sir::Constant::Number {
+                value: -value,
+                suffix,
+            },
+            span,
+        })),
+        (pir::expression::UnOp::Minus, operand) => {
+            Partial::ok(operand).with_error(Error::WorkInProgress(WorkInProgress::new(span)))
+        }
+    })
+}
+
 /// `expr` lowered: the parentheses dropped, a use of a name not resolved
-fn expression(expr: &pir::Expression) -> sir::Expression {
-    let kind = match expr {
-        pir::Expression::Variable(var) => sir::ExpressionKind::Variable(var.into()),
-        pir::Expression::Constant(c) => sir::ExpressionKind::Constant(constant(c)),
-        // the parentheses only widen the span
-        pir::Expression::Paren(paren) => expression(&paren.inner).kind,
-        pir::Expression::UnOp { .. } => todo!("lowering: unary operation, in `sir`"),
-        pir::Expression::Typed { expr, ty: t, .. } => sir::ExpressionKind::Typed {
-            expr: Box::new(expression(expr)),
-            ty: ty(t),
-        },
-    };
-    sir::Expression {
-        kind,
-        span: expr.span(),
+fn expression(expr: &pir::Expression) -> Partial<sir::Expression, Error> {
+    match expr {
+        pir::Expression::Variable(var) => Partial::ok(sir::Expression::Variable(var.into())),
+        pir::Expression::Constant(c) => Partial::ok(sir::Expression::Constant(constant(c))),
+        pir::Expression::Paren(paren) => expression(&paren.inner),
+        pir::Expression::UnOp { op, expr } => unary(&op.value, expr, op.span() + expr.span()),
+        pir::Expression::Typed { expr, ty: t, .. } => {
+            expression(expr).map(|inner| sir::Expression::Typed {
+                expr: Box::new(inner),
+                ty: ty(t),
+            })
+        }
     }
 }

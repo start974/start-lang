@@ -7,46 +7,39 @@
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
-//! A file of code holds definitions only: a command there is an error (401),
+//! - a unary minus on a number is the negative number (`-5`, `-128i8`); on
+//!   anything else it is an error (003), the minus left out (work in progress).
+//!
+//! A file of code holds definitions only: a command there is an error (002),
 //! left out.
 
 mod error;
 mod lowerer;
 mod markdown;
 
-pub use error::Error;
+pub use error::{CommandOutsideASandbox, Error, WorkInProgress};
 
 use diagnostic::Partial;
+use ir::sir;
 use ir::token::DocComment;
-use ir::{pir, sir};
 
 /// `pir` → `sir`: `pir.lower()`, `doc.lower()`
 pub trait Lowering {
     /// the node of `sir` lowered
     type Output;
 
-    /// `self` lowered
-    fn lower(&self) -> Self::Output;
-}
-
-/// every command of the file: the definitions of a file of code, every
-/// command of a sandbox; a command in a file of code left out, with its error
-impl Lowering for pir::File {
-    type Output = Partial<sir::File, Error>;
-
-    fn lower(&self) -> Self::Output {
-        lowerer::file(self)
-    }
+    /// `self` lowered, with every error found
+    fn lower(&self) -> Partial<Self::Output, Error>;
 }
 
 /// the markdown of a documentation: read from its text, or already read
 impl Lowering for DocComment {
     type Output = sir::Documentation;
 
-    fn lower(&self) -> Self::Output {
-        match self {
+    fn lower(&self) -> Partial<Self::Output, Error> {
+        Partial::ok(match self {
             DocComment::Raw(text) => markdown::documentation(text),
             DocComment::Markdown(md) => md.clone(),
-        }
+        })
     }
 }

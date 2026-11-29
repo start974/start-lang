@@ -64,14 +64,6 @@ fn node<T>(value: T, range: Range<u32>) -> sir::Node<T> {
     }
 }
 
-/// the expression `kind` at `range`
-fn expr(kind: sir::ExpressionKind, range: Range<u32>) -> sir::Expression {
-    sir::Expression {
-        kind,
-        span: span(range),
-    }
-}
-
 /// a use of the type `name` at `range`
 fn var_t(name: &str, range: Range<u32>) -> sir::Type {
     sir::Type::Variable(node(name.into(), range))
@@ -89,13 +81,12 @@ fn builtin_t(ty: BuiltinType, range: Range<u32>) -> sir::Type {
 
 /// a use of the expression `name` at `range`
 fn var_e(name: &str, range: Range<u32>) -> sir::Expression {
-    let kind = sir::ExpressionKind::Variable(node(name.into(), range.clone()));
-    expr(kind, range)
+    sir::Expression::Variable(node(name.into(), range))
 }
 
 /// the constant `c` at `range`, alone in its expression
 fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
-    expr(sir::ExpressionKind::Constant(node(c, range.clone())), range)
+    sir::Expression::Constant(node(c, range))
 }
 
 /// the number `value` at `range`
@@ -169,34 +160,21 @@ fn expressions() {
         ("#eval true", boolean(true, 6..10)),
         ("#eval false", boolean(false, 6..11)),
         ("#eval 'c'", character('c', 6..9)),
-        // the parentheses only widen the span
+        // the parentheses are dropped, with their span
+        ("#eval ((x))", var_e("x", 8..9)),
         (
-            "#eval ((x))",
-            sir::Expression {
-                span: span(6..11),
-                ..var_e("x", 8..9)
+            "#eval x : T",
+            sir::Expression::Typed {
+                expr: Box::new(var_e("x", 6..7)),
+                ty: var_t("T", 10..11),
             },
         ),
         (
-            "#eval x : T",
-            expr(
-                sir::ExpressionKind::Typed {
-                    expr: Box::new(var_e("x", 6..7)),
-                    ty: var_t("T", 10..11),
-                },
-                6..11,
-            ),
-        ),
-        // a typed expression in parentheses: the span of the parentheses
-        (
             "#eval (x : T)",
-            expr(
-                sir::ExpressionKind::Typed {
-                    expr: Box::new(var_e("x", 7..8)),
-                    ty: var_t("T", 11..12),
-                },
-                6..13,
-            ),
+            sir::Expression::Typed {
+                expr: Box::new(var_e("x", 7..8)),
+                ty: var_t("T", 11..12),
+            },
         ),
         ("#eval (* one *) 1 (* still one *)", number(1, 16..17)),
     ];
@@ -321,12 +299,42 @@ fn printed_with_its_documentation() {
 
 #[test]
 fn a_documentation_read_as_markdown_or_kept() {
-    let read = DocComment::Raw(" *a*".into()).lower();
+    let read = DocComment::Raw(" *a*".into()).lower().value;
     assert_eq!(
         read.blocks(),
         [sir::Block::Paragraph(vec![sir::Inline::Emphasis(vec![
             sir::Inline::Text("a".into())
         ])])]
     );
-    assert_eq!(DocComment::Markdown(read.clone()).lower(), read);
+    assert_eq!(DocComment::Markdown(read.clone()).lower().value, read);
+}
+
+#[test]
+fn a_minus_on_a_number_is_a_negative_number() {
+    assert_eq!(printed("#eval -5"), "eval -5");
+    assert_eq!(printed("#eval -128i8"), "eval -128i8");
+    // two minus are the number again, the span covers them all
+    let sir::Command::Eval(expr) = last("#eval --5") else {
+        panic!("not an eval")
+    };
+    assert_eq!(expr.span(), span(6..9));
+    assert!(matches!(expr, sir::Expression::Constant(c)
+        if c.value == sir::Constant::from(BigInt::from(5))));
+}
+
+#[test]
+fn a_minus_on_something_else_is_an_error_and_left_out() {
+    let (file, errors) = lowered(FileKind::Sandbox, "#eval -a").into_pair();
+    assert_eq!(
+        errors
+            .iter()
+            .map(|err| (err.code(), err.span()))
+            .collect::<Vec<_>>(),
+        [(3, span(6..8))]
+    );
+    let sir::Content::Sandbox(mut cmds) = file.content else {
+        panic!("a sandbox")
+    };
+    assert!(matches!(cmds.pop(), Some(sir::Command::Eval(e))
+        if matches!(e, sir::Expression::Variable(_))));
 }

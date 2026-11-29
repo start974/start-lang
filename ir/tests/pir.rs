@@ -4,7 +4,8 @@
 use ir::builtin::Unsigned;
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::pir::command;
-use ir::pir::expression::definition::{Colon, EqDef, TypedBy};
+use ir::pir::expression::Colon;
+use ir::pir::expression::definition::{EqDef, TypedBy};
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
 use ir::pir::printer::{Plain, Printer as _};

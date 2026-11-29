@@ -5,7 +5,6 @@
 //! `Printer` lays it out and gives each annotation its look.
 
 use crate::builtin::Integer;
-use crate::sir::expression::ExpressionKind;
 use crate::sir::{
     Command, Constant, Content, Definition, Documentation, Expression, ExpressionDefinition, File,
     Pattern, Type, TypeDefinition,
@@ -90,10 +89,10 @@ impl Pretty for Expression {
     type Ann = Ann;
 
     fn pretty(&self) -> Doc<'_> {
-        match &self.kind {
-            ExpressionKind::Variable(var) => text(var.value.as_str(), Ann::ExpressionVariable),
-            ExpressionKind::Constant(c) => c.value.pretty(),
-            ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
+        match self {
+            Expression::Variable(var) => text(var.value.as_str(), Ann::ExpressionVariable),
+            Expression::Constant(c) => c.value.pretty(),
+            Expression::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty())
                 .append(Doc::space())
                 .append(text(":", Ann::Operator))

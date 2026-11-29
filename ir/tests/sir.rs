@@ -6,8 +6,8 @@ use ir::sir::documentation::{Block, Documentation, Inline};
 use ir::sir::printer::{Plain, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
-    Command, Constant, Content, Definition, Expression, ExpressionDefinition, ExpressionKind, File,
-    Node, Pattern, Type, TypeDefinition,
+    Command, Constant, Content, Definition, Expression, ExpressionDefinition, File, Node, Pattern,
+    Type, TypeDefinition,
 };
 use ir::token::Token;
 use num_bigint::BigInt;
@@ -79,16 +79,10 @@ fn doc(line: &str) -> Option<Documentation> {
 
 /// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
-    let one = Expression {
-        kind: ExpressionKind::Constant(node(Constant::from(BigInt::from(1u8)), 16, 17)),
-        span: Span::new(16, 17),
-    };
-    let body = Expression {
-        kind: ExpressionKind::Typed {
-            expr: Box::new(one),
-            ty: Type::Variable(node("T".into(), 20, 21)),
-        },
-        span: Span::new(15, 22),
+    let one = Expression::Constant(node(Constant::from(BigInt::from(1u8)), 16, 17));
+    let body = Expression::Typed {
+        expr: Box::new(one),
+        ty: Type::Variable(node("T".into(), 20, 21)),
     };
     Definition::Expression(Box::new(ExpressionDefinition {
         doc: doc("a"),
@@ -111,11 +105,8 @@ fn type_t() -> Definition {
     }))
 }
 
-fn constant(c: Node<Constant>, span: Span) -> Expression {
-    Expression {
-        kind: ExpressionKind::Constant(c),
-        span,
-    }
+fn constant(c: Node<Constant>) -> Expression {
+    Expression::Constant(c)
 }
 
 #[test]
@@ -126,11 +117,8 @@ fn a_sandbox_printed_its_commands_in_order() {
         content: Content::Sandbox(vec![
             Command::Definition(def_a()),
             Command::Definition(type_t()),
-            Command::Eval(constant(
-                node(Constant::Character('c'), 0, 3),
-                Span::new(0, 3),
-            )),
-            Command::TypeOf(constant(node(Constant::Bool(true), 0, 4), Span::new(0, 4))),
+            Command::Eval(constant(node(Constant::Character('c'), 0, 3))),
+            Command::TypeOf(constant(node(Constant::Bool(true), 0, 4))),
             Command::Help(node("a".into(), 0, 1)),
         ]),
     };
@@ -146,10 +134,7 @@ fn a_code_file_printed_its_definitions() {
         doc: None,
         pattern: Pattern::Variable(node("b".into(), 4, 5)),
         ty: None,
-        body: Expression {
-            kind: ExpressionKind::Variable(node("a".into(), 9, 10)),
-            span: Span::new(9, 10),
-        },
+        body: Expression::Variable(node("a".into(), 9, 10)),
     }));
     let file = File {
         source: SourceId::Unknown,
@@ -164,8 +149,8 @@ fn a_node_from_a_token_its_value_and_span() {
     let token = Token::builder('x', Span::new(2, 3)).build();
     let from = Node::from(&token);
     assert_eq!((from.value, from.span()), ('x', Span::new(2, 3)));
-    let e = constant(node(Constant::Bool(false), 7, 12), Span::new(7, 11));
-    assert_eq!(e.span(), Span::new(7, 11));
+    let e = constant(node(Constant::Bool(false), 7, 12));
+    assert_eq!(e.span(), Span::new(7, 12));
 }
 
 #[test]

@@ -180,8 +180,8 @@ impl Builder<'_, '_> {
 
     /// `expr`, each use the id of its target
     fn expr(&self, expr: &sir::Expression, module: &kir::Module) -> kir::Expression {
-        match &expr.kind {
-            sir::ExpressionKind::Variable(var) => match self.target(var.span) {
+        match expr {
+            sir::Expression::Variable(var) => match self.target(var.span) {
                 Some(kir::DefId::Expr(id)) => {
                     let scope = Scope {
                         module,
@@ -191,8 +191,8 @@ impl Builder<'_, '_> {
                 }
                 _ => kir::Expression::error(var.span),
             },
-            sir::ExpressionKind::Constant(c) => kir::Expression::constant(c.clone().map(constant)),
-            sir::ExpressionKind::Typed { expr, ty } => {
+            sir::Expression::Constant(c) => kir::Expression::constant(c.clone().map(constant)),
+            sir::Expression::Typed { expr, ty } => {
                 kir::Expression::typed(self.expr(expr, module), self.ty(ty, module))
             }
         }

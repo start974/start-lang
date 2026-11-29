@@ -6,11 +6,12 @@ pub mod definition;
 pub mod pattern;
 
 // ============================================================================
-// Expression Kind
+// Expression
 // ============================================================================
 
+/// an expression: its span is the one of its node, or of what it is made of
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ExpressionKind {
+pub enum Expression {
     /// use of a name, not resolved
     Variable(Node<String>),
 
@@ -23,18 +24,12 @@ pub enum ExpressionKind {
     },
 }
 
-// ============================================================================
-// Expression
-// ============================================================================
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Expression {
-    pub kind: ExpressionKind,
-    pub span: Span,
-}
-
 impl Spanned for Expression {
     fn span(&self) -> Span {
-        self.span
+        match self {
+            Expression::Variable(var) => var.span(),
+            Expression::Constant(constant) => constant.span(),
+            Expression::Typed { expr, ty } => expr.span() + ty.span(),
+        }
     }
 }

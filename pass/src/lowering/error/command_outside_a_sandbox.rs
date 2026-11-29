@@ -1,32 +1,30 @@
-//! A command in a file of code (401).
+//! A command in a file of code (002).
 
+use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
 /// an error of the lowering: a command (`#eval`, `#check`, `#help`) in a
-/// file of code (401)
+/// file of code (002)
 #[derive(Debug, Clone)]
-pub struct Error {
+pub struct CommandOutsideASandbox {
     span: Span,
 }
 
-impl Error {
+impl CommandOutsideASandbox {
     /// the command at `span`, in a file of code
-    pub(super) fn command_outside_a_sandbox(span: Span) -> Self {
-        Error { span }
+    pub(in crate::lowering) fn new(span: Span) -> Self {
+        CommandOutsideASandbox { span }
     }
 }
 
-impl Spanned for Error {
+impl Spanned for CommandOutsideASandbox {
     fn span(&self) -> Span {
         self.span
     }
 }
 
-/// the tag of the errors of this pass
-const TAG: &str = "LOW";
-
-impl Diagnostic for Error {
+impl Diagnostic for CommandOutsideASandbox {
     fn tag(&self) -> &'static str {
         TAG
     }

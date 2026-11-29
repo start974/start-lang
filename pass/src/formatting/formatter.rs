@@ -189,7 +189,7 @@ impl Formatting for Trivia {
         match self {
             Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
             Trivia::DocComment(doc) => {
-                Trivia::DocComment(DocComment::Markdown(documentation(doc.lower())))
+                Trivia::DocComment(DocComment::Markdown(documentation(doc.lower().value)))
             }
             Trivia::BlankLines => Trivia::BlankLines,
         }
