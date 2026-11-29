@@ -10,6 +10,7 @@ use ir::sir::{
     Node, Pattern, Type, TypeDefinition,
 };
 use ir::token::Token;
+use num_bigint::BigInt;
 
 #[test]
 fn documentation_display() {
@@ -79,7 +80,7 @@ fn doc(line: &str) -> Option<Documentation> {
 /// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
     let one = Expression {
-        kind: ExpressionKind::Constant(node(Constant::Number(1u8.into(), None), 16, 17)),
+        kind: ExpressionKind::Constant(node(Constant::from(BigInt::from(1u8)), 16, 17)),
         span: Span::new(16, 17),
     };
     let body = Expression {

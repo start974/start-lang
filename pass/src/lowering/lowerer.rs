@@ -1,6 +1,5 @@
 use super::{Error, Lowering as _};
 use diagnostic::Partial;
-use ir::builtin::Integer;
 use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
@@ -115,24 +114,9 @@ fn ty(ty: &pir::Type) -> sir::Type {
 /// `constant` lowered: its value, with its span
 fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
     match constant {
-        pir::Constant::Bool(b) => sir::Node {
-            value: sir::Constant::Bool(b.value),
-            span: b.span,
-        },
-        pir::Constant::Number(n) => {
-            let suffix = n.value.suffix.map(|ty| match ty {
-                Integer::Unsigned(ty) => ty,
-                Integer::Signed(_) => todo!("sir: the suffix of a signed integer"),
-            });
-            sir::Node {
-                value: sir::Constant::Number(n.value.value.clone(), suffix),
-                span: n.span,
-            }
-        }
-        pir::Constant::Character(c) => sir::Node {
-            value: sir::Constant::Character(c.value),
-            span: c.span,
-        },
+        pir::Constant::Bool(b) => sir::Node::from(b).map(sir::Constant::from),
+        pir::Constant::Number(n) => sir::Node::from(n).map(sir::Constant::from),
+        pir::Constant::Character(c) => sir::Node::from(c).map(sir::Constant::from),
     }
 }
 

@@ -228,7 +228,9 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
 fn constant(c: &sir::Node<sir::Constant>) -> kir::Expression {
     let value = match &c.value {
         sir::Constant::Bool(b) => kir::Constant::Bool(*b),
-        sir::Constant::Number(n, suffix) => kir::Constant::Number(n.clone(), *suffix),
+        sir::Constant::Number { .. } => {
+            todo!("kir: a number is a BigInt, with a suffix of any integer")
+        }
         sir::Constant::Character(ch) => kir::Constant::Character(*ch),
     };
     kir::Expression::constant(kir::Node {

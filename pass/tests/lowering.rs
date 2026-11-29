@@ -9,6 +9,7 @@ use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::sir::printer::{Plain, Printer};
 use ir::token::DocComment;
 use ir::{pir, sir};
+use num_bigint::BigInt;
 use pass::lexing::Lexing as _;
 use pass::lowering::{Error, Lowering as _};
 use pass::parsing::Parsing as _;
@@ -99,7 +100,7 @@ fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
 
 /// the number `value` at `range`
 fn number(value: u8, range: Range<u32>) -> sir::Expression {
-    constant(sir::Constant::Number(value.into(), None), range)
+    constant(BigInt::from(value).into(), range)
 }
 
 /// the boolean `value` at `range`
@@ -158,7 +159,10 @@ fn expressions() {
         (
             "#eval 42u8",
             constant(
-                sir::Constant::Number(42u8.into(), Some(Unsigned::U8)),
+                sir::Constant::Number {
+                    value: 42u8.into(),
+                    suffix: Some(Unsigned::U8.into()),
+                },
                 6..10,
             ),
         ),

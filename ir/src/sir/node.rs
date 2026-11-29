@@ -11,6 +11,19 @@ pub struct Node<T> {
     pub span: Span,
 }
 
+impl<T> Node<T> {
+    /// the node of `f(value)`, at the same span
+    pub fn map<U, F>(self, f: F) -> Node<U>
+    where
+        F: FnOnce(T) -> U,
+    {
+        Node {
+            value: f(self.value),
+            span: self.span,
+        }
+    }
+}
+
 impl<T> Spanned for Node<T> {
     fn span(&self) -> Span {
         self.span
