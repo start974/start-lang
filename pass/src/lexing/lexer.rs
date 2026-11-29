@@ -4,11 +4,10 @@ use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
-use ir::builtin::{Integer, Unsigned};
+use ir::builtin::Integer;
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
-use std::num::IntErrorKind;
 
 // ===========================================================================
 // Comment
@@ -153,6 +152,7 @@ fn operator<'src>() -> impl Parser<'src, &'src str, Symbol, Err<ErrorChumsky<'sr
         just(':').to(Symbol::Colon),
         just('(').to(Symbol::LParen),
         just(')').to(Symbol::RParen),
+        just('-').to(Symbol::Minus),
     ))
 }
 
@@ -219,8 +219,8 @@ fn digits_of(rest: &str, radix: u32) -> (String, Option<usize>) {
 }
 
 /// the type written at the end of `rest`, and `rest` without it
-fn split_suffix(rest: &str) -> (&str, Option<Unsigned>) {
-    let suffix = Unsigned::ALL
+fn split_suffix(rest: &str) -> (&str, Option<Integer>) {
+    let suffix = Integer::ALL
         .into_iter()
         .find(|ty| rest.ends_with(ty.source_name()));
     (
@@ -229,40 +229,37 @@ fn split_suffix(rest: &str) -> (&str, Option<Unsigned>) {
     )
 }
 
-/// the number of `digits` in base `radix`, as a `BigUint`: read by the parser of
-/// the type of the `suffix` (`u8::from_str_radix` for `u8`), else by the one of
-/// `BigUint`. No digit, or an invalid one, is read as 0 (reported by the
-/// caller); a number above the largest of the suffix is the error `Err(ty)`.
-fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BigUint, Unsigned> {
-    let Some(ty) = suffix else {
-        return Ok(BigUint::parse_bytes(digits.as_bytes(), radix).unwrap_or_default());
-    };
-    let read = match ty {
-        Unsigned::U8 => u8::from_str_radix(digits, radix).map(BigUint::from),
-        Unsigned::U16 => u16::from_str_radix(digits, radix).map(BigUint::from),
-        Unsigned::U32 => u32::from_str_radix(digits, radix).map(BigUint::from),
-        Unsigned::U64 => u64::from_str_radix(digits, radix).map(BigUint::from),
-        Unsigned::U128 => u128::from_str_radix(digits, radix).map(BigUint::from),
-        Unsigned::Usize => usize::from_str_radix(digits, radix).map(BigUint::from),
-    };
-    match read {
-        Ok(value) => Ok(value),
-        Err(err) if *err.kind() == IntErrorKind::PosOverflow => Err(ty),
-        Err(_) => Ok(BigUint::from(0u8)),
+/// report the first invalid digit of a number (`rest`, at `span`, `invalid`
+/// its index), or the lack of digits
+fn check_digits<'src>(
+    emitter: &mut chumsky::input::Emitter<ErrorChumsky<'src>>,
+    base: Base,
+    span: SimpleSpan,
+    rest: &str,
+    digits: &str,
+    invalid: Option<usize>,
+) {
+    if let Some(i) = invalid {
+        let start = span.end - rest.len() + i;
+        let len = rest[i..].chars().next().map_or(1, char::len_utf8);
+        let at = SimpleSpan::from(start..start + len);
+        emitter.emit(Rich::custom(at, Custom::InvalidDigit(base).message()));
+    } else if digits.is_empty() {
+        emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
     }
 }
 
 /// lex a number of `base`: `prefix`, then all the letters, digits and `_`
 /// that follow, so that a number is never split in two tokens; the last ones
-/// can be the name of an unsigned type, its suffix
+/// can be the name of an integer type, its suffix
 /// ```ebnf
 /// NUMBER_F(D) := D ("_"* D)*
-/// SUFFIX := "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+/// SUFFIX := "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+///         | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
 /// ```
 /// in error, the number read up to it: a character not a digit of its base
 /// (`Custom::InvalidDigit`), or no digit after the prefix
 /// (`Custom::WithoutDigit`, read as 0), or a number above the largest of its
-/// suffix (`Custom::TooLarge`, read as it)
 fn number_in<'src>(
     prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
     base: Base,
@@ -277,21 +274,11 @@ fn number_in<'src>(
             let span: SimpleSpan = e.span();
             let (written, suffix) = split_suffix(rest);
             let (digits, invalid) = digits_of(written, base.radix());
-            if let Some(i) = invalid {
-                let start = span.end - rest.len() + i;
-                let len = rest[i..].chars().next().map_or(1, char::len_utf8);
-                let at = SimpleSpan::from(start..start + len);
-                emitter.emit(Rich::custom(at, Custom::InvalidDigit(base).message()));
-            } else if digits.is_empty() {
-                emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
-            }
-            let value = read_as(suffix, &digits, base.radix()).unwrap_or_else(|ty| {
-                emitter.emit(Rich::custom(span, Custom::TooLarge(ty).message()));
-                BigUint::from(ty.max())
-            });
+            check_digits(emitter, base, span, rest, &digits, invalid);
             Number {
-                value,
-                suffix: suffix.map(Integer::from),
+                // TODO: `lowering` checks that the value fits the type of its suffix
+                value: BigUint::parse_bytes(digits.as_bytes(), base.radix()).unwrap_or_default(),
+                suffix,
                 text: e.slice().to_string(),
             }
         })

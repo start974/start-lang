@@ -33,6 +33,14 @@ impl Integer {
         }
     }
 
+    /// the largest value of the type (for `isize` and `usize`, the one of the host)
+    pub fn max(self) -> u128 {
+        match self {
+            Integer::Signed(signed) => signed.max() as u128,
+            Integer::Unsigned(unsigned) => unsigned.max(),
+        }
+    }
+
     /// whether `value` fits the type: a negative number fits no unsigned one
     pub fn holds(self, value: &BigInt) -> bool {
         match self {

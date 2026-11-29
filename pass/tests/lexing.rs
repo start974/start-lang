@@ -313,7 +313,6 @@ fn each_lexing_error_its_code_and_title() {
         ("(* a", 4, "Comment not closed"),
         ("0x", 5, "Number without digit"),
         ("0b12", 6, "Invalid digit"),
-        ("256u8", 10, "Number too large"),
         (r"'\q'", 7, "Invalid escape"),
         ("'''", 8, "Unescaped character"),
         ("''", 9, "Empty character"),
@@ -562,30 +561,18 @@ fn a_suffix_is_the_type_of_a_number() {
     }
     // another letter is still an invalid digit, and a suffix has digits
     assert_eq!(tokens("42")[0], number(42, "42"));
-    assert_eq!(lexed("42i8").errors.len(), 1);
+    assert_eq!(lexed("42i").errors.len(), 1);
     assert_eq!(lexed("0xu8").errors.len(), 1);
 }
 
 #[test]
-fn a_number_above_its_suffix_is_read_as_the_largest() {
+fn a_number_above_its_suffix_is_read_as_written() {
     use ir::builtin::Unsigned;
-    let (messages, tokens) = only_error("256u8");
-    assert_eq!(messages[0].as_deref(), Some("number above the largest u8."));
-    assert_eq!(
-        messages[1].as_deref(),
-        Some("the number is read as the largest of its type")
-    );
-    assert!(matches!(&tokens[0].value, TokenKind::Number(n)
-        if n.value == BigUint::from(255u8) && n.suffix == Some(Unsigned::U8.into())));
-    // the largest value fits, and a number with no suffix has no largest
-    assert!(lexed("255u8").errors.is_empty());
-    assert!(lexed("0xFFFF_FFFFu32").errors.is_empty());
-    assert_eq!(lexed("4294967296u32").errors.len(), 1);
-    assert!(
-        lexed("340282366920938463463374607431768211456")
-            .errors
-            .is_empty()
-    );
+    // `lowering` checks that it fits its suffix
+    let tokens = tokens("256u8");
+    assert!(matches!(&tokens[0], TokenKind::Number(n)
+        if n.value == BigUint::from(256u16) && n.suffix == Some(Unsigned::U8.into())));
+    assert!(lexed("256u8").errors.is_empty());
 }
 
 #[test]

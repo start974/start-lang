@@ -4,7 +4,6 @@ use super::TAG;
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use diagnostic::{Diagnostic, Message};
-use ir::builtin::Unsigned;
 use ir::location::{Span, Spanned};
 use ir::token;
 
@@ -21,9 +20,6 @@ pub(in crate::lexing) enum Custom {
     /// a character of a number not a digit of its `Base`: the number is read
     /// up to it
     InvalidDigit(Base),
-    /// a number above the largest value of the type of its suffix: the number
-    /// is read as the largest value of the type
-    TooLarge(Unsigned),
     /// the character is kept
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
@@ -33,7 +29,7 @@ pub(in crate::lexing) enum Custom {
 }
 
 impl Custom {
-    const ALL: [Custom; 18] = [
+    const ALL: [Custom; 12] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::WithoutDigit(Base::Hex),
@@ -43,12 +39,6 @@ impl Custom {
         Custom::InvalidDigit(Base::Oct),
         Custom::InvalidDigit(Base::Bin),
         Custom::InvalidDigit(Base::Dec),
-        Custom::TooLarge(Unsigned::U8),
-        Custom::TooLarge(Unsigned::U16),
-        Custom::TooLarge(Unsigned::U32),
-        Custom::TooLarge(Unsigned::U64),
-        Custom::TooLarge(Unsigned::U128),
-        Custom::TooLarge(Unsigned::Usize),
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
@@ -65,7 +55,6 @@ impl Custom {
             Custom::InvalidEscape => 7,
             Custom::UnescapedCharacter => 8,
             Custom::EmptyCharacter => 9,
-            Custom::TooLarge(_) => 10,
         }
     }
 
@@ -79,7 +68,6 @@ impl Custom {
             Custom::InvalidEscape => "Invalid escape",
             Custom::UnescapedCharacter => "Unescaped character",
             Custom::EmptyCharacter => "Empty character",
-            Custom::TooLarge(_) => "Number too large",
         }
     }
 
@@ -92,7 +80,6 @@ impl Custom {
             Custom::UnescapedCharacter => "unescaped character".into(),
             Custom::EmptyCharacter => "empty character".into(),
             Custom::UnknownCommand => "unknown command".into(),
-            Custom::TooLarge(ty) => format!("number above the largest {}", ty.source_name()),
         }
     }
 
@@ -105,7 +92,6 @@ impl Custom {
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
             Custom::UnknownCommand => "the command is skipped",
-            Custom::TooLarge(_) => "the number is read as the largest of its type",
         }
     }
 
@@ -124,10 +110,6 @@ impl Custom {
             }
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
             Custom::UnknownCommand => Message::text("write one of the commands of the note"),
-            Custom::TooLarge(ty) => Message::text(format!(
-                "write a number up to {}, or a larger suffix",
-                ty.max()
-            )),
         }
     }
 
@@ -155,7 +137,7 @@ impl Custom {
                     token::Symbol::COMMANDS.map(|command| format!("\"{command}\"")),
                 );
             }
-            Custom::EmptyCharacter | Custom::TooLarge(_) => return Message::nil(),
+            Custom::EmptyCharacter => return Message::nil(),
         };
         Message::items(items)
     }

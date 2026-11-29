@@ -192,7 +192,8 @@ type_definition := type_variable ":=" type
 
 - `expression`: an expression
 - `expression@1`: an expression, with its type after `:` or not
-- `expression@0`: an expression in parentheses, a name or a constant
+- `expression@0`: an expression in parentheses, a negation, a name or a
+  constant
 - `expression_variable`: an expression variable
 
 ```ebnf
@@ -204,6 +205,7 @@ expression@1 :=
 
 expression@0 :=
 | "(" expression ")"
+| "-" expression@0
 | expression_variable
 | constant
 
