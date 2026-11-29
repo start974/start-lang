@@ -7,8 +7,8 @@
 //! out and gives each annotation its look.
 
 use crate::kir::{
-    Command, CommandKind, Constant, Documented, ExprDef, Expression, ExpressionKind, Module, Names,
-    Type, TypeDef, TypeKind, reference,
+    Command, CommandKind, Constant, Documented, ExprDef, Expression, Module, Names, Type, TypeDef,
+    TypeKind, reference,
 };
 use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentation};
 use crate::token::printer::character;
@@ -119,19 +119,17 @@ impl PrettyIn for Expression {
     where
         N: Names + ?Sized,
     {
-        match self.kind() {
-            ExpressionKind::Variable(var) => {
-                text(reference(names, var.value), Ann::ExpressionVariable)
-            }
-            ExpressionKind::Constant(c) => c.value.pretty(),
-            ExpressionKind::Typed { expr, ty } => text("(", Ann::Operator)
+        match self {
+            Expression::Variable(var) => text(reference(names, var.value), Ann::ExpressionVariable),
+            Expression::Constant(c) => c.value.pretty(),
+            Expression::Typed { expr, ty } => text("(", Ann::Operator)
                 .append(expr.pretty_in(names))
                 .append(Doc::space())
                 .append(text(":", Ann::Operator))
                 .append(Doc::space())
                 .append(ty.pretty_in(names))
                 .append(text(")", Ann::Operator)),
-            ExpressionKind::Error(_) => text("<error>", Ann::Error),
+            Expression::Error(_) => text("<error>", Ann::Error),
         }
     }
 }

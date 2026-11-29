@@ -6,7 +6,6 @@
 use super::env::Env;
 use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
-use crate::inference::constant_type;
 use diagnostic::{ResultErrors as _, all};
 use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
@@ -131,9 +130,9 @@ impl TypeChecking for &kir::ExprDef {
 /// `out_of_range`); for any other type it has the type the inference gives
 /// it, the mismatch is found by the caller
 fn check(expr: &kir::Expression, expected: tir::Type, env: &Env) -> Result<tir::Expression> {
-    match (expr.kind(), expected) {
+    match (expr, expected) {
         (
-            kir::ExpressionKind::Constant(kir::Node {
+            kir::Expression::Constant(kir::Node {
                 value: kir::Constant::Number(_),
                 ..
             }),
@@ -170,18 +169,18 @@ impl TypeChecking for &kir::Expression {
     type Output = tir::Expression;
 
     fn type_check(self, env: &Env) -> Result<tir::Expression> {
-        match self.kind() {
-            kir::ExpressionKind::Constant(c) => c.type_check(env).map(tir::Expression::Constant),
-            kir::ExpressionKind::Variable(var) => {
+        match self {
+            kir::Expression::Constant(c) => c.type_check(env).map(tir::Expression::Constant),
+            kir::Expression::Variable(var) => {
                 let ty = env.expr(var.value).cloned().ok_or_else(reported)?;
                 Ok(tir::Expression::Variable(var.clone(), ty))
             }
-            kir::ExpressionKind::Typed { expr, ty } => {
+            kir::Expression::Typed { expr, ty } => {
                 let ty = ty.type_check(env)?;
                 let ty = env.unfold(&ty);
                 restrict(check(expr, ty, env)?, ty, env)
             }
-            kir::ExpressionKind::Error(_) => Err(reported()),
+            kir::Expression::Error(_) => Err(reported()),
         }
     }
 }

@@ -1,19 +1,19 @@
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
-use ir::builtin::Unsigned;
+use ir::builtin::{Signed, Unsigned};
 use ir::location::{Span, Spanned};
-use num_bigint::BigUint;
+use num_bigint::BigInt;
 
-/// the number `value` is above the largest type, so no type is found for it
-/// (002)
+/// the number `value` is above the largest type or below the smallest, so no
+/// type is found for it (002)
 #[derive(Debug, Clone)]
 pub struct OutOfRange {
     span: Span,
-    value: BigUint,
+    value: BigInt,
 }
 
 impl OutOfRange {
-    pub(in crate::inference) fn new(value: BigUint, span: Span) -> Self {
+    pub(in crate::inference) fn new(value: BigInt, span: Span) -> Self {
         OutOfRange { span, value }
     }
 }
@@ -40,13 +40,19 @@ impl Diagnostic for OutOfRange {
     fn text(&self) -> Message {
         Message::text("The number ")
             .append(Message::text(self.value.to_string()).important())
-            .with_text(" does not fit ")
+            .with_text(" is out of ")
+            .append(Message::text(Signed::I128.source_name()).important())
+            .with_text(" and ")
             .append(Message::text(Unsigned::U128.source_name()).important())
-            .with_text(", the largest type, so it has none.")
+            .with_text(", the largest types, so it has none.")
     }
 
     fn expected(&self) -> Message {
-        Message::text(format!("a number up to {}", Unsigned::U128.max()))
+        Message::text(format!(
+            "a number from {} to {}",
+            Signed::I128.min(),
+            Unsigned::U128.max()
+        ))
     }
 
     fn found(&self) -> Message {
@@ -58,7 +64,9 @@ impl Diagnostic for OutOfRange {
     }
 
     fn help(&self) -> Message {
-        Message::text("write a number up to ")
+        Message::text("write a number from ")
+            .append(Message::text(Signed::I128.min().to_string()).important())
+            .with_text(" to ")
             .append(Message::text(Unsigned::U128.max().to_string()).important())
     }
 }

@@ -13,7 +13,6 @@ mod error;
 mod inferring;
 pub use env::Env;
 pub use error::Error;
-pub use inferring::constant_type;
 
 /// `kir` → `kir`, on each node: `kir.infer(&env)`; `env` is unchanged,
 /// keeping the types of the module for the next ones is up to the caller

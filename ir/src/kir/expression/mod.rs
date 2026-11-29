@@ -8,9 +8,11 @@ pub mod definition;
 // Expression
 // ============================================================================
 
-/// what an `Expression` is, to match on
+/// expression: built by `variable`, `constant`, `typed` or `error`, so a use is
+/// always of a definition of its scope. Its span is the one of its nodes:
+/// the parentheses, gone with the lowering, are not in it
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ExpressionKind {
+pub enum Expression {
     /// use of a definition, resolved by the resolution
     Variable(Node<ExprId>),
 
@@ -25,12 +27,6 @@ pub enum ExpressionKind {
     Error(Span),
 }
 
-/// expression: built by `variable`, `constant`, `typed` or `error` only, so a use is
-/// always of a definition of its scope. Its span is the one of its nodes:
-/// the parentheses, gone with the lowering, are not in it
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Expression(ExpressionKind);
-
 impl Expression {
     /// a use of the expression definition `var`; panics if `scope` does not
     /// have it (a bug of the caller: ids are made by `kir`)
@@ -39,40 +35,35 @@ impl Expression {
         S: Scope<ExprId>,
     {
         assert!(scope.has(var.value), "an expression of the scope");
-        Expression(ExpressionKind::Variable(var))
+        Expression::Variable(var)
     }
 
     /// the constant `c`
     pub fn constant(c: Node<Constant>) -> Self {
-        Expression(ExpressionKind::Constant(c))
+        Expression::Constant(c)
     }
 
     /// `expr : ty`
     pub fn typed(expr: Expression, ty: Type) -> Self {
-        Expression(ExpressionKind::Typed {
+        Expression::Typed {
             expr: Box::new(expr),
             ty,
-        })
+        }
     }
 
     /// what could not be built at `span`, its error reported
     pub fn error(span: Span) -> Self {
-        Expression(ExpressionKind::Error(span))
-    }
-
-    /// what it is
-    pub fn kind(&self) -> &ExpressionKind {
-        &self.0
+        Expression::Error(span)
     }
 }
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
-        match self.kind() {
-            ExpressionKind::Variable(var) => var.span(),
-            ExpressionKind::Constant(c) => c.span(),
-            ExpressionKind::Typed { expr, ty } => expr.span() + ty.span(),
-            ExpressionKind::Error(span) => *span,
+        match self {
+            Expression::Variable(var) => var.span(),
+            Expression::Constant(c) => c.span(),
+            Expression::Typed { expr, ty } => expr.span() + ty.span(),
+            Expression::Error(span) => *span,
         }
     }
 }

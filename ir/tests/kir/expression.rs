@@ -3,9 +3,7 @@
 use crate::AnyScope;
 use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
-use ir::kir::{
-    Constant, ExprId, ExprStore, Expression, ExpressionKind, Module, ModuleId, Node, Scope, Type,
-};
+use ir::kir::{Constant, ExprId, ExprStore, Expression, Module, ModuleId, Node, Scope, Type};
 use ir::location::{SourceId, Span, Spanned as _};
 use num_bigint::BigInt;
 
@@ -33,19 +31,19 @@ fn shown(expr: &Expression, names: &Module) -> String {
 fn each_kind_built_with_its_span() {
     let (module, x) = module();
     let var = Expression::variable(&AnyScope, node(x, 1, 2));
-    assert_eq!(var.kind(), &ExpressionKind::Variable(node(x, 1, 2)));
+    assert_eq!(var, Expression::Variable(node(x, 1, 2)));
     assert_eq!(var.span(), Span::new(1, 2));
     assert_eq!(shown(&var, &module), "x@0.0");
     let three = node(Constant::from(BigInt::from(3u8)), 4, 5);
     let c = Expression::constant(three.clone());
-    assert_eq!(c.kind(), &ExpressionKind::Constant(three));
+    assert_eq!(c, Expression::Constant(three));
     assert_eq!(c.span(), Span::new(4, 5));
     assert_eq!(shown(&c, &module), "3");
     let unsigned = Type::builtin(node(BuiltinType::Unsigned(Unsigned::U8), 8, 11));
     let typed = Expression::typed(c.clone(), unsigned.clone());
     assert_eq!(
-        typed.kind(),
-        &ExpressionKind::Typed {
+        typed,
+        Expression::Typed {
             expr: Box::new(c),
             ty: unsigned
         }
@@ -54,7 +52,7 @@ fn each_kind_built_with_its_span() {
     assert_eq!(typed.span(), Span::new(4, 11));
     assert_eq!(shown(&typed, &module), "(3 : u8)");
     let error = Expression::error(Span::new(12, 13));
-    assert_eq!(error.kind(), &ExpressionKind::Error(Span::new(12, 13)));
+    assert_eq!(error, Expression::Error(Span::new(12, 13)));
     assert_eq!(error.span(), Span::new(12, 13));
     assert_eq!(shown(&error, &module), "<error>");
 }

@@ -7,7 +7,7 @@ use super::Inferring;
 use super::env::Env;
 use super::error::{Error, OutOfRange};
 use diagnostic::Partial;
-use ir::builtin::{Type as BuiltinType, Unsigned};
+use ir::builtin::Integer;
 use ir::kir::{self, ExprStore as _};
 
 /// the module, every definition of it typed where its body gives the type,
@@ -41,28 +41,27 @@ impl Inferring for kir::Module {
     }
 }
 
-/// the type of the constant: the one written (the suffix of a number), else
-/// for a number the smallest unsigned integer type that holds it, none if it
-/// is above `u128::MAX`
-pub fn constant_type(constant: &kir::Constant) -> Option<BuiltinType> {
-    match constant {
-        kir::Constant::Number(_) => {
-            todo!("inference: the smallest type that holds a number without type")
-        }
-        constant => constant.ty(),
-    }
-}
-
 /// the constant, a number typed by its suffix, else by the smallest type that
-/// holds it; a number above the largest type has none, and the error
+/// holds it; a number no type holds has none, and the error
 impl Inferring for kir::Node<kir::Constant> {
     fn infer(self, _env: &Env) -> Partial<kir::Node<kir::Constant>, Error> {
-        match self.value {
-            kir::Constant::Number(_) => {
-                todo!("inference: give a type to a number without type")
+        let kir::Constant::Number(n) = &self.value else {
+            return Partial::ok(self);
+        };
+        let value = match Integer::smallest(n) {
+            Some(Integer::Signed(ty)) => kir::Constant::signed(n, ty),
+            Some(Integer::Unsigned(ty)) => {
+                kir::Constant::unsigned(&n.to_biguint().expect("not negative"), ty)
             }
-            _ => Partial::ok(self),
-        }
+            None => {
+                let error = OutOfRange::new(n.clone(), self.span);
+                return Partial::ok(self).with_error(error.into());
+            }
+        };
+        Partial::ok(kir::Node {
+            value,
+            span: self.span,
+        })
     }
 }
 
@@ -70,8 +69,8 @@ impl Inferring for kir::Node<kir::Constant> {
 /// themselves (the type written to a number is the one it takes)
 impl Inferring for kir::Expression {
     fn infer(self, env: &Env) -> Partial<kir::Expression, Error> {
-        match self.kind() {
-            kir::ExpressionKind::Constant(c) => c.clone().infer(env).map(kir::Expression::constant),
+        match self {
+            kir::Expression::Constant(c) => c.infer(env).map(kir::Expression::constant),
             _ => Partial::ok(self),
         }
     }
@@ -80,13 +79,13 @@ impl Inferring for kir::Expression {
 /// the type of the inferred expression, at its span: none if it cannot be
 /// found; a variable has the type of its definition, as written there
 fn type_of(expr: &kir::Expression, env: &Env) -> Option<kir::Type> {
-    match expr.kind() {
-        kir::ExpressionKind::Constant(c) => Some(kir::Type::builtin(kir::Node {
+    match expr {
+        kir::Expression::Constant(c) => Some(kir::Type::builtin(kir::Node {
             value: c.value.ty()?,
             span: c.span,
         })),
-        kir::ExpressionKind::Variable(var) => env.expr(var.value).cloned(),
-        kir::ExpressionKind::Typed { ty, .. } => Some(ty.clone()),
-        kir::ExpressionKind::Error(_) => None,
+        kir::Expression::Variable(var) => env.expr(var.value).cloned(),
+        kir::Expression::Typed { ty, .. } => Some(ty.clone()),
+        kir::Expression::Error(_) => None,
     }
 }

@@ -33,6 +33,16 @@ impl Integer {
         }
     }
 
+    /// the type of a number without suffix: the smallest of `u8` … `u128` that
+    /// holds it if it is not negative, else the smallest of `i8` … `i128`;
+    /// none if no type holds it
+    pub fn smallest(value: &BigInt) -> Option<Integer> {
+        match value.to_biguint() {
+            Some(n) => Unsigned::smallest(&n).map(Integer::Unsigned),
+            None => Signed::smallest(value).map(Integer::Signed),
+        }
+    }
+
     /// the smallest value of the type (for `isize`, the one of the host)
     pub fn min(self) -> i128 {
         match self {

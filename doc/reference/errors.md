@@ -86,7 +86,7 @@ The types left out, filled.
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [INF-002](./errors/INF-002.md) | Number out of range | A number with no type written, above the largest type, `u128::MAX`: no type holds it. |
+| [INF-002](./errors/INF-002.md) | Number out of range | A number with no type written, above `u128::MAX` or below `i128::MIN`: no type holds it. |
 
 ## TYP — Type checking
 

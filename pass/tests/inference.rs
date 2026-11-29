@@ -100,17 +100,28 @@ fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
         types(&forward("def a := 1u32\ndef b := 1\ndef c := 300")),
         [Some("u32".into()), Some("u8".into()), Some("u16".into())]
     );
+    // a negative number has the smallest signed type
+    assert_eq!(
+        types(&forward("def a := -5\ndef b := -129\ndef c := -128i16")),
+        [Some("i8".into()), Some("i16".into()), Some("i16".into())]
+    );
 }
 
 #[test]
-fn a_number_above_the_largest_type_has_none() {
-    let (module, errors): (_, Vec<_>) =
-        resolved("def a := 340282366920938463463374607431768211456\ndef b : u8 := 1")
-            .infer(&Env::default())
-            .into();
-    // INF-002 for `a`, which stays without a type; `b` keeps the one written
-    assert_eq!(errors.iter().map(|err| err.code()).collect::<Vec<_>>(), [2]);
-    assert_eq!(types(&module), [None, Some("u8".into())]);
+fn a_number_no_type_holds_has_none() {
+    let (module, errors): (_, Vec<_>) = resolved(
+        "def a := 340282366920938463463374607431768211456\n\
+         def b := -170141183460469231731687303715884105729\n\
+         def c : u8 := 1",
+    )
+    .infer(&Env::default())
+    .into();
+    // INF-002 for `a` and `b`, which stay without a type; `c` keeps the one written
+    assert_eq!(
+        errors.iter().map(|err| err.code()).collect::<Vec<_>>(),
+        [2, 2]
+    );
+    assert_eq!(types(&module), [None, None, Some("u8".into())]);
 }
 
 #[test]

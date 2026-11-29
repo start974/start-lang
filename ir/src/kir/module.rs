@@ -1,7 +1,6 @@
 use crate::kir::{
     Command, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
-    Expression, ExpressionKind, Name, Named, NamedStore, Scope, Type, TypeDef, TypeId, TypeKind,
-    TypeStore,
+    Expression, Name, Named, NamedStore, Scope, Type, TypeDef, TypeId, TypeKind, TypeStore,
 };
 use crate::location::SourceId;
 use std::fmt;
@@ -161,10 +160,10 @@ impl Module {
 
     /// the uses of `expr`, added to `deps`
     fn expr_deps(&self, expr: &Expression, deps: &mut Vec<DefId>) {
-        match expr.kind() {
-            ExpressionKind::Constant(_) | ExpressionKind::Error(_) => {}
-            ExpressionKind::Variable(var) => self.dep(DefId::Expr(var.value), deps),
-            ExpressionKind::Typed { expr, ty } => {
+        match expr {
+            Expression::Constant(_) | Expression::Error(_) => {}
+            Expression::Variable(var) => self.dep(DefId::Expr(var.value), deps),
+            Expression::Typed { expr, ty } => {
                 self.expr_deps(expr, deps);
                 self.type_deps(ty, deps);
             }

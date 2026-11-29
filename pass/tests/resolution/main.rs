@@ -318,7 +318,7 @@ fn definition_with_a_wrong_type_keeps_its_body() {
     assert_eq!(codes, [3]);
     let m = &resolved.value;
     let b = &m[expr_id(m, 1)];
-    assert!(matches!(b.body().kind(), kir::ExpressionKind::Constant(_)));
+    assert!(matches!(b.body(), kir::Expression::Constant(_)));
     assert_eq!(b.ty(), Some(&kir::Type::error(Span::new(19, 20))));
 }
 

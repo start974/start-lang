@@ -20,7 +20,6 @@ pub use crate::sir::Node;
 pub use command::{Command, CommandKind};
 pub use dependencies::Dependencies;
 pub use expression::Expression;
-pub use expression::ExpressionKind;
 pub use expression::constant::Constant;
 pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore};
 pub use module::{Module, ModuleId};

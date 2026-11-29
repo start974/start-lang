@@ -80,15 +80,15 @@ impl Document {
             }
         }
         fn of_expr(e: &kir::Expression, uses: &mut Vec<(Span, kir::DefId)>) {
-            match e.kind() {
-                kir::ExpressionKind::Variable(var) => {
+            match e {
+                kir::Expression::Variable(var) => {
                     uses.push((var.span, kir::DefId::Expr(var.value)));
                 }
-                kir::ExpressionKind::Typed { expr, ty } => {
+                kir::Expression::Typed { expr, ty } => {
                     of_expr(expr, uses);
                     of_type(ty, uses);
                 }
-                kir::ExpressionKind::Constant(_) | kir::ExpressionKind::Error(_) => {}
+                kir::Expression::Constant(_) | kir::Expression::Error(_) => {}
             }
         }
         let mut uses = Vec::new();
