@@ -38,6 +38,12 @@ impl Pretty for Constant {
 
     fn pretty(&self) -> Doc<'_> {
         match self {
+            Constant::I8(n) => text(n.to_string(), Ann::Number),
+            Constant::I16(n) => text(n.to_string(), Ann::Number),
+            Constant::I32(n) => text(n.to_string(), Ann::Number),
+            Constant::I64(n) => text(n.to_string(), Ann::Number),
+            Constant::I128(n) => text(n.to_string(), Ann::Number),
+            Constant::Isize(n) => text(n.to_string(), Ann::Number),
             Constant::U8(n) => text(n.to_string(), Ann::Number),
             Constant::U16(n) => text(n.to_string(), Ann::Number),
             Constant::U32(n) => text(n.to_string(), Ann::Number),

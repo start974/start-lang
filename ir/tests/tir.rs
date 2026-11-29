@@ -226,3 +226,15 @@ fn a_type_given_at_the_span_of_its_node() {
 fn a_constant_takes_two_pointers() {
     assert!(std::mem::size_of::<Constant>() <= 2 * std::mem::size_of::<usize>());
 }
+
+#[test]
+fn a_number_in_a_signed_or_unsigned_type() {
+    use ir::builtin::{Integer, Signed};
+    use num_bigint::BigInt;
+    let number = |n: i32, ty: Integer| Constant::number(&BigInt::from(n), ty);
+    assert_eq!(number(-128, Signed::I8.into()), Some(Constant::I8(-128)));
+    assert_eq!(number(-129, Signed::I8.into()), None);
+    assert_eq!(number(255, Unsigned::U8.into()), Some(Constant::U8(255)));
+    assert_eq!(number(-1, Unsigned::U8.into()), None);
+    assert_eq!(Constant::I16(-1).ty(), BuiltinType::Signed(Signed::I16));
+}

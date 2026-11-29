@@ -65,6 +65,7 @@ impl From<&lir::Constant> for Value {
             lir::Constant::Usize(n) => Self::Usize(*n),
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Character(c) => Self::Char(*c),
+            _ => todo!("vm: a signed integer"),
         }
     }
 }

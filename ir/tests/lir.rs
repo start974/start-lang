@@ -15,6 +15,11 @@ where
 #[test]
 fn a_constant_of_each_type() {
     assert_eq!(printed(&Constant::U8(42)), "42");
+    assert_eq!(printed(&Constant::I8(-42)), "-42");
+    assert_eq!(
+        printed(&Constant::I128(Box::new(i128::MIN))),
+        i128::MIN.to_string()
+    );
     assert_eq!(printed(&Constant::Bool(true)), "true");
     assert_eq!(printed(&Constant::Character('c')), "'c'");
     assert_eq!(printed(&Constant::Character('\'')), "'\\''");
