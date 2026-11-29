@@ -4,7 +4,7 @@ use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
-use ir::builtin::Unsigned;
+use ir::builtin::{Integer, Unsigned};
 use ir::token;
 use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
@@ -266,7 +266,7 @@ fn read_as(suffix: Option<Unsigned>, digits: &str, radix: u32) -> Result<BigUint
 fn number_in<'src>(
     prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
     base: Base,
-) -> impl Parser<'src, &'src str, (BigUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
+) -> impl Parser<'src, &'src str, Number, Err<ErrorChumsky<'src>>> {
     let rest = any()
         .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
         .repeated()
@@ -289,7 +289,11 @@ fn number_in<'src>(
                 emitter.emit(Rich::custom(span, Custom::TooLarge(ty).message()));
                 BigUint::from(ty.max())
             });
-            (value, suffix)
+            Number {
+                value,
+                suffix: suffix.map(Integer::from),
+                text: e.slice().to_string(),
+            }
         })
 }
 
@@ -301,8 +305,7 @@ fn number_in<'src>(
 ///     | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
 ///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
-pub fn number<'src>()
--> impl Parser<'src, &'src str, (BigUint, Option<Unsigned>), Err<ErrorChumsky<'src>>> {
+pub fn number<'src>() -> impl Parser<'src, &'src str, Number, Err<ErrorChumsky<'src>>> {
     let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
     choice((
         number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),
@@ -454,13 +457,7 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
             symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
-            number().map_with(|(value, suffix), e| {
-                Some(TokenKind::Number(Number {
-                    value,
-                    suffix,
-                    text: e.slice().to_string(),
-                }))
-            }),
+            number().map(|n| Some(TokenKind::Number(n))),
             character().map(|c| Some(TokenKind::Character(c))),
         ))
         // a character that starts no token is reported as such

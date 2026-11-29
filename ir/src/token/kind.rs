@@ -1,15 +1,15 @@
 //! The kind of a token: what the lexer read.
 
 use super::{Keyword, Symbol};
-use crate::builtin::Unsigned;
+use crate::builtin::Integer;
 use num_bigint::BigUint;
 
 /// a number as written: its value, its suffix and its text
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Number {
     pub value: BigUint,
-    /// the unsigned type written after the digits (`42u8`)
-    pub suffix: Option<Unsigned>,
+    /// the integer type written after the digits (`42u8`)
+    pub suffix: Option<Integer>,
     /// as written, base prefix and `_` kept: `1_000`, `0x2A`
     pub text: String,
 }

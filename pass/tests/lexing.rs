@@ -554,7 +554,7 @@ fn a_suffix_is_the_type_of_a_number() {
             tokens(text)[0],
             TokenKind::Number(Number {
                 value: value.into(),
-                suffix: Some(suffix),
+                suffix: Some(suffix.into()),
                 text: text.into(),
             }),
             "{text}"
@@ -576,7 +576,7 @@ fn a_number_above_its_suffix_is_read_as_the_largest() {
         Some("the number is read as the largest of its type")
     );
     assert!(matches!(&tokens[0].value, TokenKind::Number(n)
-        if n.value == BigUint::from(255u8) && n.suffix == Some(Unsigned::U8)));
+        if n.value == BigUint::from(255u8) && n.suffix == Some(Unsigned::U8.into())));
     // the largest value fits, and a number with no suffix has no largest
     assert!(lexed("255u8").errors.is_empty());
     assert!(lexed("0xFFFF_FFFFu32").errors.is_empty());

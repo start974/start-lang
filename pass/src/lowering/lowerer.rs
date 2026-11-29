@@ -1,5 +1,6 @@
 use super::{Error, Lowering as _};
 use diagnostic::Partial;
+use ir::builtin::Integer;
 use ir::location::{FileKind, Spanned};
 use ir::token::{Token, Trivia};
 use ir::{pir, sir};
@@ -113,15 +114,26 @@ fn ty(ty: &pir::Type) -> sir::Type {
 
 /// `constant` lowered: its value, with its span
 fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
-    let (value, span) = match constant {
-        pir::Constant::Bool(b) => (sir::Constant::Bool(b.value), b.span),
-        pir::Constant::Number(n) => (
-            sir::Constant::Number(n.value.value.clone(), n.value.suffix),
-            n.span,
-        ),
-        pir::Constant::Character(c) => (sir::Constant::Character(c.value), c.span),
-    };
-    sir::Node { value, span }
+    match constant {
+        pir::Constant::Bool(b) => sir::Node {
+            value: sir::Constant::Bool(b.value),
+            span: b.span,
+        },
+        pir::Constant::Number(n) => {
+            let suffix = n.value.suffix.map(|ty| match ty {
+                Integer::Unsigned(ty) => ty,
+                Integer::Signed(_) => todo!("sir: the suffix of a signed integer"),
+            });
+            sir::Node {
+                value: sir::Constant::Number(n.value.value.clone(), suffix),
+                span: n.span,
+            }
+        }
+        pir::Constant::Character(c) => sir::Node {
+            value: sir::Constant::Character(c.value),
+            span: c.span,
+        },
+    }
 }
 
 /// `expr` lowered: the parentheses dropped, a use of a name not resolved

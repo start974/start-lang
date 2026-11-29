@@ -5,6 +5,13 @@ pub enum Keyword {
     // declarations
     Def,
     Type,
+    // built-in types: signed integers
+    I8,
+    I16,
+    I32,
+    I64,
+    I128,
+    Isize,
     // built-in types: unsigned integers
     U8,
     U16,
@@ -27,6 +34,13 @@ impl Keyword {
             // declarations
             Keyword::Def => "def",
             Keyword::Type => "type",
+            // built-in types: signed integers
+            Keyword::I8 => "i8",
+            Keyword::I16 => "i16",
+            Keyword::I32 => "i32",
+            Keyword::I64 => "i64",
+            Keyword::I128 => "i128",
+            Keyword::Isize => "isize",
             // built-in types: unsigned integers
             Keyword::U8 => "u8",
             Keyword::U16 => "u16",
