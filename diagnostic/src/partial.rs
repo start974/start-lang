@@ -3,8 +3,8 @@
 #[must_use]
 #[derive(Debug, Default)]
 pub struct Partial<T, E> {
-    pub value: T,
-    pub errors: Vec<E>,
+    value: T,
+    errors: Vec<E>,
 }
 
 impl<T, E> Partial<T, E> {
@@ -13,6 +13,17 @@ impl<T, E> Partial<T, E> {
         Partial {
             value,
             errors: Vec::new(),
+        }
+    }
+
+    /// the default value, with `error`: nothing could be built
+    pub fn err(error: E) -> Self
+    where
+        T: Default,
+    {
+        Partial {
+            value: T::default(),
+            errors: vec![error],
         }
     }
 
@@ -87,21 +98,6 @@ impl<T, E> Partial<T, E> {
         }
         .with_errors(other.errors)
     }
-    /// the value if there is no error, else every error: for a pass that
-    /// does not run on a value with errors (codegen, vm)
-    pub fn into_result(self) -> Result<T, Vec<E>> {
-        if self.is_ok() {
-            Ok(self.value)
-        } else {
-            Err(self.errors.into_iter().collect())
-        }
-    }
-
-    /// the value and its errors: for a tool that uses the value even with
-    /// errors (the LSP hovers)
-    pub fn into_pair(self) -> (T, Vec<E>) {
-        (self.value, self.errors.into_iter().collect())
-    }
 }
 
 /// `Option<Partial<T, E>>` → `Partial<Option<T>, E>`, as `Option::transpose` for
@@ -138,5 +134,47 @@ where
             })
             .collect();
         Partial { value, errors }
+    }
+}
+
+/// the value and its errors: for a tool that uses the value even with errors
+/// (the LSP hovers)
+impl<T, E> From<Partial<T, E>> for (T, Vec<E>) {
+    fn from(partial: Partial<T, E>) -> Self {
+        (partial.value, partial.errors)
+    }
+}
+
+/// the value if there is no error, else every error: for a pass that does not
+/// run on a value with errors (codegen, vm)
+impl<T, E> From<Partial<T, E>> for Result<T, Vec<E>> {
+    fn from(partial: Partial<T, E>) -> Self {
+        if partial.errors.is_empty() {
+            Ok(partial.value)
+        } else {
+            Err(partial.errors)
+        }
+    }
+}
+
+/// the errors alone, the value dropped
+impl<T, E> From<Partial<T, E>> for Vec<E> {
+    fn from(partial: Partial<T, E>) -> Self {
+        partial.errors
+    }
+}
+
+/// the value by reference (`partial.as_ref()`), the errors left aside
+impl<T, E> AsRef<T> for Partial<T, E> {
+    fn as_ref(&self) -> &T {
+        &self.value
+    }
+}
+
+/// the errors by reference (`AsRef::<[E]>::as_ref(&partial)`), the value left
+/// aside
+impl<T, E> AsRef<[E]> for Partial<T, E> {
+    fn as_ref(&self) -> &[E] {
+        &self.errors
     }
 }

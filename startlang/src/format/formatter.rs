@@ -71,7 +71,7 @@ impl Formatter {
             .lex(self.source_id(), self.kind)
             .map_errors(Error::from);
         // parsing
-        let parsed = tokens.and_then(|tokens| tokens.parse()).into_result();
+        let parsed = Result::from(tokens.and_then(|tokens| tokens.parse()));
         match parsed {
             Ok(file) => Some(file),
             Err(errs) => {

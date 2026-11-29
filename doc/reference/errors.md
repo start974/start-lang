@@ -61,11 +61,12 @@ The tokens read as commands, by the grammar.
 
 ## LOW — Lowering
 
-The commands checked against the kind of the file.
+The commands checked against the kind of the file, and what the lowering does not read yet.
 
 | Tag | Error | Why |
 |-----|-------|-----|
 | [LOW-002](./errors/LOW-002.md) | Command outside a sandbox | A command (`#eval`, `#check`, `#help`) in a file of code: a `.scod` holds definitions only. |
+| [LOW-003](./errors/LOW-003.md) | Work in progress | A unary minus on something other than a number (`-a`): the minus is left out. |
 
 ## RES — Resolution
 

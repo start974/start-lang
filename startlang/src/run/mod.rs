@@ -128,30 +128,30 @@ impl Compiler {
             .map_errors(Error::from)
             .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens));
         // parsing: the errors of the lexing too
-        let pir = tokens.and_then(|tokens| tokens.parse()).into_result()?;
+        let pir = Result::from(tokens.and_then(|tokens| tokens.parse()))?;
         self.printer.debug_ir(self.debug_parsing, &pir);
         // lowering
-        let sir = pir.lower().map_errors(Error::from).into_result()?;
+        let sir = Result::from(pir.lower().map_errors(Error::from))?;
         self.printer.debug_ir(self.debug_lowering, &sir);
         // resolution
-        let kir = sir
-            .resolve(&resolution::Env::default())
-            // even with errors: the uses that could be resolved
-            .inspect(|kir| {
-                let dependencies = kir::Dependencies(kir);
-                self.printer
-                    .debug_ir(self.debug_dependencies, &dependencies);
-            })
-            .map_errors(Error::from)
-            .into_result()?;
+        let kir = Result::from(
+            sir.resolve(&resolution::Env::default())
+                // even with errors: the uses that could be resolved
+                .inspect(|kir| {
+                    let dependencies = kir::Dependencies(kir);
+                    self.printer
+                        .debug_ir(self.debug_dependencies, &dependencies);
+                })
+                .map_errors(Error::from),
+        )?;
         self.printer.debug_in(self.debug_resolution, &kir, &kir);
         // inference: typed where the bodies give the type
-        let kir = kir
-            .infer(&Env::default())
-            // even with errors: the definitions that could be typed
-            .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
-            .map_errors(Error::from)
-            .into_result()?;
+        let kir = Result::from(
+            kir.infer(&Env::default())
+                // even with errors: the definitions that could be typed
+                .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
+                .map_errors(Error::from),
+        )?;
         // type checking
         let tir = kir
             .type_check(&type_checking::Env::default())

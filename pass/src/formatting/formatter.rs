@@ -187,9 +187,10 @@ impl<T> Formatting for Token<T> {
 impl Formatting for Trivia {
     fn format(self) -> Self {
         match self {
-            Trivia::Comment(comment) => Trivia::Comment(Comment(text(comment.lines()))),
+            Trivia::Comment(comment) => Comment(text(comment.lines())).into(),
             Trivia::DocComment(doc) => {
-                Trivia::DocComment(DocComment::Markdown(documentation(doc.lower().value)))
+                let (markdown, _): (_, Vec<_>) = doc.lower().into();
+                DocComment::Markdown(documentation(markdown)).into()
             }
             Trivia::BlankLines => Trivia::BlankLines,
         }
@@ -213,11 +214,8 @@ fn documentation(doc: Documentation) -> Documentation {
 
 /// `text`, a sandbox, formatted; `None` if it has an error: kept as written
 fn code(text: &str) -> Option<String> {
-    let tokens = text
-        .lex(SourceId::Unknown, FileKind::Sandbox)
-        .into_result()
-        .ok()?;
-    let file = tokens.parse().into_result().ok()?;
+    let tokens = Result::from(text.lex(SourceId::Unknown, FileKind::Sandbox)).ok()?;
+    let file = Result::from(tokens.parse()).ok()?;
     Some(format!("{}\n", Plain.string_of(&file.format()).trim_end()))
 }
 

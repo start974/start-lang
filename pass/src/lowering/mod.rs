@@ -37,9 +37,14 @@ impl Lowering for DocComment {
     type Output = sir::Documentation;
 
     fn lower(&self) -> Partial<Self::Output, Error> {
-        Partial::ok(match self {
-            DocComment::Raw(text) => markdown::documentation(text),
-            DocComment::Markdown(md) => md.clone(),
-        })
+        Partial::ok(read(self))
+    }
+}
+
+/// the markdown of `doc`
+fn read(doc: &DocComment) -> sir::Documentation {
+    match doc {
+        DocComment::Raw(text) => markdown::documentation(text),
+        DocComment::Markdown(md) => md.clone(),
     }
 }

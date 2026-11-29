@@ -64,12 +64,8 @@ impl Session {
         self.inputs += 1;
         let sir = lowered(SourceId::Tui(self.inputs), FileKind::Sandbox, src);
         Ok::<_, Vec<Error>>(sir)
-            .then(|sir| sir.resolve(&self.resolver).into_result())
-            .then(|kir| {
-                kir.infer(&self.inference)
-                    .map_errors(Error::from)
-                    .into_result()
-            })
+            .then(|sir| Result::from(sir.resolve(&self.resolver)))
+            .then(|kir| Result::from(kir.infer(&self.inference).map_errors(Error::from)))
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()))
             .then(|kir| kir.type_check(&self.env))
@@ -106,11 +102,10 @@ impl From<type_checking::Error> for Error {
 
 /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
 fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
-    src.lex(source, kind)
-        .into_result()
+    Result::from(src.lex(source, kind))
         .ok()
-        .and_then(|tokens| tokens.parse().into_result().ok())
-        .and_then(|pir| pir.lower().into_result().ok())
+        .and_then(|tokens| Result::from(tokens.parse()).ok())
+        .and_then(|pir| Result::from(pir.lower()).ok())
         .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
@@ -278,12 +273,8 @@ fn typed_commands_kept_with_errors() {
 fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
     let sir = lowered(SourceId::File("m.scod".into()), FileKind::Code, src);
     Ok::<_, Vec<Error>>(sir)
-        .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .then(|kir| {
-            (kir.infer(&inference::Env::default()))
-                .map_errors(Error::from)
-                .into_result()
-        })
+        .then(|sir| Result::from(sir.resolve(&resolution::Env::default())))
+        .then(|kir| Result::from((kir.infer(&inference::Env::default())).map_errors(Error::from)))
         .then(|kir| kir.type_check(&Env::default()))
         .map(|tir| tir.exprs().iter().map(|def| def.ty()).collect())
         .map_err(|errs| errs.into_iter().map(|err| err.code()).collect())
@@ -317,12 +308,8 @@ fn a_forward_type_kept() {
         "type A := B\ntype B := char",
     );
     let tir = Ok::<_, Vec<Error>>(sir)
-        .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .then(|kir| {
-            (kir.infer(&inference::Env::default()))
-                .map_errors(Error::from)
-                .into_result()
-        })
+        .then(|sir| Result::from(sir.resolve(&resolution::Env::default())))
+        .then(|kir| Result::from((kir.infer(&inference::Env::default())).map_errors(Error::from)))
         .then(|kir| kir.type_check(&Env::default()))
         .ok()
         .unwrap();
@@ -362,12 +349,8 @@ fn the_env_unchanged_by_a_module() {
         "type T := bool\ndef a : T := true",
     );
     let kir = Ok::<_, Vec<Error>>(sir)
-        .then(|sir| sir.resolve(&resolution::Env::default()).into_result())
-        .then(|kir| {
-            (kir.infer(&inference::Env::default()))
-                .map_errors(Error::from)
-                .into_result()
-        })
+        .then(|sir| Result::from(sir.resolve(&resolution::Env::default())))
+        .then(|kir| Result::from((kir.infer(&inference::Env::default())).map_errors(Error::from)))
         .ok()
         .unwrap();
     let env = Env::default();

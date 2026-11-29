@@ -17,7 +17,8 @@ fn lexed(text: &str) -> Partial<TokenStream, Error> {
 fn tokens_of(text: &str) -> TokenStream {
     let lexed = lexed(text);
     assert!(lexed.is_ok(), "lexing error in {text}");
-    lexed.value
+    let (tokens, _): (_, Vec<_>) = lexed.into();
+    tokens
 }
 
 /// `msg` as written, none if it says nothing
@@ -101,10 +102,7 @@ fn spans_are_positions_in_the_source() {
 
 /// the text, recovery and help of the only error of `text`, and its tokens
 fn only_error(text: &str) -> ([Option<String>; 3], Vec<Token<TokenKind>>) {
-    let Partial {
-        value: tokens,
-        errors,
-    } = lexed(text);
+    let (tokens, errors): (_, Vec<_>) = lexed(text).into();
     assert_eq!(errors.len(), 1, "{text}");
     let err = errors.into_iter().next().unwrap();
     (
@@ -317,7 +315,7 @@ fn each_lexing_error_its_code_and_title() {
         ("'''", 8, "Unescaped character"),
         ("''", 9, "Empty character"),
     ] {
-        let errors = lexed(text).errors;
+        let errors = Vec::from(lexed(text));
         let err = errors.into_iter().next().expect("an error");
         let header = Plain::default().message(&err.title(), Part::Head);
         assert_eq!((err.code(), header.as_str()), (code, title), "{text}");
@@ -445,7 +443,7 @@ fn a_reserved_word_is_a_keyword() {
 
 /// the text, expected and found of the first error of `text`
 fn text_and_found(text: &str) -> [Option<String>; 3] {
-    let errors = lexed(text).errors;
+    let errors = Vec::from(lexed(text));
     let err = errors.into_iter().next().unwrap();
     [err.text(), err.expected(), err.found()].map(shown)
 }
@@ -476,10 +474,7 @@ fn end_of_input_inside_a_token() {
 
 #[test]
 fn every_lexing_error_is_reported() {
-    let Partial {
-        value: tokens,
-        errors,
-    } = lexed("#eval 1 $ 2\n#eval 3 ~ 4");
+    let (tokens, errors): (_, Vec<_>) = lexed("#eval 1 $ 2\n#eval 3 ~ 4").into();
     assert_eq!(errors.len(), 2);
     assert!(!lexed("#eval 1 $ 2").is_ok());
     // each error says how it was corrected
@@ -532,7 +527,7 @@ fn character_errors_their_note() {
 #[test]
 fn an_error_spans_what_it_covers() {
     for (text, start, end) in [("#eval $", 6, 7), ("#eval 0x", 6, 8)] {
-        let errors = lexed(text).errors;
+        let errors = Vec::from(lexed(text));
         let span = errors[0].span();
         assert_eq!((span.start(), span.end()), (start, end), "{text}");
     }
@@ -561,8 +556,8 @@ fn a_suffix_is_the_type_of_a_number() {
     }
     // another letter is still an invalid digit, and a suffix has digits
     assert_eq!(tokens("42")[0], number(42, "42"));
-    assert_eq!(lexed("42i").errors.len(), 1);
-    assert_eq!(lexed("0xu8").errors.len(), 1);
+    assert_eq!(Vec::from(lexed("42i")).len(), 1);
+    assert_eq!(Vec::from(lexed("0xu8")).len(), 1);
 }
 
 #[test]
@@ -572,13 +567,13 @@ fn a_number_above_its_suffix_is_read_as_written() {
     let tokens = tokens("256u8");
     assert!(matches!(&tokens[0], TokenKind::Number(n)
         if n.value == BigUint::from(256u16) && n.suffix == Some(Unsigned::U8.into())));
-    assert!(lexed("256u8").errors.is_empty());
+    assert!(Vec::from(lexed("256u8")).is_empty());
 }
 
 #[test]
 fn a_number_has_no_largest_value() {
     let big = "340282366920938463463374607431768211456";
-    assert!(lexed(big).errors.is_empty());
+    assert!(Vec::from(lexed(big)).is_empty());
     assert_eq!(
         tokens(big)[0],
         TokenKind::Number(Number {

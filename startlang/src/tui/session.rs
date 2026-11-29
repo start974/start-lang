@@ -54,18 +54,14 @@ impl Passes {
         // lexing
         let tokens = text.lex(source, FileKind::Sandbox).map_errors(Error::from);
         // parsing
-        let pir = tokens.and_then(|tokens| tokens.parse()).into_result()?;
+        let pir = Result::from(tokens.and_then(|tokens| tokens.parse()))?;
         // lowering
-        let sir = pir.lower().map_errors(Error::from).into_result();
+        let sir = Result::from(pir.lower().map_errors(Error::from));
         // resolution
-        let kir = sir.then(|sir| sir.resolve(&self.resolver).into_result());
+        let kir = sir.then(|sir| Result::from(sir.resolve(&self.resolver)));
         // inference
         let kir = kir
-            .and_then(|kir| {
-                kir.infer(&self.inference)
-                    .map_errors(Error::from)
-                    .into_result()
-            })
+            .and_then(|kir| Result::from(kir.infer(&self.inference).map_errors(Error::from)))
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()));
         // type checking, kept to format the commands

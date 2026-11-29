@@ -28,7 +28,7 @@ impl Inferring for kir::Module {
                 env.declare(id, ty.clone());
                 continue;
             }
-            let (body, errs) = self[id].body().clone().infer(&env).into_pair();
+            let (body, errs): (_, Vec<_>) = self[id].body().clone().infer(&env).into();
             errors.extend(errs);
             // no type for a body with an error
             if let Some(ty) = type_of(&body, &env) {

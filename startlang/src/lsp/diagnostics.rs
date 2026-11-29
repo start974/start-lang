@@ -40,17 +40,15 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
         .lex(SourceId::Url(url.to_string()), kind)
         .map_errors(Error::from);
     // parsing
-    let (pir, parsing) = tokens.and_then(|tokens| tokens.parse()).into_pair();
+    let (pir, parsing): (_, Vec<_>) = tokens.and_then(|tokens| tokens.parse()).into();
     // lowering: sir; kir even with errors, for the hovers
-    let (sir, lowering) = pir.lower().map_errors(Error::from).into_pair();
+    let (sir, lowering): (_, Vec<_>) = pir.lower().map_errors(Error::from).into();
     // resolution
-    let (kir, resolving) = (sir.resolve(&resolution::Env::default()))
+    let (kir, resolving): (_, Vec<_>) = (sir.resolve(&resolution::Env::default()))
         .map_errors(Error::from)
-        .into_pair();
+        .into();
     // inference
-    let (kir, inferring) = (kir.infer(&Env::default()))
-        .map_errors(Error::from)
-        .into_pair();
+    let (kir, inferring): (_, Vec<_>) = (kir.infer(&Env::default())).map_errors(Error::from).into();
     // the errors of the first pass that fails only: no cascade
     let errs = [parsing, lowering, resolving, inferring]
         .into_iter()

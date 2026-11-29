@@ -13,11 +13,10 @@ use pass::resolution::{self, Resolving as _};
 
 /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
 fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
-    src.lex(source, kind)
-        .into_result()
+    Result::from(src.lex(source, kind))
         .ok()
-        .and_then(|tokens| tokens.parse().into_result().ok())
-        .and_then(|pir| pir.lower().into_result().ok())
+        .and_then(|tokens| Result::from(tokens.parse()).ok())
+        .and_then(|pir| Result::from(pir.lower()).ok())
         .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
@@ -33,13 +32,12 @@ fn show(module: &kir::Module) -> String {
 /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
 /// kept in both
 fn inferred(scope: &mut resolution::Env, env: &mut Env, n: usize, src: &str) -> kir::Module {
-    let module = lowered(SourceId::Tui(n), FileKind::Sandbox, src)
-        .resolve(scope)
-        .into_result()
-        .expect("no resolution error")
-        .infer(env)
-        .into_result()
-        .expect("no inference error");
+    let module = Result::from(
+        Result::from(lowered(SourceId::Tui(n), FileKind::Sandbox, src).resolve(scope))
+            .expect("no resolution error")
+            .infer(env),
+    )
+    .expect("no inference error");
     env.keep(&module);
     scope.keep(module.clone());
     module
@@ -57,14 +55,16 @@ fn infer(src: &str) -> String {
 
 /// `src`, a `.scod` file, resolved (with its errors), not inferred
 fn resolved(src: &str) -> kir::Module {
-    lowered(SourceId::File("m.scod".into()), FileKind::Code, src)
+    let (module, _): (_, Vec<_>) = lowered(SourceId::File("m.scod".into()), FileKind::Code, src)
         .resolve(&resolution::Env::default())
-        .value
+        .into();
+    module
 }
 
 /// `src`, a `.scod` file, resolved (with its errors) and inferred
 fn forward(src: &str) -> kir::Module {
-    resolved(src).infer(&Env::default()).value
+    let (module, _): (_, Vec<_>) = resolved(src).infer(&Env::default()).into();
+    module
 }
 
 /// `ty`, a type of `module`, printed
@@ -104,10 +104,10 @@ fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
 
 #[test]
 fn a_number_above_the_largest_type_has_none() {
-    let (module, errors) =
+    let (module, errors): (_, Vec<_>) =
         resolved("def a := 340282366920938463463374607431768211456\ndef b : u8 := 1")
             .infer(&Env::default())
-            .into_pair();
+            .into();
     // INF-002 for `a`, which stays without a type; `b` keeps the one written
     assert_eq!(errors.iter().map(|err| err.code()).collect::<Vec<_>>(), [2]);
     assert_eq!(types(&module), [None, Some("u8".into())]);
@@ -173,7 +173,7 @@ fn the_numbers_of_a_body_are_typed() {
 #[test]
 fn a_module_leaves_its_env_unchanged() {
     let env = Env::default();
-    let module = resolved("def a := true\ndef b := a").infer(&env).value;
+    let (module, _): (_, Vec<_>) = resolved("def a := true\ndef b := a").infer(&env).into();
     assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
     // its definitions declared in a sub env only
     assert!(

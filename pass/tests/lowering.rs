@@ -18,19 +18,16 @@ use std::ops::Range;
 
 /// `src`, of `kind`, lexed, parsed and lowered, with every error
 fn lowered(kind: FileKind, src: &str) -> Partial<sir::File, Error> {
-    src.lex(SourceId::File("test".into()), kind)
-        .into_result()
+    Result::from(src.lex(SourceId::File("test".into()), kind))
         .ok()
-        .and_then(|tokens| tokens.parse().into_result().ok())
+        .and_then(|tokens| Result::from(tokens.parse()).ok())
         .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
         .lower()
 }
 
 /// `src`, a sandbox, lexed, parsed and lowered
 fn lower(src: &str) -> sir::File {
-    lowered(FileKind::Sandbox, src)
-        .into_result()
-        .unwrap_or_else(|_| panic!("an error in {src}"))
+    Result::from(lowered(FileKind::Sandbox, src)).unwrap_or_else(|_| panic!("an error in {src}"))
 }
 
 /// the commands of a sandbox
@@ -110,7 +107,8 @@ fn doc(text: &str) -> Option<sir::Documentation> {
 
 #[test]
 fn a_command_in_a_file_of_code_left_out() {
-    let (file, errors) = lowered(FileKind::Code, "def x := 1\n#eval x\n#help x").into_pair();
+    let (file, errors): (_, Vec<_>) =
+        lowered(FileKind::Code, "def x := 1\n#eval x\n#help x").into();
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
     // the whole command, keyword and dot
     assert_eq!(codes, [(2, span(11..18)), (2, span(19..26))]);
@@ -122,7 +120,7 @@ fn a_command_in_a_file_of_code_left_out() {
 
 #[test]
 fn the_error_of_a_command_in_a_file_of_code() {
-    let errors = lowered(FileKind::Code, "#eval 1").errors;
+    let errors = Vec::from(lowered(FileKind::Code, "#eval 1"));
     let printer = diagnostic::printer::Plain::default();
     let [title, text, recovery, help] = [
         (errors[0].title(), Part::Head),
@@ -275,14 +273,14 @@ fn documentation_of_the_module_or_of_the_definition() {
 fn empty_file() {
     // parsed up to its end, or not (no `end`)
     let parsed = lower("");
-    let unparsed = pir::File {
+    let (unparsed, _): (_, Vec<_>) = pir::File {
         source: SourceId::File("test.scod".into()),
         kind: FileKind::Code,
         commands: Vec::new(),
         end: None,
     }
     .lower()
-    .value;
+    .into();
     // its kind kept
     assert_eq!(parsed.content, sir::Content::Sandbox(Vec::new()));
     assert_eq!(unparsed.content, sir::Content::Code(Vec::new()));
@@ -299,14 +297,15 @@ fn printed_with_its_documentation() {
 
 #[test]
 fn a_documentation_read_as_markdown_or_kept() {
-    let read = DocComment::Raw(" *a*".into()).lower().value;
+    let (read, _): (_, Vec<_>) = DocComment::Raw(" *a*".into()).lower().into();
     assert_eq!(
         read.blocks(),
         [sir::Block::Paragraph(vec![sir::Inline::Emphasis(vec![
             sir::Inline::Text("a".into())
         ])])]
     );
-    assert_eq!(DocComment::Markdown(read.clone()).lower().value, read);
+    let (kept, _): (_, Vec<_>) = DocComment::Markdown(read.clone()).lower().into();
+    assert_eq!(kept, read);
 }
 
 #[test]
@@ -324,7 +323,7 @@ fn a_minus_on_a_number_is_a_negative_number() {
 
 #[test]
 fn a_minus_on_something_else_is_an_error_and_left_out() {
-    let (file, errors) = lowered(FileKind::Sandbox, "#eval -a").into_pair();
+    let (file, errors): (_, Vec<_>) = lowered(FileKind::Sandbox, "#eval -a").into();
     assert_eq!(
         errors
             .iter()

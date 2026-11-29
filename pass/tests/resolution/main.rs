@@ -36,7 +36,7 @@ const CODE: FileKind = FileKind::Code;
 /// without error
 fn resolve_in(env: &mut Env, kind: FileKind, source: SourceId, src: &str) -> Resolved {
     let file = lowered(source, kind, src);
-    let Partial { value, errors } = file.resolve(env);
+    let (value, errors): (_, Vec<_>) = file.resolve(env).into();
     if errors.is_empty() {
         env.keep(value.clone());
     }
@@ -45,30 +45,27 @@ fn resolve_in(env: &mut Env, kind: FileKind, source: SourceId, src: &str) -> Res
 
 /// `src`, a file of `source`, of `kind`, lexed, parsed and lowered
 fn lowered(source: SourceId, kind: FileKind, src: &str) -> sir::File {
-    src.lex(source, kind)
-        .into_result()
+    Result::from(src.lex(source, kind))
         .ok()
-        .and_then(|tokens| tokens.parse().into_result().ok())
-        .and_then(|pir| pir.lower().into_result().ok())
+        .and_then(|tokens| Result::from(tokens.parse()).ok())
+        .and_then(|pir| Result::from(pir.lower()).ok())
         .unwrap_or_else(|| panic!("lexing or parsing error in {src}"))
 }
 
 #[test]
 fn the_file_resolved_in_a_new_module_kept_by_the_caller() {
     let mut env = Env::default();
-    let module = lowered(SourceId::File("a.snbx".into()), SANDBOX, "def a := 1")
-        .resolve(&env)
-        .into_result()
-        .expect("no error");
+    let module =
+        Result::from(lowered(SourceId::File("a.snbx".into()), SANDBOX, "def a := 1").resolve(&env))
+            .expect("no error");
     // `resolve` reads `env` only
     assert_eq!(env.count(), 0);
     env.keep(module);
     assert_eq!(env.count(), 1);
     // the next file sees `a`, in a new module
-    let next = lowered(SourceId::File("b.snbx".into()), SANDBOX, "#eval a")
-        .resolve(&env)
-        .into_result()
-        .expect("no error");
+    let next =
+        Result::from(lowered(SourceId::File("b.snbx".into()), SANDBOX, "#eval a").resolve(&env))
+            .expect("no error");
     assert_eq!(next.id(), kir::ModuleId(1));
 }
 
@@ -487,12 +484,7 @@ fn forward_shadows_a_previous_module() {
 fn resolve_forward_or_shadowed_over_the_same_scope() {
     let mut env = Env::default();
     let file = |src, kind| lowered(SourceId::File("test.snbx".into()), kind, src);
-    env.keep(
-        file("def a := 1", SANDBOX)
-            .resolve(&env)
-            .into_result()
-            .expect("no error"),
-    );
+    env.keep(Result::from(file("def a := 1", SANDBOX).resolve(&env)).expect("no error"));
     // `a` of the previous module, then a use before its definition
     assert!(file("#eval a", SANDBOX).resolve(&env).is_ok());
     assert!(
@@ -500,10 +492,8 @@ fn resolve_forward_or_shadowed_over_the_same_scope() {
             .resolve(&env)
             .is_ok()
     );
-    let second = file("def c := b\ndef b := a", CODE)
-        .resolve(&env)
-        .into_result()
-        .expect("no error");
+    let second =
+        Result::from(file("def c := b\ndef b := a", CODE).resolve(&env)).expect("no error");
     assert_eq!(second.id(), kir::ModuleId(1));
 }
 
@@ -669,8 +659,8 @@ fn the_definitions_of_the_modules_kept_by_their_ids() {
         (Some("T"), "T")
     );
     // a module not kept: none of its definitions
-    let next = lowered(source("b"), SANDBOX, "def b := 2")
+    let (next, _): (_, Vec<_>) = lowered(source("b"), SANDBOX, "def b := 2")
         .resolve(&env)
-        .value;
+        .into();
     assert!(env.def_expr(expr_id(&next, 0)).is_none());
 }
