@@ -97,6 +97,7 @@ where
 /// | constant
 /// | variable
 /// | "(" expression ")"
+/// | "-" expression@0
 /// ```
 fn expression0<'tokens, I>(
     expr: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>,
@@ -105,6 +106,7 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::Expression;
+    use pir::expression::UnOp;
     use pir::expression::parenthesis::Paren;
 
     let constant = constant().map(Expression::Constant);
@@ -124,8 +126,14 @@ where
             })
             .map(Expression::Paren)
     };
-
-    choice((constant, variable, parens))
+    let atom = choice((constant, variable, parens));
+    operator(Symbol::Minus, UnOp::Minus)
+        .labelled("\"-\"")
+        .repeated()
+        .foldr(atom, |op, expr| Expression::UnOp {
+            op,
+            expr: Box::new(expr),
+        })
 }
 
 /// parse expression@1
@@ -140,7 +148,7 @@ fn expression1<'tokens, I>(
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let colon = operator(Symbol::Colon, pir::expression::definition::Colon).labelled("\":\"");
+    let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
     let type_restriction = (expr0.clone())
         .then(colon)
         .then(ty())
@@ -179,7 +187,7 @@ where
     use pir::expression::definition::{ExpressionDefinition, TypedBy};
 
     let typed_by = {
-        let colon = operator(Symbol::Colon, pir::expression::definition::Colon).labelled("\":\"");
+        let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
         colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
     };
     let eq_def = operator(Symbol::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");

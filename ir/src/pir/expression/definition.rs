@@ -1,12 +1,7 @@
 use crate::location::{Span, Spanned};
+use crate::pir::expression::Colon;
 use crate::pir::{Expression, Pattern, Type};
 use crate::token::Token;
-
-// ============================================================================
-// Colon
-// ============================================================================
-#[derive(Debug, Clone)]
-pub struct Colon;
 
 // ============================================================================
 // Eq Def

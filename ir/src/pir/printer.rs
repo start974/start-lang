@@ -4,9 +4,10 @@
 //! gives each annotation its look.
 
 use crate::pir::command;
+use crate::pir::expression::definition::EqDef;
 use crate::pir::expression::definition::TypedBy;
-use crate::pir::expression::definition::{Colon, EqDef};
 use crate::pir::expression::parenthesis::{LParen, RParen};
+use crate::pir::expression::{Colon, UnOp};
 use crate::pir::file::EndOfInput;
 use crate::pir::{
     Command, Constant, Expression, ExpressionDefinition, File, Pattern, Type, TypeDefinition,
@@ -168,6 +169,16 @@ impl Pretty for Colon {
     }
 }
 
+impl Pretty for UnOp {
+    type Ann = Ann;
+
+    fn pretty(&self) -> Doc<'_> {
+        match self {
+            UnOp::Minus => text("-", Ann::Operator),
+        }
+    }
+}
+
 impl Pretty for LParen {
     type Ann = Ann;
 
@@ -219,6 +230,10 @@ impl Pretty for Expression {
                 .append(node(&paren.l_paren))
                 .append(paren.inner.pretty())
                 .append(node(&paren.r_paren)),
+            Expression::UnOp { op, expr } => Doc::nil()
+                .append(node(op))
+                .append(Doc::space())
+                .append(expr.pretty()),
             Expression::Typed { expr, colon, ty } => Doc::nil()
                 .append(expr.pretty())
                 .append(Doc::space())

@@ -127,6 +127,7 @@ fn expression(expr: &pir::Expression) -> sir::Expression {
         pir::Expression::Constant(c) => sir::ExpressionKind::Constant(constant(c)),
         // the parentheses only widen the span
         pir::Expression::Paren(paren) => expression(&paren.inner).kind,
+        pir::Expression::UnOp { .. } => todo!("lowering: unary operation, in `sir`"),
         pir::Expression::Typed { expr, ty: t, .. } => sir::ExpressionKind::Typed {
             expr: Box::new(expression(expr)),
             ty: ty(t),

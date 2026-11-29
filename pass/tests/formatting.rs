@@ -136,3 +136,12 @@ fn a_typed_definition_a_blank_line_and_an_empty_comment() {
         "(**)\n\n(**)\ndef a : char := 'c'"
     );
 }
+
+#[test]
+fn a_double_minus_removed() {
+    assert_eq!(formatted("#eval --a"), "#eval a");
+    assert_eq!(formatted("#eval -(-a)"), "#eval a");
+    assert_eq!(formatted("#eval ---a"), "#eval - a");
+    assert_eq!(formatted("#eval -a"), "#eval - a");
+    assert_eq!(formatted("#eval - (* c *) -a"), "#eval - (* c *) - a");
+}

@@ -245,3 +245,20 @@ fn every_unsigned_integer_type_is_a_builtin_type() {
         assert!(matches!(ty, Type::Builtin(b) if b.value == expected));
     }
 }
+
+#[test]
+fn a_minus_binds_tighter_than_the_colon() {
+    use pir::Expression;
+    // `-5 : i8` is `(-5) : i8`, `--a` an operation on an operation
+    let Expression::Typed { expr, .. } = eval("#eval -5 : i8") else {
+        panic!("not typed")
+    };
+    assert!(matches!(*expr, Expression::UnOp { .. }));
+    let Expression::UnOp { expr, .. } = eval("#eval --a") else {
+        panic!("not an operation")
+    };
+    let Expression::UnOp { expr, .. } = *expr else {
+        panic!("not an operation on an operation")
+    };
+    assert!(matches!(*expr, Expression::Variable(_)));
+}
