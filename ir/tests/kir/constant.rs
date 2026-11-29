@@ -1,6 +1,6 @@
 //! `Constant`: its type, its printing
 
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::Constant;
 use ir::kir::printer::{Plain, Printer as _};
 

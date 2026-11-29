@@ -8,7 +8,7 @@ use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
 use crate::inference::constant_type;
 use diagnostic::{ResultErrors as _, all};
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};

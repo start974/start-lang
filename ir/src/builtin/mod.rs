@@ -1,6 +1,6 @@
-//! The types known by the compiler: `BuiltinType` and its unsigned integers
-//! (`Unsigned`).
+//! The types known by the compiler: `Type` and its integers (`Signed`,
+//! `Unsigned`, `Integer`).
 
 mod ty;
 
-pub use ty::{BuiltinType, Unsigned};
+pub use ty::{Integer, Signed, Type, Unsigned};

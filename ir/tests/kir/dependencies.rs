@@ -1,7 +1,7 @@
 //! `Dependencies`: the graph of a module in dot
 
 use crate::AnyScope;
-use ir::builtin::BuiltinType;
+use ir::builtin::Type as BuiltinType;
 use ir::kir::printer::{Plain, Printer as _};
 use ir::kir::{
     Constant, Dependencies, ExprStore as _, Expression, Module, ModuleId, Node, Type,

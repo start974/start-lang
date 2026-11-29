@@ -1,4 +1,4 @@
-use crate::builtin::{BuiltinType, Unsigned};
+use crate::builtin::{Type as BuiltinType, Unsigned};
 use num_bigint::BigUint;
 
 // ============================================================================

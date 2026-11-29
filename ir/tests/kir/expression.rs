@@ -1,7 +1,7 @@
 //! `Expression`: each kind, built in its scope
 
 use crate::AnyScope;
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Constant, ExprId, ExprStore, Expression, ExpressionKind, Module, ModuleId, Node, Scope, Type,

@@ -1,7 +1,7 @@
 //! `ExprDef`: an expression declared, then defined
 
 use crate::AnyScope;
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,

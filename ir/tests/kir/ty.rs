@@ -1,6 +1,6 @@
 //! `Type`: each kind, built in its scope
 
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeKind, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};

@@ -7,7 +7,7 @@ use super::Inferring;
 use super::env::Env;
 use super::error::{Error, OutOfRange};
 use diagnostic::Partial;
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _};
 
 /// the module, every definition of it typed where its body gives the type,

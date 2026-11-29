@@ -9,7 +9,7 @@ pub mod definition;
 // Builtin
 // ============================================================================
 
-pub use crate::builtin::BuiltinType;
+pub use crate::builtin::Type as BuiltinType;
 
 // ============================================================================
 // Type

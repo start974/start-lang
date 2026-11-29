@@ -1,6 +1,6 @@
 //! `TypeDef`: a type declared, then defined
 
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::TypeHelp;
 use ir::kir::printer::{In, Plain, Printer};
 use ir::kir::{

@@ -1,6 +1,6 @@
 //! `tir`: a typed module, its definitions, its commands
 
-use ir::builtin::{BuiltinType, Unsigned};
+use ir::builtin::{Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::tir::printer::{In, Plain, Printer};

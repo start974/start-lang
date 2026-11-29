@@ -1,7 +1,7 @@
 //! `Module`: its definitions, its commands, its dependencies
 
 use crate::AnyScope;
-use ir::builtin::BuiltinType;
+use ir::builtin::Type as BuiltinType;
 use ir::kir::printer::{Ann, In, Printer};
 use ir::kir::{
     Command, CommandKind, Constant, DefId, Documentation, Documented as _, DocumentedStore as _,
