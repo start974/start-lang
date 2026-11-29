@@ -147,7 +147,7 @@ impl Compiler {
         self.printer.debug_in(self.debug_resolution, &kir, &kir);
         // inference: typed where the bodies give the type
         let kir = Result::from(
-            kir.infer_forward(&Env::default())
+            kir.infer(&Env::default())
                 // even with errors: the definitions that could be typed
                 .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
                 .map_errors(Error::from),

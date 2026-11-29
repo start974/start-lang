@@ -61,9 +61,7 @@ impl Passes {
         let kir = sir.then(|sir| Result::from(sir.resolve(&self.resolver)));
         // inference
         let kir = kir
-            .and_then(|kir| {
-                Result::from(kir.infer_forward(&self.inference).map_errors(Error::from))
-            })
+            .and_then(|kir| Result::from(kir.infer(&self.inference).map_errors(Error::from)))
             .inspect(|kir| self.inference.keep(kir))
             .inspect(|kir| self.resolver.keep(kir.clone()));
         // type checking, kept to format the commands

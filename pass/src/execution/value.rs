@@ -9,6 +9,12 @@ use pretty::RcDoc;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
+    I8(i8),
+    I16(i16),
+    I32(i32),
+    I64(i64),
+    I128(Box<i128>),
+    Isize(isize),
     U8(u8),
     U16(u16),
     U32(u32),
@@ -25,6 +31,12 @@ impl Pretty for Value {
 
     fn pretty(&self) -> RcDoc<'_, Ann> {
         match self {
+            Self::I8(n) => number(n),
+            Self::I16(n) => number(n),
+            Self::I32(n) => number(n),
+            Self::I64(n) => number(n),
+            Self::I128(n) => number(n),
+            Self::Isize(n) => number(n),
             Self::U8(n) => number(n),
             Self::U16(n) => number(n),
             Self::U32(n) => number(n),
@@ -42,8 +54,12 @@ fn number<'a>(n: &impl ToString) -> RcDoc<'a, Ann> {
     RcDoc::text(grouped(&n.to_string())).annotate(Ann::Number)
 }
 
-/// `digits` by groups of 3, from the right, separated by `_`
+/// `digits` by groups of 3, from the right, separated by `_`; a minus sign stays
+/// in front
 fn grouped(digits: &str) -> String {
+    if let Some(rest) = digits.strip_prefix('-') {
+        return format!("-{}", grouped(rest));
+    }
     let mut res = String::new();
     for (i, c) in digits.chars().rev().enumerate() {
         if i > 0 && i % 3 == 0 {
@@ -57,6 +73,12 @@ fn grouped(digits: &str) -> String {
 impl From<&lir::Constant> for Value {
     fn from(c: &lir::Constant) -> Self {
         match c {
+            lir::Constant::I8(n) => Self::I8(*n),
+            lir::Constant::I16(n) => Self::I16(*n),
+            lir::Constant::I32(n) => Self::I32(*n),
+            lir::Constant::I64(n) => Self::I64(*n),
+            lir::Constant::I128(n) => Self::I128(n.clone()),
+            lir::Constant::Isize(n) => Self::Isize(*n),
             lir::Constant::U8(n) => Self::U8(*n),
             lir::Constant::U16(n) => Self::U16(*n),
             lir::Constant::U32(n) => Self::U32(*n),
@@ -65,7 +87,6 @@ impl From<&lir::Constant> for Value {
             lir::Constant::Usize(n) => Self::Usize(*n),
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Character(c) => Self::Char(*c),
-            _ => todo!("vm: a signed integer"),
         }
     }
 }
@@ -80,6 +101,8 @@ mod tests {
         let shown = |v: Value| Plain.string_of(&v);
         assert_eq!(shown(Value::U32(1234567)), "1_234_567");
         assert_eq!(shown(Value::U8(123)), "123");
+        assert_eq!(shown(Value::I8(-123)), "-123");
+        assert_eq!(shown(Value::I64(-1234567)), "-1_234_567");
         assert_eq!(shown(Value::Bool(true)), "true");
         assert_eq!(shown(Value::Char('\n')), "'\\n'");
     }
