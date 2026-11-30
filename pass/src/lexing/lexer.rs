@@ -4,9 +4,9 @@ use crate::lexing::error::{Custom, TOKEN};
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
-use ir::builtin::Integer;
+use ir::builtin::{Float, Integer};
 use ir::token;
-use ir::token::{Comment, DocComment, Number, Symbol, Token, TokenKind, Trivia};
+use ir::token::{Comment, Decimal, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
 
 // ===========================================================================
@@ -139,6 +139,8 @@ pub fn keyword<'src>() -> impl Parser<'src, &'src str, token::Keyword, Err<Error
         just("u64").to(Keyword::U64),
         just("u128").to(Keyword::U128),
         just("usize").to(Keyword::Usize),
+        just("f32").to(Keyword::F32),
+        just("f64").to(Keyword::F64),
         just("bool").to(Keyword::Bool),
         just("char").to(Keyword::Char),
         just("true").to(Keyword::True),
@@ -199,88 +201,83 @@ fn digit_hex<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src
         .labelled("DIGIT_HEX")
 }
 
+/// lex ascii binary digits (0-1)
+fn digit_bin<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
+    any()
+        .filter(|c: &char| matches!(c, '0'..='1'))
+        .labelled("DIGIT_BIT")
+}
+
 /// lex ascii octal digits (0-7)
 fn digit_oct<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>> {
-    digit()
-        .filter(|c: &char| *c != '8' && *c != '9')
+    any()
+        .filter(|c: &char| matches!(c, '0'..='7'))
         .labelled("DIGIT_OCT")
 }
 
-/// the digits of `rest` in base `radix`, `_` between them dropped, and the
-/// index of the first character that is neither (a `_` first or last too)
-fn digits_of(rest: &str, radix: u32) -> (String, Option<usize>) {
-    let mut digits = String::new();
-    for (i, c) in rest.char_indices() {
-        let between = || {
-            let next = rest[i..].chars().find(|c| *c != '_');
-            !digits.is_empty() && next.is_some_and(|c| c.is_digit(radix))
-        };
-        match c {
-            c if c.is_digit(radix) => digits.push(c),
-            '_' if between() => {}
-            _ => return (digits, Some(i)),
-        }
-    }
-    (digits, None)
-}
-
-/// the type written at the end of `rest`, and `rest` without it
-fn split_suffix(rest: &str) -> (&str, Option<Integer>) {
-    let suffix = Integer::ALL
-        .into_iter()
-        .find(|ty| rest.ends_with(ty.source_name()));
-    (
-        &rest[..rest.len() - suffix.map_or(0, |ty| ty.source_name().len())],
-        suffix,
-    )
-}
-
-/// report the first invalid digit of a number (`rest`, at `span`, `invalid`
-/// its index), or the lack of digits
-fn check_digits<'src>(
-    emitter: &mut chumsky::input::Emitter<ErrorChumsky<'src>>,
-    base: Base,
-    span: SimpleSpan,
-    rest: &str,
-    digits: &str,
-    invalid: Option<usize>,
-) {
-    if let Some(i) = invalid {
-        let start = span.end - rest.len() + i;
-        let len = rest[i..].chars().next().map_or(1, char::len_utf8);
-        let at = SimpleSpan::from(start..start + len);
-        emitter.emit(Rich::custom(at, Custom::InvalidDigit(base).message()));
-    } else if digits.is_empty() {
-        emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
-    }
-}
-
-/// lex a number of `base`: `prefix`, then all the letters, digits and `_`
-/// that follow, so that a number is never split in two tokens; the last ones
-/// can be the name of an integer type, its suffix
-/// ```ebnf
-/// NUMBER_F(D) := D ("_"* D)*
-/// SUFFIX := "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
-///         | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
-/// ```
-/// in error, the number read up to it: a character not a digit of its base
-/// (`Custom::InvalidDigit`), or no digit after the prefix
-/// (`Custom::WithoutDigit`, read as 0), or a number above the largest of its
-fn number_in<'src>(
-    prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
-    base: Base,
-) -> impl Parser<'src, &'src str, Number, Err<ErrorChumsky<'src>>> {
-    let rest = any()
+/// lex the letters, digits and `_` that follow a number: its error if there
+/// are any (`42x`), so that a number is never split in two tokens
+fn word<'src>() -> impl Parser<'src, &'src str, &'src str, Err<ErrorChumsky<'src>>> {
+    any()
         .filter(|c: &char| c.is_ascii_alphanumeric() || *c == '_')
         .repeated()
-        .to_slice();
+        .to_slice()
+}
+
+/// lex digits `D` separated by `_`, read whole: a `_` is part of it only
+/// between two digits
+/// ```ebnf
+/// NUMBER_F(D) := D ("_"* D)*
+/// ```
+fn number_f<'src, D>(
+    digit: impl Fn() -> D,
+) -> impl Parser<'src, &'src str, &'src str, Err<ErrorChumsky<'src>>>
+where
+    D: Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
+{
+    digit()
+        .then(just('_').repeated().then(digit()).repeated())
+        .to_slice()
+}
+
+/// lex the type written after a number
+/// ```ebnf
+/// NUMBER_SUFFIX :=
+///   "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+/// | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+/// ```
+fn number_suffix<'src>() -> impl Parser<'src, &'src str, Integer, Err<ErrorChumsky<'src>>> {
+    // `just` of each name; no name starts another one
+    choice(Integer::ALL.map(|ty| just(ty.source_name()).to(ty))).labelled("NUMBER_SUFFIX")
+}
+
+/// lex a number of `base`: `prefix`, its digits, its suffix; then all the
+/// letters, digits and `_` that follow, so that a number is never split in two
+/// tokens, are the error `Custom::InvalidDigit` on the first of them, the
+/// number read up to it. No digit after the prefix is `Custom::WithoutDigit`,
+/// the number read as 0
+fn number_in<'src, D>(
+    prefix: impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>>,
+    digit: impl Fn() -> D,
+    base: Base,
+) -> impl Parser<'src, &'src str, Number, Err<ErrorChumsky<'src>>>
+where
+    D: Parser<'src, &'src str, char, Err<ErrorChumsky<'src>>>,
+{
     prefix
-        .ignore_then(rest)
-        .validate(move |rest: &str, e, emitter| {
+        .ignore_then(number_f(digit).or_not())
+        .then(number_suffix().or_not())
+        .then(word())
+        .validate(move |((digits, suffix), rest), e, emitter| {
             let span: SimpleSpan = e.span();
-            let (written, suffix) = split_suffix(rest);
-            let (digits, invalid) = digits_of(written, base.radix());
-            check_digits(emitter, base, span, rest, &digits, invalid);
+            if let Some(c) = rest.chars().next() {
+                let start = span.end - rest.len();
+                let at = SimpleSpan::from(start..start + c.len_utf8());
+                emitter.emit(Rich::custom(at, Custom::InvalidDigit(base).message()));
+            } else if digits.is_none() {
+                emitter.emit(Rich::custom(span, Custom::WithoutDigit(base).message()));
+            }
+            let digits: String = digits.unwrap_or_default().replace('_', "");
             Number {
                 // `lowering` checks that the value fits the type of its suffix
                 value: BigUint::parse_bytes(digits.as_bytes(), base.radix()).unwrap_or_default(),
@@ -293,20 +290,71 @@ fn number_in<'src>(
 /// lex number: decimal, or hexadecimal, octal or binary after its prefix, then
 /// its suffix if it has one
 /// ```ebnf
-/// NUMBER := NUMBER_F(DIGIT)
-///     | "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
-///     | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
-///     | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
+/// NUMBER :=
+///   NUMBER_F(DIGIT)
+/// | "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
+/// | "0" ("o" | "O") NUMBER_F(DIGIT_OCT)
+/// | "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 /// ```
 pub fn number<'src>() -> impl Parser<'src, &'src str, Number, Err<ErrorChumsky<'src>>> {
     let prefix = |c: &'static str| just('0').then(one_of(c)).ignored();
     choice((
-        number_in(prefix("xX"), Base::Hex).labelled("NUMBER_HEX"),
-        number_in(prefix("oO"), Base::Oct).labelled("NUMBER_OCT"),
-        number_in(prefix("bB"), Base::Bin).labelled("NUMBER_BIT"),
-        number_in(digit().rewind().ignored(), Base::Dec).labelled("NUMBER_DEC"),
+        number_in(prefix("xX"), digit_hex, Base::Hex).labelled("NUMBER_HEX"),
+        number_in(prefix("oO"), digit_oct, Base::Oct).labelled("NUMBER_OCT"),
+        number_in(prefix("bB"), digit_bin, Base::Bin).labelled("NUMBER_BIT"),
+        number_in(digit().rewind().ignored(), digit, Base::Dec).labelled("NUMBER_DEC"),
     ))
     .labelled("NUMBER")
+}
+
+/// lex the exponent of a decimal number, its sign included; an `e` without
+/// digit is no exponent, the decimal reports it
+/// ```ebnf
+/// EXPONENT := ("e" | "E") "-"? NUMBER_F(DIGIT)
+/// ```
+fn exponent<'src>() -> impl Parser<'src, &'src str, (), Err<ErrorChumsky<'src>>> {
+    one_of("eE")
+        .then(just('-').or_not())
+        .then(number_f(digit))
+        .ignored()
+        .labelled("EXPONENT")
+}
+
+/// lex the type written after a decimal number
+/// ```ebnf
+/// FLOAT_SUFFIX := "f32" | "f64"
+/// ```
+fn float_suffix<'src>() -> impl Parser<'src, &'src str, Float, Err<ErrorChumsky<'src>>> {
+    choice((just("f32").to(Float::F32), just("f64").to(Float::F64))).labelled("FLOAT_SUFFIX")
+}
+
+/// lex a decimal number: digits and a point, digits after it or none (`1.`),
+/// an exponent, a suffix; the text is kept, its value is read once its type is
+/// known. A character that is no digit (an `e` without digit included) is the
+/// error `Custom::InvalidDigit`, the token kept
+/// ```ebnf
+/// DECIMAL := NUMBER_F(DIGIT) "." NUMBER_F(DIGIT)? EXPONENT? FLOAT_SUFFIX?
+/// ```
+pub fn decimal<'src>() -> impl Parser<'src, &'src str, Decimal, Err<ErrorChumsky<'src>>> {
+    number_f(digit)
+        .then(just('.'))
+        .then(number_f(digit).or_not())
+        .then(exponent().or_not())
+        .to_slice()
+        .then(float_suffix().or_not())
+        .then(word())
+        .validate(|((_, suffix), rest): ((&str, _), &str), e, emitter| {
+            if let Some(c) = rest.chars().next() {
+                let start = e.span().end - rest.len();
+                let at = SimpleSpan::from(start..start + c.len_utf8());
+                emitter.emit(Rich::custom(at, Custom::InvalidDigit(Base::Dec).message()));
+            }
+            Decimal {
+                suffix,
+                text: e.slice().to_string(),
+            }
+        })
+        .labelled("DECIMAL")
 }
 
 // ===========================================================================
@@ -396,7 +444,9 @@ fn escape_char<'src>() -> impl Parser<'src, &'src str, char, Err<ErrorChumsky<'s
 /// lex character
 /// ```ebnf
 /// CHAR := "'" CHAR_LIT "'"
-/// CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <HT>>
+/// CHAR_LIT :=
+///   ESCAPE_CHAR
+/// | <ANY but "'", "\", <LF>, <CR> or <HT>>
 /// ```
 /// in error, the character kept (`Custom::UnescapedCharacter`) or lexed as
 /// `REPLACEMENT_CHARACTER` (`Custom::EmptyCharacter`):
@@ -450,6 +500,7 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
             symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
+            decimal().map(|d| Some(TokenKind::Float(d))),
             number().map(|n| Some(TokenKind::Number(n))),
             character().map(|c| Some(TokenKind::Character(c))),
         ))

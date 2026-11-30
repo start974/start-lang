@@ -94,7 +94,7 @@ where
 /// parse expression@0
 /// ```ebnf
 /// expression@0 :=
-/// | constant
+///   constant
 /// | variable
 /// | "(" expression ")"
 /// | "-" expression@0
@@ -139,7 +139,7 @@ where
 /// parse expression@1
 /// ```ebnf
 /// expression@1 :=
-/// | expression@0 ":" type
+///   expression@0 ":" type
 /// | expression@0
 /// ```
 fn expression1<'tokens, I>(
@@ -221,8 +221,10 @@ where
 
 /// parse type builtin
 /// ```ebnf
-/// type_builtin := "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
-///     | "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "bool" | "char"
+/// type_builtin :=
+///   "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+/// | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+/// | "bool" | "char"
 /// ```
 pub fn ty_builtin<'tokens, I>()
 -> impl Parser<'tokens, I, Token<pir::ty::BuiltinType>, Extra<'tokens>>
@@ -277,9 +279,7 @@ where
 
 /// parse type
 /// ```ebnf
-/// type :=
-/// | type_builtin
-/// | type_variable
+/// type := type_builtin | type_variable
 /// ```
 pub fn ty<'tokens, I>() -> impl Parser<'tokens, I, pir::Type, Extra<'tokens>>
 where
@@ -377,7 +377,7 @@ where
 /// parse a command, ended by the next command or the end of input
 /// ```ebnf
 /// command :=
-/// | "def" expression_definition
+///   "def" expression_definition
 /// | "type" type_definition
 /// | "#eval" expr
 /// | "#check" expr

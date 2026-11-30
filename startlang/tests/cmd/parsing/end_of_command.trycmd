@@ -15,11 +15,11 @@ A final `.` is an unexpected character, like any other.
 $ startlang run final_dot.snbx
 ? 2
 [LEX-002] Error: Unexpected character
-   ╭─[ final_dot.snbx:1:11 ]
+   ╭─[ final_dot.snbx:1:14 ]
    │
- 1 │ def a := 1.
-   │           ┬  
-   │           ╰── unexpected character.
+ 1 │ def a := true.
+   │              ┬  
+   │              ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 

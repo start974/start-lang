@@ -33,12 +33,19 @@ not part of the grammar.
 ## Lexer
 
 - `tokens`: the whole source, as tokens
-- `TOKEN`: a name, a keyword, a symbol, a number or a character
+- `TOKEN`: a name, a keyword, a symbol, a number, a decimal number or a
+  character
 - `EOI`: the end of the source
 
 ```ebnf
 tokens := trivia(TOKEN)* trivia(EOI)
-TOKEN := IDENTIFIER | KEYWORD | SYMBOL | NUMBER | CHAR
+TOKEN :=
+  IDENTIFIER
+| KEYWORD
+| SYMBOL
+| DECIMAL
+| NUMBER
+| CHAR
 EOI := <END>
 ```
 
@@ -103,7 +110,7 @@ told from a name by its text).
 ### Number
 
 - `NUMBER`: a number, with the type of its suffix if it has one
-- `SUFFIX`: the type of a number, written right after its digits (`42u8`)
+- `NUMBER_SUFFIX`: the type of a number, written right after its digits (`42u8`)
 - `NUMBER_DEC`, `NUMBER_HEX`, `NUMBER_OCT`, `NUMBER_BIT`: a number in base
   10, 16, 8 or 2
 - `NUMBER_F(D)`: digits `D`, separated by `_`
@@ -111,9 +118,11 @@ told from a name by its text).
   or 2, silent rules
 
 ```ebnf
-NUMBER := (NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT) SUFFIX?
+NUMBER := (NUMBER_DEC | NUMBER_HEX | NUMBER_OCT | NUMBER_BIT) NUMBER_SUFFIX?
 
-SUFFIX := "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+NUMBER_SUFFIX :=
+  "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+| "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
 
 NUMBER_DEC := NUMBER_F(DIGIT)
 NUMBER_HEX := "0" ("x" | "X") NUMBER_F(DIGIT_HEX)
@@ -123,10 +132,32 @@ NUMBER_BIT := "0" ("b" | "B") NUMBER_F(DIGIT_BIT)
 NUMBER_F(D) := D ("_"* D)*
 
 ~DIGIT := [0..9]
-~DIGIT_HEX := DIGIT | [A..F] | [a..f]
+~DIGIT_HEX := [0..9] | [A..F] | [a..f]
 ~DIGIT_OCT := [0..7]
 ~DIGIT_BIT := [0..1]
 ```
+
+### Decimal number
+
+- `DECIMAL`: a number with a point, digits before it, digits after it or
+  none (`1.5`, `1.`, not `.5`), tried before `NUMBER`; only in base 10. Its text is kept as
+  written, its value is read once its type is known
+- `FLOAT_SUFFIX`: the type of a decimal number, written right after it (`1.5f32`)
+- `EXPONENT`: a power of ten, its sign is part of the token (`1.5e-3`); an `e`
+  without digit after it (`1.5e`, `1.5e-`) is no exponent: the `e` is the
+  invalid character
+
+```ebnf
+DECIMAL := NUMBER_F(DIGIT) "." NUMBER_F(DIGIT)? EXPONENT? FLOAT_SUFFIX?
+
+EXPONENT := ("e" | "E") "-"? NUMBER_F(DIGIT)
+
+FLOAT_SUFFIX := "f32" | "f64"
+```
+
+A character that is no digit in a `DECIMAL`, or an `e` without digit after it,
+is an error (`LEX-006`) on that character: the token is kept (`1.5e-` is
+`1.5e` in error, then `-`).
 
 ### Character
 
@@ -138,7 +169,9 @@ NUMBER_F(D) := D ("_"* D)*
 ```ebnf
 CHAR := "'" CHAR_LIT "'"
 
-CHAR_LIT := ESCAPE_CHAR | <ANY but "'", "\", <LF>, <CR> or <HT>>
+CHAR_LIT :=
+  ESCAPE_CHAR
+| <ANY but "'", "\", <LF>, <CR> or <HT>>
 
 ESCAPE_CHAR := "\"
     ( "\" | """ | "'" | "n" | "r" | "t"
@@ -172,13 +205,11 @@ character := CHAR
 - `type_builtin`: a built-in type, `i8` … `isize`, `u8` … `usize`, `bool` or `char`
 
 ```ebnf
-type :=
-| type_builtin
-| type_variable
+type := type_builtin | type_variable
 
 type_variable := IDENTIFIER
 type_builtin :=
-| "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
+  "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
 | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
 | "bool" | "char"
 ```
@@ -203,11 +234,11 @@ type_definition := type_variable ":=" type
 expression := expression@1
 
 expression@1 :=
-| expression@0 ":" type
+  expression@0 ":" type
 | expression@0
 
 expression@0 :=
-| "(" expression ")"
+  "(" expression ")"
 | "-" expression@0
 | expression_variable
 | constant
@@ -231,7 +262,7 @@ expression_definition := expression_variable (":" type)? ":=" expression
 
 ```ebnf
 command :=
-| "def" expression_definition
+  "def" expression_definition
 | "type" type_definition
 | "#eval" expression
 | "#check" expression

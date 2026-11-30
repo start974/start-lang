@@ -597,3 +597,111 @@ fn a_number_is_read_whole() {
         );
     }
 }
+
+/// the decimal token of `text`, alone with the end of input
+fn decimal(text: &str, suffix: Option<ir::builtin::Float>) -> TokenKind {
+    TokenKind::Float(ir::token::Decimal {
+        suffix,
+        text: text.into(),
+    })
+}
+
+#[test]
+fn a_number_with_a_point_is_a_decimal_kept_as_written() {
+    use ir::builtin::Float;
+    for (text, suffix) in [
+        ("1.5", None),
+        ("1.", None),
+        ("1.e3", None),
+        ("1.f32", Some(Float::F32)),
+        ("0.5", None),
+        ("1_000.25", None),
+        ("1.5e3", None),
+        ("1.5E3", None),
+        ("1.5e-3", None),
+        ("2.0e1_0", None),
+        ("1.5f32", Some(Float::F32)),
+        ("1.5e-3f64", Some(Float::F64)),
+    ] {
+        assert_eq!(
+            tokens(text),
+            [decimal(text, suffix), TokenKind::EndOfInput],
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_point_needs_a_digit_before_it_and_no_base_prefix() {
+    // `.5` is an unexpected character then a number; a base prefix has no point;
+    // `1_.5` is the number `1_` in error, then a point and a number
+    for text in [".5", "0x1.5", "0b1.1", "1_.5"] {
+        assert!(!Vec::from(lexed(text)).is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn a_decimal_with_an_invalid_character_is_one_error_and_one_token() {
+    // the exponent without digit is reported on its `e`
+    for (text, at) in [
+        ("1.5x", (3, 4)),
+        ("1.x", (2, 3)),
+        ("1.5_", (3, 4)),
+        ("1.5e", (3, 4)),
+        ("1.5e-", (3, 4)),
+        ("1.5e2x", (5, 6)),
+        ("1.5f16", (3, 4)),
+        ("1.5f32x", (6, 7)),
+        ("1.5f32_", (6, 7)),
+    ] {
+        let (messages, tokens) = only_error(text);
+        assert_eq!(
+            messages[0].as_deref(),
+            Some("invalid decimal digit."),
+            "{text}"
+        );
+        let errors = Vec::from(lexed(text));
+        let span = errors[0].span();
+        assert_eq!((span.start(), span.end()), at, "{text}");
+        let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
+        assert!(matches!(tokens[0], TokenKind::Float(_)), "{text}");
+    }
+}
+
+#[test]
+fn the_floating_point_types_are_keywords() {
+    use ir::token::Keyword;
+    assert_eq!(
+        tokens("f32 f64 f32x"),
+        [
+            TokenKind::Keyword(Keyword::F32),
+            TokenKind::Keyword(Keyword::F64),
+            TokenKind::Identifier("f32x".into()),
+            TokenKind::EndOfInput
+        ]
+    );
+}
+
+#[test]
+fn an_exponent_without_digit_is_not_part_of_the_decimal() {
+    // `1.5e` is reported on its `e`; a sign after it is the symbol it is
+    let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e-3").into();
+    assert!(errors.is_empty());
+    assert_eq!(
+        tokens.into_iter().next().unwrap().value,
+        decimal("1.5e-3", None)
+    );
+    let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e-").into();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        tokens.into_iter().next().unwrap().value,
+        decimal("1.5e", None)
+    );
+}
+
+#[test]
+fn an_exponent_has_no_plus_sign() {
+    // `1.5e+3` is `1.5e` in error, then `+` and `3`
+    let errors = Vec::from(lexed("1.5e+3"));
+    assert!(!errors.is_empty());
+}
