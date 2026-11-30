@@ -1,6 +1,6 @@
 //! The types known by the compiler: `Type` and its integers (`Signed`,
-//! `Unsigned`, `Integer`).
+//! `Unsigned`, `Integer`) and floating-point numbers (`Float`).
 
 mod ty;
 
-pub use ty::{Integer, Signed, Type, Unsigned};
+pub use ty::{Float, Integer, Signed, Type, Unsigned};

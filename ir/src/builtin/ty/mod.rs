@@ -1,17 +1,21 @@
+mod float;
 mod integer;
 mod signed;
 mod unsigned;
 
+pub use float::Float;
 pub use integer::Integer;
 pub use signed::Signed;
 pub use unsigned::Unsigned;
 
 /// type known by the compiler, a keyword: `i8` … `isize`, `u8` … `usize`,
-/// `bool`, `char`
+/// `f32`, `f64`, `bool`, `char`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Type {
     /// integers, signed or not
     Integer(Integer),
+    /// floating-point numbers
+    Float(Float),
     /// booleans
     Bool,
     /// characters
@@ -23,6 +27,7 @@ impl Type {
     pub fn source_name(self) -> &'static str {
         match self {
             Type::Integer(integer) => integer.source_name(),
+            Type::Float(float) => float.source_name(),
             Type::Bool => "bool",
             Type::Char => "char",
         }
@@ -44,5 +49,11 @@ impl From<Signed> for Type {
 impl From<Unsigned> for Type {
     fn from(unsigned: Unsigned) -> Type {
         Type::Integer(unsigned.into())
+    }
+}
+
+impl From<Float> for Type {
+    fn from(float: Float) -> Type {
+        Type::Float(float)
     }
 }

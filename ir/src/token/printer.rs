@@ -115,6 +115,7 @@ impl Pretty for TokenKind {
             TokenKind::Identifier(s) => ("IDENTIFIER", text(s.as_str(), Ann::Identifier)),
             TokenKind::Keyword(keyword) => ("KEYWORD", text(keyword.name(), Ann::Identifier)),
             TokenKind::Number(n) => ("NUMBER", text(n.text.as_str(), Ann::Number)),
+            TokenKind::Float(d) => ("FLOAT", text(d.text.as_str(), Ann::Number)),
             TokenKind::Character(c) => ("CHAR", text(character(*c), Ann::Character)),
             TokenKind::Symbol(_) => return text(format!("\"{self}\""), Ann::Operator),
             TokenKind::EndOfInput => return text("END_OF_INPUT", Ann::Kind),

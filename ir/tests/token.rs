@@ -117,6 +117,8 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
         Keyword::U64,
         Keyword::U128,
         Keyword::Usize,
+        Keyword::F32,
+        Keyword::F64,
         Keyword::Bool,
         Keyword::Char,
         Keyword::True,
@@ -126,8 +128,8 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
     assert_eq!(
         keywords,
         [
-            "def", "type", "u8", "u16", "u32", "u64", "u128", "usize", "bool", "char", "true",
-            "false"
+            "def", "type", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64", "bool",
+            "char", "true", "false"
         ]
     );
     let commands = Symbol::COMMANDS.map(|c| c.to_string());
@@ -204,4 +206,22 @@ fn a_stream_one_token_per_line_with_its_comments() {
 fn an_empty_stream_at_zero() {
     let stream = TokenStream::new(SourceId::Unknown, FileKind::Sandbox, Vec::new());
     assert_eq!((stream.span(), stream.last_offset()), (Span::default(), 0));
+}
+
+#[test]
+fn a_float_type_is_written_as_in_the_source() {
+    use ir::builtin::{Float, Type};
+    assert_eq!(Float::ALL.map(Float::source_name), ["f32", "f64"]);
+    assert_eq!(Type::from(Float::F64).source_name(), "f64");
+}
+
+#[test]
+fn a_decimal_is_shown_as_written() {
+    use ir::builtin::Float;
+    use ir::token::{Decimal, TokenKind};
+    let kind = TokenKind::Float(Decimal {
+        suffix: Some(Float::F32),
+        text: "1_0.5e-3f32".to_string(),
+    });
+    assert_eq!(kind.to_string(), "1_0.5e-3f32");
 }

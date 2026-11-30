@@ -19,6 +19,9 @@ pub enum Keyword {
     U64,
     U128,
     Usize,
+    // built-in types: floating-point numbers
+    F32,
+    F64,
     // built-in types: others
     Bool,
     Char,
@@ -48,6 +51,9 @@ impl Keyword {
             Keyword::U64 => "u64",
             Keyword::U128 => "u128",
             Keyword::Usize => "usize",
+            // built-in types: floating-point numbers
+            Keyword::F32 => "f32",
+            Keyword::F64 => "f64",
             // built-in types: others
             Keyword::Bool => "bool",
             Keyword::Char => "char",
