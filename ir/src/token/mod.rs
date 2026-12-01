@@ -13,7 +13,7 @@ mod trivia;
 
 use around::Around;
 pub use keyword::Keyword;
-pub use kind::{Decimal, Number, TokenKind};
+pub use kind::{Decimal, Literal, Number, TokenKind};
 pub use symbol::Symbol;
 pub use trivia::{Comment, DocComment, Trivia};
 

@@ -4,6 +4,7 @@ version = "0.2.0-beta.2"
 edition = "2024"
 
 [dependencies]
+bigdecimal = "0.4.11"
 location = { path = "../location" }
 num-bigint = "0.5.1"
 

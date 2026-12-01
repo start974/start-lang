@@ -1,6 +1,7 @@
 use crate::lexing::ErrorChumsky;
 use crate::lexing::base::Base;
 use crate::lexing::error::{Custom, TOKEN};
+use bigdecimal::BigDecimal;
 use chumsky::extra::Err;
 use chumsky::prelude::*;
 use chumsky::text::{Char, inline_whitespace, newline, whitespace};
@@ -8,6 +9,7 @@ use ir::builtin::{Float, Integer};
 use ir::token;
 use ir::token::{Comment, Decimal, DocComment, Number, Symbol, Token, TokenKind, Trivia};
 use num_bigint::BigUint;
+use std::str::FromStr as _;
 
 // ===========================================================================
 // Comment
@@ -329,9 +331,10 @@ fn float_suffix<'src>() -> impl Parser<'src, &'src str, Float, Err<ErrorChumsky<
 }
 
 /// lex a decimal number: digits and a point, digits after it or none (`1.`),
-/// an exponent, a suffix; the text is kept, its value is read once its type is
-/// known. A character that is no digit (an `e` without digit included) is the
-/// error `Custom::InvalidDigit`, the token kept
+/// an exponent, a suffix; its value is exact, rounded once its type is known.
+/// A character that is no digit (an `e` without digit included) is the error
+/// `Custom::InvalidDigit`, the token kept; an exponent that does not fit 64
+/// bits is `Custom::ExponentTooLarge`, the number read as 0
 /// ```ebnf
 /// DECIMAL := NUMBER_F(DIGIT) "." NUMBER_F(DIGIT)? EXPONENT? FLOAT_SUFFIX?
 /// ```
@@ -343,13 +346,18 @@ pub fn decimal<'src>() -> impl Parser<'src, &'src str, Decimal, Err<ErrorChumsky
         .to_slice()
         .then(float_suffix().or_not())
         .then(word())
-        .validate(|((_, suffix), rest): ((&str, _), &str), e, emitter| {
+        .validate(|((body, suffix), rest): ((&str, _), &str), e, emitter| {
             if let Some(c) = rest.chars().next() {
                 let start = e.span().end - rest.len();
                 let at = SimpleSpan::from(start..start + c.len_utf8());
                 emitter.emit(Rich::custom(at, Custom::InvalidDigit(Base::Dec).message()));
             }
+            let value = BigDecimal::from_str(&body.replace('_', "")).unwrap_or_else(|_| {
+                emitter.emit(Rich::custom(e.span(), Custom::ExponentTooLarge.message()));
+                BigDecimal::default()
+            });
             Decimal {
+                value,
                 suffix,
                 text: e.slice().to_string(),
             }

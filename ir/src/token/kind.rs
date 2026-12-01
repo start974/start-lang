@@ -2,27 +2,34 @@
 
 use super::{Keyword, Symbol};
 use crate::builtin::{Float, Integer};
+use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
 
-/// a number as written: its value, its suffix and its text
+/// a number as written: its value, the type written after its digits (its
+/// suffix) and its text; `Number` for an integer, `Decimal` for a number with
+/// a point
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Number {
-    pub value: BigUint,
-    /// the integer type written after the digits (`42u8`)
-    pub suffix: Option<Integer>,
-    /// as written, base prefix and `_` kept: `1_000`, `0x2A`
+pub struct Literal<V, T> {
+    pub value: V,
+    /// the type written after the digits (`42u8`, `1.5f32`)
+    pub suffix: Option<T>,
+    /// as written, base prefix, `_` and suffix kept: `1_000`, `0x2A`, `1_0.5f32`
     pub text: String,
 }
 
-/// a number with a point as written (`1.5`, `1_000.25e-3f32`): its text is
-/// kept, the value is read once the type is known, so that it is rounded once
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Decimal {
-    /// the floating-point type written after the number (`1.5f32`)
-    pub suffix: Option<Float>,
-    /// as written, `_` and suffix kept
-    pub text: String,
+/// as written
+impl<V, T> std::fmt::Display for Literal<V, T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.text)
+    }
 }
+
+/// an integer as written: its value is exact, a type is given by its suffix
+pub type Number = Literal<BigUint, Integer>;
+
+/// a number with a point as written (`1.5`, `1_000.25e-3f32`): its value is
+/// exact, rounded once the type is known
+pub type Decimal = Literal<BigDecimal, Float>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
@@ -41,8 +48,8 @@ impl std::fmt::Display for TokenKind {
             TokenKind::Identifier(s) => write!(f, "{s}"),
             TokenKind::Keyword(keyword) => write!(f, "{keyword}"),
             TokenKind::Symbol(symbol) => write!(f, "{symbol}"),
-            TokenKind::Number(n) => write!(f, "{}", n.text),
-            TokenKind::Float(d) => write!(f, "{}", d.text),
+            TokenKind::Number(n) => write!(f, "{n}"),
+            TokenKind::Float(d) => write!(f, "{d}"),
             TokenKind::Character(c) => write!(f, "'{c}'"),
             TokenKind::EndOfInput => write!(f, "end of input"),
         }

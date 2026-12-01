@@ -220,8 +220,13 @@ fn a_decimal_is_shown_as_written() {
     use ir::builtin::Float;
     use ir::token::{Decimal, TokenKind};
     let kind = TokenKind::Float(Decimal {
+        value: "10.5e-3".parse().unwrap(),
         suffix: Some(Float::F32),
         text: "1_0.5e-3f32".to_string(),
     });
     assert_eq!(kind.to_string(), "1_0.5e-3f32");
+    let ir::token::TokenKind::Float(decimal) = kind else {
+        panic!("a decimal")
+    };
+    assert_eq!(decimal.to_string(), "1_0.5e-3f32");
 }

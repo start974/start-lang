@@ -598,34 +598,38 @@ fn a_number_is_read_whole() {
     }
 }
 
-/// the decimal token of `text`, alone with the end of input
-fn decimal(text: &str, suffix: Option<ir::builtin::Float>) -> TokenKind {
+/// the decimal token of `text`, the value of its digits without `_` nor
+/// suffix `value`
+fn decimal(text: &str, value: &str, suffix: Option<ir::builtin::Float>) -> TokenKind {
     TokenKind::Float(ir::token::Decimal {
+        value: value.parse().unwrap(),
         suffix,
         text: text.into(),
     })
 }
 
 #[test]
-fn a_number_with_a_point_is_a_decimal_kept_as_written() {
+fn a_number_with_a_point_is_a_decimal_with_its_exact_value() {
     use ir::builtin::Float;
-    for (text, suffix) in [
-        ("1.5", None),
-        ("1.", None),
-        ("1.e3", None),
-        ("1.f32", Some(Float::F32)),
-        ("0.5", None),
-        ("1_000.25", None),
-        ("1.5e3", None),
-        ("1.5E3", None),
-        ("1.5e-3", None),
-        ("2.0e1_0", None),
-        ("1.5f32", Some(Float::F32)),
-        ("1.5e-3f64", Some(Float::F64)),
+    for (text, value, suffix) in [
+        ("1.5", "1.5", None),
+        ("1.", "1", None),
+        ("1.e3", "1000", None),
+        ("1.f32", "1", Some(Float::F32)),
+        ("0.5", "0.5", None),
+        ("1_000.25", "1000.25", None),
+        ("1.5e3", "1500", None),
+        ("1.5E3", "1500", None),
+        ("1.5e-3", "0.0015", None),
+        ("2.0e1_0", "20000000000", None),
+        ("1.5f32", "1.5", Some(Float::F32)),
+        ("1.5e-3f64", "0.0015", Some(Float::F64)),
+        // the zeros written are kept in the value, not in its meaning
+        ("1.50", "1.5", None),
     ] {
         assert_eq!(
             tokens(text),
-            [decimal(text, suffix), TokenKind::EndOfInput],
+            [decimal(text, value, suffix), TokenKind::EndOfInput],
             "{text}"
         );
     }
@@ -689,13 +693,13 @@ fn an_exponent_without_digit_is_not_part_of_the_decimal() {
     assert!(errors.is_empty());
     assert_eq!(
         tokens.into_iter().next().unwrap().value,
-        decimal("1.5e-3", None)
+        decimal("1.5e-3", "0.0015", None)
     );
     let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e-").into();
     assert_eq!(errors.len(), 1);
     assert_eq!(
         tokens.into_iter().next().unwrap().value,
-        decimal("1.5e", None)
+        decimal("1.5e", "1.5", None)
     );
 }
 
@@ -704,4 +708,22 @@ fn an_exponent_has_no_plus_sign() {
     // `1.5e+3` is `1.5e` in error, then `+` and `3`
     let errors = Vec::from(lexed("1.5e+3"));
     assert!(!errors.is_empty());
+}
+
+#[test]
+fn an_exponent_above_64_bits_is_one_error_and_the_decimal_is_read_as_0() {
+    let text = "1.5e99999999999999999999";
+    let (messages, tokens) = only_error(text);
+    assert_eq!(
+        messages,
+        [
+            Some("exponent too large.".into()),
+            Some("the number is read as 0".into()),
+            Some("write an exponent below 9 223 372 036 854 775 808".into()),
+        ]
+    );
+    let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
+    assert_eq!(tokens[0], decimal(text, "0", None));
+    // the largest exponents are read
+    assert!(Vec::from(lexed("1.e9223372036854775807")).is_empty());
 }

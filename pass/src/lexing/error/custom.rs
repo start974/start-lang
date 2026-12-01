@@ -26,10 +26,12 @@ pub(in crate::lexing) enum Custom {
     EmptyCharacter,
     /// the command is skipped
     UnknownCommand,
+    /// the exponent of a decimal does not fit 64 bits: the number is read as 0
+    ExponentTooLarge,
 }
 
 impl Custom {
-    const ALL: [Custom; 12] = [
+    const ALL: [Custom; 13] = [
         Custom::InvalidEscape,
         Custom::CommentNotClosed,
         Custom::WithoutDigit(Base::Hex),
@@ -42,6 +44,7 @@ impl Custom {
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
         Custom::UnknownCommand,
+        Custom::ExponentTooLarge,
     ];
 
     /// its code: one per kind of error, in the order of the lexer (`LEX-002`, a
@@ -55,6 +58,7 @@ impl Custom {
             Custom::InvalidEscape => 7,
             Custom::UnescapedCharacter => 8,
             Custom::EmptyCharacter => 9,
+            Custom::ExponentTooLarge => 10,
         }
     }
 
@@ -68,6 +72,7 @@ impl Custom {
             Custom::InvalidEscape => "Invalid escape",
             Custom::UnescapedCharacter => "Unescaped character",
             Custom::EmptyCharacter => "Empty character",
+            Custom::ExponentTooLarge => "Exponent too large",
         }
     }
 
@@ -80,6 +85,7 @@ impl Custom {
             Custom::UnescapedCharacter => "unescaped character".into(),
             Custom::EmptyCharacter => "empty character".into(),
             Custom::UnknownCommand => "unknown command".into(),
+            Custom::ExponentTooLarge => "exponent too large".into(),
         }
     }
 
@@ -92,6 +98,7 @@ impl Custom {
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
             Custom::UnknownCommand => "the command is skipped",
+            Custom::ExponentTooLarge => "the number is read as 0",
         }
     }
 
@@ -110,6 +117,9 @@ impl Custom {
             }
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
             Custom::UnknownCommand => Message::text("write one of the commands of the note"),
+            Custom::ExponentTooLarge => {
+                Message::text("write an exponent below 9 223 372 036 854 775 808")
+            }
         }
     }
 
@@ -137,7 +147,7 @@ impl Custom {
                     token::Symbol::COMMANDS.map(|command| format!("\"{command}\"")),
                 );
             }
-            Custom::EmptyCharacter => return Message::nil(),
+            Custom::EmptyCharacter | Custom::ExponentTooLarge => return Message::nil(),
         };
         Message::items(items)
     }
