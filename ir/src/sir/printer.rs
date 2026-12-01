@@ -6,7 +6,6 @@
 
 use crate::builtin::{Float, Integer};
 use crate::printer::DocBuilder;
-use crate::token::printer::character as written;
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
@@ -41,8 +40,7 @@ pub type Doc<'a> = RcDoc<'a, Ann>;
 pub type Plain = crate::printer::Plain<Ann>;
 
 /// the `Plain` printer of this IR
-#[allow(non_upper_case_globals)]
-pub const Plain: Plain = crate::printer::Plain::new();
+pub const PLAIN: Plain = crate::printer::Plain::new();
 
 // ============================================================================
 // One function by annotation: what it takes, the document it builds
@@ -79,8 +77,11 @@ pub fn type_builtin<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
 }
 
 /// a character as written (`'a'`)
-pub fn character<'a>(c: char) -> Doc<'a> {
-    RcDoc::text(written(c)).annotate(Ann::Character)
+pub fn character<'a, B>(_: &B, c: char) -> Doc<'a>
+where
+    B: DocBuilder<Annot = Ann>,
+{
+    B::character(c).annotate(Ann::Character)
 }
 
 /// `true` or `false`

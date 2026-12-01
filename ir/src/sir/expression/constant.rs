@@ -104,7 +104,7 @@ where
             Constant::Bool(v) => boolean(*v),
             Constant::Number(Number { value, suffix }) => number(b, value, *suffix),
             Constant::Decimal(Decimal { value, suffix }) => decimal(b, value, *suffix),
-            Constant::Character(c) => character(*c),
+            Constant::Character(c) => character(b, *c),
         }
     }
 }

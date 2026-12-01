@@ -2,8 +2,11 @@
 
 use super::{Keyword, Symbol};
 use crate::builtin::{Float, Integer};
+use crate::printer::{DocBuilder, Pretty};
+use crate::token::printer::{Ann, character_literal, identifier, kind, number, operator, tagged};
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
+use pretty::RcDoc;
 
 /// a number as written: its value, the type written after its digits (its
 /// suffix) and its text; `Number` for an integer, `Decimal` for a number with
@@ -52,6 +55,28 @@ impl std::fmt::Display for TokenKind {
             TokenKind::Decimal(d) => write!(f, "{d}"),
             TokenKind::Character(c) => write!(f, "'{c}'"),
             TokenKind::EndOfInput => write!(f, "end of input"),
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// the kind, its value between parentheses
+impl<Builder> Pretty<Builder> for TokenKind
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            TokenKind::Identifier(s) => tagged("IDENTIFIER", identifier(s.as_str())),
+            TokenKind::Keyword(keyword) => tagged("KEYWORD", identifier(keyword.name())),
+            TokenKind::Number(n) => tagged("NUMBER", number(n.text.as_str())),
+            TokenKind::Decimal(d) => tagged("FLOAT", number(d.text.as_str())),
+            TokenKind::Character(c) => tagged("CHAR", character_literal(b, *c)),
+            TokenKind::Symbol(_) => operator(format!("\"{self}\"")),
+            TokenKind::EndOfInput => kind("END_OF_INPUT"),
         }
     }
 }

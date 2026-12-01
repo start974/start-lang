@@ -3,6 +3,9 @@
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
 use crate::location::{FileKind, SourceId, Span, Spanned};
+use crate::printer::{DocBuilder, Pretty};
+use crate::token::printer::Ann;
+use pretty::RcDoc;
 
 mod around;
 mod keyword;
@@ -243,6 +246,54 @@ impl Spanned for TokenStream {
             (Some(first), Some(last)) => first.span() + last.span(),
             _ => Span::default(),
         }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// the comments and blank lines before, the kind, the comments after
+impl<Builder> Pretty<Builder> for Token<TokenKind>
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let mut last_is_comment = false;
+        let mut doc = Builder::nil();
+        for item in self.leading() {
+            if last_is_comment {
+                doc = doc.append(Builder::hardline());
+            }
+            doc = match item {
+                Trivia::BlankLines => doc.append(Builder::hardline()),
+                comment => doc.append(comment.pretty(b)),
+            };
+            last_is_comment = !matches!(item, Trivia::BlankLines);
+        }
+        doc.append(match self.leading().last() {
+            Some(Trivia::DocComment(_)) => Builder::hardline(),
+            Some(Trivia::Comment(_)) => Builder::line(),
+            _ => Builder::nil(),
+        })
+        .append(self.value.pretty(b))
+        .append(self.trailing().iter().fold(Builder::nil(), |doc, item| {
+            doc.append(Builder::space()).append(item.pretty(b))
+        }))
+    }
+}
+
+/// one token per line
+impl<Builder> Pretty<Builder> for TokenStream
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        RcDoc::intersperse(
+            self.iter().map(|token| token.pretty(b)),
+            Builder::hardline(),
+        )
+        .group()
     }
 }
 

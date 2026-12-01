@@ -1,12 +1,12 @@
 //! `Token`: its trivia, its printing
 
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
+use ir::sir::Documentation;
 use ir::token::printer::character;
-use ir::token::printer::{Ann, Printer};
+use ir::token::printer::{PLAIN, Printer as _};
 use ir::token::{
     Comment, DocComment, Keyword, Number, Symbol, Token, TokenKind, TokenStream, Trivia,
 };
-use std::fmt;
 
 #[test]
 fn trivia_set_and_taken_each_side() {
@@ -25,21 +25,8 @@ fn trivia_set_and_taken_each_side() {
     assert_eq!((token.leading(), token.trailing()), (&[][..], &[][..]));
 }
 
-/// no look, at width 80
-struct Plain;
-
-impl Printer<Ann> for Plain {
-    fn width(&self) -> usize {
-        80
-    }
-
-    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        out.write_str(text)
-    }
-}
-
 fn printed(kind: TokenKind) -> String {
-    Plain.string_of(&Token::builder(kind, Span::default()).build())
+    PLAIN.string_of(&Token::builder(kind, Span::default()).build())
 }
 
 #[test]
@@ -53,7 +40,7 @@ fn a_documentation_before_its_token() {
     let token = Token::builder(TokenKind::Identifier("a".into()), Span::default())
         .item(DocComment::from(" doc ").into())
         .build();
-    assert_eq!(Plain.string_of(&token), "(** doc *)\nIDENTIFIER(a)");
+    assert_eq!(PLAIN.string_of(&token), "(** doc *)\nIDENTIFIER(a)");
 }
 
 #[test]
@@ -185,7 +172,7 @@ fn a_stream_one_token_per_line_with_its_comments() {
         .build();
     let stream = TokenStream::new(SourceId::Unknown, FileKind::Code, tokens);
     assert_eq!(
-        Plain.string_of(&stream),
+        PLAIN.string_of(&stream),
         "(** d *)\n(* c *)\nIDENTIFIER(a) (* t *)\n\nKEYWORD(def)\n\"#eval\"\nNUMBER(0xff)\n\
          CHAR('c')\n\"(\"\nEND_OF_INPUT"
     );
@@ -229,4 +216,27 @@ fn a_decimal_is_shown_as_written() {
         panic!("a decimal")
     };
     assert_eq!(decimal.to_string(), "1_0.5e-3f32");
+}
+
+#[test]
+fn a_comment_each_line_of_its_text_on_a_line() {
+    assert_eq!(PLAIN.string_of(&Comment::from(" a\n b ")), "(* a\n b *)");
+}
+
+#[test]
+fn a_documentation_raw_as_written() {
+    assert_eq!(PLAIN.string_of(&DocComment::from(" d ")), "(** d *)");
+}
+
+#[test]
+fn a_documentation_markdown_spaced_empty_closed() {
+    let md = |lines: &[&str]| {
+        let lines = lines
+            .iter()
+            .map(|line| line.to_string())
+            .collect::<Vec<_>>();
+        DocComment::Markdown(Documentation::from(lines))
+    };
+    assert_eq!(PLAIN.string_of(&md(&[])), "(***)");
+    assert_eq!(PLAIN.string_of(&md(&["a"])), "(** a *)");
 }

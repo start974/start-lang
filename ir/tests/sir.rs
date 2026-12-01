@@ -3,7 +3,7 @@
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::sir::documentation::{Block, Documentation, Inline};
-use ir::sir::printer::{Plain, Printer as _};
+use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
     Command, Constant, Content, Definition, Expression, ExpressionDefinition, File, Node, Pattern,
@@ -123,7 +123,7 @@ fn a_sandbox_printed_its_commands_in_order() {
         ]),
     };
     assert_eq!(
-        Plain.string_of(&file),
+        PLAIN.string_of(&file),
         "(** m *)\n\n(** a *)\ndef a : u8 := (1 : T)\ntype T := bool\neval 'c'\ntypeof true\nhelp a"
     );
 }
@@ -141,7 +141,7 @@ fn a_code_file_printed_its_definitions() {
         module_doc: None,
         content: Content::Code(vec![type_t(), untyped]),
     };
-    assert_eq!(Plain.string_of(&file), "type T := bool\ndef b := a");
+    assert_eq!(PLAIN.string_of(&file), "type T := bool\ndef b := a");
 }
 
 #[test]
@@ -181,22 +181,22 @@ fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
             suffix: Some(Float::F32)
         })
     );
-    assert_eq!(Plain.string_of(&constant), "0.0105f32");
+    assert_eq!(PLAIN.string_of(&constant), "0.0105f32");
     // a whole value keeps a point
     let whole = Constant::Decimal(Decimal {
         value: "1000".parse().unwrap(),
         suffix: None,
     });
-    assert_eq!(Plain.string_of(&whole), "1000.0");
+    assert_eq!(PLAIN.string_of(&whole), "1000.0");
 }
 
 #[test]
 fn documentation_empty_closed() {
-    assert_eq!(Plain.string_of(&Documentation::default()), "(***)");
+    assert_eq!(PLAIN.string_of(&Documentation::default()), "(***)");
 }
 
 #[test]
 fn documentation_each_line_on_a_line() {
     let doc = Documentation::from(vec!["a".to_string(), "b".to_string()]);
-    assert_eq!(Plain.string_of(&doc), "(** a\nb *)");
+    assert_eq!(PLAIN.string_of(&doc), "(** a\nb *)");
 }

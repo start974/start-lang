@@ -79,6 +79,18 @@ pub trait DocBuilder<Aux = ()> {
         RcDoc::hardline()
     }
 
+    /// `c` between quotes, escaped (`'a'`, `'\\n'`)
+    fn character<'a>(c: char) -> RcDoc<'a, Self::Annot> {
+        Self::text(match c {
+            '\'' => "'\\''".to_string(),
+            '\\' => "'\\\\'".to_string(),
+            '\n' => "'\\n'".to_string(),
+            '\r' => "'\\r'".to_string(),
+            '\t' => "'\\t'".to_string(),
+            _ => format!("'{c}'"),
+        })
+    }
+
     // ========================================================================
     // Numbers
     // ========================================================================
