@@ -6,7 +6,8 @@
 //!   by `lowering`);
 //! - `kir`: kernel IR, names resolved (built by `resolution`);
 //! - `tir`: typed IR, typed abstract syntax tree (built by `type_checking`);
-//! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`).
+//! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`);
+//! - `value`: what the `vm` gives back, a value per `Eval`.
 //!
 //! Shared by every IR: `builtin` (the types known by the compiler, and the
 //! numbers stored in their smallest type) and
@@ -23,3 +24,4 @@ pub mod printer;
 pub mod sir;
 pub mod tir;
 pub mod token;
+pub mod value;

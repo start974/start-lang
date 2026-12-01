@@ -1,5 +1,5 @@
-use crate::execution::Value;
 use ir::lir::{ExprId, Expression};
+use ir::value::Value;
 use std::collections::HashMap;
 
 /// runs the modules one after the other: the values of the globals of the
@@ -26,22 +26,5 @@ impl Vm {
     pub fn define(&mut self, id: ExprId, init: &Expression) {
         let value = self.eval(init);
         self.globals.insert(id, value);
-    }
-}
-
-/// the values of the `main` of a module: the value of each `Eval`, by its id
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Values(HashMap<ExprId, Value>);
-
-impl Values {
-    /// the value of the `Eval` `id`; panics if the module has no such `Eval`
-    pub fn get(&self, id: ExprId) -> &Value {
-        self.0.get(&id).expect("a value per #eval")
-    }
-}
-
-impl FromIterator<(ExprId, Value)> for Values {
-    fn from_iter<I: IntoIterator<Item = (ExprId, Value)>>(iter: I) -> Self {
-        Values(iter.into_iter().collect())
     }
 }

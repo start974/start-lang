@@ -3,12 +3,11 @@
 //! definition is a bug of the compiler, a panic.
 
 pub mod env;
-pub mod value;
 
-pub use env::{Values, Vm};
-pub use value::Value;
+pub use env::Vm;
 
 use ir::lir;
+use ir::value::Values;
 
 /// `lir` → values: `lir.execute(&mut vm)`
 pub trait Executing {

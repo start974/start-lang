@@ -5,7 +5,8 @@ use ir::kir::{self, ExprStore as _};
 use ir::lir::{Constant, Global, Module, Output};
 use ir::lir::{ExprId, Expression};
 use ir::location::SourceId;
-use pass::execution::{Executing as _, Value, Vm};
+use ir::value::Value;
+use pass::execution::{Executing as _, Vm};
 
 /// `n` ids of expressions of the module `module`: the ids are made by
 /// `kir` only
@@ -104,4 +105,24 @@ fn a_signed_constant_is_a_signed_value() {
     ] {
         assert_eq!(vm.eval(&Expression::Constant(c)), v);
     }
+}
+
+#[test]
+fn a_floating_point_constant_is_a_floating_point_value() {
+    let ids = ids(0, 2);
+    let module = Module {
+        globals: vec![global(ids[0], Expression::Constant(Constant::F32(1.5)))],
+        main: vec![Output {
+            id: ids[1],
+            expr: Expression::Global(ids[0]),
+        }],
+    };
+    assert_eq!(
+        module.execute(&mut Vm::default()).get(ids[1]),
+        &Value::F32(1.5)
+    );
+    assert_eq!(
+        Vm::default().eval(&Expression::Constant(Constant::F64(-2.5))),
+        Value::F64(-2.5)
+    );
 }

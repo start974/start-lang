@@ -1,0 +1,11 @@
+#eval 1.5
+#eval 1.
+#eval 1_000.25
+#eval 0.5f32
+#eval 1.5e3
+#eval 2.5e-3f64
+#eval 1.5e30f64
+#eval 1.1f32
+#eval 1.1f64
+def a : f64 := 3.25
+#eval a

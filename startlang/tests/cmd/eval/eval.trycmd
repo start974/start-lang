@@ -50,6 +50,41 @@ $ startlang run signed.snbx
 ```
 
 ```
+$ startlang run float.snbx
+1.5
+1.0
+1_000.25
+0.5
+1_500.0
+0.0025
+1.5e30
+1.1
+1.1
+3.25
+
+```
+
+```
+$ startlang run float_out_of_range.snbx
+? 3
+[INF-003] Error: Decimal number out of range.
+   ╭─[ float_out_of_range.snbx:1:7 ]
+   │
+ 1 │ #eval 1.5e39
+   │       ───┬──  
+   │          ╰──── The number 1.5e39 is beyond the largest value of f32.
+   │ 
+   │ Help: write a number from -3.4028235e38 to 3.4028235e38, or the type f64
+   │ 
+   │ Note: 
+   │       Expected: a number from -3.4028235e38 to 3.4028235e38
+   │       Found:    1.5e39
+   │       Recovery: the number has no type
+───╯
+
+```
+
+```
 $ startlang run signed_out_of_range.snbx
 ? 1
 [LOW-004] Error: Number out of range.

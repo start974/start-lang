@@ -10,8 +10,8 @@ use diagnostic::printer::{ErrorPrinter, Sources};
 use ir::location::SourceId;
 use ir::tir::Typed as _;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
+use ir::value::Values;
 use ir::{kir, lir, pir, sir, tir};
-use pass::execution::Values;
 use std::fmt;
 
 pub struct Printer {
