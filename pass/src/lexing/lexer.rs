@@ -508,7 +508,7 @@ pub fn lexer<'src>() -> impl Parser<'src, &'src str, Vec<Token<TokenKind>>, Err<
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
             symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
-            decimal().map(|d| Some(TokenKind::Float(d))),
+            decimal().map(|d| Some(TokenKind::Decimal(d))),
             number().map(|n| Some(TokenKind::Number(n))),
             character().map(|c| Some(TokenKind::Character(c))),
         ))

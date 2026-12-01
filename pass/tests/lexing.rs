@@ -601,7 +601,7 @@ fn a_number_is_read_whole() {
 /// the decimal token of `text`, the value of its digits without `_` nor
 /// suffix `value`
 fn decimal(text: &str, value: &str, suffix: Option<ir::builtin::Float>) -> TokenKind {
-    TokenKind::Float(ir::token::Decimal {
+    TokenKind::Decimal(ir::token::Decimal {
         value: value.parse().unwrap(),
         suffix,
         text: text.into(),
@@ -668,7 +668,7 @@ fn a_decimal_with_an_invalid_character_is_one_error_and_one_token() {
         let span = errors[0].span();
         assert_eq!((span.start(), span.end()), at, "{text}");
         let tokens: Vec<_> = tokens.into_iter().map(|token| token.value).collect();
-        assert!(matches!(tokens[0], TokenKind::Float(_)), "{text}");
+        assert!(matches!(tokens[0], TokenKind::Decimal(_)), "{text}");
     }
 }
 

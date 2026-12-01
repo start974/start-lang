@@ -84,7 +84,7 @@ pub fn decimal<'tokens, I>() -> impl Parser<'tokens, I, Token<token::Decimal>, E
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    select! {token @ &Token { value: TokenKind::Float(ref d), ..} =>
+    select! {token @ &Token { value: TokenKind::Decimal(ref d), ..} =>
         token.with_value(d.clone())
     }
     .labelled("decimal")

@@ -148,10 +148,10 @@ fn expressions() {
         (
             "#eval 42u8",
             constant(
-                sir::Constant::Number {
+                sir::Constant::Number(sir::Number {
                     value: 42u8.into(),
                     suffix: Some(Unsigned::U8.into()),
-                },
+                }),
                 6..10,
             ),
         ),
@@ -328,6 +328,38 @@ fn a_minus_on_a_number_is_a_negative_number() {
     assert_eq!(expr.span(), span(6..9));
     assert!(matches!(expr, sir::Expression::Constant(c)
         if c.value == sir::Constant::from(BigInt::from(5))));
+}
+
+#[test]
+fn a_decimal_keeps_its_exact_value_and_suffix() {
+    assert_eq!(printed("#eval 1.5"), "eval 1.5");
+    assert_eq!(printed("#eval 1_000.25e-3"), "eval 1.00025");
+    assert_eq!(printed("#eval 1.5f32"), "eval 1.5f32");
+    // a point is shown even when the value is whole
+    assert_eq!(printed("#eval 1."), "eval 1.0");
+    assert_eq!(printed("#eval 1.e3f64"), "eval 1000.0f64");
+    let sir::Command::Eval(sir::Expression::Constant(c)) = last("#eval 1.5f64") else {
+        panic!("not a constant")
+    };
+    assert_eq!(
+        c.value,
+        sir::Constant::Decimal(sir::Decimal {
+            value: "1.5".parse().unwrap(),
+            suffix: Some(ir::builtin::Float::F64)
+        })
+    );
+}
+
+#[test]
+fn a_minus_on_a_decimal_is_the_negative_decimal() {
+    assert_eq!(printed("#eval -1.5"), "eval -1.5");
+    assert_eq!(printed("#eval -(1.5f32)"), "eval -1.5f32");
+    // two minus are the decimal again, the span covers them all
+    assert_eq!(printed("#eval --1.5"), "eval 1.5");
+    let sir::Command::Eval(expr) = last("#eval --1.5") else {
+        panic!("not an eval")
+    };
+    assert_eq!(expr.span(), span(6..11));
 }
 
 #[test]

@@ -163,3 +163,29 @@ fn its_blocks_in_order() {
     assert_eq!(doc.blocks(), blocks);
     assert_eq!(doc.to_string(), "# t\n\n\\\n\n");
 }
+
+#[test]
+fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
+    use ir::builtin::Float;
+    use ir::sir::Decimal;
+    use ir::token::Decimal as Written;
+    let constant = Constant::from(Written {
+        value: "0.0105".parse().unwrap(),
+        suffix: Some(Float::F32),
+        text: "1_0.5e-3f32".into(),
+    });
+    assert_eq!(
+        constant,
+        Constant::Decimal(Decimal {
+            value: "0.0105".parse().unwrap(),
+            suffix: Some(Float::F32)
+        })
+    );
+    assert_eq!(Plain.string_of(&constant), "0.0105f32");
+    // a whole value keeps a point
+    let whole = Constant::Decimal(Decimal {
+        value: "1000".parse().unwrap(),
+        suffix: None,
+    });
+    assert_eq!(Plain.string_of(&whole), "1000.0");
+}

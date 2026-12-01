@@ -1,6 +1,38 @@
-use crate::builtin::Integer;
+use crate::builtin::{Float, Integer};
 use crate::token;
+use bigdecimal::BigDecimal;
 use num_bigint::BigInt;
+
+// ============================================================================
+// Literal
+// ============================================================================
+
+/// a value and the type written after it, its suffix (`42u8`, `1.5f32`)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Literal<V, T> {
+    pub value: V,
+    pub suffix: Option<T>,
+}
+
+/// a literal as the lexer read it: its value and its suffix, not its text
+impl<V, W, T> From<token::Literal<V, T>> for Literal<W, T>
+where
+    W: From<V>,
+{
+    fn from(literal: token::Literal<V, T>) -> Self {
+        Literal {
+            value: literal.value.into(),
+            suffix: literal.suffix,
+        }
+    }
+}
+
+/// a number: its value, and the type written after its digits, its suffix
+/// (`42u8`)
+pub type Number = Literal<BigInt, Integer>;
+
+/// a number with a point: its exact value, rounded once its type is known
+pub type Decimal = Literal<BigDecimal, Float>;
 
 // ============================================================================
 // Constant
@@ -11,14 +43,14 @@ use num_bigint::BigInt;
 pub enum Constant {
     /// `true` / `false`
     Bool(bool),
-    /// a number: its value, and the type written after its digits, its suffix
-    /// (`42u8`)
-    Number {
-        value: BigInt,
-        suffix: Option<Integer>,
-    },
+    Number(Number),
+    Decimal(Decimal),
     Character(char),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<bool> for Constant {
     fn from(b: bool) -> Constant {
@@ -29,20 +61,24 @@ impl From<bool> for Constant {
 /// a number without suffix
 impl From<BigInt> for Constant {
     fn from(value: BigInt) -> Constant {
-        Constant::Number {
+        Constant::Number(Number {
             value,
             suffix: None,
-        }
+        })
     }
 }
 
 /// a number as the lexer read it: its value and its suffix, not its text
 impl From<token::Number> for Constant {
     fn from(number: token::Number) -> Constant {
-        Constant::Number {
-            value: number.value.into(),
-            suffix: number.suffix,
-        }
+        Constant::Number(number.into())
+    }
+}
+
+/// a decimal number as the lexer read it: its value and its suffix, not its text
+impl From<token::Decimal> for Constant {
+    fn from(decimal: token::Decimal) -> Constant {
+        Constant::Decimal(decimal.into())
     }
 }
 

@@ -92,7 +92,7 @@ fn found(found: Option<&TokenKind>) -> Message {
         Some(token @ TokenKind::Identifier(_)) => named("IDENTIFIER", token),
         Some(token @ TokenKind::Keyword(_)) => named("KEYWORD", token),
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
-        Some(token @ TokenKind::Float(_)) => named("FLOAT", token),
+        Some(token @ TokenKind::Decimal(_)) => named("FLOAT", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
         Some(token @ TokenKind::Symbol(_)) => Message::items([format!("\"{token}\"")]),
     }

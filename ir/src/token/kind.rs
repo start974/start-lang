@@ -37,7 +37,7 @@ pub enum TokenKind {
     Keyword(Keyword),
     Symbol(Symbol),
     Number(Number),
-    Float(Decimal),
+    Decimal(Decimal),
     Character(char),
     EndOfInput,
 }
@@ -49,7 +49,7 @@ impl std::fmt::Display for TokenKind {
             TokenKind::Keyword(keyword) => write!(f, "{keyword}"),
             TokenKind::Symbol(symbol) => write!(f, "{symbol}"),
             TokenKind::Number(n) => write!(f, "{n}"),
-            TokenKind::Float(d) => write!(f, "{d}"),
+            TokenKind::Decimal(d) => write!(f, "{d}"),
             TokenKind::Character(c) => write!(f, "'{c}'"),
             TokenKind::EndOfInput => write!(f, "end of input"),
         }

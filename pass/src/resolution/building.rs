@@ -231,14 +231,15 @@ fn constant(constant: sir::Constant) -> kir::Constant {
         sir::Constant::Bool(b) => kir::Constant::Bool(b),
         // the `lowering` checked that it fits: a number that does not stays as
         // it is, its error is reported
-        sir::Constant::Number {
+        sir::Constant::Number(sir::Number {
             value,
             suffix: Some(ty),
-        } => kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value)),
-        sir::Constant::Number {
+        }) => kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value)),
+        sir::Constant::Number(sir::Number {
             value,
             suffix: None,
-        } => value.into(),
+        }) => value.into(),
+        sir::Constant::Decimal(_) => todo!("resolution: a decimal number"),
         sir::Constant::Character(c) => kir::Constant::Character(c),
     }
 }

@@ -4,10 +4,10 @@
 //! Each node builds a document annotated with what each piece is (`Ann`); a
 //! `Printer` lays it out and gives each annotation its look.
 
-use crate::builtin::Integer;
+use crate::builtin::{Float, Integer};
 use crate::sir::{
-    Command, Constant, Content, Definition, Documentation, Expression, ExpressionDefinition, File,
-    Pattern, Type, TypeDefinition,
+    Command, Constant, Content, Decimal, Definition, Documentation, Expression,
+    ExpressionDefinition, File, Number, Pattern, Type, TypeDefinition,
 };
 use crate::token::printer::character;
 
@@ -75,9 +75,20 @@ impl Pretty for Constant {
     fn pretty(&self) -> Doc<'_> {
         match self {
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-            Constant::Number { value, suffix } => {
+            Constant::Number(Number { value, suffix }) => {
                 let suffix = suffix.map_or("", Integer::source_name);
                 text(format!("{value}{suffix}"), Ann::Number)
+            }
+            Constant::Decimal(Decimal { value, suffix }) => {
+                let suffix = suffix.map_or("", Float::source_name);
+                // a point, so that it is not read as an integer
+                let digits = value.to_string();
+                let point = if digits.contains(['.', 'E', 'e']) {
+                    ""
+                } else {
+                    ".0"
+                };
+                text(format!("{digits}{point}{suffix}"), Ann::Number)
             }
             Constant::Character(c) => text(character(*c), Ann::Character),
         }
