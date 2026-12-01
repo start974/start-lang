@@ -82,6 +82,16 @@ fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
 // Expressions and types
 // ============================================================================
 
+/// `digits` of a number with a point, with its point: `1000` is `1000.0`,
+/// `1e30` is `1.0e30`
+fn decimal(digits: &str) -> String {
+    match digits.find(['e', 'E']) {
+        _ if digits.contains('.') => digits.to_string(),
+        Some(e) => format!("{}.0{}", &digits[..e], &digits[e..]),
+        None => format!("{digits}.0"),
+    }
+}
+
 /// the integer `n` and the type it is written in
 fn number<'a>(n: &impl std::fmt::Display, ty: &str) -> Doc<'a> {
     text(format!("{n}{ty}"), Ann::Number)
@@ -94,6 +104,7 @@ impl Pretty for Constant {
         match self {
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
             Constant::Number(n) => number(n, ""),
+            Constant::Decimal(d) => text(decimal(&d.to_string()), Ann::Number),
             Constant::I8(n) => number(n, "i8"),
             Constant::I16(n) => number(n, "i16"),
             Constant::I32(n) => number(n, "i32"),
@@ -106,6 +117,8 @@ impl Pretty for Constant {
             Constant::U64(n) => number(n, "u64"),
             Constant::U128(n) => number(n, "u128"),
             Constant::Usize(n) => number(n, "usize"),
+            Constant::F32(bits) => text(decimal(&format!("{bits:?}")) + "f32", Ann::Number),
+            Constant::F64(bits) => text(decimal(&format!("{bits:?}")) + "f64", Ann::Number),
             Constant::Character(c) => text(character(*c), Ann::Character),
         }
     }

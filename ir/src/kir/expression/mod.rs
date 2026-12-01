@@ -11,7 +11,7 @@ pub mod definition;
 /// expression: built by `variable`, `constant`, `typed` or `error`, so a use is
 /// always of a definition of its scope. Its span is the one of its nodes:
 /// the parentheses, gone with the lowering, are not in it
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expression {
     /// use of a definition, resolved by the resolution
     Variable(Node<ExprId>),

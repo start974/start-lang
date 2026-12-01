@@ -28,7 +28,7 @@ impl fmt::Display for ModuleId {
 /// a module (a file, or an input of the TUI): its definitions, each one at
 /// the index of its id, and its commands in source order (a definition is
 /// there as its place in the order, `Define`)
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Module {
     /// private: the ids of its definitions hold it
     id: ModuleId,

@@ -134,7 +134,7 @@ impl TypeChecking for &kir::Node<kir::Constant> {
         use tir::Constant as T;
         let value = match &self.value {
             // no type: the inference failed, its error is reported
-            K::Number(_) => return Err(reported()),
+            K::Number(_) | K::Decimal(_) => return Err(reported()),
             K::Bool(b) => T::Bool(*b),
             K::Character(c) => T::Character(*c),
             K::I8(n) => T::I8(*n),
@@ -149,6 +149,7 @@ impl TypeChecking for &kir::Node<kir::Constant> {
             K::U64(n) => T::U64(*n),
             K::U128(n) => T::U128(n.clone()),
             K::Usize(n) => T::Usize(*n),
+            K::F32(_) | K::F64(_) => todo!("type_checking: a floating-point number"),
         };
         Ok(tir::Node {
             value,

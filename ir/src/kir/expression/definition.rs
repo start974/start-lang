@@ -38,7 +38,7 @@ impl fmt::Display for ExprId {
 // ============================================================================
 
 /// `name [: ty] := body`
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExprDef {
     id: ExprId,
     /// defined name, its span the one of the definition
