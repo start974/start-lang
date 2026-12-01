@@ -1,6 +1,10 @@
 use super::{Expression, ExpressionDefinition, TypeDefinition, Variable};
 use crate::location::{Span, Spanned};
+use crate::pir::printer::{Ann, Pretty, keyword, name, node};
+use crate::printer::DocBuilder;
+use crate::token::Symbol;
 use crate::token::Token;
+use pretty::RcDoc;
 
 // ============================================================================
 // Keyword
@@ -65,5 +69,84 @@ impl Spanned for Command {
             Command::Help { var, .. } => var.span(),
         };
         span_keyword + span_content
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder> Pretty<Builder> for Definition
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        keyword("def")
+    }
+}
+
+impl<Builder> Pretty<Builder> for Type
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        keyword("type")
+    }
+}
+
+impl<Builder> Pretty<Builder> for Eval
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        keyword(Symbol::Eval.to_string())
+    }
+}
+
+impl<Builder> Pretty<Builder> for Check
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        keyword(Symbol::Check.to_string())
+    }
+}
+
+impl<Builder> Pretty<Builder> for Help
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        keyword(Symbol::Help.to_string())
+    }
+}
+
+impl<Builder> Pretty<Builder> for Command
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Command::ExpressionDefinition { keyword, def } => node(b, keyword)
+                .append(Builder::softline())
+                .append(def.pretty(b).nest(2))
+                .group(),
+            Command::TypeDefinition { keyword, def } => node(b, keyword)
+                .append(Builder::softline())
+                .append(def.pretty(b).nest(2))
+                .group(),
+            Command::Eval { keyword, expr } => node(b, keyword)
+                .append(Builder::softline())
+                .append(expr.pretty(b).nest(2))
+                .group(),
+            Command::TypeOf { keyword, expr } => node(b, keyword)
+                .append(Builder::softline())
+                .append(expr.pretty(b).nest(2))
+                .group(),
+            Command::Help { keyword, var } => node(b, keyword)
+                .append(Builder::softline())
+                .append(name(var, Ann::ExpressionVariable).nest(2))
+                .group(),
+        }
     }
 }

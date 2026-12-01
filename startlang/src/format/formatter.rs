@@ -5,7 +5,7 @@ use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
 use ir::pir::{
     self,
-    printer::{Plain, Printer as _},
+    printer::{PLAIN, Printer as _},
 };
 use pass::common;
 use pass::formatting::Formatting as _;
@@ -92,7 +92,7 @@ impl Formatter {
             return;
         };
         // formatting
-        let formatted = Plain.string_of(&pir_file.format());
+        let formatted = PLAIN.string_of(&pir_file.format());
 
         match mode {
             Mode::Overwrite => {

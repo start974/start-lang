@@ -2,7 +2,7 @@
 
 use diagnostic::Diagnostic as _;
 use ir::kir;
-use ir::kir::printer::{In, Plain, Printer};
+use ir::kir::printer::{In, PLAIN, Printer};
 use ir::location::FileKind;
 use ir::location::SourceId;
 use pass::inference::{Env, Infer};
@@ -26,7 +26,7 @@ fn show(module: &kir::Module) -> String {
         value: module,
         names: module,
     };
-    Plain.string_of(&shown)
+    PLAIN.string_of(&shown)
 }
 
 /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
@@ -73,7 +73,7 @@ fn shown(module: &kir::Module, ty: &kir::Type) -> String {
         value: ty,
         names: module,
     };
-    Plain.string_of(&shown)
+    PLAIN.string_of(&shown)
 }
 
 /// the types of the expression definitions of `module`, printed
@@ -188,7 +188,7 @@ fn a_use_of_a_previous_module_printed_with_its_id() {
     inferred(&mut scope, &mut env, 1, "type T := bool\ndef a : T := true");
     let module = inferred(&mut scope, &mut env, 2, "def b := a");
     // the names of the previous module taken from the env
-    let shown = Plain.string_of(&In {
+    let shown = PLAIN.string_of(&In {
         value: &module,
         names: &scope,
     });

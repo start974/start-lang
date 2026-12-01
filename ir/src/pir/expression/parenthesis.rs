@@ -1,5 +1,8 @@
 use crate::location::{Span, Spanned};
+use crate::pir::printer::{Ann, Pretty, operator};
+use crate::printer::DocBuilder;
 use crate::token::Token;
+use pretty::RcDoc;
 
 // ============================================================================
 // LParen
@@ -26,5 +29,27 @@ pub struct Paren<T> {
 impl<T> Spanned for Paren<T> {
     fn span(&self) -> Span {
         self.l_paren.span() + self.r_paren.span()
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder> Pretty<Builder> for LParen
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        operator("(")
+    }
+}
+
+impl<Builder> Pretty<Builder> for RParen
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        operator(")")
     }
 }

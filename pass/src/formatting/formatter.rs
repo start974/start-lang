@@ -9,7 +9,7 @@ use ir::builtin::Integer;
 use ir::location::{FileKind, SourceId};
 use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
-use ir::pir::printer::{Plain, Printer as _};
+use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
     self, Command, Constant, Expression, ExpressionDefinition, Pattern, Type, TypeDefinition,
 };
@@ -195,7 +195,7 @@ fn documentation(doc: Documentation) -> Documentation {
 fn code(text: &str) -> Option<String> {
     let tokens = Result::from(text.lex(SourceId::Unknown, FileKind::Sandbox)).ok()?;
     let file = Result::from(tokens.parse()).ok()?;
-    Some(format!("{}\n", Plain.string_of(&file.format()).trim_end()))
+    Some(format!("{}\n", PLAIN.string_of(&file.format()).trim_end()))
 }
 
 /// the text of a comment made of `lines`: one space after the opening and

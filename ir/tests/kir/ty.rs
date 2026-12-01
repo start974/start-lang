@@ -1,7 +1,7 @@
 //! `Type`: each kind, built in its scope
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{In, Plain, Printer};
+use ir::kir::printer::{In, PLAIN, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
 
@@ -49,7 +49,7 @@ fn a_builtin_as_written() {
         value: &unsigned,
         names: &module,
     };
-    assert_eq!(Plain.string_of(&shown), "u8");
+    assert_eq!(PLAIN.string_of(&shown), "u8");
     assert_eq!(unsigned.span(), Span::new(3, 6));
 }
 
@@ -63,7 +63,7 @@ fn a_variable_with_the_name_of_its_definition() {
         value: &var,
         names: &module,
     };
-    assert_eq!(Plain.string_of(&shown), "N@0.0");
+    assert_eq!(PLAIN.string_of(&shown), "N@0.0");
     assert_eq!(var.span(), Span::new(10, 11));
 }
 
@@ -77,7 +77,7 @@ fn an_error_at_its_span() {
         value: &error,
         names: &module,
     };
-    assert_eq!(Plain.string_of(&shown), "<error>");
+    assert_eq!(PLAIN.string_of(&shown), "<error>");
 }
 
 #[test]

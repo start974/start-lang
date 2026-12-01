@@ -6,7 +6,7 @@ use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part};
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
-use ir::sir::printer::{Plain, Printer};
+use ir::sir::printer::{PLAIN, Printer};
 use ir::token::DocComment;
 use ir::{pir, sir};
 use num_bigint::BigUint;
@@ -40,7 +40,7 @@ fn commands(file: sir::File) -> Vec<sir::Command> {
 
 /// `src` lowered, then printed
 fn printed(src: &str) -> String {
-    Plain.string_of(&lower(src))
+    PLAIN.string_of(&lower(src))
 }
 
 /// the last command of `src`
@@ -362,5 +362,5 @@ fn a_number_out_of_its_suffix_is_kept() {
 /// `src` lowered with its errors, then printed
 fn printed_with_errors(src: &str) -> String {
     let (file, _): (_, Vec<_>) = lowered(FileKind::Sandbox, src).into();
-    Plain.string_of(&file)
+    PLAIN.string_of(&file)
 }

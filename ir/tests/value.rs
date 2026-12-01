@@ -3,12 +3,47 @@
 use ir::kir::{self, ExprStore as _};
 use ir::lir::Constant;
 use ir::location::SourceId;
-use ir::value::printer::{Plain, Printer as _};
+use ir::printer::DocBuilder;
+use ir::value::printer::{Ann, Printer};
 use ir::value::{Value, Values};
+use std::fmt;
+
+/// no look, the digits by groups of 3, an exponent as Rust writes it
+struct Grouped;
+
+impl Printer for Grouped {
+    fn width(&self) -> usize {
+        80
+    }
+
+    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        out.write_str(text)
+    }
+}
+
+impl DocBuilder for Grouped {
+    type Annot = Ann;
+
+    fn aux(&self) -> &() {
+        &()
+    }
+
+    fn grouping(&self) -> usize {
+        3
+    }
+
+    fn positive_exponent(&self) -> usize {
+        16
+    }
+
+    fn negative_exponent(&self) -> usize {
+        3
+    }
+}
 
 /// `value`, printed as a constant
 fn shown(value: Value) -> String {
-    Plain.string_of(&value)
+    Grouped.string_of(&value)
 }
 
 #[test]

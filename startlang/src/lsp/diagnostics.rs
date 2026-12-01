@@ -5,7 +5,7 @@
 use super::{Error, backend::Backend, document::Document, position_memo::PositionMemo};
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::location::{SourceId, Span, Spanned as _};
-use ir::tir::printer::{Plain as IrPlain, Pretty, Printer as _};
+use ir::tir::printer::{PLAIN as IR_PLAIN, Plain as IrPlain, Pretty, Printer as _};
 use ir::tir::{self, Typed as _};
 use pass::codegen::Generating as _;
 use pass::common;
@@ -106,7 +106,7 @@ where
 {
     Diagnostic {
         range: position_memo.range(&span),
-        message: IrPlain.string_of(doc),
+        message: IR_PLAIN.string_of(doc),
         severity: Some(DiagnosticSeverity::INFORMATION),
         source: Some(Backend::name().to_string()),
         ..Diagnostic::default()

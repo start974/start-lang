@@ -5,6 +5,9 @@
 pub mod printer;
 
 use crate::lir::{self, ExprId};
+use crate::printer::DocBuilder;
+use crate::value::printer::{Ann, Pretty};
+use pretty::RcDoc;
 use std::collections::HashMap;
 
 /// a value; a floating-point number has no `Eq` (`NaN`): nor has a value
@@ -64,6 +67,37 @@ impl From<&lir::Constant> for Value {
             lir::Constant::F64(n) => Self::F64(*n),
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Character(c) => Self::Char(*c),
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// as a constant of `tir`: its number as the builder wants it
+impl<Builder, Aux> Pretty<Builder, Aux> for Value
+where
+    Builder: DocBuilder<Aux, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Self::I8(n) => n.pretty(b).annotate(Ann::Number),
+            Self::I16(n) => n.pretty(b).annotate(Ann::Number),
+            Self::I32(n) => n.pretty(b).annotate(Ann::Number),
+            Self::I64(n) => n.pretty(b).annotate(Ann::Number),
+            Self::I128(n) => n.pretty(b).annotate(Ann::Number),
+            Self::Isize(n) => n.pretty(b).annotate(Ann::Number),
+            Self::U8(n) => n.pretty(b).annotate(Ann::Number),
+            Self::U16(n) => n.pretty(b).annotate(Ann::Number),
+            Self::U32(n) => n.pretty(b).annotate(Ann::Number),
+            Self::U64(n) => n.pretty(b).annotate(Ann::Number),
+            Self::U128(n) => n.pretty(b).annotate(Ann::Number),
+            Self::Usize(n) => n.pretty(b).annotate(Ann::Number),
+            Self::F32(n) => n.pretty(b).annotate(Ann::Decimal),
+            Self::F64(n) => n.pretty(b).annotate(Ann::Decimal),
+            Self::Bool(v) => v.pretty(b).annotate(Ann::Boolean),
+            Self::Char(c) => c.pretty(b).annotate(Ann::Character),
         }
     }
 }

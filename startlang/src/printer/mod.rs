@@ -113,11 +113,11 @@ impl Printer {
 
     /// as `debug_ir`, `value` printed with the `names` of its definitions:
     /// `kir`, `tir`
-    pub fn debug_in<'p, 'n, A, T, N>(&'p self, debug: bool, value: &'n T, names: &'n N)
+    pub fn debug_in<'p, 'n, A, T, Program>(&'p self, debug: bool, value: &'n T, names: &'n Program)
     where
         A: Themed,
-        T: for<'b> IrPretty<WithAux<&'b Look<'p, A>, &'n N>, &'n N>,
-        N: kir::Names + ?Sized,
+        T: for<'b> IrPretty<WithAux<&'b Look<'p, A>, &'n Program>, &'n Program>,
+        Program: kir::Names + ?Sized,
     {
         self.debug_ir(debug, &kir::printer::In { value, names });
     }

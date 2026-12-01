@@ -2,7 +2,7 @@
 
 use crate::AnyScope;
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{In, Plain, Printer};
+use ir::kir::printer::{In, PLAIN, Printer};
 use ir::kir::{Constant, ExprId, ExprStore, Expression, Module, ModuleId, Node, Scope, Type};
 use ir::location::{SourceId, Span, Spanned as _};
 use num_bigint::BigInt;
@@ -24,7 +24,7 @@ fn module() -> (Module, ExprId) {
 }
 
 fn shown(expr: &Expression, names: &Module) -> String {
-    Plain.string_of(&In { value: expr, names })
+    PLAIN.string_of(&In { value: expr, names })
 }
 
 #[test]

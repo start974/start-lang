@@ -2,7 +2,7 @@
 
 use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
-use ir::kir::printer::{Plain, Printer as _};
+use ir::kir::printer::{PLAIN, Printer as _};
 use ir::kir::{
     Constant, Dependencies, ExprStore as _, Expression, Module, ModuleId, Node, Type,
     TypeStore as _,
@@ -31,7 +31,7 @@ fn dependencies_in_dot() {
     );
     m.define_expr(b, Expression::variable(&AnyScope, node(a)));
     assert_eq!(
-        Plain.string_of(&Dependencies(&m)),
+        PLAIN.string_of(&Dependencies(&m)),
         "digraph \"m\" {\n  \
            \"t0.0\" [label=\"T@0.0\", color=green];\n  \
            \"e0.0\" [label=\"T@0.0\", color=blue];\n  \

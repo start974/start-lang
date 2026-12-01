@@ -2,7 +2,7 @@
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::TypeHelp;
-use ir::kir::printer::{In, Plain, Printer};
+use ir::kir::printer::{In, PLAIN, Printer};
 use ir::kir::{
     Command, Documentation, Documented as _, DocumentedStore, Module, ModuleId, Name, Named as _,
     Node, Type, TypeStore,
@@ -45,7 +45,7 @@ fn a_type_declared_then_defined() {
         names: &module,
     };
     assert_eq!(
-        Plain.string_of(&shown),
+        PLAIN.string_of(&shown),
         "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := u8\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
     );
 }
@@ -95,7 +95,7 @@ fn help_its_type_as_written_then_its_doc() {
     module.define_type(e, Type::error(Span::new(21, 22)));
     module.define();
     let help = |id| {
-        Plain.string_of(&TypeHelp {
+        PLAIN.string_of(&TypeHelp {
             def: &module[id],
             names: &module,
         })

@@ -1,5 +1,8 @@
 use crate::location::Spanned;
+use crate::pir::printer::{Ann, Pretty, number, token};
+use crate::printer::DocBuilder;
 use crate::token::{Decimal, Number, Token};
+use pretty::RcDoc;
 
 // ============================================================================
 // Constant
@@ -37,5 +40,23 @@ impl From<Token<Decimal>> for Constant {
 impl From<Token<char>> for Constant {
     fn from(value: Token<char>) -> Self {
         Constant::Character(value)
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder> Pretty<Builder> for Constant
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Constant::Number(n) => token(n, number(n.value.text.as_str()), true),
+            Constant::Decimal(d) => token(d, number(d.value.text.as_str()), true),
+            Constant::Character(c) => token(c, c.value.pretty(b).annotate(Ann::Character), true),
+            Constant::Bool(v) => token(v, v.value.pretty(b).annotate(Ann::Boolean), true),
+        }
     }
 }

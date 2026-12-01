@@ -2,7 +2,7 @@
 
 use crate::AnyScope;
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{In, Plain, Printer};
+use ir::kir::printer::{In, PLAIN, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
     Module, ModuleId, Named as _, Node, Type,
@@ -50,7 +50,7 @@ fn an_expression_declared_then_defined() {
         names: &module,
     };
     assert_eq!(
-        Plain.string_of(&shown),
+        PLAIN.string_of(&shown),
         "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\n\n(* --- commands --- *)\ndefine a@0.0"
     );
 }
@@ -85,7 +85,7 @@ fn its_id_used_in_a_later_definition() {
         value: &module[b],
         names: &module,
     };
-    assert_eq!(Plain.string_of(&shown), "def b@0.1 := a@0.0");
+    assert_eq!(PLAIN.string_of(&shown), "def b@0.1 := a@0.0");
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn help_its_type_as_written_then_its_doc() {
     module.define_expr(b, Expression::variable(&AnyScope, node(a, 18, 19)));
     module.define();
     let help = |id| {
-        Plain.string_of(&ExprHelp {
+        PLAIN.string_of(&ExprHelp {
             def: &module[id],
             names: &module,
         })

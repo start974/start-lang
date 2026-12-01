@@ -1,46 +1,11 @@
 //! `Formatting`: a `pir::File` as the formatter writes it
 
 use ir::location::{FileKind, SourceId};
-use ir::pir::printer::{Ann, Printer};
+use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{self, Command, Expression};
-use ir::printer::DocBuilder;
 use pass::formatting::Formatting;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
-use std::fmt;
-
-/// no look, at width 80
-struct Plain;
-
-impl Printer for Plain {
-    fn width(&self) -> usize {
-        80
-    }
-
-    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        out.write_str(text)
-    }
-}
-
-impl DocBuilder for Plain {
-    type Annot = Ann;
-
-    fn aux(&self) -> &() {
-        &()
-    }
-
-    fn grouping(&self) -> usize {
-        0
-    }
-
-    fn positive_exponent(&self) -> usize {
-        16
-    }
-
-    fn negative_exponent(&self) -> usize {
-        3
-    }
-}
 
 /// `src` parsed
 fn parse(src: &str) -> pir::File {
@@ -52,7 +17,7 @@ fn parse(src: &str) -> pir::File {
 
 /// `src` parsed, formatted, printed
 fn formatted(src: &str) -> String {
-    Plain.string_of(&parse(src).format())
+    PLAIN.string_of(&parse(src).format())
 }
 
 #[test]

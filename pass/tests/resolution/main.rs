@@ -440,7 +440,7 @@ fn a_help_of_no_definition_left_out() {
     assert_eq!(m.commands().len(), 2);
     let shown = kir::printer::In { value: m, names: m };
     assert_eq!(
-        kir::printer::Printer::string_of(&kir::printer::Plain, &shown),
+        kir::printer::Printer::string_of(&kir::printer::PLAIN, &shown),
         "module test@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef _@0.0 := 1\n\n(* --- commands --- *)\n(* left out *) help x\neval _@0.0"
     );
 }

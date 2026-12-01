@@ -2,7 +2,6 @@
 
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::sir::Documentation;
-use ir::token::printer::character;
 use ir::token::printer::{PLAIN, Printer as _};
 use ir::token::{
     Comment, DocComment, Keyword, Number, Symbol, Token, TokenKind, TokenStream, Trivia,
@@ -89,7 +88,10 @@ fn comment_lines_non_empty_trimmed() {
 
 #[test]
 fn characters_escaped() {
-    let escaped: Vec<_> = ['\\', '\n', '\r', '\t', 'x'].map(character).into();
+    let escaped: Vec<_> = ['\\', '\n', '\r', '\t', 'x']
+        .iter()
+        .map(|c| PLAIN.string_of(c))
+        .collect();
     assert_eq!(escaped, ["'\\\\'", "'\\n'", "'\\r'", "'\\t'", "'x'"]);
 }
 

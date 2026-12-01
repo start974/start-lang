@@ -8,7 +8,7 @@ use ir::pir::expression::Colon;
 use ir::pir::expression::definition::{EqDef, TypedBy};
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
-use ir::pir::printer::{Plain, Printer as _};
+use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{Command, Expression, ExpressionDefinition, File, Pattern, Type, TypeDefinition};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
@@ -117,7 +117,7 @@ fn file() -> File {
 #[test]
 fn printed_back_with_its_comments() {
     assert_eq!(
-        Plain.string_of(&file()),
+        PLAIN.string_of(&file()),
         "(** a doc *)\n\
          def a : u8 := (1_000 : T)\n\
          (* T *) type T := bool\n\
@@ -133,7 +133,7 @@ fn a_trailing_comment_after_its_token() {
     let var = Token::builder("x".to_string(), Span::new(0, 1))
         .trailing(vec![comment(" c ")])
         .build();
-    assert_eq!(Plain.string_of(&Pattern::Variable(var)), "x (* c *)");
+    assert_eq!(PLAIN.string_of(&Pattern::Variable(var)), "x (* c *)");
 }
 
 #[test]
@@ -142,7 +142,7 @@ fn without_end_nothing_after_the_commands() {
         end: None,
         ..file()
     };
-    assert!(Plain.string_of(&file).ends_with("#help a"));
+    assert!(PLAIN.string_of(&file).ends_with("#help a"));
 }
 
 #[test]
@@ -183,11 +183,11 @@ fn the_comments_before_the_end_on_their_own_line() {
         end: Some(end),
         ..file()
     };
-    assert!(Plain.string_of(&file).ends_with("#help a\n(* end *)\n"));
+    assert!(PLAIN.string_of(&file).ends_with("#help a\n(* end *)\n"));
     // alone in the file: nothing before them
     let alone = File {
         commands: Vec::new(),
         ..file
     };
-    assert_eq!(Plain.string_of(&alone), "(* end *)\n");
+    assert_eq!(PLAIN.string_of(&alone), "(* end *)\n");
 }
