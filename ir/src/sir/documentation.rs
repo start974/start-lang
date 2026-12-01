@@ -2,8 +2,8 @@
 //! of blocks and inlines; read by the lowering (`pir` → `sir`), kept by `kir`
 //! and `tir`.
 
-use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty};
+use crate::printer::{AnnotateDocumentation, DocBuilder};
+use crate::sir::printer::Pretty;
 use pretty::RcDoc;
 
 /// documentation of a definition or a module: its markdown blocks, in order;
@@ -151,33 +151,25 @@ impl std::fmt::Display for Inline {
 // Printing
 // ============================================================================
 
-impl Documentation {
-    /// `(** markdown *)`, a line of the markdown on a line of its own; `(***)`
-    /// when empty; annotated by `ann` (shared with `kir` and `tir`)
-    pub fn doc_comment<'a, Annot>(&'a self, ann: Annot) -> RcDoc<'a, Annot>
-    where
-        Annot: Copy + 'static,
-    {
-        if self.is_empty() {
-            return RcDoc::text("(***)").annotate(ann);
-        }
-        let lines = self
-            .lines()
-            .into_iter()
-            .map(|line| RcDoc::text(line).annotate(ann));
-        RcDoc::text("(** ")
-            .annotate(ann)
-            .append(RcDoc::intersperse(lines, RcDoc::hardline()))
-            .append(RcDoc::text(" *)").annotate(ann))
-            .annotate(ann)
-    }
-}
-
-impl<Builder> Pretty<Builder> for Documentation
+impl<Builder, Aux> Pretty<Builder, Aux> for Documentation
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder<Aux>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        self.doc_comment(Ann::Documentation)
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        if self.is_empty() {
+            RcDoc::text("(***)").annotate_documentation()
+        } else {
+            RcDoc::text("(** ")
+                .annotate_documentation()
+                .append(RcDoc::intersperse(
+                    self.lines()
+                        .into_iter()
+                        .map(|line| RcDoc::text(line).annotate_documentation()),
+                    RcDoc::hardline(),
+                ))
+                .append(RcDoc::text(" *)").annotate_documentation())
+                .annotate_documentation()
+        }
     }
 }

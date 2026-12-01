@@ -1,6 +1,6 @@
 //! The dependency graph of a module, in dot (`--debug dependencies`).
 
-use crate::kir::printer::{Ann, Pretty};
+use crate::kir::printer::Pretty;
 use crate::kir::{DefId, Module, reference};
 use crate::printer::DocBuilder;
 use pretty::RcDoc;
@@ -24,9 +24,9 @@ impl Dependencies<'_> {
 /// plain text, without annotation: dot reads it
 impl<Builder, Aux> Pretty<Builder, Aux> for Dependencies<'_>
 where
-    Builder: DocBuilder<Aux, Annot = Ann>,
+    Builder: DocBuilder<Aux>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         let module = self.0;
         let types = module.types().iter().map(|def| DefId::Type(def.id()));
         let exprs = module.exprs().iter().map(|def| DefId::Expr(def.id()));

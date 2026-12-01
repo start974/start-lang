@@ -3,19 +3,21 @@
 use super::Printer;
 use pretty::{Render, RenderAnnotated};
 use std::fmt;
+use std::marker::PhantomData;
 
 /// `out` as the `pretty` crate writes to it: a piece is written by the
 /// printer with its innermost annotation, as is without one
-pub(super) struct Stream<'p, T, Annot, W> {
+pub(super) struct Stream<'p, T, Annot, W, Aux = ()> {
     pub(super) printer: &'p T,
     pub(super) out: &'p mut W,
     /// the annotations open, the innermost last
     pub(super) anns: Vec<Annot>,
+    pub(super) aux: PhantomData<fn(Aux)>,
 }
 
-impl<T, Annot, W> Render for Stream<'_, T, Annot, W>
+impl<T, Annot, W, Aux> Render for Stream<'_, T, Annot, W, Aux>
 where
-    T: Printer<Annot = Annot>,
+    T: Printer<Aux, Annot = Annot>,
     Annot: Copy + 'static,
     W: fmt::Write,
 {
@@ -37,9 +39,9 @@ where
     }
 }
 
-impl<T, Annot, W> RenderAnnotated<'_, Annot> for Stream<'_, T, Annot, W>
+impl<T, Annot, W, Aux> RenderAnnotated<'_, Annot> for Stream<'_, T, Annot, W, Aux>
 where
-    T: Printer<Annot = Annot>,
+    T: Printer<Aux, Annot = Annot>,
     Annot: Copy + 'static,
     W: fmt::Write,
 {

@@ -1,9 +1,11 @@
 use crate::kir::reference;
-use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
-use crate::tir::printer::{Ann, Pretty, definition_variable, doc_of, keyword, operator};
-use crate::tir::ty::definition::help_ty;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
+use crate::tir::printer::{Pretty, doc_of};
 use crate::tir::{
     Documentation, Documented, ExprId, Expression, Mismatch, Name, Named, Names, Node, Type,
     TypeAnnotation, TypeEnv, Typed,
@@ -102,31 +104,6 @@ impl Typed for ExprDef {
     }
 }
 
-/// the answer of a `Help` on an expression definition: `name : ty`, its
-/// type as given, its uses named from `names`; then its documentation
-pub struct ExprHelp<'a, Program>
-where
-    Program: ?Sized,
-{
-    pub def: &'a ExprDef,
-    pub names: &'a Program,
-}
-
-impl<Program, Builder, Aux> Pretty<Builder, Aux> for ExprHelp<'_, Program>
-where
-    Program: Names + ?Sized,
-    Builder: DocBuilder<Aux, Annot = Ann>,
-{
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        definition_variable(self.def.name())
-            .append(Builder::space())
-            .append(operator(":"))
-            .append(Builder::softline())
-            .append(help_ty(self.def.annotation(), self.names).group())
-            .append(help_doc(self.def.doc(), Ann::Documentation))
-    }
-}
-
 impl Documented for ExprDef {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -158,33 +135,44 @@ impl Spanned for ExprDef {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for ExprDef
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        let names = *b.aux();
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let name = reference(*b.aux(), self.id());
+        let doc = doc_of(b, self)
+            .map(|doc| doc.append(Builder::hardline()))
+            .unwrap_or_else(Builder::nil);
         let ty = Builder::line()
-            .append(operator(":"))
+            .append(RcDoc::text(":").annotate_operator())
             .append(Builder::space())
             .append(self.annotation().pretty(b))
             .nest(4)
             .group();
-        let line = keyword("def")
+        let body = Builder::line()
+            .append(self.body().pretty(b).group())
+            .nest(2);
+        let content = RcDoc::text(name)
+            .annotate_definition_variable()
+            .append(ty)
             .append(Builder::space())
-            .append(
-                definition_variable(reference(names, self.id()))
-                    .append(ty)
-                    .append(Builder::space())
-                    .append(operator(":="))
-                    .append(
-                        Builder::line()
-                            .append(self.body().pretty(b).group())
-                            .nest(2),
-                    ),
-            )
+            .append(RcDoc::text(":=").annotate_operator())
+            .append(body);
+        let definition = RcDoc::text("def")
+            .annotate_keyword()
+            .append(Builder::space())
+            .append(content)
             .group();
-        doc_of(self)
-            .map(|doc| doc.append(Builder::hardline()))
-            .unwrap_or_else(Builder::nil)
-            .append(line)
+        doc.append(definition)
     }
 }

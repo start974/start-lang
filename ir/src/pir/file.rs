@@ -1,7 +1,11 @@
 use super::Command;
 use crate::location::{FileKind, SourceId};
-use crate::pir::printer::{Ann, Pretty, node};
-use crate::printer::DocBuilder;
+use crate::pir::printer::Pretty;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -33,24 +37,35 @@ pub struct File {
 
 impl<Builder> Pretty<Builder> for EndOfInput
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         RcDoc::nil()
     }
 }
 
 impl<Builder> Pretty<Builder> for File
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let end = match &self.end {
             // the comments before the end on their own line, as a command
             Some(end) if end.has_comment() && !self.commands.is_empty() => {
-                Builder::line().append(node(b, end))
+                Builder::line().append(end.pretty(b))
             }
-            Some(end) => node(b, end),
+            Some(end) => end.pretty(b),
             None => Builder::nil(),
         };
         RcDoc::intersperse(

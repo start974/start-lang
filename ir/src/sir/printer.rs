@@ -4,10 +4,9 @@
 //! Each node builds a document annotated with what each piece is (`Ann`); a
 //! `Printer` lays it out and gives each annotation its look.
 
-use crate::builtin::{Float, Integer};
-use crate::printer::DocBuilder;
 use pretty::RcDoc;
-use std::borrow::Cow;
+
+use crate::printer::impl_annotate;
 
 pub use crate::printer::{Pretty, Printer};
 
@@ -32,6 +31,34 @@ pub enum Ann {
     Documentation,
 }
 
+impl_annotate!(Ann, Keyword, AnnotateKeyword::annotate_keyword);
+impl_annotate!(Ann, Operator, AnnotateOperator::annotate_operator);
+impl_annotate!(
+    Ann,
+    DefinitionVariable,
+    AnnotateDefinitionVariable::annotate_definition_variable
+);
+impl_annotate!(
+    Ann,
+    ExpressionVariable,
+    AnnotateExpressionVariable::annotate_expression_variable
+);
+impl_annotate!(
+    Ann,
+    TypeVariable,
+    AnnotateTypeVariable::annotate_type_variable
+);
+impl_annotate!(Ann, TypeBuiltin, AnnotateTypeBuiltin::annotate_type_builtin);
+impl_annotate!(Ann, Number, AnnotateNumber::annotate_number);
+impl_annotate!(Ann, Decimal, AnnotateDecimal::annotate_decimal);
+impl_annotate!(Ann, Character, AnnotateCharacter::annotate_character);
+impl_annotate!(Ann, Boolean, AnnotateBoolean::annotate_boolean);
+impl_annotate!(
+    Ann,
+    Documentation,
+    AnnotateDocumentation::annotate_documentation
+);
+
 pub type Doc<'a> = RcDoc<'a, Ann>;
 
 /// no look: each piece as is (`Printer::string_of`, …)
@@ -39,72 +66,3 @@ pub type Plain = crate::printer::Plain<Ann>;
 
 /// the `Plain` printer of this IR
 pub const PLAIN: Plain = crate::printer::Plain::new();
-
-// ============================================================================
-// One function by annotation: what it takes, the document it builds
-// ============================================================================
-
-/// a keyword: `def`, `type`, `eval`, `typeof`, `help`
-pub fn keyword<'a>(text: &'static str) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::Keyword)
-}
-
-/// an operator or a delimiter: `:=`, `:`, `(`, `)`
-pub fn operator<'a>(text: &'static str) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::Operator)
-}
-
-/// the name defined
-pub fn definition_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::DefinitionVariable)
-}
-
-/// a use in an expression
-pub fn expression_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::ExpressionVariable)
-}
-
-/// a type name: defined and used
-pub fn type_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::TypeVariable)
-}
-
-/// a builtin type
-pub fn type_builtin<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::TypeBuiltin)
-}
-
-/// a character as written (`'a'`)
-pub fn character<'a, B>(_: &B, c: char) -> Doc<'a>
-where
-    B: DocBuilder<Annot = Ann>,
-{
-    B::character(c).annotate(Ann::Character)
-}
-
-/// a number, its digits as the builder `b` wants them, then its suffix
-pub fn number<'a, B, V>(b: &B, value: &'a V, suffix: Option<Integer>) -> Doc<'a>
-where
-    B: DocBuilder<Annot = Ann>,
-    V: Pretty<B>,
-{
-    let suffix = suffix.map_or("", Integer::source_name);
-    value
-        .pretty(b)
-        .append(RcDoc::text(suffix))
-        .annotate(Ann::Number)
-}
-
-/// a floating-point number, its digits as the builder `b` wants them, then
-/// its suffix
-pub fn decimal<'a, B, V>(b: &B, value: &'a V, suffix: Option<Float>) -> Doc<'a>
-where
-    B: DocBuilder<Annot = Ann>,
-    V: Pretty<B>,
-{
-    let suffix = suffix.map_or("", Float::source_name);
-    value
-        .pretty(b)
-        .append(RcDoc::text(suffix))
-        .annotate(Ann::Decimal)
-}

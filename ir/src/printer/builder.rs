@@ -10,8 +10,8 @@ use std::borrow::Cow;
 /// the annotated document of a part of an IR, built piece by piece. The
 /// annotations `Annot` are the ones of the IR, for the look of each piece.
 /// `Aux` is what the builder carries besides its settings: nothing (`()`) for
-/// a builder that carries nothing, the names of the program for the one of an
-/// `In` (`with_aux`)
+/// a builder that carries nothing, the names of the program for the one of
+/// `Printer` of a builder with its names (`with_aux`)
 pub trait DocBuilder<Aux = ()> {
     /// the annotations of the IR: small tags, copied by the printer while it
     /// writes them, for the look of each piece only

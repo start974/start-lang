@@ -1,6 +1,8 @@
 use crate::builtin::{Float, Integer};
-use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty, decimal, number};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder,
+};
+use crate::sir::printer::Pretty;
 use crate::token;
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
@@ -97,14 +99,24 @@ impl From<char> for Constant {
 
 impl<Builder> Pretty<Builder> for Constant
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Bool(v) => v.pretty(b).annotate(Ann::Boolean),
-            Constant::Number(Number { value, suffix }) => number(b, value, *suffix),
-            Constant::Decimal(Decimal { value, suffix }) => decimal(b, value, *suffix),
-            Constant::Character(c) => c.pretty(b).annotate(Ann::Character),
+            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
+            Constant::Number(Number { value, suffix }) => value
+                .pretty(b)
+                .append(RcDoc::text(suffix.map_or("", Integer::source_name)))
+                .annotate_number(),
+            Constant::Decimal(Decimal { value, suffix }) => value
+                .pretty(b)
+                .append(RcDoc::text(suffix.map_or("", Float::source_name)))
+                .annotate_decimal(),
+            Constant::Character(c) => c.pretty(b).annotate_character(),
         }
     }
 }

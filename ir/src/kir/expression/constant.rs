@@ -1,6 +1,8 @@
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
-use crate::kir::printer::{Ann, Pretty, decimal, number};
-use crate::printer::DocBuilder;
+use crate::kir::printer::Pretty;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder,
+};
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
@@ -184,15 +186,47 @@ impl From<BigDecimal> for Constant {
 // Printing
 // ============================================================================
 
+/// an integer, its digits as the builder `b` wants them, then the type it is
+/// written in (`i8`), annotated as a whole
+fn number<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, B::Annot>
+where
+    B: DocBuilder<Aux>,
+    V: Pretty<B, Aux>,
+    for<'x> RcDoc<'x, B::Annot>: AnnotateNumber<'x, B::Annot>,
+{
+    value
+        .pretty(b)
+        .append(RcDoc::text(suffix))
+        .annotate_number()
+}
+
+/// a floating-point number, its digits as the builder `b` wants them, then
+/// the type it is written in (`f32`), annotated as a whole
+fn decimal<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, B::Annot>
+where
+    B: DocBuilder<Aux>,
+    V: Pretty<B, Aux>,
+    for<'x> RcDoc<'x, B::Annot>: AnnotateDecimal<'x, B::Annot>,
+{
+    value
+        .pretty(b)
+        .append(RcDoc::text(suffix))
+        .annotate_decimal()
+}
+
 impl<Builder, Aux> Pretty<Builder, Aux> for Constant
 where
-    Builder: DocBuilder<Aux, Annot = Ann>,
+    Builder: DocBuilder<Aux>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Bool(v) => v.pretty(b).annotate(Ann::Boolean),
-            Constant::Character(c) => c.pretty(b).annotate(Ann::Character),
-            Constant::Number(n) => number(b, n, ""),
+            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
+            Constant::Character(c) => c.pretty(b).annotate_character(),
+            Constant::Number(n) => n.pretty(b).annotate_number(),
             Constant::I8(n) => number(b, n, "i8"),
             Constant::I16(n) => number(b, n, "i16"),
             Constant::I32(n) => number(b, n, "i32"),
@@ -205,7 +239,7 @@ where
             Constant::U64(n) => number(b, n, "u64"),
             Constant::U128(n) => number(b, n.as_ref(), "u128"),
             Constant::Usize(n) => number(b, n, "usize"),
-            Constant::Decimal(d) => decimal(b, d, ""),
+            Constant::Decimal(d) => d.pretty(b).annotate_decimal(),
             Constant::F32(n) => decimal(b, n, "f32"),
             Constant::F64(n) => decimal(b, n, "f64"),
         }

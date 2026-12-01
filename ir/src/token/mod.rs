@@ -3,8 +3,10 @@
 //! `Token<…>` for every part of the source (keywords, operators, names).
 
 use crate::location::{FileKind, SourceId, Span, Spanned};
-use crate::printer::{DocBuilder, Pretty};
-use crate::token::printer::Ann;
+use crate::printer::{
+    AnnotateCharacter, AnnotateComment, AnnotateDocumentation, AnnotateIdentifier, AnnotateKind,
+    AnnotateNumber, AnnotateOperator, DocBuilder, Pretty,
+};
 use pretty::RcDoc;
 
 mod around;
@@ -253,12 +255,15 @@ impl Spanned for TokenStream {
 // Printing
 // ============================================================================
 
-/// the comments and blank lines before, the kind, the comments after
-impl<Builder> Pretty<Builder> for Token<TokenKind>
+/// the comments and blank lines before, the value, the comments after
+impl<T, Builder> Pretty<Builder> for Token<T>
 where
-    Builder: DocBuilder<Annot = Ann>,
+    T: Pretty<Builder>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>:
+        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let mut last_is_comment = false;
         let mut doc = Builder::nil();
         for item in self.leading() {
@@ -286,9 +291,16 @@ where
 /// one token per line
 impl<Builder> Pretty<Builder> for TokenStream
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>
+        + AnnotateKind<'x, Builder::Annot>
+        + AnnotateIdentifier<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         RcDoc::intersperse(
             self.iter().map(|token| token.pretty(b)),
             Builder::hardline(),

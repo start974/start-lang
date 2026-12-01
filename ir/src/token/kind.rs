@@ -2,8 +2,10 @@
 
 use super::{Keyword, Symbol};
 use crate::builtin::{Float, Integer};
-use crate::printer::{DocBuilder, Pretty};
-use crate::token::printer::{Ann, identifier, kind, number, operator, tagged};
+use crate::printer::{
+    AnnotateCharacter, AnnotateIdentifier, AnnotateKind, AnnotateNumber, AnnotateOperator,
+    DocBuilder, Pretty,
+};
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
 use pretty::RcDoc;
@@ -24,6 +26,17 @@ pub struct Literal<V, T> {
 impl<V, T> std::fmt::Display for Literal<V, T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.text)
+    }
+}
+
+/// its text as written, annotated as a number
+impl<V, T, Builder> Pretty<Builder> for Literal<V, T>
+where
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(self.text.as_str()).annotate_number()
     }
 }
 
@@ -66,17 +79,32 @@ impl std::fmt::Display for TokenKind {
 /// the kind, its value between parentheses
 impl<Builder> Pretty<Builder> for TokenKind
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKind<'x, Builder::Annot>
+        + AnnotateIdentifier<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        match self {
-            TokenKind::Identifier(s) => tagged("IDENTIFIER", identifier(s.as_str())),
-            TokenKind::Keyword(keyword) => tagged("KEYWORD", identifier(keyword.name())),
-            TokenKind::Number(n) => tagged("NUMBER", number(n.text.as_str())),
-            TokenKind::Decimal(d) => tagged("FLOAT", number(d.text.as_str())),
-            TokenKind::Character(c) => tagged("CHAR", c.pretty(b).annotate(Ann::Character)),
-            TokenKind::Symbol(_) => operator(format!("\"{self}\"")),
-            TokenKind::EndOfInput => kind("END_OF_INPUT"),
-        }
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let (name, value) = match self {
+            TokenKind::Identifier(s) => {
+                ("IDENTIFIER", RcDoc::text(s.as_str()).annotate_identifier())
+            }
+            TokenKind::Keyword(keyword) => {
+                ("KEYWORD", RcDoc::text(keyword.name()).annotate_identifier())
+            }
+            TokenKind::Number(n) => ("NUMBER", n.pretty(b)),
+            TokenKind::Decimal(d) => ("FLOAT", d.pretty(b)),
+            TokenKind::Character(c) => ("CHAR", c.pretty(b).annotate_character()),
+            TokenKind::Symbol(_) => return RcDoc::text(format!("\"{self}\"")).annotate_operator(),
+            TokenKind::EndOfInput => return RcDoc::text("END_OF_INPUT").annotate_kind(),
+        };
+        RcDoc::text(name)
+            .annotate_kind()
+            .append(RcDoc::text("(").annotate_kind())
+            .append(value)
+            .append(RcDoc::text(")").annotate_kind())
+            .group()
     }
 }

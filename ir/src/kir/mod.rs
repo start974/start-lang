@@ -4,7 +4,8 @@
 //! definitions (each one at the index of its id: `ExprId`, `TypeId`, its
 //! module and its index in it) and its commands in order. A use is the id of
 //! its definition alone (`Node<ExprId>`); its name is in the module that
-//! defines it, so a module is printed with the names (`In`, shown `a@0.3`).
+//! defines it, so a module is printed with the names (`DocBuilder::with_aux`, shown
+//! `a@0.3`).
 
 pub mod command;
 pub mod dependencies;
@@ -21,13 +22,13 @@ pub use command::{Command, CommandKind};
 pub use dependencies::Dependencies;
 pub use expression::Expression;
 pub use expression::constant::Constant;
-pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore};
+pub use expression::definition::{ExprDef, ExprId, ExprStore};
 pub use module::{Module, ModuleId};
 pub use name::{Name, NameKind};
 use state::State;
 pub use ty::Type;
 pub use ty::definition::TypeStore;
-pub use ty::definition::{TypeDef, TypeHelp, TypeId};
+pub use ty::definition::{TypeDef, TypeId};
 
 /// a definition of either kind: a vertex of the dependency graph of its
 /// module (`Module::deps`)

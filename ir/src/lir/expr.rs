@@ -1,6 +1,9 @@
-use crate::lir::printer::{Ann, Pretty, expression_variable};
+use crate::lir::printer::Pretty;
 use crate::lir::{Constant, ExprId};
-use crate::printer::DocBuilder;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
+    AnnotateNumber, DocBuilder,
+};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -20,25 +23,22 @@ pub enum Expression {
 // Printing
 // ============================================================================
 
-/// the constants are the ones of `tir`: `lir` prints them with its own
-/// annotations
-impl<Builder> Pretty<Builder> for Constant
-where
-    Builder: DocBuilder<Annot = Ann>,
-{
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        self.pretty_as(b, Ann::Boolean, Ann::Number, Ann::Decimal, Ann::Character)
-    }
-}
-
 impl<Builder> Pretty<Builder> for Expression
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
             Expression::Constant(c) => c.pretty(b),
-            Expression::Global(id) => expression_variable(format!("#{id}")),
+            Expression::Global(id) => {
+                let name = format!("#{id}");
+                RcDoc::text(name).annotate_expression_variable()
+            }
         }
     }
 }

@@ -5,7 +5,8 @@
 //! gives each annotation its look.
 
 use pretty::RcDoc;
-use std::borrow::Cow;
+
+use crate::printer::impl_annotate;
 
 pub use crate::printer::{Pretty, Printer};
 
@@ -27,6 +28,24 @@ pub enum Ann {
     Comment,
 }
 
+impl_annotate!(Ann, Keyword, AnnotateKeyword::annotate_keyword);
+impl_annotate!(Ann, Operator, AnnotateOperator::annotate_operator);
+impl_annotate!(
+    Ann,
+    DefinitionVariable,
+    AnnotateDefinitionVariable::annotate_definition_variable
+);
+impl_annotate!(
+    Ann,
+    ExpressionVariable,
+    AnnotateExpressionVariable::annotate_expression_variable
+);
+impl_annotate!(Ann, Comment, AnnotateComment::annotate_comment);
+impl_annotate!(Ann, Boolean, AnnotateBoolean::annotate_boolean);
+impl_annotate!(Ann, Number, AnnotateNumber::annotate_number);
+impl_annotate!(Ann, Decimal, AnnotateDecimal::annotate_decimal);
+impl_annotate!(Ann, Character, AnnotateCharacter::annotate_character);
+
 pub type Doc<'a> = RcDoc<'a, Ann>;
 
 /// no look: each piece as is (`Printer::string_of`, …)
@@ -34,32 +53,3 @@ pub type Plain = crate::printer::Plain<Ann>;
 
 /// the `Plain` printer of `lir`
 pub const PLAIN: Plain = crate::printer::Plain::new();
-
-// ============================================================================
-// One function by annotation: what it takes, the document it builds
-// ============================================================================
-
-/// a keyword: `global`, `eval`
-pub fn keyword<'a>(text: &'static str) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::Keyword)
-}
-
-/// an operator: `:=`
-pub fn operator<'a>(text: &'static str) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::Operator)
-}
-
-/// the global defined, the value made: `#0.0`
-pub fn definition_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::DefinitionVariable)
-}
-
-/// a global used in an expression
-pub fn expression_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::ExpressionVariable)
-}
-
-/// the symbol of a global, the title of a section
-pub fn comment<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-    RcDoc::text(text).annotate(Ann::Comment)
-}

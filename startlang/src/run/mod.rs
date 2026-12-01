@@ -127,13 +127,13 @@ impl Compiler {
             .content()
             .lex(self.source.clone(), self.kind)
             .map_errors(Error::from)
-            .inspect(|tokens| self.printer.debug_ir(self.debug_lexing, tokens));
+            .inspect(|tokens| self.printer.debug_tokens(self.debug_lexing, tokens));
         // parsing: the errors of the lexing too
         let pir = Result::from(tokens.and_then(|tokens| tokens.parse()))?;
-        self.printer.debug_ir(self.debug_parsing, &pir);
+        self.printer.debug_pir(self.debug_parsing, &pir);
         // lowering
         let sir = Result::from(pir.lower().map_errors(Error::from))?;
-        self.printer.debug_ir(self.debug_lowering, &sir);
+        self.printer.debug_sir(self.debug_lowering, &sir);
         // resolution
         let kir = Result::from(
             sir.resolve(&resolution::Env::default())
@@ -141,26 +141,26 @@ impl Compiler {
                 .inspect(|kir| {
                     let dependencies = kir::Dependencies(kir);
                     self.printer
-                        .debug_ir(self.debug_dependencies, &dependencies);
+                        .debug_dependencies(self.debug_dependencies, &dependencies);
                 })
                 .map_errors(Error::from),
         )?;
-        self.printer.debug_in(self.debug_resolution, &kir, &kir);
+        self.printer.debug_kir(self.debug_resolution, &kir);
         // inference: typed where the bodies give the type
         let kir = Result::from(
             kir.infer(&Env::default())
                 // even with errors: the definitions that could be typed
-                .inspect(|kir| self.printer.debug_in(self.debug_inference, kir, kir))
+                .inspect(|kir| self.printer.debug_kir(self.debug_inference, kir))
                 .map_errors(Error::from),
         )?;
         // type checking
         let tir = kir
             .type_check(&type_checking::Env::default())
             .map_err(|errs| errs.into_iter().map(Error::from).collect::<Vec<_>>())?;
-        self.printer.debug_in(self.debug_type_checking, &tir, &tir);
+        self.printer.debug_tir(self.debug_type_checking, &tir);
         // codegen
         let lir = tir.generate();
-        self.printer.debug_ir(self.debug_codegen, &lir);
+        self.printer.debug_lir(self.debug_codegen, &lir);
         // execution
         let values = lir.execute(&mut Vm::default());
         Ok(Compiled { tir, values })

@@ -9,11 +9,10 @@ use diagnostic::Diagnostic;
 use diagnostic::printer::{ErrorPrinter, Sources};
 use ir::location::SourceId;
 use ir::printer::DocBuilder;
-use ir::printer::WithAux;
 use ir::tir::Typed as _;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
-use ir::value::Values;
-use ir::{kir, lir, pir, sir, tir};
+use ir::value::{ExprHelp, TypeHelp, Values};
+use ir::{kir, lir, pir, sir, tir, token};
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -85,41 +84,73 @@ impl Printer {
         for cmd in tir.commands() {
             match cmd {
                 tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => {}
-                tir::Command::Eval(id) => self.println(values.get(*id)),
-                tir::Command::TypeOf(id) => self.println(&tir[*id].ty()),
-                tir::Command::HelpExpr(var) => self.println(&tir::ExprHelp {
-                    def: &tir[var.value],
-                    names: tir,
-                }),
-                tir::Command::HelpType(var) => self.println(&tir::TypeHelp {
-                    def: &tir[var.value],
-                    names: tir,
-                }),
+                tir::Command::Eval(id) => self.println::<tir::printer::Ann, _>(values.get(*id)),
+                tir::Command::TypeOf(id) => self.println::<tir::printer::Ann, _>(&tir[*id].ty()),
+                tir::Command::HelpExpr(var) => {
+                    let help = ExprHelp::from_tir(&tir[var.value], tir);
+                    self.println::<tir::printer::Ann, _>(&help)
+                }
+                tir::Command::HelpType(var) => {
+                    let help = TypeHelp::from_tir(&tir[var.value], tir);
+                    self.println::<tir::printer::Ann, _>(&help)
+                }
             }
         }
     }
 
-    /// print the IR `x` on stdout if `debug` (`--debug`): the tokens, `pir`,
-    /// `sir`, `kir`, `tir` or `lir`, in the look of its theme
-    pub fn debug_ir<'p, A, P>(&'p self, debug: bool, x: &P)
-    where
-        A: Themed,
-        P: IrPretty<Look<'p, A>>,
-    {
+    /// the tokens on stdout if `debug` (`--debug lexing`)
+    pub fn debug_tokens(&self, debug: bool, tokens: &token::TokenStream) {
         if debug {
-            self.println(x);
+            self.println::<token::printer::Ann, _>(tokens);
         }
     }
 
-    /// as `debug_ir`, `value` printed with the `names` of its definitions:
-    /// `kir`, `tir`
-    pub fn debug_in<'p, 'n, A, T, Program>(&'p self, debug: bool, value: &'n T, names: &'n Program)
-    where
-        A: Themed,
-        T: for<'b> IrPretty<WithAux<&'b Look<'p, A>, &'n Program>, &'n Program>,
-        Program: kir::Names + ?Sized,
-    {
-        self.debug_ir(debug, &kir::printer::In { value, names });
+    /// `pir` on stdout if `debug` (`--debug parsing`)
+    pub fn debug_pir(&self, debug: bool, pir: &pir::File) {
+        if debug {
+            self.println::<pir::printer::Ann, _>(pir);
+        }
+    }
+
+    /// `sir` on stdout if `debug` (`--debug lowering`)
+    pub fn debug_sir(&self, debug: bool, sir: &sir::File) {
+        if debug {
+            self.println::<sir::printer::Ann, _>(sir);
+        }
+    }
+
+    /// the dependency graph on stdout if `debug` (`--debug dependencies`)
+    pub fn debug_dependencies(&self, debug: bool, dependencies: &kir::Dependencies) {
+        if debug {
+            self.println::<kir::printer::Ann, _>(dependencies);
+        }
+    }
+
+    /// a module of `kir` on stdout if `debug` (`--debug resolution`,
+    /// `inference`), its names its own
+    pub fn debug_kir(&self, debug: bool, kir: &kir::Module) {
+        if debug {
+            Look::<kir::printer::Ann>::new(self)
+                .with_aux(kir)
+                .println(kir);
+        }
+    }
+
+    /// a module of `tir` on stdout if `debug` (`--debug type-checking`), its
+    /// names its own
+    pub fn debug_tir(&self, debug: bool, tir: &tir::Module) {
+        if debug {
+            Look::<tir::printer::Ann>::new(self)
+                .with_aux(tir)
+                .println(tir);
+        }
+    }
+
+    /// a module of `lir` on stdout if `debug` (`--debug codegen`)
+    pub fn debug_lir(&self, debug: bool, lir: &lir::Module) {
+        if debug {
+            self.println::<lir::printer::Ann, _>(lir);
+        }
     }
 
     /// the text of `x`, in the look of the theme of its IR
@@ -129,6 +160,30 @@ impl Printer {
         P: IrPretty<Look<'p, A>>,
     {
         Look::new(self).string_of(x)
+    }
+
+    /// the text of `x`, a node of `pir`, in the look of its theme
+    pub fn string_of_pir<'p, P>(&'p self, x: &P) -> String
+    where
+        P: IrPretty<Look<'p, pir::printer::Ann>>,
+    {
+        self.string_of::<pir::printer::Ann, _>(x)
+    }
+
+    /// the text of `x`, a node of `kir`, in the look of its theme
+    pub fn string_of_kir<'p, P>(&'p self, x: &P) -> String
+    where
+        P: IrPretty<Look<'p, kir::printer::Ann>>,
+    {
+        self.string_of::<kir::printer::Ann, _>(x)
+    }
+
+    /// the text of `x`, a node of `tir`, in the look of its theme
+    pub fn string_of_tir<'p, P>(&'p self, x: &P) -> String
+    where
+        P: IrPretty<Look<'p, tir::printer::Ann>>,
+    {
+        self.string_of::<tir::printer::Ann, _>(x)
     }
 
     /// `x` on stdout, then a newline, in the look of the theme of its IR

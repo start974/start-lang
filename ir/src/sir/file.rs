@@ -1,6 +1,10 @@
 use crate::location::SourceId;
-use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
+use crate::sir::printer::Pretty;
 use crate::sir::{Command, Definition, Documentation};
 use pretty::RcDoc;
 
@@ -36,9 +40,20 @@ pub struct File {
 /// commands, one per line
 impl<Builder> Pretty<Builder> for File
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let module_doc = match &self.module_doc {
             Some(doc) => doc
                 .pretty(b)

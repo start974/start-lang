@@ -1,6 +1,10 @@
-use crate::lir::printer::{Ann, Pretty, comment, definition_variable, keyword, operator};
-use crate::lir::{ExprId, Expression, Global};
-use crate::printer::DocBuilder;
+use crate::lir::printer::Pretty;
+use crate::lir::{Global, Output};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
+    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, DocBuilder,
+};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -16,57 +20,32 @@ pub struct Module {
     pub main: Vec<Output>,
 }
 
-/// a value to get back at the end: `expr`, the expression of the `Eval`
-/// `id` of `tir`
-#[derive(Debug, Clone, PartialEq)]
-pub struct Output {
-    pub id: ExprId,
-    pub expr: Expression,
-}
-
-// ============================================================================
-// Printing
-// ============================================================================
-
-/// an item: `eval #id := expr`
-impl<Builder> Pretty<Builder> for Output
-where
-    Builder: DocBuilder<Annot = Ann>,
-{
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        keyword("eval")
-            .append(Builder::space())
-            .append(
-                definition_variable(format!("#{}", self.id))
-                    .append(Builder::space())
-                    .append(operator(":="))
-                    .append(Builder::line().append(self.expr.pretty(b)).nest(2)),
-            )
-            .group()
-    }
-}
-
 /// its sections `definitions` and `main`, a blank line between them
 impl<Builder> Pretty<Builder> for Module
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        self.globals
-            .iter()
-            .map(|global| global.pretty(b))
-            .fold(comment("(* --- definitions --- *)"), |doc, item| {
-                doc.append(Builder::hardline()).append(item)
-            })
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let definitions = self.globals.iter().map(|global| global.pretty(b)).fold(
+            RcDoc::text("(* --- definitions --- *)").annotate_comment(),
+            |doc, item| doc.append(Builder::hardline()).append(item),
+        );
+        let main = self.main.iter().map(|output| output.pretty(b)).fold(
+            RcDoc::text("(* --- main --- *)").annotate_comment(),
+            |doc, item| doc.append(Builder::hardline()).append(item),
+        );
+        definitions
             .append(Builder::hardline())
             .append(Builder::hardline())
-            .append(
-                self.main
-                    .iter()
-                    .map(|output| output.pretty(b))
-                    .fold(comment("(* --- main --- *)"), |doc, item| {
-                        doc.append(Builder::hardline()).append(item)
-                    }),
-            )
+            .append(main)
     }
 }

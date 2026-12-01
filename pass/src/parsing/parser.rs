@@ -36,7 +36,7 @@ pub fn pattern<'tokens, I>() -> impl Parser<'tokens, I, pir::Pattern, Extra<'tok
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let variable = variable().map(pir::Pattern::from);
+    let variable = variable().map(|var| pir::Pattern::Variable(var.map(pir::DefinitionName)));
 
     variable.labelled("expression_variable")
 }
@@ -112,16 +112,16 @@ where
 /// | decimal
 /// | character
 /// ```
-pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'tokens>>
+pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::Constant>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::expression::constant::Constant;
     choice((
-        boolean().map(Constant::from),
-        number().map(Constant::from),
-        decimal().map(Constant::from),
-        character().map(Constant::from),
+        boolean().map(|token| token.map(Constant::from)),
+        number().map(|token| token.map(Constant::from)),
+        decimal().map(|token| token.map(Constant::from)),
+        character().map(|token| token.map(Constant::from)),
     ))
     .labelled("constant")
 }
@@ -130,7 +130,7 @@ where
 /// ```ebnf
 /// variable := IDENTIFIER
 /// ```
-pub fn variable<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
+pub fn variable<'tokens, I>() -> impl Parser<'tokens, I, Token<String>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
@@ -156,7 +156,7 @@ where
     use pir::expression::parenthesis::Paren;
 
     let constant = constant().map(Expression::Constant);
-    let variable = variable().map(Expression::Variable);
+    let variable = variable().map(|var| Expression::Variable(var.map(pir::ExpressionName)));
     let parens = {
         let l_paren =
             operator(Symbol::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
@@ -251,11 +251,13 @@ where
 /// ```ebnf
 /// type_variable := IDENTIFIER
 /// ```
-pub fn ty_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
+pub fn ty_var<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::TypeName>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    variable().labelled("type_variable")
+    variable()
+        .map(|var| var.map(pir::TypeName))
+        .labelled("type_variable")
 }
 
 /// parse type builtin
@@ -359,11 +361,13 @@ where
 /// ```ebnf
 /// expression_variable := IDENTIFIER
 /// ```
-pub fn help_var<'tokens, I>() -> impl Parser<'tokens, I, pir::Variable, Extra<'tokens>>
+pub fn help_var<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::ExpressionName>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    variable().labelled("expression_variable")
+    variable()
+        .map(|var| var.map(pir::ExpressionName))
+        .labelled("expression_variable")
 }
 // ===========================================================================
 // Command

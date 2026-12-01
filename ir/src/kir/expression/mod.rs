@@ -1,7 +1,10 @@
-use crate::kir::printer::{Ann, Pretty, error, expression_variable, operator};
+use crate::kir::printer::Pretty;
 use crate::kir::{Constant, ExprId, Names, Node, Scope, Type, reference};
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateError, AnnotateExpressionVariable,
+    AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
 use pretty::RcDoc;
 
 pub mod constant;
@@ -79,21 +82,33 @@ impl Spanned for Expression {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Expression
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateError<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let names = *b.aux();
         match self {
-            Expression::Variable(var) => expression_variable(reference(names, var.value)),
+            Expression::Variable(var) => {
+                RcDoc::text(reference(names, var.value)).annotate_expression_variable()
+            }
             Expression::Constant(c) => c.value.pretty(b),
-            Expression::Typed { expr, ty } => operator("(")
+            Expression::Typed { expr, ty } => RcDoc::text("(")
+                .annotate_operator()
                 .append(expr.pretty(b))
                 .append(Builder::space())
-                .append(operator(":"))
+                .append(RcDoc::text(":").annotate_operator())
                 .append(Builder::space())
                 .append(ty.pretty(b))
-                .append(operator(")")),
-            Expression::Error(_) => error(),
+                .append(RcDoc::text(")").annotate_operator()),
+            Expression::Error(_) => RcDoc::text("<error>").annotate_error(),
         }
     }
 }

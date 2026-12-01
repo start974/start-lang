@@ -1,5 +1,4 @@
-use crate::printer::{DocBuilder, Pretty};
-use crate::token::printer::Ann;
+use crate::printer::{AnnotateComment, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -26,41 +25,24 @@ impl Comment {
             .filter(|line| !line.is_empty())
             .collect()
     }
-
-    /// `(* text *)`: a line of the text on a line of its own; annotated by
-    /// `ann` (shared with `pir`)
-    pub fn pretty_as<A>(&self, ann: A) -> RcDoc<'_, A>
-    where
-        A: Copy,
-    {
-        delimited("(*", &self.0, ann)
-    }
-}
-
-/// `open` the text as written `*)`, annotated by `ann`; a line of the text on
-/// a line of its own
-pub(super) fn delimited<'a, A>(open: &'static str, content: &'a str, ann: A) -> RcDoc<'a, A>
-where
-    A: Copy,
-{
-    RcDoc::text(open)
-        .append(RcDoc::intersperse(
-            content.split('\n').map(RcDoc::text),
-            RcDoc::hardline(),
-        ))
-        .append(RcDoc::text("*)"))
-        .annotate(ann)
 }
 
 // ============================================================================
 // Printing
 // ============================================================================
 
-impl<Builder> Pretty<Builder> for Comment
+impl<Builder, Aux> Pretty<Builder, Aux> for Comment
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder<Aux>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateComment<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        self.pretty_as(Ann::Comment)
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text("(*")
+            .append(RcDoc::intersperse(
+                self.0.split('\n').map(RcDoc::text),
+                RcDoc::hardline(),
+            ))
+            .append(RcDoc::text("*)"))
+            .annotate_comment()
     }
 }

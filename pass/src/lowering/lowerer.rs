@@ -100,7 +100,7 @@ impl Lowering for pir::Command {
             pir::Command::TypeDefinition { keyword, def } => {
                 let def: sir::Definition = sir::TypeDefinition {
                     doc: documentation(keyword),
-                    name: (&def.name).into(),
+                    name: Node::from(&def.name).map(String::from),
                     ty: ty(&def.ty),
                 }
                 .into();
@@ -108,7 +108,9 @@ impl Lowering for pir::Command {
             }
             pir::Command::Eval { expr, .. } => expr.lower().map(sir::Command::Eval),
             pir::Command::TypeOf { expr, .. } => expr.lower().map(sir::Command::TypeOf),
-            pir::Command::Help { var, .. } => Partial::ok(sir::Command::Help(var.as_ref().into())),
+            pir::Command::Help { var, .. } => Partial::ok(sir::Command::Help(
+                Node::from(var.as_ref()).map(String::from),
+            )),
         }
     }
 }
@@ -124,7 +126,7 @@ impl Lowering for pir::Pattern {
 
 fn pattern(pattern: &pir::Pattern) -> sir::Pattern {
     match pattern {
-        pir::Pattern::Variable(var) => sir::Pattern::Variable(var.into()),
+        pir::Pattern::Variable(var) => sir::Pattern::Variable(Node::from(var).map(String::from)),
     }
 }
 
@@ -140,21 +142,21 @@ impl Lowering for pir::Type {
 fn ty(ty: &pir::Type) -> sir::Type {
     match ty {
         pir::Type::Builtin(b) => sir::Type::Builtin(b.into()),
-        pir::Type::Variable(var) => sir::Type::Variable(var.into()),
+        pir::Type::Variable(var) => sir::Type::Variable(Node::from(var).map(String::from)),
     }
 }
 
 /// its value, with its span
-impl Lowering for pir::Constant {
+impl Lowering for Token<pir::Constant> {
     type Output = sir::Node<sir::Constant>;
 
     fn lower(&self) -> Partial<Self::Output, Error> {
-        match self {
-            pir::Constant::Bool(b) => Partial::ok(sir::Node::from(b).map(sir::Constant::from)),
-            pir::Constant::Number(n) => Partial::ok(sir::Node::from(n).map(sir::Constant::from)),
-            pir::Constant::Decimal(d) => Partial::ok(sir::Node::from(d).map(sir::Constant::from)),
-            pir::Constant::Character(c) => Partial::ok(sir::Node::from(c).map(sir::Constant::from)),
-        }
+        Partial::ok(Node::from(self).map(|constant| match constant {
+            pir::Constant::Bool(b) => sir::Constant::from(b),
+            pir::Constant::Number(n) => sir::Constant::from(n),
+            pir::Constant::Decimal(d) => sir::Constant::from(d),
+            pir::Constant::Character(c) => sir::Constant::from(c),
+        }))
     }
 }
 
@@ -192,7 +194,9 @@ impl Lowering for pir::Expression {
 
     fn lower(&self) -> Partial<sir::Expression, Error> {
         match self {
-            pir::Expression::Variable(var) => Partial::ok(sir::Expression::Variable(var.into())),
+            pir::Expression::Variable(var) => {
+                Partial::ok(sir::Expression::Variable(Node::from(var).map(String::from)))
+            }
             pir::Expression::Constant(c) => {
                 c.lower().and_then(checked).map(sir::Expression::Constant)
             }

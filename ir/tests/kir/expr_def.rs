@@ -2,13 +2,15 @@
 
 use crate::AnyScope;
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{In, PLAIN, Printer};
+use ir::kir::NameKind;
+use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{
     Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
     Module, ModuleId, Named as _, Node, Type,
 };
-use ir::kir::{ExprHelp, NameKind};
 use ir::location::{SourceId, Span, Spanned as _};
+use ir::printer::DocBuilder as _;
+use ir::value::ExprHelp;
 use num_bigint::BigInt;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
@@ -45,12 +47,8 @@ fn an_expression_declared_then_defined() {
     assert_eq!(a.name(), "a");
     assert_eq!((a.doc(), a.span()), (&doc, Span::new(0, 1)));
     assert_eq!(a.body(), &three(11, 12));
-    let shown = In {
-        value: &module,
-        names: &module,
-    };
     assert_eq!(
-        PLAIN.string_of(&shown),
+        PLAIN.with_aux(&module).string_of(&module),
         "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\n\n(* --- commands --- *)\ndefine a@0.0"
     );
 }
@@ -81,11 +79,10 @@ fn its_id_used_in_a_later_definition() {
     let b = module.declare_expr(node("b".to_string(), 7, 8));
     module.define_expr(b, Expression::variable(&AnyScope, node(a, 12, 13)));
     module.define();
-    let shown = In {
-        value: &module[b],
-        names: &module,
-    };
-    assert_eq!(PLAIN.string_of(&shown), "def b@0.1 := a@0.0");
+    assert_eq!(
+        PLAIN.with_aux(&module).string_of(&module[b]),
+        "def b@0.1 := a@0.0"
+    );
 }
 
 #[test]
@@ -105,12 +102,7 @@ fn help_its_type_as_written_then_its_doc() {
     let b = module.declare_expr(node("b".to_string(), 13, 14));
     module.define_expr(b, Expression::variable(&AnyScope, node(a, 18, 19)));
     module.define();
-    let help = |id| {
-        PLAIN.string_of(&ExprHelp {
-            def: &module[id],
-            names: &module,
-        })
-    };
+    let help = |id| PLAIN.string_of(&ExprHelp::from_kir(&module[id], &module));
     assert_eq!(help(a), "a : u8\n  d");
     // no type written: none shown (the space after `:` kept)
     assert_eq!(help(b), "b : ");

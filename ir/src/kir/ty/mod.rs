@@ -1,7 +1,7 @@
-use crate::kir::printer::{Ann, Pretty, error, type_builtin, type_variable};
+use crate::kir::printer::Pretty;
 use crate::kir::{Names, Node, Scope, TypeId, reference};
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
+use crate::printer::{AnnotateError, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
 use pretty::RcDoc;
 
 pub mod definition;
@@ -68,14 +68,21 @@ impl Spanned for Type {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Type
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateError<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let names = *b.aux();
         match self {
-            Type::Builtin(builtin) => type_builtin(builtin.value.source_name()),
-            Type::Variable(var) => type_variable(reference(names, var.value)),
-            Type::Error(_) => error(),
+            Type::Builtin(builtin) => {
+                RcDoc::text(builtin.value.source_name()).annotate_type_builtin()
+            }
+            Type::Variable(var) => {
+                RcDoc::text(reference(names, var.value)).annotate_type_variable()
+            }
+            Type::Error(_) => RcDoc::text("<error>").annotate_error(),
         }
     }
 }

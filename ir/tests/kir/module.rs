@@ -2,7 +2,7 @@
 
 use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
-use ir::kir::printer::{Ann, In, Printer};
+use ir::kir::printer::{Ann, Printer};
 use ir::kir::{
     Command, CommandKind, Constant, DefId, Documentation, Documented as _, DocumentedStore as _,
     ExprDef, ExprId, ExprStore as _, Expression, Module, ModuleId, Named as _, NamedStore as _,
@@ -118,10 +118,7 @@ fn help_on_a_type_shows_a_type() {
     let t = error_type(&mut m, "T");
     m.command(Command::help_type(&AnyScope, node(t)));
     m.define();
-    let shown = Types.string_of(&In {
-        value: &m,
-        names: &m,
-    });
+    let shown = Types.with_aux(&m).string_of(&m);
     assert!(shown.contains("help type [T@0.0]"), "{shown}");
 }
 
@@ -267,10 +264,7 @@ fn each_command_printed_with_its_names() {
         m.command(cmd);
     }
     m.define();
-    let shown = ir::kir::printer::PLAIN.string_of(&In {
-        value: &m,
-        names: &m,
-    });
+    let shown = ir::kir::printer::PLAIN.with_aux(&m).string_of(&m);
     let commands = shown.split("(* --- commands --- *)\n").nth(1);
     assert_eq!(
         commands,

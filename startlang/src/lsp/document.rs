@@ -6,6 +6,7 @@ use super::position_memo::PositionMemo;
 use ir::location::{Span, Spanned as _};
 use ir::printer::Plain;
 use ir::tir::printer::{Pretty, Printer as _};
+use ir::value::{ExprHelp, TypeHelp};
 use ir::{kir, tir};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
 
@@ -19,18 +20,8 @@ pub struct Document {
 impl Document {
     /// the names of `tir`, each one with the help of its definition
     pub fn of_tir(tir: &tir::Module, memo: &mut PositionMemo) -> Self {
-        let expr = |id| {
-            help(&tir::ExprHelp {
-                def: &tir[id],
-                names: tir,
-            })
-        };
-        let ty = |id| {
-            help(&tir::TypeHelp {
-                def: &tir[id],
-                names: tir,
-            })
-        };
+        let expr = |id| help::<tir::printer::Ann, _>(&ExprHelp::from_tir(&tir[id], tir));
+        let ty = |id| help::<tir::printer::Ann, _>(&TypeHelp::from_tir(&tir[id], tir));
         let mut hovers = Vec::new();
         for def in tir.exprs() {
             if def.name_node().source().is_some() {
@@ -61,18 +52,8 @@ impl Document {
 
     /// the names of `kir`, as `of_tir`: the types as written or inferred
     pub fn of_kir(kir: &kir::Module, memo: &mut PositionMemo) -> Self {
-        let expr = |id| {
-            help(&kir::ExprHelp {
-                def: &kir[id],
-                names: kir,
-            })
-        };
-        let ty = |id| {
-            help(&kir::TypeHelp {
-                def: &kir[id],
-                names: kir,
-            })
-        };
+        let expr = |id| help::<kir::printer::Ann, _>(&ExprHelp::from_kir(&kir[id], kir));
+        let ty = |id| help::<kir::printer::Ann, _>(&TypeHelp::from_kir(&kir[id], kir));
         let mut hovers = Vec::new();
         // the uses of a type, of an expression
         fn of_type(t: &kir::Type, uses: &mut Vec<(Span, kir::DefId)>) {

@@ -1,9 +1,10 @@
 //! `Type`: each kind, built in its scope
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{In, PLAIN, Printer};
+use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
+use ir::printer::DocBuilder as _;
 
 /// a scope of one type definition
 struct Only(TypeId);
@@ -45,11 +46,7 @@ fn a_builtin_as_written() {
         3,
         6,
     ));
-    let shown = In {
-        value: &unsigned,
-        names: &module,
-    };
-    assert_eq!(PLAIN.string_of(&shown), "u8");
+    assert_eq!(PLAIN.with_aux(&module).string_of(&unsigned), "u8");
     assert_eq!(unsigned.span(), Span::new(3, 6));
 }
 
@@ -59,11 +56,7 @@ fn a_variable_with_the_name_of_its_definition() {
     assert_eq!(n.to_string(), "0.0");
     let var = Type::variable(&Only(n), node(n, 10, 11));
     assert_eq!(var, Type::Variable(node(n, 10, 11)));
-    let shown = In {
-        value: &var,
-        names: &module,
-    };
-    assert_eq!(PLAIN.string_of(&shown), "N@0.0");
+    assert_eq!(PLAIN.with_aux(&module).string_of(&var), "N@0.0");
     assert_eq!(var.span(), Span::new(10, 11));
 }
 
@@ -73,11 +66,7 @@ fn an_error_at_its_span() {
     let error = Type::error(Span::new(2, 5));
     assert_eq!(error, Type::Error(Span::new(2, 5)));
     assert_eq!(error.span(), Span::new(2, 5));
-    let shown = In {
-        value: &error,
-        names: &module,
-    };
-    assert_eq!(PLAIN.string_of(&shown), "<error>");
+    assert_eq!(PLAIN.with_aux(&module).string_of(&error), "<error>");
 }
 
 #[test]

@@ -1,5 +1,4 @@
-use crate::printer::{DocBuilder, Pretty};
-use crate::token::printer::Ann;
+use crate::printer::{AnnotateComment, AnnotateDocumentation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod comment;
@@ -40,9 +39,11 @@ impl From<DocComment> for Trivia {
 /// a comment or a documentation comment; blank lines are nothing
 impl<Builder> Pretty<Builder> for Trivia
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>:
+        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
             Trivia::Comment(comment) => comment.pretty(b),
             Trivia::DocComment(documentation) => documentation.pretty(b),

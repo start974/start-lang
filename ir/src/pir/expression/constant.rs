@@ -1,44 +1,45 @@
-use crate::location::Spanned;
-use crate::pir::printer::{Ann, Pretty, number, token};
-use crate::printer::DocBuilder;
-use crate::token::{Decimal, Number, Token};
+use crate::pir::printer::Pretty;
+use crate::printer::{AnnotateBoolean, AnnotateCharacter, AnnotateNumber, DocBuilder};
+use crate::token::{Decimal, Number};
 use pretty::RcDoc;
 
 // ============================================================================
 // Constant
 // ============================================================================
 
-#[derive(Debug, Clone, Spanned)]
+/// a constant as written; its token (its span, its comments) is the one of
+/// the expression (`Expression::Constant`)
+#[derive(Debug, Clone)]
 pub enum Constant {
     /// `true`, `false`
-    Bool(Token<bool>),
+    Bool(bool),
     /// as written: its value and its text
-    Number(Token<Number>),
+    Number(Number),
     /// a number with a point, as written
-    Decimal(Token<Decimal>),
-    Character(Token<char>),
+    Decimal(Decimal),
+    Character(char),
 }
 
-impl From<Token<bool>> for Constant {
-    fn from(value: Token<bool>) -> Self {
+impl From<bool> for Constant {
+    fn from(value: bool) -> Self {
         Constant::Bool(value)
     }
 }
 
-impl From<Token<Number>> for Constant {
-    fn from(value: Token<Number>) -> Self {
+impl From<Number> for Constant {
+    fn from(value: Number) -> Self {
         Constant::Number(value)
     }
 }
 
-impl From<Token<Decimal>> for Constant {
-    fn from(value: Token<Decimal>) -> Self {
+impl From<Decimal> for Constant {
+    fn from(value: Decimal) -> Self {
         Constant::Decimal(value)
     }
 }
 
-impl From<Token<char>> for Constant {
-    fn from(value: Token<char>) -> Self {
+impl From<char> for Constant {
+    fn from(value: char) -> Self {
         Constant::Character(value)
     }
 }
@@ -49,14 +50,17 @@ impl From<Token<char>> for Constant {
 
 impl<Builder> Pretty<Builder> for Constant
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Number(n) => token(n, number(n.value.text.as_str()), true),
-            Constant::Decimal(d) => token(d, number(d.value.text.as_str()), true),
-            Constant::Character(c) => token(c, c.value.pretty(b).annotate(Ann::Character), true),
-            Constant::Bool(v) => token(v, v.value.pretty(b).annotate(Ann::Boolean), true),
+            Constant::Number(n) => n.pretty(b),
+            Constant::Decimal(d) => d.pretty(b),
+            Constant::Character(c) => c.pretty(b).annotate_character(),
+            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
         }
     }
 }

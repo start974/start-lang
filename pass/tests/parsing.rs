@@ -142,7 +142,7 @@ fn every_command_with_each_keyword() {
         Command::TypeDefinition { keyword, .. } => format!("{:?}", keyword.value),
         Command::Eval { keyword, .. } => format!("{:?}", keyword.value),
         Command::TypeOf { keyword, .. } => format!("{:?}", keyword.value),
-        Command::Help { keyword, var } => format!("{:?} {}", keyword.value, var.value),
+        Command::Help { keyword, var } => format!("{:?} {}", keyword.value, &*var.value),
     })
     .collect();
     assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
@@ -151,15 +151,17 @@ fn every_command_with_each_keyword() {
 #[test]
 fn constants() {
     use pir::{Constant, Expression};
-    assert!(matches!(eval("#eval true"), Expression::Constant(Constant::Bool(b)) if b.value));
+    assert!(
+        matches!(eval("#eval true"), Expression::Constant(c) if matches!(&c.value, Constant::Bool(b) if *b))
+    );
     assert!(matches!(
         eval("#eval 42"),
-        Expression::Constant(Constant::Number(_))
+        Expression::Constant(c) if matches!(c.value, Constant::Number(_))
     ));
     assert!(
-        matches!(eval("#eval 'c'"), Expression::Constant(Constant::Character(c)) if c.value == 'c')
+        matches!(eval("#eval 'c'"), Expression::Constant(c) if matches!(&c.value, Constant::Character(c) if *c == 'c'))
     );
-    assert!(matches!(eval("#eval x"), Expression::Variable(x) if x.value == "x"));
+    assert!(matches!(eval("#eval x"), Expression::Variable(x) if &*x.value == "x"));
 }
 
 #[test]
@@ -179,7 +181,7 @@ fn typed_expression_in_parentheses() {
     let Expression::Typed { ty, .. } = eval("#eval x : T") else {
         panic!("not typed")
     };
-    assert!(matches!(ty, Type::Variable(t) if t.value == "T"));
+    assert!(matches!(ty, Type::Variable(t) if &*t.value == "T"));
 }
 
 #[test]
@@ -194,7 +196,7 @@ fn definitions_with_their_types() {
     let Some(Command::TypeDefinition { def, .. }) = kinds.next() else {
         panic!("not a type definition")
     };
-    assert_eq!(def.name.value, "T");
+    assert_eq!(&*def.name.value, "T");
     assert!(matches!(def.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
 }
 
@@ -249,11 +251,14 @@ fn every_unsigned_integer_type_is_a_builtin_type() {
 #[test]
 fn a_decimal_is_a_constant() {
     use pir::{Constant, Expression};
-    let Expression::Constant(Constant::Decimal(d)) = eval("#eval 1_0.5e-3f32") else {
+    let Expression::Constant(token) = eval("#eval 1_0.5e-3f32") else {
+        panic!("not a constant")
+    };
+    let Constant::Decimal(d) = token.value else {
         panic!("not a decimal")
     };
-    assert_eq!(d.value.text, "1_0.5e-3f32");
-    assert_eq!(d.value.suffix, Some(ir::builtin::Float::F32));
+    assert_eq!(d.text, "1_0.5e-3f32");
+    assert_eq!(d.suffix, Some(ir::builtin::Float::F32));
 }
 
 #[test]

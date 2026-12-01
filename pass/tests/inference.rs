@@ -2,9 +2,10 @@
 
 use diagnostic::Diagnostic as _;
 use ir::kir;
-use ir::kir::printer::{In, PLAIN, Printer};
+use ir::kir::printer::{PLAIN, Printer};
 use ir::location::FileKind;
 use ir::location::SourceId;
+use ir::printer::DocBuilder as _;
 use pass::inference::{Env, Infer};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -22,11 +23,7 @@ fn lowered(source: SourceId, kind: FileKind, src: &str) -> ir::sir::File {
 
 /// `module` printed
 fn show(module: &kir::Module) -> String {
-    let shown = In {
-        value: module,
-        names: module,
-    };
-    PLAIN.string_of(&shown)
+    PLAIN.with_aux(module).string_of(module)
 }
 
 /// `src`, the input `n`, resolved after `scope`, inferred in `env`, then
@@ -69,11 +66,7 @@ fn forward(src: &str) -> kir::Module {
 
 /// `ty`, a type of `module`, printed
 fn shown(module: &kir::Module, ty: &kir::Type) -> String {
-    let shown = In {
-        value: ty,
-        names: module,
-    };
-    PLAIN.string_of(&shown)
+    PLAIN.with_aux(module).string_of(ty)
 }
 
 /// the types of the expression definitions of `module`, printed
@@ -188,10 +181,7 @@ fn a_use_of_a_previous_module_printed_with_its_id() {
     inferred(&mut scope, &mut env, 1, "type T := bool\ndef a : T := true");
     let module = inferred(&mut scope, &mut env, 2, "def b := a");
     // the names of the previous module taken from the env
-    let shown = PLAIN.string_of(&In {
-        value: &module,
-        names: &scope,
-    });
+    let shown = PLAIN.with_aux(&scope).string_of(&module);
     assert!(shown.contains("def b@1.0 : T@0.0 := a@0.0"), "{shown}");
 }
 

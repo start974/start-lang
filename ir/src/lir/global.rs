@@ -1,6 +1,10 @@
-use crate::lir::printer::{Ann, Pretty, comment, definition_variable, keyword, operator};
+use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Expression};
-use crate::printer::DocBuilder;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
+    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, DocBuilder,
+};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -24,19 +28,32 @@ pub struct Global {
 /// an item: `global #id (* symbol *) := init`
 impl<Builder> Pretty<Builder> for Global
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        keyword("global")
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let name = format!("#{}", self.id);
+        let symbol = format!("(* {} *)", self.symbol);
+        let init = Builder::line().append(self.init.pretty(b)).nest(2);
+        let content = RcDoc::text(name)
+            .annotate_definition_variable()
             .append(Builder::space())
-            .append(
-                definition_variable(format!("#{}", self.id))
-                    .append(Builder::space())
-                    .append(comment(format!("(* {} *)", self.symbol)))
-                    .append(Builder::space())
-                    .append(operator(":="))
-                    .append(Builder::line().append(self.init.pretty(b)).nest(2)),
-            )
+            .append(RcDoc::text(symbol).annotate_comment())
+            .append(Builder::space())
+            .append(RcDoc::text(":=").annotate_operator())
+            .append(init);
+        RcDoc::text("global")
+            .annotate_keyword()
+            .append(Builder::space())
+            .append(content)
             .group()
     }
 }

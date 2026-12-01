@@ -1,13 +1,11 @@
 use crate::kir::reference;
-use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
-use crate::tir::printer::{
-    Ann, Pretty, definition_variable, doc_of, keyword, operator, type_builtin, type_variable,
+use crate::printer::{
+    AnnotateDocumentation, AnnotateKeyword, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateTypeVariable, DocBuilder,
 };
-use crate::tir::{
-    Documentation, Documented, Name, Named, NamedStore, Names, TypeAnnotation, TypeId,
-};
+use crate::tir::printer::{Pretty, doc_of};
+use crate::tir::{Documentation, Documented, Name, Named, Names, TypeAnnotation, TypeId};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -47,45 +45,6 @@ impl TypeDef {
     }
 }
 
-/// the answer of a `Help` on a type definition: `name := ty`, as given, its
-/// uses named from `names`; then its documentation
-pub struct TypeHelp<'a, Program>
-where
-    Program: ?Sized,
-{
-    pub def: &'a TypeDef,
-    pub names: &'a Program,
-}
-
-impl<Program, Builder, Aux> Pretty<Builder, Aux> for TypeHelp<'_, Program>
-where
-    Program: Names + ?Sized,
-    Builder: DocBuilder<Aux, Annot = Ann>,
-{
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        definition_variable(self.def.name())
-            .append(Builder::space())
-            .append(operator(":="))
-            .append(Builder::softline())
-            .append(help_ty(self.def.ty(), self.names).group())
-            .append(help_doc(self.def.doc(), Ann::Documentation))
-    }
-}
-
-/// the type of a definition in the answer of a `Help`, as given: its uses
-/// named from `names`, without their id
-pub(crate) fn help_ty<'a, Program>(ty: &'a TypeAnnotation, names: &'a Program) -> RcDoc<'a, Ann>
-where
-    Program: Names + ?Sized,
-{
-    match ty {
-        TypeAnnotation::Builtin(builtin) => type_builtin(builtin.value.source_name()),
-        TypeAnnotation::Variable(var) => {
-            type_variable(NamedStore::<TypeId>::name_of(names, var.value))
-        }
-    }
-}
-
 impl Documented for TypeDef {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -117,26 +76,31 @@ impl Spanned for TypeDef {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeDef
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        let names = *b.aux();
-        let line = keyword("type")
-            .append(Builder::space())
-            .append(
-                type_variable(reference(names, self.id()))
-                    .append(Builder::space())
-                    .append(operator(":="))
-                    .append(
-                        Builder::softline()
-                            .append(self.ty().pretty(b).group())
-                            .nest(2),
-                    ),
-            )
-            .group();
-        doc_of(self)
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let name = reference(*b.aux(), self.id());
+        let doc = doc_of(b, self)
             .map(|doc| doc.append(Builder::hardline()))
-            .unwrap_or_else(Builder::nil)
-            .append(line)
+            .unwrap_or_else(Builder::nil);
+        let ty = Builder::softline()
+            .append(self.ty().pretty(b).group())
+            .nest(2);
+        let content = RcDoc::text(name)
+            .annotate_type_variable()
+            .append(Builder::space())
+            .append(RcDoc::text(":=").annotate_operator())
+            .append(ty);
+        let definition = RcDoc::text("type")
+            .annotate_keyword()
+            .append(Builder::space())
+            .append(content)
+            .group();
+        doc.append(definition)
     }
 }

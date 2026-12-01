@@ -3,12 +3,14 @@
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
-use ir::tir::printer::{In, PLAIN, Printer};
+use ir::printer::DocBuilder as _;
+use ir::tir::printer::{PLAIN, Printer};
 use ir::tir::{
-    Command, Constant, Documentation, Documented as _, ExprDef, ExprHelp, Expression, Mismatch,
-    Module, ModuleId, Name, NamedStore as _, Node, Type, TypeAnnotation, TypeDef, TypeEnv,
-    TypeHelp, TypeId, Typed as _,
+    Command, Constant, Documentation, Documented as _, ExprDef, Expression, Mismatch, Module,
+    ModuleId, Name, NamedStore as _, Node, Type, TypeAnnotation, TypeDef, TypeEnv, TypeId,
+    Typed as _,
 };
+use ir::value::{ExprHelp, TypeHelp};
 
 fn node<T>(value: T) -> Node<T> {
     Node {
@@ -76,12 +78,8 @@ fn definitions_by_id_printed_as_given() {
         (3, 2, 1)
     );
     assert_eq!((m.name_of(eval), m.name_of(t)), ("_", "T"));
-    let shown = In {
-        value: &m,
-        names: &m,
-    };
     assert_eq!(
-        PLAIN.string_of(&shown),
+        PLAIN.with_aux(&m).string_of(&m),
         "module m@0\n(** m *)\n\n\
          (* --- types --- *)\n(** d *)\ntype T@0.0 := u8\ntype U@0.1 := T@0.0\n\n\
          (* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\ndef b@0.1 : T@0.0 := 3\n\
@@ -90,20 +88,14 @@ fn definitions_by_id_printed_as_given() {
          eval _@0.2\nhelp type T@0.0"
     );
     // the answers of a `Help`: the type of the body, or as given
-    let help = |id| ExprHelp {
-        def: &m[id],
-        names: &m,
-    };
+    let help = |id| ExprHelp::from_tir(&m[id], &m);
     assert_eq!(PLAIN.string_of(&help(a)), "a : u8\n  d");
     assert_eq!(PLAIN.string_of(&help(b)), "b : T");
     assert_eq!(
         m[b].ty(),
         Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)))
     );
-    let help = |id| TypeHelp {
-        def: &m[id],
-        names: &m,
-    };
+    let help = |id| TypeHelp::from_tir(&m[id], &m);
     assert_eq!(PLAIN.string_of(&help(t)), "T := u8\n  d");
     assert_eq!(PLAIN.string_of(&help(u)), "U := T");
 }
@@ -181,10 +173,7 @@ fn every_expression_and_command_printed() {
     ));
     m.command(Command::TypeOf(b));
     m.command(Command::HelpExpr(node(a)));
-    let shown = PLAIN.string_of(&In {
-        value: &m,
-        names: &m,
-    });
+    let shown = PLAIN.with_aux(&m).string_of(&m);
     assert_eq!(
         shown,
         "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\n\

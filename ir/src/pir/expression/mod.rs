@@ -1,7 +1,11 @@
 use crate::location::{Span, Spanned};
-use crate::pir::printer::{Ann, Pretty, name, node, operator};
-use crate::pir::{Constant, Type, Variable};
-use crate::printer::DocBuilder;
+use crate::pir::printer::Pretty;
+use crate::pir::{Constant, ExpressionName, Type};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDocumentation,
+    AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateTypeVariable, DocBuilder,
+};
 use crate::token::Token;
 use parenthesis::Paren;
 use pretty::RcDoc;
@@ -26,10 +30,10 @@ pub struct Colon;
 #[derive(Debug, Clone)]
 pub enum Expression {
     /// variable
-    Variable(Variable),
+    Variable(Token<ExpressionName>),
 
-    /// constant
-    Constant(Constant),
+    /// constant, with its token
+    Constant(Token<Constant>),
 
     /// parenthesized expression
     Paren(Paren<Box<Expression>>),
@@ -59,28 +63,40 @@ impl Spanned for Expression {
 
 impl<Builder> Pretty<Builder> for Colon
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        operator(":")
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(":").annotate_operator()
     }
 }
 
 impl<Builder> Pretty<Builder> for Expression
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Expression::Variable(var) => name(var, Ann::ExpressionVariable),
+            Expression::Variable(var) => var.pretty(b),
             Expression::Constant(constant) => constant.pretty(b),
-            Expression::Paren(paren) => node(b, &paren.l_paren)
+            Expression::Paren(paren) => paren
+                .l_paren
+                .pretty(b)
                 .append(paren.inner.pretty(b))
-                .append(node(b, &paren.r_paren)),
+                .append(paren.r_paren.pretty(b)),
             Expression::Typed { expr, colon, ty } => expr
                 .pretty(b)
                 .append(Builder::space())
-                .append(node(b, colon))
+                .append(colon.pretty(b))
                 .append(Builder::space())
                 .append(ty.pretty(b))
                 .group(),

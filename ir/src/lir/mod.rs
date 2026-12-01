@@ -7,13 +7,15 @@
 //! at the end, one per `Eval`. A global is named by the id of its definition
 //! in `tir`; its name is only kept as a symbol for debugging.
 
-pub mod expression;
+pub mod expr;
 pub mod global;
 pub mod module;
+pub mod output;
 pub mod printer;
 
 pub use crate::kir::ExprId;
 pub use crate::tir::Constant;
-pub use expression::Expression;
+pub use expr::Expression;
 pub use global::Global;
-pub use module::{Module, Output};
+pub use module::Module;
+pub use output::Output;

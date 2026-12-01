@@ -1,7 +1,7 @@
 use crate::location::Spanned;
-use crate::printer::DocBuilder;
+use crate::printer::{AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
 use crate::sir::Node;
-use crate::sir::printer::{Ann, Pretty, type_builtin, type_variable};
+use crate::sir::printer::Pretty;
 use pretty::RcDoc;
 
 pub mod definition;
@@ -25,12 +25,14 @@ pub enum Type {
 
 impl<Builder> Pretty<Builder> for Type
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>:
+        AnnotateTypeBuiltin<'x, Builder::Annot> + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Type::Builtin(t) => type_builtin(t.value.source_name()),
-            Type::Variable(var) => type_variable(var.value.as_str()),
+            Type::Builtin(t) => RcDoc::text(t.value.source_name()).annotate_type_builtin(),
+            Type::Variable(var) => RcDoc::text(var.value.as_str()).annotate_type_variable(),
         }
     }
 }

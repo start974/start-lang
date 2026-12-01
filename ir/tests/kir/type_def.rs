@@ -1,14 +1,15 @@
 //! `TypeDef`: a type declared, then defined
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::TypeHelp;
-use ir::kir::printer::{In, PLAIN, Printer};
+use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{
     Command, Documentation, Documented as _, DocumentedStore, Module, ModuleId, Name, Named as _,
     Node, Type, TypeStore,
 };
 use ir::location::SpannedSet as _;
 use ir::location::{SourceId, Span, Spanned as _};
+use ir::printer::DocBuilder as _;
+use ir::value::TypeHelp;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {
@@ -40,12 +41,8 @@ fn a_type_declared_then_defined() {
     assert_eq!(n.name(), "N");
     assert_eq!((n.doc(), n.span()), (&doc, Span::new(0, 1)));
     assert_eq!(n.ty(), &unsigned(5, 8));
-    let shown = In {
-        value: &module,
-        names: &module,
-    };
     assert_eq!(
-        PLAIN.string_of(&shown),
+        PLAIN.with_aux(&module).string_of(&module),
         "module m@0\n\n(* --- types --- *)\n(** d *)\ntype N@0.0 := u8\n\n(* --- expressions --- *)\n\n(* --- commands --- *)\ndefine N@0.0"
     );
 }
@@ -94,12 +91,7 @@ fn help_its_type_as_written_then_its_doc() {
     let e = module.declare_type(node("E".to_string(), 16, 17));
     module.define_type(e, Type::error(Span::new(21, 22)));
     module.define();
-    let help = |id| {
-        PLAIN.string_of(&TypeHelp {
-            def: &module[id],
-            names: &module,
-        })
-    };
+    let help = |id| PLAIN.string_of(&TypeHelp::from_kir(&module[id], &module));
     assert_eq!(help(n), "N := u8\n  d");
     assert_eq!(help(m), "M := N");
     assert_eq!(help(e), "E := <error>");

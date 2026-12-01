@@ -7,6 +7,7 @@ use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::tir::printer::{PLAIN as IR_PLAIN, Plain as IrPlain, Pretty, Printer as _};
 use ir::tir::{self, Typed as _};
+use ir::value::{ExprHelp, TypeHelp};
 use pass::codegen::Generating as _;
 use pass::common;
 use pass::execution::{Executing as _, Vm};
@@ -81,17 +82,11 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
                 Some(info(&mut memo, tir[*id].body().span(), &tir[*id].ty()))
             }
             tir::Command::HelpExpr(var) => {
-                let help = tir::ExprHelp {
-                    def: &tir[var.value],
-                    names: &tir,
-                };
+                let help = ExprHelp::from_tir(&tir[var.value], &tir);
                 Some(info(&mut memo, var.span, &help))
             }
             tir::Command::HelpType(var) => {
-                let help = tir::TypeHelp {
-                    def: &tir[var.value],
-                    names: &tir,
-                };
+                let help = TypeHelp::from_tir(&tir[var.value], &tir);
                 Some(info(&mut memo, var.span, &help))
             }
         })

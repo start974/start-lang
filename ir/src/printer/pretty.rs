@@ -6,7 +6,7 @@ use pretty::RcDoc;
 /// them, its annotations the ones of the IR. A node says which builders it
 /// builds for: the ones of its annotations (`Builder: DocBuilder<Annot =
 /// Ann>`), and, for the nodes that print a use by its name, the ones that
-/// carry the names of the program (`Aux = &N`, `In` gives them)
+/// carry the names of the program (`Aux = &N`, `DocBuilder::with_aux` gives them)
 pub trait Pretty<Builder, Aux = ()>
 where
     Builder: DocBuilder<Aux>,

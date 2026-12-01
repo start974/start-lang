@@ -1,11 +1,10 @@
-use crate::kir::printer::{
-    Ann, Pretty, definition_variable, doc_of, keyword, operator, type_builtin, type_variable,
-};
-use crate::kir::{
-    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, State, Type, reference,
-};
+use crate::kir::printer::{Pretty, doc_of};
+use crate::kir::{Documentation, Documented, ModuleId, Name, Named, Names, State, Type, reference};
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
+use crate::printer::{
+    AnnotateDocumentation, AnnotateError, AnnotateKeyword, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateTypeVariable, DocBuilder,
+};
 use pretty::RcDoc;
 use std::fmt;
 
@@ -75,62 +74,6 @@ impl TypeDef {
     }
 }
 
-/// the answer of a `Help` on a type definition: `name := ty`, as written,
-/// its uses named from `names`; then its documentation
-pub struct TypeHelp<'a, Program>
-where
-    Program: ?Sized,
-{
-    pub def: &'a TypeDef,
-    pub names: &'a Program,
-}
-
-impl<Program, Builder, Aux> Pretty<Builder, Aux> for TypeHelp<'_, Program>
-where
-    Program: Names + ?Sized,
-    Builder: DocBuilder<Aux, Annot = Ann>,
-{
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        definition_variable(self.def.name())
-            .append(Builder::space())
-            .append(operator(":="))
-            .append(Builder::softline())
-            .append(help_ty(Some(self.def.ty()), self.names).group())
-            .append(help_doc(self.def.doc(), Ann::Documentation))
-    }
-}
-
-/// the type of a definition in the answer of a `Help`, as written: its uses
-/// named from `names`, without their id
-pub(crate) fn help_ty<'a, Program>(ty: Option<&'a Type>, names: &'a Program) -> RcDoc<'a, Ann>
-where
-    Program: Names + ?Sized,
-{
-    match ty {
-        Some(Type::Builtin(builtin)) => type_builtin(builtin.value.source_name()),
-        Some(Type::Variable(var)) => type_variable(NamedStore::<TypeId>::name_of(names, var.value)),
-        Some(Type::Error(_)) => RcDoc::text("<error>"),
-        None => RcDoc::nil(),
-    }
-}
-
-/// the documentation of a definition under the answer of a `Help`
-pub(crate) fn help_doc<A>(doc: &Documentation, ann: A) -> RcDoc<'_, A>
-where
-    A: Copy,
-{
-    if doc.is_empty() {
-        return RcDoc::nil();
-    }
-    let lines = doc
-        .lines()
-        .into_iter()
-        .map(|line| RcDoc::text(line).annotate(ann));
-    RcDoc::hardline()
-        .append(RcDoc::intersperse(lines, RcDoc::hardline()).group())
-        .nest(2)
-}
-
 impl Documented for TypeDef {
     fn doc(&self) -> &Documentation {
         &self.doc
@@ -181,26 +124,32 @@ pub trait TypeStore {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeDef
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateError<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        let names = *b.aux();
-        let line = keyword("type")
-            .append(Builder::space())
-            .append(
-                type_variable(reference(names, self.id()))
-                    .append(Builder::space())
-                    .append(operator(":="))
-                    .append(
-                        Builder::softline()
-                            .append(self.ty().pretty(b).group())
-                            .nest(2),
-                    ),
-            )
-            .group();
-        doc_of(self)
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        let name = reference(*b.aux(), self.id());
+        let doc = doc_of(b, self)
             .map(|doc| doc.append(Builder::hardline()))
-            .unwrap_or_else(Builder::nil)
-            .append(line)
+            .unwrap_or_else(Builder::nil);
+        let ty = Builder::softline()
+            .append(self.ty().pretty(b).group())
+            .nest(2);
+        let content = RcDoc::text(name)
+            .annotate_type_variable()
+            .append(Builder::space())
+            .append(RcDoc::text(":=").annotate_operator())
+            .append(ty);
+        let definition = RcDoc::text("type")
+            .annotate_keyword()
+            .append(Builder::space())
+            .append(content)
+            .group();
+        doc.append(definition)
     }
 }

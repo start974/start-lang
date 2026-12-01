@@ -1,8 +1,12 @@
 use crate::location::{Span, Spanned};
 use crate::pir::expression::Colon;
-use crate::pir::printer::{Ann, Pretty, node, operator};
+use crate::pir::printer::Pretty;
 use crate::pir::{Expression, Pattern, Type};
-use crate::printer::DocBuilder;
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator,
+    AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -44,19 +48,26 @@ impl Spanned for ExpressionDefinition {
 
 impl<Builder> Pretty<Builder> for EqDef
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        operator(":=")
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(":=").annotate_operator()
     }
 }
 
 impl<Builder> Pretty<Builder> for TypedBy
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        node(b, &self.colon)
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        self.colon
+            .pretty(b)
             .append(Builder::softline())
             .append(self.ty.pretty(b))
     }
@@ -64,9 +75,19 @@ where
 
 impl<Builder> Pretty<Builder> for ExpressionDefinition
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let typed_by = match &self.typed_by {
             Some(typed_by) => Builder::softline()
                 .append(typed_by.pretty(b))
@@ -78,7 +99,7 @@ where
             .pretty(b)
             .append(typed_by)
             .append(Builder::space())
-            .append(node(b, &self.eq_def))
+            .append(self.eq_def.pretty(b))
             .append(Builder::softline().append(self.body.pretty(b).group()))
     }
 }

@@ -1,7 +1,5 @@
-use super::comment::delimited;
-use crate::printer::{DocBuilder, Pretty};
+use crate::printer::{AnnotateDocumentation, DocBuilder, Pretty};
 use crate::sir::Documentation;
-use crate::token::printer::Ann;
 use pretty::RcDoc;
 
 // ============================================================================
@@ -24,36 +22,34 @@ impl From<&str> for DocComment {
     }
 }
 
-impl DocComment {
-    /// as written, or its markdown with a space after `(**` and before `*)`
-    /// (`(***)` when empty); annotated by `ann` (shared with `pir`)
-    pub fn pretty_as<A>(&self, ann: A) -> RcDoc<'_, A>
-    where
-        A: Copy,
-    {
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder, Aux> Pretty<Builder, Aux> for DocComment
+where
+    Builder: DocBuilder<Aux>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDocumentation<'x, Builder::Annot>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            DocComment::Raw(content) => delimited("(**", content, ann),
-            DocComment::Markdown(md) if md.is_empty() => RcDoc::text("(***)").annotate(ann),
+            DocComment::Raw(content) => RcDoc::text("(**")
+                .append(RcDoc::intersperse(
+                    content.split('\n').map(RcDoc::text),
+                    RcDoc::hardline(),
+                ))
+                .append(RcDoc::text("*)"))
+                .annotate_documentation(),
+            DocComment::Markdown(md) if md.is_empty() => {
+                RcDoc::text("(***)").annotate_documentation()
+            }
             DocComment::Markdown(md) => RcDoc::text("(** ")
                 .append(RcDoc::intersperse(
                     md.lines().into_iter().map(RcDoc::text),
                     RcDoc::hardline(),
                 ))
                 .append(RcDoc::text(" *)"))
-                .annotate(ann),
+                .annotate_documentation(),
         }
-    }
-}
-
-// ============================================================================
-// Printing
-// ============================================================================
-
-impl<Builder> Pretty<Builder> for DocComment
-where
-    Builder: DocBuilder<Annot = Ann>,
-{
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        self.pretty_as(Ann::Documentation)
     }
 }

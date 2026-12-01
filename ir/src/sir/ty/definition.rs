@@ -1,5 +1,5 @@
-use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty, operator, type_variable};
+use crate::printer::{AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
+use crate::sir::printer::Pretty;
 use crate::sir::{Documentation, Node, ty};
 use pretty::RcDoc;
 
@@ -22,12 +22,16 @@ pub struct TypeDefinition {
 /// `N := T`
 impl<Builder> Pretty<Builder> for TypeDefinition
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        type_variable(self.name.value.as_str())
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(self.name.value.as_str())
+            .annotate_type_variable()
             .append(Builder::space())
-            .append(operator(":="))
+            .append(RcDoc::text(":=").annotate_operator())
             .append(
                 Builder::softline()
                     .append(self.ty.pretty(b).group())

@@ -10,7 +10,10 @@ use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
-use ir::pir::{Command, Expression, ExpressionDefinition, File, Pattern, Type, TypeDefinition};
+use ir::pir::{
+    Command, Constant, DefinitionName, Expression, ExpressionDefinition, ExpressionName, File,
+    Pattern, Type, TypeDefinition, TypeName,
+};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
 /// `value` from `start` to `end`, without comment
@@ -22,8 +25,9 @@ fn comment(text: &str) -> Trivia {
     Comment::from(text).into()
 }
 
-fn name(text: &str, start: u32) -> Token<String> {
-    tok(text.to_string(), start, start + text.len() as u32)
+/// `text` from `start`, as the name of a definition, a use or a type
+fn name<N>(text: &str, start: u32, role: fn(String) -> N) -> Token<N> {
+    tok(role(text.to_string()), start, start + text.len() as u32)
 }
 
 /// `def a : u8 := (1_000 : T)`, documented
@@ -36,9 +40,9 @@ fn def_a() -> Command {
     let body = Expression::Paren(Paren {
         l_paren: tok(LParen, 15, 16),
         inner: Box::new(Expression::Typed {
-            expr: Box::new(Expression::Constant(tok(number, 16, 21).into())),
+            expr: Box::new(Expression::Constant(tok(Constant::from(number), 16, 21))),
             colon: tok(Colon, 22, 23),
-            ty: Type::Variable(name("T", 24)),
+            ty: Type::Variable(name("T", 24, TypeName)),
         }),
         r_paren: tok(RParen, 25, 26),
     });
@@ -48,7 +52,7 @@ fn def_a() -> Command {
     Command::ExpressionDefinition {
         keyword,
         def: Box::new(ExpressionDefinition {
-            pattern: name("a", 4).into(),
+            pattern: name("a", 4, DefinitionName).into(),
             typed_by: Some(TypedBy {
                 colon: tok(Colon, 6, 7),
                 ty: Type::Builtin(tok(
@@ -71,7 +75,7 @@ fn type_t() -> Command {
     Command::TypeDefinition {
         keyword,
         def: Box::new(TypeDefinition {
-            name: name("T", 34),
+            name: name("T", 34, TypeName),
             eq_def: tok(EqDef, 36, 38),
             ty: Type::Builtin(tok(BuiltinType::Bool, 39, 43)),
         }),
@@ -84,20 +88,19 @@ fn others() -> [Command; 3] {
         keyword: Token::builder(command::Eval, Span::new(45, 50))
             .item(Trivia::BlankLines)
             .build(),
-        expr: Box::new(Expression::Constant(tok('c', 51, 54).into())),
+        expr: Box::new(Expression::Constant(tok(Constant::from('c'), 51, 54))),
     };
     let check = Command::TypeOf {
         keyword: tok(command::Check, 56, 62),
         expr: Box::new(Expression::Constant(
-            Token::builder(true, Span::new(63, 67))
+            Token::builder(Constant::from(true), Span::new(63, 67))
                 .trailing(vec![comment(" c ")])
-                .build()
-                .into(),
+                .build(),
         )),
     };
     let help = Command::Help {
         keyword: tok(command::Help, 78, 83),
-        var: Box::new(name("a", 84)),
+        var: Box::new(name("a", 84, ExpressionName)),
     };
     [eval, check, help]
 }
@@ -130,7 +133,7 @@ fn printed_back_with_its_comments() {
 
 #[test]
 fn a_trailing_comment_after_its_token() {
-    let var = Token::builder("x".to_string(), Span::new(0, 1))
+    let var = Token::builder(DefinitionName("x".to_string()), Span::new(0, 1))
         .trailing(vec![comment(" c ")])
         .build();
     assert_eq!(PLAIN.string_of(&Pattern::Variable(var)), "x (* c *)");
@@ -167,9 +170,9 @@ fn each_node_from_its_first_token_to_its_last() {
     assert_eq!(check.span(), Span::new(56, 67));
     assert_eq!(help.span(), Span::new(78, 85));
     let typed = Expression::Typed {
-        expr: Box::new(Expression::Variable(name("x", 0))),
+        expr: Box::new(Expression::Variable(name("x", 0, ExpressionName))),
         colon: tok(Colon, 2, 3),
-        ty: Type::Variable(name("T", 4)),
+        ty: Type::Variable(name("T", 4, TypeName)),
     };
     assert_eq!(typed.span(), Span::new(0, 5));
 }

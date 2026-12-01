@@ -1,6 +1,6 @@
 use crate::location::{Span, Spanned};
-use crate::pir::printer::{Ann, Pretty, operator};
-use crate::printer::DocBuilder;
+use crate::pir::printer::Pretty;
+use crate::printer::{AnnotateOperator, DocBuilder};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -38,18 +38,20 @@ impl<T> Spanned for Paren<T> {
 
 impl<Builder> Pretty<Builder> for LParen
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        operator("(")
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text("(").annotate_operator()
     }
 }
 
 impl<Builder> Pretty<Builder> for RParen
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
-        operator(")")
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(")").annotate_operator()
     }
 }

@@ -1,7 +1,7 @@
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
-use crate::tir::printer::{Ann, Pretty, type_builtin, type_variable};
+use crate::printer::{AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
+use crate::tir::printer::Pretty;
 use crate::tir::{Names, Node, TypeId};
 use pretty::RcDoc;
 
@@ -109,11 +109,12 @@ pub struct Mismatch {
 
 impl<Builder, Aux> Pretty<Builder, Aux> for Type
 where
-    Builder: DocBuilder<Aux, Annot = Ann>,
+    Builder: DocBuilder<Aux>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Type::Builtin(builtin) => type_builtin(builtin.source_name()),
+            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate_type_builtin(),
         }
     }
 }
@@ -121,13 +122,19 @@ where
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeAnnotation
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>:
+        AnnotateTypeBuiltin<'x, Builder::Annot> + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let names = *b.aux();
         match self {
-            TypeAnnotation::Builtin(builtin) => type_builtin(builtin.value.source_name()),
-            TypeAnnotation::Variable(var) => type_variable(reference(names, var.value)),
+            TypeAnnotation::Builtin(builtin) => {
+                RcDoc::text(builtin.value.source_name()).annotate_type_builtin()
+            }
+            TypeAnnotation::Variable(var) => {
+                RcDoc::text(reference(names, var.value)).annotate_type_variable()
+            }
         }
     }
 }

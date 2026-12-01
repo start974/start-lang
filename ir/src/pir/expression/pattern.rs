@@ -1,7 +1,10 @@
 use crate::location::Spanned;
-use crate::pir::Variable;
-use crate::pir::printer::{Ann, Pretty, name};
-use crate::printer::DocBuilder;
+use crate::pir::DefinitionName;
+use crate::pir::printer::Pretty;
+use crate::printer::{
+    AnnotateComment, AnnotateDefinitionVariable, AnnotateDocumentation, DocBuilder,
+};
+use crate::token::Token;
 use pretty::RcDoc;
 
 // ============================================================================
@@ -10,11 +13,11 @@ use pretty::RcDoc;
 
 #[derive(Debug, Spanned)]
 pub enum Pattern {
-    Variable(Variable),
+    Variable(Token<DefinitionName>),
 }
 
-impl From<Variable> for Pattern {
-    fn from(variable: Variable) -> Self {
+impl From<Token<DefinitionName>> for Pattern {
+    fn from(variable: Token<DefinitionName>) -> Self {
         Pattern::Variable(variable)
     }
 }
@@ -25,11 +28,14 @@ impl From<Variable> for Pattern {
 
 impl<Builder> Pretty<Builder> for Pattern
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateComment<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Pattern::Variable(var) => name(var, Ann::DefinitionVariable),
+            Pattern::Variable(var) => var.pretty(b),
         }
     }
 }

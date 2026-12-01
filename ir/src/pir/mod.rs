@@ -16,4 +16,4 @@ pub use expression::pattern::Pattern;
 pub use file::File;
 pub use ty::Type;
 pub use ty::definition::TypeDefinition;
-pub use variable::Variable;
+pub use variable::{DefinitionName, ExpressionName, TypeName};

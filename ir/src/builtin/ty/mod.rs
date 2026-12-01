@@ -1,3 +1,6 @@
+use crate::printer::{AnnotateTypeBuiltin, DocBuilder, Pretty};
+use pretty::RcDoc;
+
 mod float;
 mod integer;
 mod signed;
@@ -55,5 +58,16 @@ impl From<Unsigned> for Type {
 impl From<Float> for Type {
     fn from(float: Float) -> Type {
         Type::Float(float)
+    }
+}
+
+/// its name as written, annotated as a builtin type
+impl<Builder> Pretty<Builder> for Type
+where
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text(self.source_name()).annotate_type_builtin()
     }
 }

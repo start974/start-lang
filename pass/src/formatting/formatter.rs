@@ -6,12 +6,17 @@ use crate::lexing::Lexing as _;
 use crate::lowering::Lowering as _;
 use crate::parsing::Parsing as _;
 use ir::builtin::Integer;
+use ir::builtin::Type as BuiltinType;
 use ir::location::{FileKind, SourceId};
-use ir::pir::expression::definition::TypedBy;
-use ir::pir::expression::parenthesis::Paren;
+use ir::pir::command;
+use ir::pir::expression::Colon;
+use ir::pir::expression::definition::{EqDef, TypedBy};
+use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
+use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
-    self, Command, Constant, Expression, ExpressionDefinition, Pattern, Type, TypeDefinition,
+    self, Command, Constant, DefinitionName, Expression, ExpressionDefinition, ExpressionName,
+    Pattern, Type, TypeDefinition, TypeName,
 };
 use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
@@ -141,27 +146,58 @@ fn parenthesized(paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression 
 impl Formatting for Constant {
     fn format(self) -> Self {
         match self {
-            Constant::Number(n) => Constant::Number(n.format().map(|n| {
+            Constant::Number(n) => {
                 let suffix = n.suffix.map_or("", Integer::source_name);
                 let digits = &n.text[..n.text.len() - suffix.len()];
-                Number {
+                Constant::Number(Number {
                     text: number(digits) + suffix,
                     ..n
-                }
-            })),
-            Constant::Decimal(d) => Constant::Decimal(d.format()),
-            Constant::Bool(b) => Constant::Bool(b.format()),
-            Constant::Character(c) => Constant::Character(c.format()),
+                })
+            }
+            constant => constant,
         }
     }
 }
 
-/// the comments before and after formatted
-impl<T> Formatting for Token<T> {
+/// the comments before and after formatted, then its value
+impl<T> Formatting for Token<T>
+where
+    T: Formatting,
+{
     fn format(self) -> Self {
-        self.map_trivia(Formatting::format)
+        self.map_trivia(Formatting::format).map(Formatting::format)
     }
 }
+
+/// a value with nothing to format in it: a keyword, a symbol, a name
+macro_rules! unchanged {
+    ($($ty:ty),* $(,)?) => {
+        $(
+            impl Formatting for $ty {
+                fn format(self) -> Self {
+                    self
+                }
+            }
+        )*
+    };
+}
+
+unchanged!(
+    command::Definition,
+    command::Type,
+    command::Eval,
+    command::Check,
+    command::Help,
+    Colon,
+    EqDef,
+    LParen,
+    RParen,
+    EndOfInput,
+    DefinitionName,
+    ExpressionName,
+    TypeName,
+    BuiltinType,
+);
 
 impl Formatting for Trivia {
     fn format(self) -> Self {

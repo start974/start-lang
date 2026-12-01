@@ -1,7 +1,10 @@
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::printer::DocBuilder;
-use crate::tir::printer::{Ann, Pretty, expression_variable};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
+    AnnotateNumber, DocBuilder,
+};
+use crate::tir::printer::Pretty;
 use crate::tir::{Constant, ExprId, Names, Node, Type, Typed};
 use pretty::RcDoc;
 
@@ -48,16 +51,21 @@ impl Typed for Expression {
 impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Expression
 where
     Program: Names + ?Sized + 'n,
-    Builder: DocBuilder<&'n Program, Annot = Ann>,
+    Builder: DocBuilder<&'n Program>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let names = *b.aux();
         match self {
-            Expression::Variable(var, _) => expression_variable(reference(names, var.value)),
-            Expression::Constant(c) => {
-                c.value
-                    .pretty_as(b, Ann::Boolean, Ann::Number, Ann::Decimal, Ann::Character)
+            Expression::Variable(var, _) => {
+                let name = reference(names, var.value);
+                RcDoc::text(name).annotate_expression_variable()
             }
+            Expression::Constant(c) => c.value.pretty(b),
         }
     }
 }

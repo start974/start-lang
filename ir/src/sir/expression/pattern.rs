@@ -1,7 +1,7 @@
 use crate::location::Spanned;
-use crate::printer::DocBuilder;
+use crate::printer::{AnnotateDefinitionVariable, DocBuilder};
 use crate::sir::Node;
-use crate::sir::printer::{Ann, Pretty, definition_variable};
+use crate::sir::printer::Pretty;
 use pretty::RcDoc;
 
 // ============================================================================
@@ -19,11 +19,14 @@ pub enum Pattern {
 
 impl<Builder> Pretty<Builder> for Pattern
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Pattern::Variable(var) => definition_variable(var.value.as_str()),
+            Pattern::Variable(var) => {
+                RcDoc::text(var.value.as_str()).annotate_definition_variable()
+            }
         }
     }
 }

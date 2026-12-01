@@ -7,6 +7,7 @@ use diagnostic::Diagnostic as _;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::kir::{Documented as _, Named as _, NamedStore as _};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
+use ir::printer::{DocBuilder as _, Printer as _};
 use ir::{kir, sir};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;
@@ -438,9 +439,8 @@ fn a_help_of_no_definition_left_out() {
     assert_eq!(resolved.errors.len(), 1);
     let m = &resolved.value;
     assert_eq!(m.commands().len(), 2);
-    let shown = kir::printer::In { value: m, names: m };
     assert_eq!(
-        kir::printer::Printer::string_of(&kir::printer::PLAIN, &shown),
+        kir::printer::PLAIN.with_aux(m).string_of(m),
         "module test@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef _@0.0 := 1\n\n(* --- commands --- *)\n(* left out *) help x\neval _@0.0"
     );
 }
@@ -666,8 +666,8 @@ fn the_definitions_of_the_modules_kept_by_their_ids() {
 
 #[test]
 fn a_decimal_keeps_its_value_and_takes_the_type_of_its_suffix() {
-    let module = resolve("#eval 1.5\n#eval 1.5f32\n#eval 1.5f64\n#eval 1.5e39f32");
-    let constants: Vec<_> = (0..4)
+    let module = resolve("#eval 1.5\n#eval 1.5f32\n#eval 1.5f64");
+    let constants: Vec<_> = (0..3)
         .map(|i| match evaluated(&module, i) {
             Some(kir::Expression::Constant(c)) => c.value.clone(),
             other => panic!("not a constant: {other:?}"),
@@ -680,8 +680,6 @@ fn a_decimal_keeps_its_value_and_takes_the_type_of_its_suffix() {
             kir::Constant::Decimal("1.5".parse().unwrap()),
             kir::Constant::F32(1.5),
             kir::Constant::F64(1.5),
-            // infinite in `f32`: kept as it is, the inference reports it
-            kir::Constant::Decimal("1.5e39".parse().unwrap()),
         ]
     );
 }
@@ -732,5 +730,14 @@ fn a_constant_is_resolved_alone() {
     assert_eq!(
         resolved(decimal(None)),
         kir::Constant::Decimal("1.5".parse().unwrap())
+    );
+    // infinite in its suffix (`LOW-005` in a file): kept as it is
+    let infinite = sir::Constant::Decimal(sir::Decimal {
+        value: "1.5e39".parse().unwrap(),
+        suffix: Some(Float::F32),
+    });
+    assert_eq!(
+        resolved(infinite),
+        kir::Constant::Decimal("1.5e39".parse().unwrap())
     );
 }

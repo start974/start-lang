@@ -1,5 +1,9 @@
-use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty, expression_variable, keyword};
+use crate::printer::{
+    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+};
+use crate::sir::printer::Pretty;
 use crate::sir::{Expression, ExpressionDefinition, Node, TypeDefinition};
 use pretty::RcDoc;
 
@@ -53,9 +57,20 @@ impl From<Definition> for Command {
 /// an item: its documentation before it, then its keyword and its content
 impl<Builder> Pretty<Builder> for Definition
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>
+        + AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
             Definition::Expression(def) => def
                 .doc
@@ -63,7 +78,8 @@ where
                 .map(|doc| doc.pretty(b).append(Builder::hardline()))
                 .unwrap_or_else(Builder::nil)
                 .append(
-                    keyword("def")
+                    RcDoc::text("def")
+                        .annotate_keyword()
                         .append(Builder::space())
                         .append(def.pretty(b))
                         .group(),
@@ -74,7 +90,8 @@ where
                 .map(|doc| doc.pretty(b).append(Builder::hardline()))
                 .unwrap_or_else(Builder::nil)
                 .append(
-                    keyword("type")
+                    RcDoc::text("type")
+                        .annotate_keyword()
                         .append(Builder::space())
                         .append(def.pretty(b))
                         .group(),
@@ -86,22 +103,36 @@ where
 /// an item: its keyword and its content
 impl<Builder> Pretty<Builder> for Command
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
+        + AnnotateCharacter<'x, Builder::Annot>
+        + AnnotateDecimal<'x, Builder::Annot>
+        + AnnotateDefinitionVariable<'x, Builder::Annot>
+        + AnnotateDocumentation<'x, Builder::Annot>
+        + AnnotateExpressionVariable<'x, Builder::Annot>
+        + AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateNumber<'x, Builder::Annot>
+        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateTypeBuiltin<'x, Builder::Annot>
+        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
             Command::Definition(def) => def.pretty(b),
-            Command::Eval(expr) => keyword("eval")
+            Command::Eval(expr) => RcDoc::text("eval")
+                .annotate_keyword()
                 .append(Builder::space())
                 .append(expr.pretty(b))
                 .group(),
-            Command::TypeOf(expr) => keyword("typeof")
+            Command::TypeOf(expr) => RcDoc::text("typeof")
+                .annotate_keyword()
                 .append(Builder::space())
                 .append(expr.pretty(b))
                 .group(),
-            Command::Help(var) => keyword("help")
+            Command::Help(var) => RcDoc::text("help")
+                .annotate_keyword()
                 .append(Builder::space())
-                .append(expression_variable(var.value.as_str()))
+                .append(RcDoc::text(var.value.as_str()).annotate_expression_variable())
                 .group(),
         }
     }
