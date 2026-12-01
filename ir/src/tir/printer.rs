@@ -74,6 +74,8 @@ fn constant(c: &Constant) -> Doc<'_> {
         Constant::U64(n) => text(n.to_string(), Ann::Number),
         Constant::U128(n) => text(n.to_string(), Ann::Number),
         Constant::Usize(n) => text(n.to_string(), Ann::Number),
+        Constant::F32(n) => text(format!("{n:?}"), Ann::Number),
+        Constant::F64(n) => text(format!("{n:?}"), Ann::Number),
         Constant::Character(c) => text(character(*c), Ann::Character),
     }
 }

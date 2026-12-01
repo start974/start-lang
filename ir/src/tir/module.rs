@@ -12,7 +12,7 @@ use std::ops::Index;
 /// a typed module (a file, or an input of the TUI), as `kir::Module`: its
 /// definitions, each one at the index of its id, and its commands in source
 /// order, those of `kir`
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Module {
     id: ModuleId,
     /// where it comes from

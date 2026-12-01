@@ -244,3 +244,10 @@ fn a_number_in_a_signed_or_unsigned_type() {
         BuiltinType::Integer(Integer::Signed(Signed::I16))
     );
 }
+
+#[test]
+fn a_floating_point_constant_has_its_type() {
+    use ir::builtin::Float;
+    assert_eq!(Constant::F32(1.5).ty(), BuiltinType::Float(Float::F32));
+    assert_eq!(Constant::F64(1.5).ty(), BuiltinType::Float(Float::F64));
+}

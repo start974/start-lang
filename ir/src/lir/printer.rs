@@ -50,6 +50,8 @@ impl Pretty for Constant {
             Constant::U64(n) => text(n.to_string(), Ann::Number),
             Constant::U128(n) => text(n.to_string(), Ann::Number),
             Constant::Usize(n) => text(n.to_string(), Ann::Number),
+            Constant::F32(n) => text(format!("{n:?}"), Ann::Number),
+            Constant::F64(n) => text(format!("{n:?}"), Ann::Number),
             Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
             Constant::Character(c) => text(character(*c), Ann::Character),
         }

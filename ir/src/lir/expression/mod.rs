@@ -5,7 +5,7 @@ use crate::lir::{Constant, ExprId};
 // ============================================================================
 
 /// expression of a global or of `main`: a constant, or the value of a global
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expression {
     /// constant value
     Constant(Constant),

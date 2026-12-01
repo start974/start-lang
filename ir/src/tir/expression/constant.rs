@@ -1,4 +1,4 @@
-use crate::builtin::{Integer, Signed, Type as BuiltinType, Unsigned};
+use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
 use num_bigint::BigInt;
 
 // ============================================================================
@@ -6,27 +6,72 @@ use num_bigint::BigInt;
 // ============================================================================
 
 /// constant value, its span the one of its expression: a number is an
-/// integer of a primitive type, the one it was given by the type checking.
-/// The `i128` and `u128` are boxed, so that a constant takes two pointers (the
-/// tag and a value of 8 bytes).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// integer or a floating-point number of a primitive type, the one it was
+/// given by the type checking. The `i128` and `u128` are boxed, so that a
+/// constant takes two pointers (the tag and a value of 8 bytes). A
+/// floating-point number has no `Eq` (`NaN`): nor has a constant.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Constant {
+    // ---- boolean
+    /// `true`, `false`
+    Bool(bool),
+
+    // ---- character
+    /// a character between quotes, `'a'`
+    Character(char),
+
+    // ---- number
+    /// a signed integer of 8 bits
     I8(i8),
     I16(i16),
     I32(i32),
     I64(i64),
     I128(Box<i128>),
+    /// a signed integer of the size of a pointer
     Isize(isize),
+    /// an unsigned integer of 8 bits
     U8(u8),
     U16(u16),
     U32(u32),
     U64(u64),
     U128(Box<u128>),
+    /// an unsigned integer of the size of a pointer
     Usize(usize),
-    /// `true`, `false`
-    Bool(bool),
-    Character(char),
+
+    // ---- decimal
+    /// a floating-point number of 32 bits
+    F32(f32),
+    /// a floating-point number of 64 bits
+    F64(f64),
 }
+
+impl Constant {
+    /// type of the constant
+    pub fn ty(&self) -> BuiltinType {
+        match self {
+            Constant::I8(_) => Signed::I8.into(),
+            Constant::I16(_) => Signed::I16.into(),
+            Constant::I32(_) => Signed::I32.into(),
+            Constant::I64(_) => Signed::I64.into(),
+            Constant::I128(_) => Signed::I128.into(),
+            Constant::Isize(_) => Signed::Isize.into(),
+            Constant::U8(_) => Unsigned::U8.into(),
+            Constant::U16(_) => Unsigned::U16.into(),
+            Constant::U32(_) => Unsigned::U32.into(),
+            Constant::U64(_) => Unsigned::U64.into(),
+            Constant::U128(_) => Unsigned::U128.into(),
+            Constant::Usize(_) => Unsigned::Usize.into(),
+            Constant::F32(_) => Float::F32.into(),
+            Constant::F64(_) => Float::F64.into(),
+            Constant::Bool(_) => BuiltinType::Bool,
+            Constant::Character(_) => BuiltinType::Char,
+        }
+    }
+}
+
+// ============================================================================
+// Number
+// ============================================================================
 
 impl Constant {
     /// the number `number` in the type `ty`; none if it does not fit
@@ -48,25 +93,5 @@ impl Constant {
             Integer::Unsigned(Unsigned::U128) => Constant::U128(Box::new(number.try_into().ok()?)),
             Integer::Unsigned(Unsigned::Usize) => Constant::Usize(number.try_into().ok()?),
         })
-    }
-
-    /// type of the constant
-    pub fn ty(&self) -> BuiltinType {
-        match self {
-            Constant::I8(_) => Signed::I8.into(),
-            Constant::I16(_) => Signed::I16.into(),
-            Constant::I32(_) => Signed::I32.into(),
-            Constant::I64(_) => Signed::I64.into(),
-            Constant::I128(_) => Signed::I128.into(),
-            Constant::Isize(_) => Signed::Isize.into(),
-            Constant::U8(_) => Unsigned::U8.into(),
-            Constant::U16(_) => Unsigned::U16.into(),
-            Constant::U32(_) => Unsigned::U32.into(),
-            Constant::U64(_) => Unsigned::U64.into(),
-            Constant::U128(_) => Unsigned::U128.into(),
-            Constant::Usize(_) => Unsigned::Usize.into(),
-            Constant::Bool(_) => BuiltinType::Bool,
-            Constant::Character(_) => BuiltinType::Char,
-        }
     }
 }

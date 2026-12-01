@@ -10,7 +10,7 @@ pub mod definition;
 
 /// typed expression, its span the one of the source it comes from; `e : ty`
 /// leaves `e` with the type `ty`
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expression {
     /// use of a definition, of its type
     Variable(Node<ExprId>, Type),

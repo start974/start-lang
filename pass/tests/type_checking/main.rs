@@ -5,7 +5,7 @@ mod env;
 
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic, ResultErrors as _};
-use ir::builtin::{Integer, Signed, Unsigned};
+use ir::builtin::{Float, Integer, Signed, Unsigned};
 use ir::kir::{Documented as _, Named as _};
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -487,4 +487,51 @@ fn no_coercion_between_definitions() {
         type_source("def a : u16 := 1\ndef b : u16 := a"),
         Ok(vec![unsigned(Unsigned::U16), unsigned(Unsigned::U16)])
     );
+}
+
+fn float(ty: Float) -> String {
+    builtin(BuiltinType::Float(ty))
+}
+
+#[test]
+fn a_decimal_number_takes_a_floating_point_type() {
+    // `f32` by default, the type written, the suffix, behind a type definition
+    assert_eq!(
+        type_source(
+            "type F := f64\ndef a := 1.5\ndef b : f64 := 2.5\ndef c : F := 3.5\n#eval 0.5f32"
+        ),
+        Ok(vec![
+            // the type definition, `a`, `b`, `c`, the `#eval`
+            float(Float::F64),
+            float(Float::F32),
+            float(Float::F64),
+            float(Float::F64),
+            float(Float::F32),
+        ])
+    );
+}
+
+#[test]
+fn an_integer_and_a_decimal_are_of_two_types() {
+    // `1.5` for an integer type, `1` for a floating-point one (002)
+    assert_eq!(type_source("def a : u8 := 1.5"), Err(vec![2]));
+    assert_eq!(type_source("def a : f32 := 1"), Err(vec![2]));
+    assert_eq!(type_source("#eval (1 : f64)"), Err(vec![2]));
+    // a decimal beyond the largest of its type (INF-003)
+    assert_eq!(type_source("def a : f32 := 1.5e39"), Err(vec![3]));
+    assert_eq!(type_source("def a : f64 := 1.5e39").map(|v| v.len()), Ok(1));
+}
+
+#[test]
+#[should_panic(expected = "a number is typed by the inference")]
+fn a_number_not_inferred_is_a_bug_of_the_caller() {
+    for src in ["def a : u8 := 1", "def a : f32 := 1.5"] {
+        let kir = Result::from(
+            lowered(SourceId::Tui(1), FileKind::Sandbox, src).resolve(&resolution::Env::default()),
+        )
+        .ok()
+        .unwrap();
+        // without the inference
+        let _ = kir.type_check(&Env::default());
+    }
 }

@@ -5,7 +5,7 @@ use crate::lir::{ExprId, Expression};
 // ============================================================================
 
 /// global value: `global #id symbol := init`, its value computed once
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Global {
     /// the id of its definition in `tir`
     pub id: ExprId,

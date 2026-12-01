@@ -14,7 +14,7 @@ use pretty::RcDoc;
 
 /// `name : ty := body`, as `kir::ExprDef`, its body always there; its type
 /// is the one of `body`, given as `ty` if it is compatible
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExprDef {
     id: ExprId,
     /// defined name, written or fresh, its span the one of the definition

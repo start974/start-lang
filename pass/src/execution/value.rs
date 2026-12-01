@@ -85,6 +85,9 @@ impl From<&lir::Constant> for Value {
             lir::Constant::U64(n) => Self::U64(*n),
             lir::Constant::U128(n) => Self::U128(n.clone()),
             lir::Constant::Usize(n) => Self::Usize(*n),
+            lir::Constant::F32(_) | lir::Constant::F64(_) => {
+                todo!("vm: a floating-point number")
+            }
             lir::Constant::Bool(b) => Self::Bool(*b),
             lir::Constant::Character(c) => Self::Char(*c),
         }

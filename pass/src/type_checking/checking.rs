@@ -123,9 +123,9 @@ impl TypeChecking for &kir::ExprDef {
     }
 }
 
-/// the constant with its type: an integer has its own (the suffix, or the
-/// type the inference gave); a number without one has none, the inference
-/// failed and its error is reported
+/// the constant with its type: a number has its own (the suffix, or the type
+/// the inference gave); one without is a bug of the caller: the inference comes
+/// before the type checking, and its errors stop it
 impl TypeChecking for &kir::Node<kir::Constant> {
     type Output = tir::Node<tir::Constant>;
 
@@ -133,8 +133,9 @@ impl TypeChecking for &kir::Node<kir::Constant> {
         use kir::Constant as K;
         use tir::Constant as T;
         let value = match &self.value {
-            // no type: the inference failed, its error is reported
-            K::Number(_) | K::Decimal(_) => return Err(reported()),
+            K::Number(_) | K::Decimal(_) => {
+                panic!("a number is typed by the inference, which comes before the type checking")
+            }
             K::Bool(b) => T::Bool(*b),
             K::Character(c) => T::Character(*c),
             K::I8(n) => T::I8(*n),
@@ -149,7 +150,8 @@ impl TypeChecking for &kir::Node<kir::Constant> {
             K::U64(n) => T::U64(*n),
             K::U128(n) => T::U128(n.clone()),
             K::Usize(n) => T::Usize(*n),
-            K::F32(_) | K::F64(_) => todo!("type_checking: a floating-point number"),
+            K::F32(n) => T::F32(*n),
+            K::F64(n) => T::F64(*n),
         };
         Ok(tir::Node {
             value,
