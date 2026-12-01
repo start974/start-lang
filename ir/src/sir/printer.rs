@@ -6,13 +6,13 @@
 
 use crate::builtin::{Float, Integer};
 use crate::printer::DocBuilder;
-use crate::token::printer::character;
+use crate::token::printer::character as written;
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
 use std::borrow::Cow;
 
-pub use crate::printer::{Plain, Pretty, Printer};
+pub use crate::printer::{Pretty, Printer};
 
 /// what a piece of `sir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,104 +37,76 @@ pub enum Ann {
 
 pub type Doc<'a> = RcDoc<'a, Ann>;
 
+/// no look: each piece as is (`Printer::string_of`, …)
+pub type Plain = crate::printer::Plain<Ann>;
+
+/// the `Plain` printer of this IR
+#[allow(non_upper_case_globals)]
+pub const Plain: Plain = crate::printer::Plain::new();
+
 // ============================================================================
-// One method by annotation: what it takes, the document it builds
+// One function by annotation: what it takes, the document it builds
 // ============================================================================
 
-/// a builder of `sir`: a method by annotation, each takes what the piece is
-/// and builds its document
-pub trait Builder: DocBuilder<Ann> {
-    /// the keyword `def`
-    fn def_keyword<'a>(&self) -> Doc<'a> {
-        Self::text("def").annotate(Ann::Keyword)
-    }
-
-    /// the keyword `type`
-    fn type_keyword<'a>(&self) -> Doc<'a> {
-        Self::text("type").annotate(Ann::Keyword)
-    }
-
-    /// the keyword `eval`
-    fn eval_keyword<'a>(&self) -> Doc<'a> {
-        Self::text("eval").annotate(Ann::Keyword)
-    }
-
-    /// the keyword `typeof`
-    fn typeof_keyword<'a>(&self) -> Doc<'a> {
-        Self::text("typeof").annotate(Ann::Keyword)
-    }
-
-    /// the keyword `help`
-    fn help_keyword<'a>(&self) -> Doc<'a> {
-        Self::text("help").annotate(Ann::Keyword)
-    }
-
-    /// the opening parenthesis
-    fn left_paren<'a>(&self) -> Doc<'a> {
-        Self::text("(").annotate(Ann::Operator)
-    }
-
-    /// the closing parenthesis
-    fn right_paren<'a>(&self) -> Doc<'a> {
-        Self::text(")").annotate(Ann::Operator)
-    }
-
-    /// `:`, before a type
-    fn colon<'a>(&self) -> Doc<'a> {
-        Self::text(":").annotate(Ann::Operator)
-    }
-
-    /// `:=`, before a definition
-    fn define<'a>(&self) -> Doc<'a> {
-        Self::text(":=").annotate(Ann::Operator)
-    }
-
-    /// the name defined
-    fn definition_variable<'a>(&self, text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-        Self::text(text).annotate(Ann::DefinitionVariable)
-    }
-
-    /// a use in an expression
-    fn expression_variable<'a>(&self, text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-        Self::text(text).annotate(Ann::ExpressionVariable)
-    }
-
-    /// a type name: defined and used
-    fn type_variable<'a>(&self, text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-        Self::text(text).annotate(Ann::TypeVariable)
-    }
-
-    /// a builtin type
-    fn type_builtin<'a>(&self, text: impl Into<Cow<'a, str>>) -> Doc<'a> {
-        Self::text(text).annotate(Ann::TypeBuiltin)
-    }
-
-    /// a character as written (`'a'`)
-    fn character<'a>(&self, c: char) -> Doc<'a> {
-        Self::text(character(c)).annotate(Ann::Character)
-    }
-
-    /// `true` or `false`
-    fn boolean<'a>(&self, value: bool) -> Doc<'a> {
-        Self::text(value.to_string()).annotate(Ann::Boolean)
-    }
-
-    /// a number, its digits as the builder wants them, then its suffix
-    fn number<'a>(&self, value: &BigUint, suffix: Option<Integer>) -> Doc<'a> {
-        let suffix = suffix.map_or("", Integer::source_name);
-        self.integer(&BigInt::from(value.clone()))
-            .append(Self::text(suffix))
-            .annotate(Ann::Number)
-    }
-
-    /// a floating-point number, its digits as the builder wants them, then
-    /// its suffix
-    fn float<'a>(&self, value: &BigDecimal, suffix: Option<Float>) -> Doc<'a> {
-        let suffix = suffix.map_or("", Float::source_name);
-        self.decimal(value)
-            .append(Self::text(suffix))
-            .annotate(Ann::Decimal)
-    }
+/// a keyword: `def`, `type`, `eval`, `typeof`, `help`
+pub fn keyword<'a>(text: &'static str) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Keyword)
 }
 
-impl<B> Builder for B where B: DocBuilder<Ann> {}
+/// an operator or a delimiter: `:=`, `:`, `(`, `)`
+pub fn operator<'a>(text: &'static str) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Operator)
+}
+
+/// the name defined
+pub fn definition_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::DefinitionVariable)
+}
+
+/// a use in an expression
+pub fn expression_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::ExpressionVariable)
+}
+
+/// a type name: defined and used
+pub fn type_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::TypeVariable)
+}
+
+/// a builtin type
+pub fn type_builtin<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::TypeBuiltin)
+}
+
+/// a character as written (`'a'`)
+pub fn character<'a>(c: char) -> Doc<'a> {
+    RcDoc::text(written(c)).annotate(Ann::Character)
+}
+
+/// `true` or `false`
+pub fn boolean<'a>(value: bool) -> Doc<'a> {
+    RcDoc::text(value.to_string()).annotate(Ann::Boolean)
+}
+
+/// a number, its digits as the builder `b` wants them, then its suffix
+pub fn number<'a, B>(b: &B, value: &BigUint, suffix: Option<Integer>) -> Doc<'a>
+where
+    B: DocBuilder<Annot = Ann>,
+{
+    let suffix = suffix.map_or("", Integer::source_name);
+    b.integer(&BigInt::from(value.clone()))
+        .append(RcDoc::text(suffix))
+        .annotate(Ann::Number)
+}
+
+/// a floating-point number, its digits as the builder `b` wants them, then
+/// its suffix
+pub fn decimal<'a, B>(b: &B, value: &BigDecimal, suffix: Option<Float>) -> Doc<'a>
+where
+    B: DocBuilder<Annot = Ann>,
+{
+    let suffix = suffix.map_or("", Float::source_name);
+    b.decimal(value)
+        .append(RcDoc::text(suffix))
+        .annotate(Ann::Decimal)
+}

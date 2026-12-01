@@ -2,6 +2,10 @@
 //! of blocks and inlines; read by the lowering (`pir` → `sir`), kept by `kir`
 //! and `tir`.
 
+use crate::printer::DocBuilder;
+use crate::sir::printer::{Ann, Pretty};
+use pretty::RcDoc;
+
 /// documentation of a definition or a module: its markdown blocks, in order;
 /// empty when there is none
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -140,5 +144,40 @@ impl std::fmt::Display for Inline {
             Inline::SoftBreak => writeln!(f),
             Inline::HardBreak => writeln!(f, "\\"),
         }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl Documentation {
+    /// `(** markdown *)`, a line of the markdown on a line of its own; `(***)`
+    /// when empty; annotated by `ann` (shared with `kir` and `tir`)
+    pub fn doc_comment<'a, Annot>(&'a self, ann: Annot) -> RcDoc<'a, Annot>
+    where
+        Annot: Copy + 'static,
+    {
+        if self.is_empty() {
+            return RcDoc::text("(***)").annotate(ann);
+        }
+        let lines = self
+            .lines()
+            .into_iter()
+            .map(|line| RcDoc::text(line).annotate(ann));
+        RcDoc::text("(** ")
+            .annotate(ann)
+            .append(RcDoc::intersperse(lines, RcDoc::hardline()))
+            .append(RcDoc::text(" *)").annotate(ann))
+            .annotate(ann)
+    }
+}
+
+impl<Builder> Pretty<Builder> for Documentation
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        self.doc_comment(Ann::Documentation)
     }
 }

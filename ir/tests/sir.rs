@@ -189,3 +189,14 @@ fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
     });
     assert_eq!(Plain.string_of(&whole), "1000.0");
 }
+
+#[test]
+fn documentation_empty_closed() {
+    assert_eq!(Plain.string_of(&Documentation::default()), "(***)");
+}
+
+#[test]
+fn documentation_each_line_on_a_line() {
+    let doc = Documentation::from(vec!["a".to_string(), "b".to_string()]);
+    assert_eq!(Plain.string_of(&doc), "(** a\nb *)");
+}

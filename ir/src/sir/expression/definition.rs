@@ -1,5 +1,5 @@
 use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Builder as _, Pretty};
+use crate::sir::printer::{Ann, Pretty, operator};
 use crate::sir::{Documentation, Expression, Pattern, Type};
 use pretty::RcDoc;
 
@@ -23,14 +23,12 @@ pub struct ExpressionDefinition {
 /// `pattern : T := body`
 impl<Builder> Pretty<Builder> for ExpressionDefinition
 where
-    Builder: DocBuilder<Ann>,
+    Builder: DocBuilder<Annot = Ann>,
 {
-    type Ann = Ann;
-
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
         let ty = match &self.ty {
             Some(ty) => Builder::line()
-                .append(Builder::operator(":"))
+                .append(operator(":"))
                 .append(Builder::space())
                 .append(ty.pretty(b))
                 .nest(4)
@@ -41,7 +39,7 @@ where
             .pretty(b)
             .append(ty)
             .append(Builder::space())
-            .append(Builder::operator(":="))
+            .append(operator(":="))
             .append(Builder::line().append(self.body.pretty(b).group()).nest(2))
     }
 }

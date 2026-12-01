@@ -1,5 +1,5 @@
 use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Builder as _, Pretty};
+use crate::sir::printer::{Ann, Pretty, operator, type_variable};
 use crate::sir::{Documentation, Node, ty};
 use pretty::RcDoc;
 
@@ -22,14 +22,12 @@ pub struct TypeDefinition {
 /// `N := T`
 impl<Builder> Pretty<Builder> for TypeDefinition
 where
-    Builder: DocBuilder<Ann>,
+    Builder: DocBuilder<Annot = Ann>,
 {
-    type Ann = Ann;
-
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
-        Builder::type_variable(self.name.value.as_str())
+        type_variable(self.name.value.as_str())
             .append(Builder::space())
-            .append(Builder::operator(":="))
+            .append(operator(":="))
             .append(
                 Builder::softline()
                     .append(self.ty.pretty(b).group())

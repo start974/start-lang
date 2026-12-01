@@ -1,5 +1,8 @@
 use crate::location::SourceId;
+use crate::printer::DocBuilder;
+use crate::sir::printer::{Ann, Pretty};
 use crate::sir::{Command, Definition, Documentation};
+use pretty::RcDoc;
 
 // ============================================================================
 // File
@@ -23,4 +26,34 @@ pub struct File {
     /// the first `(** … *)` of the file, followed by a blank line
     pub module_doc: Option<Documentation>,
     pub content: Content,
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// the module documentation and a blank line, then its definitions or its
+/// commands, one per line
+impl<Builder> Pretty<Builder> for File
+where
+    Builder: DocBuilder<Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let module_doc = match &self.module_doc {
+            Some(doc) => doc
+                .pretty(b)
+                .append(Builder::hardline())
+                .append(Builder::hardline()),
+            None => Builder::nil(),
+        };
+        let items = match &self.content {
+            Content::Code(defs) => {
+                RcDoc::intersperse(defs.iter().map(|x| x.pretty(b)), Builder::hardline())
+            }
+            Content::Sandbox(cmds) => {
+                RcDoc::intersperse(cmds.iter().map(|x| x.pretty(b)), Builder::hardline())
+            }
+        };
+        module_doc.append(items)
+    }
 }

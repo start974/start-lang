@@ -8,15 +8,24 @@ use ariadne::Cache;
 use diagnostic::Diagnostic;
 use diagnostic::printer::{ErrorPrinter, Sources};
 use ir::location::SourceId;
+use ir::printer::DocBuilder;
+use ir::printer::WithAux;
 use ir::tir::Typed as _;
 use ir::token::printer::{Pretty as IrPretty, Printer as IrPrinter};
 use ir::value::Values;
 use ir::{kir, lir, pir, sir, tir};
 use std::fmt;
+use std::marker::PhantomData;
 
 pub struct Printer {
     /// the width the IRs are laid out at
     width: usize,
+    /// the digits of the numbers by groups of this size
+    grouping: usize,
+    /// the most digits before the point of a floating-point number written in
+    /// full, the most zeros after it
+    positive_exponent: usize,
+    negative_exponent: usize,
     /// look of the tokens
     token_theme: theme::token::Theme,
     /// look of `pir`
@@ -41,6 +50,11 @@ impl Printer {
     pub fn new() -> Self {
         Self {
             width: 80,
+            grouping: 3,
+            // those of Rust: `9900000000000000.0` but `1.0e16`, `0.0001` but
+            // `9.0e-5`
+            positive_exponent: 16,
+            negative_exponent: 3,
             token_theme: theme::token::Theme::colored(),
             pir_theme: theme::pir::Theme::colored(),
             sir_theme: theme::sir::Theme::colored(),
@@ -51,6 +65,14 @@ impl Printer {
             code: 0,
             sources: Sources::default(),
         }
+    }
+
+    /// the printer for the IR of the annotations `A`
+    pub fn look<A>(&self) -> Look<'_, A>
+    where
+        A: Themed,
+    {
+        Look::new(self)
     }
 
     /// exit code so far
@@ -79,10 +101,10 @@ impl Printer {
 
     /// print the IR `x` on stdout if `debug` (`--debug`): the tokens, `pir`,
     /// `sir`, `kir`, `tir` or `lir`, in the look of its theme
-    pub fn debug_ir<P>(&self, debug: bool, x: &P)
+    pub fn debug_ir<'p, A, P>(&'p self, debug: bool, x: &P)
     where
-        Self: IrPrinter<P::Ann>,
-        P: IrPretty,
+        A: Themed,
+        P: IrPretty<Look<'p, A>>,
     {
         if debug {
             self.println(x);
@@ -91,13 +113,31 @@ impl Printer {
 
     /// as `debug_ir`, `value` printed with the `names` of its definitions:
     /// `kir`, `tir`
-    pub fn debug_in<T, N>(&self, debug: bool, value: &T, names: &N)
+    pub fn debug_in<'p, 'n, A, T, N>(&'p self, debug: bool, value: &'n T, names: &'n N)
     where
-        Self: IrPrinter<T::Ann>,
-        T: kir::printer::PrettyIn,
+        A: Themed,
+        T: for<'b> IrPretty<WithAux<&'b Look<'p, A>, &'n N>, &'n N>,
         N: kir::Names + ?Sized,
     {
         self.debug_ir(debug, &kir::printer::In { value, names });
+    }
+
+    /// the text of `x`, in the look of the theme of its IR
+    pub fn string_of<'p, A, P>(&'p self, x: &P) -> String
+    where
+        A: Themed,
+        P: IrPretty<Look<'p, A>>,
+    {
+        Look::new(self).string_of(x)
+    }
+
+    /// `x` on stdout, then a newline, in the look of the theme of its IR
+    pub fn println<'p, A, P>(&'p self, x: &P)
+    where
+        A: Themed,
+        P: IrPretty<Look<'p, A>>,
+    {
+        Look::new(self).println(x);
     }
 
     /// text of an error, with its place in the source, read in the cache
@@ -131,74 +171,81 @@ impl Printer {
     }
 }
 
-/// the tokens, at the width of the printer, in the look of their theme
-impl IrPrinter<ir::token::printer::Ann> for Printer {
-    fn width(&self) -> usize {
-        self.width
-    }
+/// what has a look in a theme of the printer: the annotations of an IR
+pub trait Themed: Copy + 'static {
+    /// write `text` in the look `self` has in the theme of its IR
+    fn write(&self, printer: &Printer, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
+}
 
-    fn write(
-        &self,
-        ann: &ir::token::printer::Ann,
-        text: &str,
-        out: &mut impl fmt::Write,
-    ) -> fmt::Result {
-        self.token_theme.write(ann, text, out)
+macro_rules! themed {
+    ($($ann:ty => $theme:ident),* $(,)?) => {$(
+        impl Themed for $ann {
+            fn write(&self, printer: &Printer, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+                printer.$theme.write(self, text, out)
+            }
+        }
+    )*};
+}
+
+themed! {
+    ir::token::printer::Ann => token_theme,
+    pir::printer::Ann => pir_theme,
+    sir::printer::Ann => sir_theme,
+    kir::printer::Ann => kir_theme,
+    tir::printer::Ann => tir_theme,
+    lir::printer::Ann => lir_theme,
+}
+
+/// the printer, for the IR of the annotations `Annot`: it builds its documents,
+/// says how it wants the numbers written, lays them out at its width and
+/// writes them in the look of the theme of the IR
+pub struct Look<'p, Annot> {
+    printer: &'p Printer,
+    annot: PhantomData<fn(Annot)>,
+}
+
+impl<'p, Annot> Look<'p, Annot> {
+    pub(crate) fn new(printer: &'p Printer) -> Look<'p, Annot> {
+        Look {
+            printer,
+            annot: PhantomData,
+        }
     }
 }
 
-/// `pir`, as the tokens
-impl IrPrinter<pir::printer::Ann> for Printer {
-    fn width(&self) -> usize {
-        self.width
+impl<Annot> DocBuilder for Look<'_, Annot>
+where
+    Annot: Themed,
+{
+    type Annot = Annot;
+
+    fn aux(&self) -> &() {
+        &()
     }
 
-    fn write(&self, ann: &pir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        self.pir_theme.write(ann, text, out)
-    }
-}
-
-/// `sir`, as the tokens
-impl IrPrinter<sir::printer::Ann> for Printer {
-    fn width(&self) -> usize {
-        self.width
+    fn grouping(&self) -> usize {
+        self.printer.grouping
     }
 
-    fn write(&self, ann: &sir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        self.sir_theme.write(ann, text, out)
-    }
-}
-
-/// `kir`, as the tokens
-impl IrPrinter<kir::printer::Ann> for Printer {
-    fn width(&self) -> usize {
-        self.width
+    fn positive_exponent(&self) -> usize {
+        self.printer.positive_exponent
     }
 
-    fn write(&self, ann: &kir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        self.kir_theme.write(ann, text, out)
+    fn negative_exponent(&self) -> usize {
+        self.printer.negative_exponent
     }
 }
 
-/// `tir`, as the tokens
-impl IrPrinter<tir::printer::Ann> for Printer {
+impl<Annot> IrPrinter for Look<'_, Annot>
+where
+    Annot: Themed,
+{
     fn width(&self) -> usize {
-        self.width
+        self.printer.width
     }
 
-    fn write(&self, ann: &tir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        self.tir_theme.write(ann, text, out)
-    }
-}
-
-/// `lir`, as the tokens
-impl IrPrinter<lir::printer::Ann> for Printer {
-    fn width(&self) -> usize {
-        self.width
-    }
-
-    fn write(&self, ann: &lir::printer::Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        self.lir_theme.write(ann, text, out)
+    fn write(&self, ann: &Annot, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        ann.write(self.printer, text, out)
     }
 }
 

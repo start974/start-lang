@@ -4,7 +4,8 @@
 
 use super::position_memo::PositionMemo;
 use ir::location::{Span, Spanned as _};
-use ir::tir::printer::{Plain, Pretty, Printer as _};
+use ir::printer::Plain;
+use ir::tir::printer::{Pretty, Printer as _};
 use ir::{kir, tir};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
 
@@ -155,11 +156,12 @@ impl Document {
 }
 
 /// the text of a help, without color
-fn help<P>(help: &P) -> String
+fn help<A, P>(help: &P) -> String
 where
-    P: Pretty,
+    A: Copy + 'static,
+    P: Pretty<Plain<A>>,
 {
-    Plain.string_of(help)
+    Plain::new().string_of(help)
 }
 
 #[cfg(test)]

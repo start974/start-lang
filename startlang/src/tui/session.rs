@@ -9,6 +9,7 @@ use diagnostic::ResultErrors as _;
 use ir::location::FileKind;
 use ir::location::{SourceId, Spanned as _};
 use ir::pir::printer::Printer as _;
+use ir::printer::DocBuilder;
 use ir::tir::printer::{Ann, Doc, Pretty as _};
 use ir::tir::{Named as _, Typed as _};
 use ir::value::Values;
@@ -148,14 +149,13 @@ impl Session {
             tir::Command::DefineType(_) => return None,
             tir::Command::DefineExpr(id) => {
                 let def = &tir[*id];
-                self.render(typed(
-                    Doc::text(def.name()).annotate(Ann::DefinitionVariable),
-                    &def.ty(),
-                ))
+                let name = Doc::text(def.name()).annotate(Ann::DefinitionVariable);
+                self.render(typed(&self.printer.look::<Ann>(), name, &def.ty()))
             }
             tir::Command::Eval(id) => {
                 let value = values.get(*id);
-                self.render(typed(value.pretty(), &tir[*id].ty()))
+                let look = self.printer.look::<Ann>();
+                self.render(typed(&look, value.pretty(&look), &tir[*id].ty()))
             }
             tir::Command::TypeOf(id) => self.printer.string_of(&tir[*id].ty()),
             tir::Command::HelpExpr(var) => self.printer.string_of(&kir::ExprHelp {
@@ -174,6 +174,7 @@ impl Session {
     fn render(&self, doc: Doc<'_>) -> String {
         let mut text = String::new();
         self.printer
+            .look::<Ann>()
             .render(&doc, &mut text)
             .expect("writing to a String cannot fail");
         text
@@ -200,11 +201,14 @@ impl Session {
 }
 
 /// `doc : ty`
-fn typed<'a>(doc: Doc<'a>, ty: &'a tir::Type) -> Doc<'a> {
+fn typed<'a, B>(b: &B, doc: Doc<'a>, ty: &'a tir::Type) -> Doc<'a>
+where
+    B: DocBuilder<Annot = Ann>,
+{
     doc.append(Doc::space())
         .append(Doc::text(":").annotate(Ann::Operator))
         .append(Doc::space())
-        .append(ty.pretty())
+        .append(ty.pretty(b))
 }
 
 #[cfg(test)]

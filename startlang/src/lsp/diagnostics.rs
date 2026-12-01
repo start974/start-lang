@@ -102,7 +102,7 @@ pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
 /// information diagnostic: `doc` at `span`
 fn info<P>(position_memo: &mut PositionMemo, span: Span, doc: &P) -> Diagnostic
 where
-    P: Pretty,
+    P: Pretty<IrPlain>,
 {
     Diagnostic {
         range: position_memo.range(&span),

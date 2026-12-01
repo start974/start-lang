@@ -1,6 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Builder as _, Pretty};
+use crate::sir::printer::{Ann, Pretty, expression_variable, operator};
 use crate::sir::{Constant, Node, Type};
 use pretty::RcDoc;
 
@@ -44,21 +44,19 @@ impl Spanned for Expression {
 /// `e : T` between parentheses: `sir` keeps no parentheses, they are put back
 impl<Builder> Pretty<Builder> for Expression
 where
-    Builder: DocBuilder<Ann>,
+    Builder: DocBuilder<Annot = Ann>,
 {
-    type Ann = Ann;
-
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
         match self {
-            Expression::Variable(var) => Builder::expression_variable(var.value.as_str()),
+            Expression::Variable(var) => expression_variable(var.value.as_str()),
             Expression::Constant(c) => c.value.pretty(b),
-            Expression::Typed { expr, ty } => Builder::operator("(")
+            Expression::Typed { expr, ty } => operator("(")
                 .append(expr.pretty(b))
                 .append(Builder::space())
-                .append(Builder::operator(":"))
+                .append(operator(":"))
                 .append(Builder::space())
                 .append(ty.pretty(b))
-                .append(Builder::operator(")")),
+                .append(operator(")")),
         }
     }
 }
