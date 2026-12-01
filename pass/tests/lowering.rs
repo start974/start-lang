@@ -354,6 +354,20 @@ fn a_number_is_checked_against_its_suffix() {
 }
 
 #[test]
+fn a_decimal_is_checked_against_its_suffix() {
+    let codes = |src: &str| {
+        let errors: Vec<_> = lowered(FileKind::Sandbox, src).into();
+        errors.iter().map(|err| err.code()).collect::<Vec<_>>()
+    };
+    for src in ["#eval 1.5e38f32", "#eval 1.5e39f64", "#eval 1.5e400"] {
+        assert_eq!(codes(src), [], "{src}");
+    }
+    for src in ["#eval 1.5e39f32", "#eval 1.5e400f64"] {
+        assert_eq!(codes(src), [5], "{src}");
+    }
+}
+
+#[test]
 fn a_number_out_of_its_suffix_is_kept() {
     assert_eq!(printed_with_errors("#eval 256u8"), "eval 256u8");
     assert_eq!(printed_with_errors("#eval 200i8"), "eval 200i8");

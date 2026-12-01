@@ -68,6 +68,7 @@ The commands checked against the kind of the file, and what the lowering does no
 |-----|-------|-----|
 | [LOW-002](./errors/LOW-002.md) | Command outside a sandbox | A command (`#eval`, `#check`, `#help`) in a file of code: a `.scod` holds definitions only. |
 | [LOW-004](./errors/LOW-004.md) | Number out of range | A number with a suffix that does not fit its type (`256u8`, `-5u8`): the number is kept. |
+| [LOW-005](./errors/LOW-005.md) | Decimal number out of range | A number with a point and a suffix that is infinite in its type (`1.5e39f32`): the number is kept. |
 
 ## RES — Resolution
 

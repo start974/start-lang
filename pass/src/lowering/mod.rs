@@ -17,7 +17,7 @@ mod error;
 mod lowerer;
 mod markdown;
 
-pub use error::{CommandOutsideASandbox, Error, OutOfRange};
+pub use error::{CommandOutsideASandbox, DecimalOutOfRange, Error, OutOfRange};
 
 use diagnostic::Partial;
 use ir::sir;

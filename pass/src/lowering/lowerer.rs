@@ -1,11 +1,11 @@
-use super::error::{CommandOutsideASandbox, OutOfRange};
+use super::error::{CommandOutsideASandbox, DecimalOutOfRange, OutOfRange};
 use super::{Error, Lowering};
 use diagnostic::Partial;
 use ir::builtin::Integer;
 use ir::location::{FileKind, Span, Spanned};
 use ir::sir::Node;
 use ir::token::{Token, Trivia};
-use ir::{pir, sir};
+use ir::{kir, pir, sir};
 use num_bigint::BigInt;
 
 /// its documentation and every command, in source order; in a file of code, a
@@ -175,6 +175,13 @@ fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
         sir::Constant::Number(sir::Number { value, suffix }) => {
             check(&BigInt::from(value.clone()), *suffix, node.span).map(|()| node)
         }
+        sir::Constant::Decimal(sir::Decimal {
+            value,
+            suffix: Some(ty),
+        }) if kir::Constant::decimal(value, *ty).is_none() => Partial::err(
+            Error::DecimalOutOfRange(DecimalOutOfRange::new(value.clone(), *ty, node.span)),
+        )
+        .map(|()| node),
         _ => Partial::ok(node),
     }
 }
