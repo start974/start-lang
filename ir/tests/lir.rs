@@ -1,15 +1,15 @@
 //! `lir`: the printing of a module, its constants
 
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
-use ir::lir::printer::{Plain, Pretty, Printer as _};
+use ir::lir::printer::{PLAIN, Plain, Pretty, Printer as _};
 use ir::lir::{Constant, Expression, Global, Module, Output};
 use ir::location::SourceId;
 
 fn printed<P>(x: &P) -> String
 where
-    P: Pretty,
+    P: Pretty<Plain>,
 {
-    Plain.string_of(x)
+    PLAIN.string_of(x)
 }
 
 #[test]

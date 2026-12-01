@@ -4,11 +4,10 @@
 //! annotated with what each piece is (`Ann`); a `Printer` lays it out and
 //! gives each annotation its look.
 
-use crate::lir::{Constant, Expression, Global, Module, Output};
-use crate::token::printer::character;
 use pretty::RcDoc;
+use std::borrow::Cow;
 
-pub use crate::printer::{Plain, Pretty, Printer, item, section};
+pub use crate::printer::{Pretty, Printer};
 
 /// what a piece of `lir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +19,8 @@ pub enum Ann {
     /// a global used in an expression
     ExpressionVariable,
     Number,
+    /// a floating-point number
+    Decimal,
     Character,
     Boolean,
     /// the symbol of a global `(* a *)`, the title of a section
@@ -28,91 +29,37 @@ pub enum Ann {
 
 pub type Doc<'a> = RcDoc<'a, Ann>;
 
-/// `text` annotated by `ann`
-fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
-    Doc::text(text).annotate(ann)
+/// no look: each piece as is (`Printer::string_of`, …)
+pub type Plain = crate::printer::Plain<Ann>;
+
+/// the `Plain` printer of `lir`
+pub const PLAIN: Plain = crate::printer::Plain::new();
+
+// ============================================================================
+// One function by annotation: what it takes, the document it builds
+// ============================================================================
+
+/// a keyword: `global`, `eval`
+pub fn keyword<'a>(text: &'static str) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Keyword)
 }
 
-impl Pretty for Constant {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        match self {
-            Constant::I8(n) => text(n.to_string(), Ann::Number),
-            Constant::I16(n) => text(n.to_string(), Ann::Number),
-            Constant::I32(n) => text(n.to_string(), Ann::Number),
-            Constant::I64(n) => text(n.to_string(), Ann::Number),
-            Constant::I128(n) => text(n.to_string(), Ann::Number),
-            Constant::Isize(n) => text(n.to_string(), Ann::Number),
-            Constant::U8(n) => text(n.to_string(), Ann::Number),
-            Constant::U16(n) => text(n.to_string(), Ann::Number),
-            Constant::U32(n) => text(n.to_string(), Ann::Number),
-            Constant::U64(n) => text(n.to_string(), Ann::Number),
-            Constant::U128(n) => text(n.to_string(), Ann::Number),
-            Constant::Usize(n) => text(n.to_string(), Ann::Number),
-            Constant::F32(n) => text(format!("{n:?}"), Ann::Number),
-            Constant::F64(n) => text(format!("{n:?}"), Ann::Number),
-            Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-            Constant::Character(c) => text(character(*c), Ann::Character),
-        }
-    }
+/// an operator: `:=`
+pub fn operator<'a>(text: &'static str) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Operator)
 }
 
-impl Pretty for Expression {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        match self {
-            Expression::Constant(c) => c.pretty(),
-            Expression::Global(id) => text(format!("#{id}"), Ann::ExpressionVariable),
-        }
-    }
+/// the global defined, the value made: `#0.0`
+pub fn definition_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::DefinitionVariable)
 }
 
-/// an item: `global #id (* symbol *) := init`
-impl Pretty for Global {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        let content = text(format!("#{}", self.id), Ann::DefinitionVariable)
-            .append(Doc::space())
-            .append(text(format!("(* {} *)", self.symbol), Ann::Comment))
-            .append(Doc::space())
-            .append(text(":=", Ann::Operator))
-            .append(Doc::line().append(self.init.pretty()).nest(2));
-        item(None, text("global", Ann::Keyword), content)
-    }
+/// a global used in an expression
+pub fn expression_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::ExpressionVariable)
 }
 
-/// an item: `eval #id := expr`
-impl Pretty for Output {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        let content = text(format!("#{}", self.id), Ann::DefinitionVariable)
-            .append(Doc::space())
-            .append(text(":=", Ann::Operator))
-            .append(Doc::line().append(self.expr.pretty()).nest(2));
-        item(None, text("eval", Ann::Keyword), content)
-    }
-}
-
-/// its sections `definitions` and `main`, a blank line between them
-impl Pretty for Module {
-    type Ann = Ann;
-
-    fn pretty(&self) -> Doc<'_> {
-        section(
-            "definitions",
-            Ann::Comment,
-            self.globals.iter().map(Pretty::pretty),
-        )
-        .append(Doc::hardline())
-        .append(Doc::hardline())
-        .append(section(
-            "main",
-            Ann::Comment,
-            self.main.iter().map(Pretty::pretty),
-        ))
-    }
+/// the symbol of a global, the title of a section
+pub fn comment<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Comment)
 }
