@@ -173,63 +173,10 @@ fn check(value: &BigInt, ty: Option<Integer>, span: Span) -> Partial<(), Error> 
 fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
     match &node.value {
         sir::Constant::Number(sir::Number { value, suffix }) => {
-            check(value, *suffix, node.span).map(|()| node)
+            check(&BigInt::from(value.clone()), *suffix, node.span).map(|()| node)
         }
         _ => Partial::ok(node),
     }
-}
-
-/// the operand of a minus: a number is not checked yet, the minus may bring it
-/// back into its type (`-128i8`)
-fn operand(expr: &pir::Expression) -> Partial<sir::Expression, Error> {
-    match expr {
-        pir::Expression::Constant(c) => c.lower().map(sir::Expression::Constant),
-        pir::Expression::Paren(paren) => operand(&paren.inner),
-        expr => expr.lower(),
-    }
-}
-
-/// `op operand` lowered, at `span`: `sir` has no operator, a `-` on a number is
-/// the negative number, checked against its suffix, or the negative decimal; on
-/// anything else it is not
-/// read yet (`todo!`)
-fn unary(
-    op: &pir::expression::UnOp,
-    operand: &pir::Expression,
-    span: Span,
-) -> Partial<sir::Expression, Error> {
-    self::operand(operand).and_then(|operand| match (op, operand) {
-        (
-            pir::expression::UnOp::Minus,
-            sir::Expression::Constant(Node {
-                value: sir::Constant::Number(sir::Number { value, suffix }),
-                ..
-            }),
-        ) => {
-            // the negative number is what is checked: `-128i8` fits `i8`
-            let value = -value;
-            check(&value, suffix, span).map(|()| {
-                sir::Expression::Constant(Node {
-                    value: sir::Constant::Number(sir::Number { value, suffix }),
-                    span,
-                })
-            })
-        }
-        (
-            pir::expression::UnOp::Minus,
-            sir::Expression::Constant(Node {
-                value: sir::Constant::Decimal(sir::Decimal { value, suffix }),
-                ..
-            }),
-        ) => Partial::ok(sir::Expression::Constant(Node {
-            value: sir::Constant::Decimal(sir::Decimal {
-                value: -value,
-                suffix,
-            }),
-            span,
-        })),
-        (pir::expression::UnOp::Minus, _) => todo!("lowering: the minus on anything but a number"),
-    })
 }
 
 /// the parentheses dropped, a use of a name not resolved
@@ -243,7 +190,6 @@ impl Lowering for pir::Expression {
                 c.lower().and_then(checked).map(sir::Expression::Constant)
             }
             pir::Expression::Paren(paren) => paren.inner.lower(),
-            pir::Expression::UnOp { op, expr } => unary(&op.value, expr, op.span() + expr.span()),
             pir::Expression::Typed { expr, ty: t, .. } => {
                 expr.lower().map(|inner| sir::Expression::Typed {
                     expr: Box::new(inner),

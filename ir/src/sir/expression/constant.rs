@@ -1,7 +1,7 @@
 use crate::builtin::{Float, Integer};
 use crate::token;
 use bigdecimal::BigDecimal;
-use num_bigint::BigInt;
+use num_bigint::BigUint;
 
 // ============================================================================
 // Literal
@@ -27,9 +27,9 @@ where
     }
 }
 
-/// a number: its value, and the type written after its digits, its suffix
-/// (`42u8`)
-pub type Number = Literal<BigInt, Integer>;
+/// a number: its value, not negative, and the type written after its digits,
+/// its suffix (`42u8`)
+pub type Number = Literal<BigUint, Integer>;
 
 /// a number with a point: its exact value, rounded once its type is known
 pub type Decimal = Literal<BigDecimal, Float>;
@@ -59,8 +59,8 @@ impl From<bool> for Constant {
 }
 
 /// a number without suffix
-impl From<BigInt> for Constant {
-    fn from(value: BigInt) -> Constant {
+impl From<BigUint> for Constant {
+    fn from(value: BigUint) -> Constant {
         Constant::Number(Number {
             value,
             suffix: None,

@@ -7,6 +7,7 @@ use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
+use num_bigint::BigInt;
 
 /// the scope of a use: the module being built, and the modules of the env
 struct Scope<'a> {
@@ -231,14 +232,18 @@ fn constant(constant: sir::Constant) -> kir::Constant {
         sir::Constant::Bool(b) => kir::Constant::Bool(b),
         // the `lowering` checked that it fits: a number that does not stays as
         // it is, its error is reported
+        // `kir` holds its numbers signed
         sir::Constant::Number(sir::Number {
             value,
             suffix: Some(ty),
-        }) => kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value)),
+        }) => {
+            let value = BigInt::from(value);
+            kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value))
+        }
         sir::Constant::Number(sir::Number {
             value,
             suffix: None,
-        }) => value.into(),
+        }) => BigInt::from(value).into(),
         sir::Constant::Decimal(_) => todo!("resolution: a decimal number"),
         sir::Constant::Character(c) => kir::Constant::Character(c),
     }

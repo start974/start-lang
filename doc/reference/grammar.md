@@ -144,7 +144,7 @@ NUMBER_F(D) := D ("_"* D)*
   written, its value is read once its type is known
 - `FLOAT_SUFFIX`: the type of a decimal number, written right after it (`1.5f32`)
 - `EXPONENT`: a power of ten, its sign is part of the token (`1.5e-3`); an `e`
-  without digit after it (`1.5e`, `1.5e-`) is no exponent: the `e` is the
+  without digit after it (`1.5e`) is no exponent: the `e` is the
   invalid character
 
 ```ebnf
@@ -156,8 +156,7 @@ FLOAT_SUFFIX := "f32" | "f64"
 ```
 
 A character that is no digit in a `DECIMAL`, or an `e` without digit after it,
-is an error (`LEX-006`) on that character: the token is kept (`1.5e-` is
-`1.5e` in error, then `-`).
+is an error (`LEX-006`) on that character: the token is kept.
 
 ### Character
 
@@ -246,7 +245,6 @@ expression@1 :=
 
 expression@0 :=
   "(" expression ")"
-| "-" expression@0
 | expression_variable
 | constant
 

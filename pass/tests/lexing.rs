@@ -652,7 +652,6 @@ fn a_decimal_with_an_invalid_character_is_one_error_and_one_token() {
         ("1.x", (2, 3)),
         ("1.5_", (3, 4)),
         ("1.5e", (3, 4)),
-        ("1.5e-", (3, 4)),
         ("1.5e2x", (5, 6)),
         ("1.5f16", (3, 4)),
         ("1.5f32x", (6, 7)),
@@ -688,14 +687,14 @@ fn the_floating_point_types_are_keywords() {
 
 #[test]
 fn an_exponent_without_digit_is_not_part_of_the_decimal() {
-    // `1.5e` is reported on its `e`; a sign after it is the symbol it is
+    // `1.5e` is reported on its `e`
     let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e-3").into();
     assert!(errors.is_empty());
     assert_eq!(
         tokens.into_iter().next().unwrap().value,
         decimal("1.5e-3", "0.0015", None)
     );
-    let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e-").into();
+    let (tokens, errors): (TokenStream, Vec<_>) = lexed("1.5e").into();
     assert_eq!(errors.len(), 1);
     assert_eq!(
         tokens.into_iter().next().unwrap().value,

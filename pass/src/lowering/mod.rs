@@ -7,8 +7,6 @@
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
-//! - a unary minus on a number is the negative number (`-5`, `-128i8`); on
-//!   anything else it is not read yet (`todo!`);
 //! - a number that does not fit the type of its suffix is an error (004), read
 //!   as the closest value of the type.
 //!

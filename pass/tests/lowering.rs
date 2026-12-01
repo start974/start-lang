@@ -9,7 +9,7 @@ use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::sir::printer::{Plain, Printer};
 use ir::token::DocComment;
 use ir::{pir, sir};
-use num_bigint::BigInt;
+use num_bigint::BigUint;
 use pass::lexing::Lexing as _;
 use pass::lowering::{Error, Lowering as _};
 use pass::parsing::Parsing as _;
@@ -88,7 +88,7 @@ fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
 
 /// the number `value` at `range`
 fn number(value: u8, range: Range<u32>) -> sir::Expression {
-    constant(BigInt::from(value).into(), range)
+    constant(BigUint::from(value).into(), range)
 }
 
 /// the boolean `value` at `range`
@@ -318,19 +318,6 @@ fn a_documentation_read_as_markdown_or_kept() {
 }
 
 #[test]
-fn a_minus_on_a_number_is_a_negative_number() {
-    assert_eq!(printed("#eval -5"), "eval -5");
-    assert_eq!(printed("#eval -128i8"), "eval -128i8");
-    // two minus are the number again, the span covers them all
-    let sir::Command::Eval(expr) = last("#eval --5") else {
-        panic!("not an eval")
-    };
-    assert_eq!(expr.span(), span(6..9));
-    assert!(matches!(expr, sir::Expression::Constant(c)
-        if c.value == sir::Constant::from(BigInt::from(5))));
-}
-
-#[test]
 fn a_decimal_keeps_its_exact_value_and_suffix() {
     assert_eq!(printed("#eval 1.5"), "eval 1.5");
     assert_eq!(printed("#eval 1_000.25e-3"), "eval 1.00025");
@@ -351,47 +338,17 @@ fn a_decimal_keeps_its_exact_value_and_suffix() {
 }
 
 #[test]
-fn a_minus_on_a_decimal_is_the_negative_decimal() {
-    assert_eq!(printed("#eval -1.5"), "eval -1.5");
-    assert_eq!(printed("#eval -(1.5f32)"), "eval -1.5f32");
-    // two minus are the decimal again, the span covers them all
-    assert_eq!(printed("#eval --1.5"), "eval 1.5");
-    let sir::Command::Eval(expr) = last("#eval --1.5") else {
-        panic!("not an eval")
-    };
-    assert_eq!(expr.span(), span(6..11));
-}
-
-#[test]
-#[should_panic(expected = "the minus on anything but a number")]
-fn a_minus_on_something_else_is_not_read_yet() {
-    let _ = lowered(FileKind::Sandbox, "#eval -a");
-}
-
-#[test]
 fn a_number_is_checked_against_its_suffix() {
     let codes = |src: &str| {
         let errors: Vec<_> = lowered(FileKind::Sandbox, src).into();
         errors.iter().map(|err| err.code()).collect::<Vec<_>>()
     };
-    // the largest and the smallest of the type fit, the minus brings 128 back
-    for src in [
-        "#eval 255u8",
-        "#eval 127i8",
-        "#eval -128i8",
-        "#eval -(128i8)",
-        "#eval 0x7FFF_FFFFi32",
-    ] {
+    // the largest of the type fits
+    for src in ["#eval 255u8", "#eval 127i8", "#eval 0x7FFF_FFFFi32"] {
         assert_eq!(codes(src), [], "{src}");
     }
-    // above the largest, below the smallest, a negative unsigned
-    for src in [
-        "#eval 256u8",
-        "#eval 128i8",
-        "#eval -129i8",
-        "#eval -5u8",
-        "#eval --128i8",
-    ] {
+    // above the largest
+    for src in ["#eval 256u8", "#eval 128i8"] {
         assert_eq!(codes(src), [4], "{src}");
     }
 }
@@ -399,8 +356,7 @@ fn a_number_is_checked_against_its_suffix() {
 #[test]
 fn a_number_out_of_its_suffix_is_kept() {
     assert_eq!(printed_with_errors("#eval 256u8"), "eval 256u8");
-    assert_eq!(printed_with_errors("#eval -5u8"), "eval -5u8");
-    assert_eq!(printed_with_errors("#eval -200i8"), "eval -200i8");
+    assert_eq!(printed_with_errors("#eval 200i8"), "eval 200i8");
 }
 
 /// `src` lowered with its errors, then printed

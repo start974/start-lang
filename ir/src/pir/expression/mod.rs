@@ -15,16 +15,6 @@ pub mod pattern;
 pub struct Colon;
 
 // ============================================================================
-// Unary operator
-// ============================================================================
-/// unary operator, written before its operand
-#[derive(Debug, Clone)]
-pub enum UnOp {
-    /// `-`
-    Minus,
-}
-
-// ============================================================================
 // Expression
 // ============================================================================
 
@@ -41,12 +31,6 @@ pub enum Expression {
     /// parenthesized expression
     Paren(Paren<Box<Expression>>),
 
-    /// unary operation: `-e`
-    UnOp {
-        op: Token<UnOp>,
-        expr: Box<Expression>,
-    },
-
     /// expression restricted to a type: `e : ty`
     Typed {
         expr: Box<Expression>,
@@ -61,7 +45,6 @@ impl Spanned for Expression {
             Expression::Variable(var) => var.span(),
             Expression::Constant(constant) => constant.span(),
             Expression::Paren(paren) => paren.span(),
-            Expression::UnOp { op, expr } => op.span() + expr.span(),
             Expression::Typed { expr, ty, .. } => expr.span() + ty.span(),
         }
     }

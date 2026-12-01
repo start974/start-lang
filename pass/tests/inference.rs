@@ -100,10 +100,10 @@ fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
         types(&forward("def a := 1u32\ndef b := 1\ndef c := 300")),
         [Some("u32".into()), Some("u8".into()), Some("u16".into())]
     );
-    // a negative number has the smallest signed type
+    // a suffix gives a signed type, no number is negative yet
     assert_eq!(
-        types(&forward("def a := -5\ndef b := -129\ndef c := -128i16")),
-        [Some("i8".into()), Some("i16".into()), Some("i16".into())]
+        types(&forward("def a := 5i8\ndef b := 200i16")),
+        [Some("i8".into()), Some("i16".into())]
     );
 }
 
@@ -111,25 +111,20 @@ fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
 fn a_number_no_type_holds_has_none() {
     let (module, errors): (_, Vec<_>) = resolved(
         "def a := 340282366920938463463374607431768211456\n\
-         def b := -170141183460469231731687303715884105729\n\
-         def c : u8 := 1",
+         def b : u8 := 1",
     )
     .infer(&Env::default())
     .into();
-    // INF-002 for `a` and `b`, which stay without a type; `c` keeps the one written
-    assert_eq!(
-        errors.iter().map(|err| err.code()).collect::<Vec<_>>(),
-        [2, 2]
-    );
-    assert_eq!(types(&module), [None, None, Some("u8".into())]);
+    // INF-002 for `a`, which stays without a type; `b` keeps the one written
+    assert_eq!(errors.iter().map(|err| err.code()).collect::<Vec<_>>(), [2]);
+    assert_eq!(types(&module), [None, Some("u8".into())]);
 }
 
 #[test]
 fn a_number_takes_the_type_written() {
-    // on a definition, behind a type definition, in `e : ty`, and a negative
-    // one in a signed type
+    // on a definition, behind a type definition, in `e : ty`, and in a signed type
     let module = forward(
-        "type N := u32\ndef a : N := 7\ndef b := (300 : u64)\ndef c : i8 := -128\ndef d : bool := 1",
+        "type N := u32\ndef a : N := 7\ndef b := (300 : u64)\ndef c : i8 := 127\ndef d : bool := 1",
     );
     assert_eq!(
         show(&module)
@@ -139,7 +134,7 @@ fn a_number_takes_the_type_written() {
         [
             "def a@0.0 : N@0.0 := 7u32",
             "def b@0.1 : u64 := (300u64 : u64)",
-            "def c@0.2 : i8 := -128i8",
+            "def c@0.2 : i8 := 127i8",
             // not an integer: the smallest type, the mismatch is for the checking
             "def d@0.3 : bool := 1u8",
         ]
@@ -149,7 +144,7 @@ fn a_number_takes_the_type_written() {
 #[test]
 fn a_number_out_of_the_type_written_has_none() {
     let (module, errors): (_, Vec<_>) =
-        resolved("def a : u8 := 256\ndef b : u8 := -1\ndef c : i8 := 127")
+        resolved("def a : u8 := 256\ndef b : i8 := 128\ndef c : i8 := 127")
             .infer(&Env::default())
             .into();
     assert_eq!(
@@ -158,7 +153,7 @@ fn a_number_out_of_the_type_written_has_none() {
     );
     assert_eq!(
         types(&module),
-        [Some("u8".into()), Some("u8".into()), Some("i8".into())]
+        [Some("u8".into()), Some("i8".into()), Some("i8".into())]
     );
 }
 

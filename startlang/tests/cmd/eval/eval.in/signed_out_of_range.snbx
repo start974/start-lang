@@ -1,2 +1,2 @@
 #eval 128i8
-#eval -129i8
+#eval 32768i16

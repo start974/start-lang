@@ -453,21 +453,13 @@ fn signed(ty: Signed) -> String {
 }
 
 #[test]
-fn a_negative_number_takes_a_signed_type() {
-    // inferred without type, written type, and the bounds of `i8`
+fn a_number_takes_a_signed_type_when_written() {
+    // written type, and the bounds of `i8`
     assert_eq!(
-        type_source("def a := -5\ndef b : i16 := -300\ndef c : i8 := -128\ndef d : i8 := 127"),
-        Ok(vec![
-            signed(Signed::I8),
-            signed(Signed::I16),
-            signed(Signed::I8),
-            signed(Signed::I8),
-        ])
+        type_source("def a : i16 := 300\ndef b : i8 := 127"),
+        Ok(vec![signed(Signed::I16), signed(Signed::I8)])
     );
-    assert_eq!(type_source("def a : i8 := -129"), Err(vec![2]));
     assert_eq!(type_source("def a : i8 := 128"), Err(vec![2]));
-    // a negative number fits no unsigned type
-    assert_eq!(type_source("def a : u8 := -1"), Err(vec![2]));
 }
 
 #[test]

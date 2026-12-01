@@ -145,7 +145,6 @@ where
 ///   constant
 /// | variable
 /// | "(" expression ")"
-/// | "-" expression@0
 /// ```
 fn expression0<'tokens, I>(
     expr: impl Parser<'tokens, I, pir::Expression, Extra<'tokens>>,
@@ -154,7 +153,6 @@ where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::Expression;
-    use pir::expression::UnOp;
     use pir::expression::parenthesis::Paren;
 
     let constant = constant().map(Expression::Constant);
@@ -174,14 +172,7 @@ where
             })
             .map(Expression::Paren)
     };
-    let atom = choice((constant, variable, parens));
-    operator(Symbol::Minus, UnOp::Minus)
-        .labelled("\"-\"")
-        .repeated()
-        .foldr(atom, |op, expr| Expression::UnOp {
-            op,
-            expr: Box::new(expr),
-        })
+    choice((constant, variable, parens))
 }
 
 /// parse expression@1

@@ -162,7 +162,6 @@ fn operator<'src>() -> impl Parser<'src, &'src str, Symbol, Err<ErrorChumsky<'sr
         just(':').to(Symbol::Colon),
         just('(').to(Symbol::LParen),
         just(')').to(Symbol::RParen),
-        just('-').to(Symbol::Minus),
     ))
 }
 

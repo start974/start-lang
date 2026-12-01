@@ -10,7 +10,7 @@ use ir::sir::{
     Type, TypeDefinition,
 };
 use ir::token::Token;
-use num_bigint::BigInt;
+use num_bigint::BigUint;
 
 #[test]
 fn documentation_display() {
@@ -79,7 +79,7 @@ fn doc(line: &str) -> Option<Documentation> {
 
 /// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
-    let one = Expression::Constant(node(Constant::from(BigInt::from(1u8)), 16, 17));
+    let one = Expression::Constant(node(Constant::from(BigUint::from(1u8)), 16, 17));
     let body = Expression::Typed {
         expr: Box::new(one),
         ty: Type::Variable(node("T".into(), 20, 21)),

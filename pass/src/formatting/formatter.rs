@@ -7,7 +7,6 @@ use crate::lowering::Lowering as _;
 use crate::parsing::Parsing as _;
 use ir::builtin::Integer;
 use ir::location::{FileKind, SourceId};
-use ir::pir::expression::UnOp;
 use ir::pir::expression::definition::TypedBy;
 use ir::pir::expression::parenthesis::Paren;
 use ir::pir::printer::{Plain, Printer as _};
@@ -101,14 +100,13 @@ impl Formatting for Type {
     }
 }
 
-/// the useless parentheses and the double minus removed, inside out
+/// the useless parentheses removed, inside out
 impl Formatting for Expression {
     fn format(self) -> Self {
         match self {
             Expression::Variable(var) => Expression::Variable(var.format()),
             Expression::Constant(constant) => Expression::Constant(constant.format()),
             Expression::Paren(paren) => parenthesized(paren, false),
-            Expression::UnOp { op, expr } => unary(op, *expr),
             Expression::Typed { expr, colon, ty } => Expression::Typed {
                 // a typed expression keeps its parentheses here: `(e : A) : B`
                 expr: Box::new(match *expr {
@@ -119,26 +117,6 @@ impl Formatting for Expression {
                 ty: ty.format(),
             },
         }
-    }
-}
-
-/// `op expr` with `expr` formatted: `--e` is `e`, unless a comment is written
-/// before one of the operators
-fn unary(op: Token<UnOp>, expr: Expression) -> Expression {
-    match expr.format() {
-        Expression::UnOp {
-            op: inner_op,
-            expr: inner,
-        } if matches!((&op.value, &inner_op.value), (UnOp::Minus, UnOp::Minus))
-            && !op.has_comment()
-            && !inner_op.has_comment() =>
-        {
-            *inner
-        }
-        expr => Expression::UnOp {
-            op: op.format(),
-            expr: Box::new(expr),
-        },
     }
 }
 
