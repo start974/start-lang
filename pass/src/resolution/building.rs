@@ -2,12 +2,12 @@
 //! declared in the order of the graph (the kir gives their ids in it), then
 //! its commands in source order, each use the id of its target.
 
+use super::Resolving as _;
 use super::env::Env;
 use super::graph::{Def, Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
-use num_bigint::BigInt;
 
 /// the scope of a use: the module being built, and the modules of the env
 struct Scope<'a> {
@@ -191,7 +191,10 @@ impl Builder<'_, '_> {
                 }
                 _ => kir::Expression::error(var.span),
             },
-            sir::Expression::Constant(c) => kir::Expression::constant(c.clone().map(constant)),
+            // a constant has no error
+            sir::Expression::Constant(c) => {
+                kir::Expression::constant(c.clone().map(|c| c.resolve(self.env).get()))
+            }
             sir::Expression::Typed { expr, ty } => {
                 kir::Expression::typed(self.expr(expr, module), self.ty(ty, module))
             }
@@ -221,30 +224,5 @@ fn node<Id>(id: Id, var: &sir::Node<String>) -> kir::Node<Id> {
     kir::Node {
         value: id,
         span: var.span,
-    }
-}
-
-/// the constant `constant`: it has no name to resolve; a number with a suffix
-/// is an integer of its type (the `lowering` checked that it fits), without one
-/// it has no type yet, found by the inference
-fn constant(constant: sir::Constant) -> kir::Constant {
-    match constant {
-        sir::Constant::Bool(b) => kir::Constant::Bool(b),
-        // the `lowering` checked that it fits: a number that does not stays as
-        // it is, its error is reported
-        // `kir` holds its numbers signed
-        sir::Constant::Number(sir::Number {
-            value,
-            suffix: Some(ty),
-        }) => {
-            let value = BigInt::from(value);
-            kir::Constant::number(&value, ty).unwrap_or(kir::Constant::Number(value))
-        }
-        sir::Constant::Number(sir::Number {
-            value,
-            suffix: None,
-        }) => BigInt::from(value).into(),
-        sir::Constant::Decimal(_) => todo!("resolution: a decimal number"),
-        sir::Constant::Character(c) => kir::Constant::Character(c),
     }
 }

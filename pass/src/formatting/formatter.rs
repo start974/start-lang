@@ -168,7 +168,7 @@ impl Formatting for Trivia {
         match self {
             Trivia::Comment(comment) => Comment(text(comment.lines())).into(),
             Trivia::DocComment(doc) => {
-                let (markdown, _): (_, Vec<_>) = doc.lower().into();
+                let markdown = doc.lower().get();
                 DocComment::Markdown(documentation(markdown)).into()
             }
             Trivia::BlankLines => Trivia::BlankLines,

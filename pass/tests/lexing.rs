@@ -15,10 +15,8 @@ fn lexed(text: &str) -> Partial<TokenStream, Error> {
 
 /// the tokens of `text`, lexed without error
 fn tokens_of(text: &str) -> TokenStream {
-    let lexed = lexed(text);
-    assert!(lexed.is_ok(), "lexing error in {text}");
-    let (tokens, _): (_, Vec<_>) = lexed.into();
-    tokens
+    // panics with a lexing error
+    lexed(text).get()
 }
 
 /// `msg` as written, none if it says nothing

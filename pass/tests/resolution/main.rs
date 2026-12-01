@@ -658,8 +658,79 @@ fn the_definitions_of_the_modules_kept_by_their_ids() {
         (Some("T"), "T")
     );
     // a module not kept: none of its definitions
-    let (next, _): (_, Vec<_>) = lowered(source("b"), SANDBOX, "def b := 2")
+    let next = lowered(source("b"), SANDBOX, "def b := 2")
         .resolve(&env)
-        .into();
+        .get();
     assert!(env.def_expr(expr_id(&next, 0)).is_none());
+}
+
+#[test]
+fn a_decimal_keeps_its_value_and_takes_the_type_of_its_suffix() {
+    let module = resolve("#eval 1.5\n#eval 1.5f32\n#eval 1.5f64\n#eval 1.5e39f32");
+    let constants: Vec<_> = (0..4)
+        .map(|i| match evaluated(&module, i) {
+            Some(kir::Expression::Constant(c)) => c.value.clone(),
+            other => panic!("not a constant: {other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        constants,
+        [
+            // no suffix: no type yet, the inference gives it
+            kir::Constant::Decimal("1.5".parse().unwrap()),
+            kir::Constant::F32(1.5),
+            kir::Constant::F64(1.5),
+            // infinite in `f32`: kept as it is, the inference reports it
+            kir::Constant::Decimal("1.5e39".parse().unwrap()),
+        ]
+    );
+}
+
+#[test]
+fn a_constant_is_resolved_alone() {
+    use ir::builtin::{Float, Integer, Unsigned};
+    let env = Env::default();
+    let resolved = |c: sir::Constant| {
+        let (constant, errors): (kir::Constant, Vec<_>) = c.resolve(&env).into();
+        assert!(errors.is_empty());
+        constant
+    };
+    assert_eq!(
+        resolved(sir::Constant::Bool(true)),
+        kir::Constant::Bool(true)
+    );
+    assert_eq!(
+        resolved(sir::Constant::Character('c')),
+        kir::Constant::Character('c')
+    );
+    // an integer: of its suffix, or without type
+    let number = |suffix| {
+        sir::Constant::Number(sir::Number {
+            value: 42u8.into(),
+            suffix,
+        })
+    };
+    assert_eq!(
+        resolved(number(Some(Integer::Unsigned(Unsigned::U8)))),
+        kir::Constant::U8(42)
+    );
+    assert_eq!(resolved(number(None)), kir::Constant::Number(42.into()));
+    // a number that does not fit its suffix stays without type
+    let large = sir::Constant::Number(sir::Number {
+        value: 300u16.into(),
+        suffix: Some(Integer::Unsigned(Unsigned::U8)),
+    });
+    assert_eq!(resolved(large), kir::Constant::Number(300.into()));
+    // a decimal, likewise
+    let decimal = |suffix| {
+        sir::Constant::Decimal(sir::Decimal {
+            value: "1.5".parse().unwrap(),
+            suffix,
+        })
+    };
+    assert_eq!(resolved(decimal(Some(Float::F32))), kir::Constant::F32(1.5));
+    assert_eq!(
+        resolved(decimal(None)),
+        kir::Constant::Decimal("1.5".parse().unwrap())
+    );
 }

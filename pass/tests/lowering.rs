@@ -282,14 +282,14 @@ fn documentation_of_the_module_or_of_the_definition() {
 fn empty_file() {
     // parsed up to its end, or not (no `end`)
     let parsed = lower("");
-    let (unparsed, _): (_, Vec<_>) = pir::File {
+    let unparsed = pir::File {
         source: SourceId::File("test.scod".into()),
         kind: FileKind::Code,
         commands: Vec::new(),
         end: None,
     }
     .lower()
-    .into();
+    .get();
     // its kind kept
     assert_eq!(parsed.content, sir::Content::Sandbox(Vec::new()));
     assert_eq!(unparsed.content, sir::Content::Code(Vec::new()));
@@ -306,14 +306,14 @@ fn printed_with_its_documentation() {
 
 #[test]
 fn a_documentation_read_as_markdown_or_kept() {
-    let (read, _): (_, Vec<_>) = DocComment::Raw(" *a*".into()).lower().into();
+    let read = DocComment::Raw(" *a*".into()).lower().get();
     assert_eq!(
         read.blocks(),
         [sir::Block::Paragraph(vec![sir::Inline::Emphasis(vec![
             sir::Inline::Text("a".into())
         ])])]
     );
-    let (kept, _): (_, Vec<_>) = DocComment::Markdown(read.clone()).lower().into();
+    let kept = DocComment::Markdown(read.clone()).lower().get();
     assert_eq!(kept, read);
 }
 

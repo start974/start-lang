@@ -9,25 +9,20 @@ mod building;
 mod env;
 mod error;
 mod graph;
+mod resolving;
 pub use env::Env;
 pub use error::Error;
 pub use graph::{Def, Graph, Target, Vertex};
 
 use diagnostic::Partial;
-use ir::{kir, sir};
 
-/// `sir` → `kir`: `file.resolve(&env)`; `env` is unchanged, keeping the
-/// module for the next files is up to the caller (`Env::keep`)
+/// `sir` → `kir`: `file.resolve(&env)`, `constant.resolve(&env)`; `env` is
+/// unchanged, keeping the module for the next files is up to the caller
+/// (`Env::keep`)
 pub trait Resolving {
-    /// the module of `self`, the next one of `env`, its names in the scope
-    /// of its kind; even with errors, every error
-    fn resolve(&self, env: &Env) -> Partial<kir::Module, Error>;
-}
+    /// the node of `kir` resolved
+    type Output;
 
-impl Resolving for sir::File {
-    fn resolve(&self, env: &Env) -> Partial<kir::Module, Error> {
-        Graph::new(self, env).and_then(|graph| {
-            (graph.order()).map(|order| building::module(self, &graph, order, env))
-        })
-    }
+    /// `self` resolved, in the scope of `env`, with every error found
+    fn resolve(&self, env: &Env) -> Partial<Self::Output, Error>;
 }

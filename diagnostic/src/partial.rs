@@ -32,6 +32,16 @@ impl<T, E> Partial<T, E> {
         self.errors.is_empty()
     }
 
+    /// the value of a pass that cannot fail; panics if it has an error
+    pub fn get(self) -> T {
+        assert!(
+            self.errors.is_empty(),
+            "a pass without error gave {} error(s)",
+            self.errors.len()
+        );
+        self.value
+    }
+
     /// add an error
     pub fn with_error(self, error: E) -> Self {
         self.with_errors([error])

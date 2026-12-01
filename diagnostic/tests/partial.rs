@@ -23,6 +23,19 @@ fn ok_without_error() {
 }
 
 #[test]
+fn get_the_value_without_error() {
+    let partial: Partial<_, i32> = Partial::ok("value");
+    assert_eq!(partial.get(), "value");
+}
+
+#[test]
+#[should_panic(expected = "gave 2 error(s)")]
+fn get_panics_with_an_error() {
+    let partial = Partial::ok("value").with_errors([error(1), error(2)]);
+    partial.get();
+}
+
+#[test]
 fn map_keeps_errors() {
     let partial = Partial::ok(2).with_error(error(1)).map(|n| n * 10);
     let pair: (_, Vec<_>) = partial.into();

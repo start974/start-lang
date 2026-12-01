@@ -67,7 +67,7 @@ fn forward_a_use_before_its_definition() {
 #[test]
 fn forward_a_cycle_and_itself() {
     let sir = file("def a := b\ndef b := a\ndef c := (c : u16)", FileKind::Code);
-    let (graph, _): (_, Vec<_>) = Graph::new(&sir, &Env::default()).into();
+    let graph = Graph::new(&sir, &Env::default()).get();
     assert_eq!(
         edges(&graph),
         [("a", vec!["b"]), ("b", vec!["a"]), ("c", vec!["c"])]
@@ -77,7 +77,7 @@ fn forward_a_cycle_and_itself() {
 /// the names of the vertices of `src` in order, with the error codes
 fn order(src: &str, kind: FileKind) -> (Vec<String>, Vec<u8>) {
     let sir = file(src, kind);
-    let (graph, _): (_, Vec<_>) = Graph::new(&sir, &Env::default()).into();
+    let graph = Graph::new(&sir, &Env::default()).get();
     let (order, errors): (_, Vec<_>) = graph.order().into();
     let names = (order.iter())
         .map(|&v| graph.vertices()[v].def.name().value.clone())
@@ -106,7 +106,7 @@ fn a_cycle_in_source_order_with_its_error() {
     assert_eq!((names, codes), (strings(&["a"]), vec![5]));
     // the cycle `a → b → a`, reported on `a`, not on `c`
     let sir = file("def c := a\ndef a := b\ndef b := a", FileKind::Code);
-    let (graph, _): (_, Vec<_>) = Graph::new(&sir, &Env::default()).into();
+    let graph = Graph::new(&sir, &Env::default()).get();
     let (order, errors): (_, Vec<_>) = graph.order().into();
     assert_eq!(order, [0, 1, 2]);
     let error = errors.into_iter().next().expect("the cycle");

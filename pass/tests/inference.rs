@@ -217,7 +217,7 @@ fn the_numbers_of_a_body_are_typed() {
 #[test]
 fn a_module_leaves_its_env_unchanged() {
     let env = Env::default();
-    let (module, _): (_, Vec<_>) = resolved("def a := true\ndef b := a").infer(&env).into();
+    let module = resolved("def a := true\ndef b := a").infer(&env).get();
     assert_eq!(types(&module), [Some("bool".into()), Some("bool".into())]);
     // its definitions declared in a sub env only
     assert!(

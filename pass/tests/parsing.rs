@@ -37,8 +37,8 @@ fn the_file_with_errors_keeps_the_other_commands() {
 #[test]
 fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
     let source = SourceId::File("test.scod".into());
-    let (tokens, _): (_, Vec<_>) = "def a := 1".lex(source.clone(), FileKind::Code).into();
-    let (file, _): (_, Vec<_>) = tokens.parse().into();
+    let tokens = "def a := 1".lex(source.clone(), FileKind::Code).get();
+    let file = tokens.parse().get();
     assert_eq!((file.source, file.kind), (source, FileKind::Code));
 }
 
@@ -117,7 +117,7 @@ fn error_says_what_is_wrong_and_notes_expected_and_found() {
 fn commands(text: &str) -> Vec<pir::Command> {
     let parsed = parse(text);
     assert!(parsed.is_ok(), "errors in {text}");
-    let (file, _): (_, Vec<_>) = parsed.into();
+    let file = parsed.get();
     file.commands
 }
 
