@@ -1,5 +1,11 @@
-use crate::kir::{ExprId, Node, Scope, TypeId};
+use crate::kir::printer::{
+    Ann, Pretty, comment, definition_variable, expression_variable, keyword, type_variable,
+};
+use crate::kir::{ExprId, Names, Node, Scope, TypeId, reference};
+use crate::printer::DocBuilder;
 use crate::sir;
+use crate::sir::printer::{PLAIN as SIR_PLAIN, Printer as _};
+use pretty::RcDoc;
 
 // ============================================================================
 // Command Kind
@@ -105,5 +111,52 @@ impl Command {
     /// what it is
     pub fn kind(&self) -> &CommandKind {
         &self.0
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// a definition by its id; a command left out `(* left out *)`, then its
+/// `sir`
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Command
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self.kind() {
+            CommandKind::DefineType(id) => keyword("define")
+                .append(Builder::space())
+                .append(type_variable(reference(names, *id)))
+                .group(),
+            CommandKind::DefineExpr(id) => keyword("define")
+                .append(Builder::space())
+                .append(definition_variable(reference(names, *id)))
+                .group(),
+            CommandKind::Eval(id) => keyword("eval")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, *id)))
+                .group(),
+            CommandKind::TypeOf(id) => keyword("typeof")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, *id)))
+                .group(),
+            CommandKind::HelpType(var) => keyword("help type")
+                .append(Builder::space())
+                .append(type_variable(reference(names, var.value)))
+                .group(),
+            CommandKind::HelpExpr(var) => keyword("help expr")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, var.value)))
+                .group(),
+            // shortcut: its `sir` without look, a document of another IR;
+            // annotated as a whole once a theme can render both
+            CommandKind::LeftOut(cmd) => comment("(* left out *)")
+                .append(Builder::space())
+                .append(RcDoc::text(SIR_PLAIN.string_of(cmd.as_ref()))),
+        }
     }
 }

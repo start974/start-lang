@@ -293,3 +293,13 @@ fn a_builder_that_carries_something_builds_as_the_builder_does() {
     );
     assert_eq!(written(RcDoc::text("a").annotate(Ann::Name)), "a");
 }
+
+#[test]
+fn a_character_between_quotes_escaped() {
+    let written = |c| written(Numbers::character(c));
+    assert_eq!(written('a'), "'a'");
+    assert_eq!(written('\''), "'\\''");
+    assert_eq!(written('\\'), "'\\\\'");
+    assert_eq!(written('\n'), "'\\n'");
+    assert_eq!(written('\t'), "'\\t'");
+}

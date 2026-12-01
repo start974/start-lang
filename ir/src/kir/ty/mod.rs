@@ -1,5 +1,8 @@
-use crate::kir::{Node, Scope, TypeId};
+use crate::kir::printer::{Ann, Pretty, error, type_builtin, type_variable};
+use crate::kir::{Names, Node, Scope, TypeId, reference};
 use crate::location::{Span, Spanned};
+use crate::printer::DocBuilder;
+use pretty::RcDoc;
 
 pub mod definition;
 
@@ -54,6 +57,25 @@ impl Spanned for Type {
             Type::Builtin(builtin) => builtin.span(),
             Type::Variable(var) => var.span(),
             Type::Error(span) => *span,
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Type
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self {
+            Type::Builtin(builtin) => type_builtin(builtin.value.source_name()),
+            Type::Variable(var) => type_variable(reference(names, var.value)),
+            Type::Error(_) => error(),
         }
     }
 }

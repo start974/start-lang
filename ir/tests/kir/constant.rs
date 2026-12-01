@@ -3,7 +3,7 @@
 use bigdecimal::BigDecimal;
 use ir::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
 use ir::kir::Constant;
-use ir::kir::printer::{Plain, Printer as _};
+use ir::kir::printer::{PLAIN, Printer as _};
 use num_bigint::BigInt;
 
 #[test]
@@ -27,7 +27,7 @@ fn type_and_printing() {
             Some(BuiltinType::Char)
         ]
     );
-    let printed: Vec<_> = constants.iter().map(|c| Plain.string_of(c)).collect();
+    let printed: Vec<_> = constants.iter().map(|c| PLAIN.string_of(c)).collect();
     assert_eq!(printed, ["3", "3u32", "-3i8", "true", "'c'"]);
 }
 
@@ -54,7 +54,7 @@ fn a_number_that_does_not_fit_its_type_has_none() {
 fn a_number_without_type_can_be_negative() {
     let number = Constant::from(BigInt::from(-3));
     assert_eq!(number.ty(), None);
-    assert_eq!(Plain.string_of(&number), "-3");
+    assert_eq!(PLAIN.string_of(&number), "-3");
 }
 
 #[test]
@@ -80,10 +80,10 @@ fn a_number_in_a_signed_or_an_unsigned_type() {
 
 #[test]
 fn a_decimal_without_type_has_none_and_is_printed_with_a_point() {
-    for (value, shown) in [("1.5", "1.5"), ("1000", "1000.0"), ("1e30", "1.0e+30")] {
+    for (value, shown) in [("1.5", "1.5"), ("1000", "1000.0"), ("1e30", "1.0e30")] {
         let decimal = Constant::from(value.parse::<BigDecimal>().unwrap());
         assert_eq!(decimal.ty(), None, "{value}");
-        assert_eq!(Plain.string_of(&decimal), shown, "{value}");
+        assert_eq!(PLAIN.string_of(&decimal), shown, "{value}");
     }
 }
 
@@ -101,8 +101,8 @@ fn a_decimal_in_a_floating_point_type_is_a_float() {
     // the type, and the printing
     let f32 = Constant::F32(1.5);
     assert_eq!(f32.ty(), Some(BuiltinType::Float(Float::F32)));
-    assert_eq!(Plain.string_of(&f32), "1.5f32");
-    assert_eq!(Plain.string_of(&Constant::F64(2.0)), "2.0f64");
+    assert_eq!(PLAIN.string_of(&f32), "1.5f32");
+    assert_eq!(PLAIN.string_of(&Constant::F64(2.0)), "2.0f64");
 }
 
 #[test]

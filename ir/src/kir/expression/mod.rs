@@ -1,5 +1,8 @@
-use crate::kir::{Constant, ExprId, Node, Scope, Type};
+use crate::kir::printer::{Ann, Pretty, error, expression_variable, operator};
+use crate::kir::{Constant, ExprId, Names, Node, Scope, Type, reference};
 use crate::location::{Span, Spanned};
+use crate::printer::DocBuilder;
+use pretty::RcDoc;
 
 pub mod constant;
 pub mod definition;
@@ -64,6 +67,33 @@ impl Spanned for Expression {
             Expression::Constant(c) => c.span(),
             Expression::Typed { expr, ty } => expr.span() + ty.span(),
             Expression::Error(span) => *span,
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// `e : T` always between parentheses: no precedence to know when they can go
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Expression
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self {
+            Expression::Variable(var) => expression_variable(reference(names, var.value)),
+            Expression::Constant(c) => c.value.pretty(b),
+            Expression::Typed { expr, ty } => operator("(")
+                .append(expr.pretty(b))
+                .append(Builder::space())
+                .append(operator(":"))
+                .append(Builder::space())
+                .append(ty.pretty(b))
+                .append(operator(")")),
+            Expression::Error(_) => error(),
         }
     }
 }

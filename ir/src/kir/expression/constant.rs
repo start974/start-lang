@@ -1,6 +1,9 @@
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
+use crate::kir::printer::{Ann, Pretty, boolean, character, decimal, number};
+use crate::printer::{DocBuilder, shortest};
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
+use pretty::RcDoc;
 
 // ============================================================================
 // Constant
@@ -174,5 +177,37 @@ impl Constant {
 impl From<BigDecimal> for Constant {
     fn from(value: BigDecimal) -> Constant {
         Constant::Decimal(value)
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder, Aux> Pretty<Builder, Aux> for Constant
+where
+    Builder: DocBuilder<Aux, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Constant::Bool(v) => boolean(*v),
+            Constant::Character(c) => character(b, *c),
+            Constant::Number(n) => number(b, n, ""),
+            Constant::I8(n) => number(b, &BigInt::from(*n), "i8"),
+            Constant::I16(n) => number(b, &BigInt::from(*n), "i16"),
+            Constant::I32(n) => number(b, &BigInt::from(*n), "i32"),
+            Constant::I64(n) => number(b, &BigInt::from(*n), "i64"),
+            Constant::I128(n) => number(b, &BigInt::from(**n), "i128"),
+            Constant::Isize(n) => number(b, &BigInt::from(*n), "isize"),
+            Constant::U8(n) => number(b, &BigInt::from(*n), "u8"),
+            Constant::U16(n) => number(b, &BigInt::from(*n), "u16"),
+            Constant::U32(n) => number(b, &BigInt::from(*n), "u32"),
+            Constant::U64(n) => number(b, &BigInt::from(*n), "u64"),
+            Constant::U128(n) => number(b, &BigInt::from(**n), "u128"),
+            Constant::Usize(n) => number(b, &BigInt::from(*n), "usize"),
+            Constant::Decimal(d) => decimal(b, d, ""),
+            Constant::F32(n) => decimal(b, &shortest(n), "f32"),
+            Constant::F64(n) => decimal(b, &shortest(n), "f64"),
+        }
     }
 }

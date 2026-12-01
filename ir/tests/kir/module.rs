@@ -9,6 +9,7 @@ use ir::kir::{
     Node, Scope as _, Type, TypeId, TypeStore as _,
 };
 use ir::location::{SourceId, Span};
+use ir::printer::DocBuilder;
 
 fn node<T>(value: T) -> Node<T> {
     Node {
@@ -80,7 +81,7 @@ fn help_on_a_type_shows_a_type() {
     /// the pieces annotated as a type between brackets
     struct Types;
 
-    impl Printer<Ann> for Types {
+    impl Printer for Types {
         fn width(&self) -> usize {
             80
         }
@@ -90,6 +91,26 @@ fn help_on_a_type_shows_a_type() {
                 Ann::TypeVariable => write!(out, "[{text}]"),
                 _ => out.write_str(text),
             }
+        }
+    }
+
+    impl DocBuilder for Types {
+        type Annot = Ann;
+
+        fn aux(&self) -> &() {
+            &()
+        }
+
+        fn grouping(&self) -> usize {
+            0
+        }
+
+        fn positive_exponent(&self) -> usize {
+            16
+        }
+
+        fn negative_exponent(&self) -> usize {
+            3
         }
     }
 
@@ -246,7 +267,7 @@ fn each_command_printed_with_its_names() {
         m.command(cmd);
     }
     m.define();
-    let shown = ir::kir::printer::Plain.string_of(&In {
+    let shown = ir::kir::printer::PLAIN.string_of(&In {
         value: &m,
         names: &m,
     });
