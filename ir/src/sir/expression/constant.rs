@@ -1,7 +1,10 @@
 use crate::builtin::{Float, Integer};
+use crate::printer::DocBuilder;
+use crate::sir::printer::{Ann, Builder as _, Pretty};
 use crate::token;
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
+use pretty::RcDoc;
 
 // ============================================================================
 // Literal
@@ -85,5 +88,25 @@ impl From<token::Decimal> for Constant {
 impl From<char> for Constant {
     fn from(c: char) -> Constant {
         Constant::Character(c)
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder> Pretty<Builder> for Constant
+where
+    Builder: DocBuilder<Ann>,
+{
+    type Ann = Ann;
+
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Constant::Bool(v) => Builder::boolean(*v),
+            Constant::Number(Number { value, suffix }) => b.number(value, *suffix),
+            Constant::Decimal(Decimal { value, suffix }) => b.float(value, *suffix),
+            Constant::Character(c) => Builder::character(*c),
+        }
     }
 }
