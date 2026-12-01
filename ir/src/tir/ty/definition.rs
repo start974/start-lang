@@ -1,6 +1,10 @@
+use crate::kir::reference;
 use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
-use crate::tir::printer::{Ann, Pretty};
+use crate::printer::DocBuilder;
+use crate::tir::printer::{
+    Ann, Pretty, definition_variable, doc_of, keyword, operator, type_builtin, type_variable,
+};
 use crate::tir::{
     Documentation, Documented, Name, Named, NamedStore, Names, TypeAnnotation, TypeId,
 };
@@ -45,26 +49,24 @@ impl TypeDef {
 
 /// the answer of a `Help` on a type definition: `name := ty`, as given, its
 /// uses named from `names`; then its documentation
-pub struct TypeHelp<'a, N>
+pub struct TypeHelp<'a, Program>
 where
-    N: ?Sized,
+    Program: ?Sized,
 {
     pub def: &'a TypeDef,
-    pub names: &'a N,
+    pub names: &'a Program,
 }
 
-impl<N> Pretty for TypeHelp<'_, N>
+impl<Program, Builder, Aux> Pretty<Builder, Aux> for TypeHelp<'_, Program>
 where
-    N: Names + ?Sized,
+    Program: Names + ?Sized,
+    Builder: DocBuilder<Aux, Annot = Ann>,
 {
-    type Ann = Ann;
-
-    fn pretty(&self) -> RcDoc<'_, Ann> {
-        RcDoc::text(self.def.name())
-            .annotate(Ann::DefinitionVariable)
-            .append(RcDoc::space())
-            .append(RcDoc::text(":=").annotate(Ann::Operator))
-            .append(RcDoc::softline())
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        definition_variable(self.def.name())
+            .append(Builder::space())
+            .append(operator(":="))
+            .append(Builder::softline())
             .append(help_ty(self.def.ty(), self.names).group())
             .append(help_doc(self.def.doc(), Ann::Documentation))
     }
@@ -72,16 +74,14 @@ where
 
 /// the type of a definition in the answer of a `Help`, as given: its uses
 /// named from `names`, without their id
-pub(crate) fn help_ty<'a, N>(ty: &'a TypeAnnotation, names: &'a N) -> RcDoc<'a, Ann>
+pub(crate) fn help_ty<'a, Program>(ty: &'a TypeAnnotation, names: &'a Program) -> RcDoc<'a, Ann>
 where
-    N: Names + ?Sized,
+    Program: Names + ?Sized,
 {
     match ty {
-        TypeAnnotation::Builtin(builtin) => {
-            RcDoc::text(builtin.value.source_name()).annotate(Ann::TypeBuiltin)
-        }
+        TypeAnnotation::Builtin(builtin) => type_builtin(builtin.value.source_name()),
         TypeAnnotation::Variable(var) => {
-            RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TypeVariable)
+            type_variable(NamedStore::<TypeId>::name_of(names, var.value))
         }
     }
 }
@@ -106,5 +106,37 @@ impl Named for TypeDef {
 impl Spanned for TypeDef {
     fn span(&self) -> Span {
         self.name.span()
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// an item: its documentation, `type name@id := ty`
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeDef
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        let line = keyword("type")
+            .append(Builder::space())
+            .append(
+                type_variable(reference(names, self.id()))
+                    .append(Builder::space())
+                    .append(operator(":="))
+                    .append(
+                        Builder::softline()
+                            .append(self.ty().pretty(b).group())
+                            .nest(2),
+                    ),
+            )
+            .group();
+        doc_of(self)
+            .map(|doc| doc.append(Builder::hardline()))
+            .unwrap_or_else(Builder::nil)
+            .append(line)
     }
 }

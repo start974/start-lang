@@ -3,7 +3,7 @@
 use super::{Keyword, Symbol};
 use crate::builtin::{Float, Integer};
 use crate::printer::{DocBuilder, Pretty};
-use crate::token::printer::{Ann, character_literal, identifier, kind, number, operator, tagged};
+use crate::token::printer::{Ann, identifier, kind, number, operator, tagged};
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
 use pretty::RcDoc;
@@ -74,7 +74,7 @@ where
             TokenKind::Keyword(keyword) => tagged("KEYWORD", identifier(keyword.name())),
             TokenKind::Number(n) => tagged("NUMBER", number(n.text.as_str())),
             TokenKind::Decimal(d) => tagged("FLOAT", number(d.text.as_str())),
-            TokenKind::Character(c) => tagged("CHAR", character_literal(b, *c)),
+            TokenKind::Character(c) => tagged("CHAR", c.pretty(b).annotate(Ann::Character)),
             TokenKind::Symbol(_) => operator(format!("\"{self}\"")),
             TokenKind::EndOfInput => kind("END_OF_INPUT"),
         }

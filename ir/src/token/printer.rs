@@ -3,7 +3,6 @@
 //! Each piece is annotated with what it is (`Ann`); a `Printer` lays it out
 //! and gives each annotation its look.
 
-use crate::printer::DocBuilder;
 use pretty::RcDoc;
 use std::borrow::Cow;
 
@@ -50,14 +49,6 @@ pub fn identifier<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
 /// a number as written
 pub fn number<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
     RcDoc::text(text).annotate(Ann::Number)
-}
-
-/// a character between quotes, escaped
-pub fn character_literal<'a, B>(_: &B, c: char) -> Doc<'a>
-where
-    B: DocBuilder<Annot = Ann>,
-{
-    B::character(c).annotate(Ann::Character)
 }
 
 /// a symbol, between quotes

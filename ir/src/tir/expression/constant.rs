@@ -1,5 +1,5 @@
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
-use crate::printer::{DocBuilder, shortest};
+use crate::printer::{DocBuilder, Pretty};
 use num_bigint::BigInt;
 use pretty::RcDoc;
 
@@ -106,7 +106,7 @@ impl Constant {
     /// its document, each kind of constant annotated by the one of its
     /// kind: the annotations are the ones of the IR that prints it (`tir`,
     /// `lir`). A number is written as the builder `b` wants it
-    pub fn pretty_as<'a, B, Annot>(
+    pub fn pretty_as<'a, B, Aux, Annot>(
         &'a self,
         b: &B,
         boolean: Annot,
@@ -115,26 +115,26 @@ impl Constant {
         character: Annot,
     ) -> RcDoc<'a, Annot>
     where
-        B: DocBuilder<Annot = Annot>,
+        B: DocBuilder<Aux, Annot = Annot>,
         Annot: Copy + 'static,
     {
         match self {
-            Constant::Bool(v) => RcDoc::text(v.to_string()).annotate(boolean),
-            Constant::I8(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::I16(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::I32(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::I64(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::I128(n) => b.integer(&BigInt::from(**n)).annotate(number),
-            Constant::Isize(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::U8(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::U16(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::U32(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::U64(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::U128(n) => b.integer(&BigInt::from(**n)).annotate(number),
-            Constant::Usize(n) => b.integer(&BigInt::from(*n)).annotate(number),
-            Constant::F32(n) => b.decimal(&shortest(n)).annotate(decimal),
-            Constant::F64(n) => b.decimal(&shortest(n)).annotate(decimal),
-            Constant::Character(c) => B::character(*c).annotate(character),
+            Constant::Bool(v) => v.pretty(b).annotate(boolean),
+            Constant::I8(n) => n.pretty(b).annotate(number),
+            Constant::I16(n) => n.pretty(b).annotate(number),
+            Constant::I32(n) => n.pretty(b).annotate(number),
+            Constant::I64(n) => n.pretty(b).annotate(number),
+            Constant::I128(n) => n.pretty(b).annotate(number),
+            Constant::Isize(n) => n.pretty(b).annotate(number),
+            Constant::U8(n) => n.pretty(b).annotate(number),
+            Constant::U16(n) => n.pretty(b).annotate(number),
+            Constant::U32(n) => n.pretty(b).annotate(number),
+            Constant::U64(n) => n.pretty(b).annotate(number),
+            Constant::U128(n) => n.pretty(b).annotate(number),
+            Constant::Usize(n) => n.pretty(b).annotate(number),
+            Constant::F32(n) => n.pretty(b).annotate(decimal),
+            Constant::F64(n) => n.pretty(b).annotate(decimal),
+            Constant::Character(c) => c.pretty(b).annotate(character),
         }
     }
 }

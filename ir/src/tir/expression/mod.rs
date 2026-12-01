@@ -1,5 +1,9 @@
+use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::tir::{Constant, ExprId, Node, Type, Typed};
+use crate::printer::DocBuilder;
+use crate::tir::printer::{Ann, Pretty, expression_variable};
+use crate::tir::{Constant, ExprId, Names, Node, Type, Typed};
+use pretty::RcDoc;
 
 pub mod constant;
 pub mod definition;
@@ -33,6 +37,27 @@ impl Typed for Expression {
         match self {
             Expression::Variable(_, ty) => *ty,
             Expression::Constant(c) => Type::Builtin(c.value.ty()),
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Expression
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self {
+            Expression::Variable(var, _) => expression_variable(reference(names, var.value)),
+            Expression::Constant(c) => {
+                c.value
+                    .pretty_as(b, Ann::Boolean, Ann::Number, Ann::Decimal, Ann::Character)
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
+use crate::kir::reference;
 use crate::kir::ty::definition::help_doc;
 use crate::location::{Span, Spanned};
-use crate::tir::printer::{Ann, Pretty};
+use crate::printer::DocBuilder;
+use crate::tir::printer::{Ann, Pretty, definition_variable, doc_of, keyword, operator};
 use crate::tir::ty::definition::help_ty;
 use crate::tir::{
     Documentation, Documented, ExprId, Expression, Mismatch, Name, Named, Names, Node, Type,
@@ -102,26 +104,24 @@ impl Typed for ExprDef {
 
 /// the answer of a `Help` on an expression definition: `name : ty`, its
 /// type as given, its uses named from `names`; then its documentation
-pub struct ExprHelp<'a, N>
+pub struct ExprHelp<'a, Program>
 where
-    N: ?Sized,
+    Program: ?Sized,
 {
     pub def: &'a ExprDef,
-    pub names: &'a N,
+    pub names: &'a Program,
 }
 
-impl<N> Pretty for ExprHelp<'_, N>
+impl<Program, Builder, Aux> Pretty<Builder, Aux> for ExprHelp<'_, Program>
 where
-    N: Names + ?Sized,
+    Program: Names + ?Sized,
+    Builder: DocBuilder<Aux, Annot = Ann>,
 {
-    type Ann = Ann;
-
-    fn pretty(&self) -> RcDoc<'_, Ann> {
-        RcDoc::text(self.def.name())
-            .annotate(Ann::DefinitionVariable)
-            .append(RcDoc::space())
-            .append(RcDoc::text(":").annotate(Ann::Operator))
-            .append(RcDoc::softline())
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        definition_variable(self.def.name())
+            .append(Builder::space())
+            .append(operator(":"))
+            .append(Builder::softline())
             .append(help_ty(self.def.annotation(), self.names).group())
             .append(help_doc(self.def.doc(), Ann::Documentation))
     }
@@ -147,5 +147,44 @@ impl Named for ExprDef {
 impl Spanned for ExprDef {
     fn span(&self) -> Span {
         self.name.span()
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// an item: its documentation, `def name@id : ty := body`
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for ExprDef
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        let ty = Builder::line()
+            .append(operator(":"))
+            .append(Builder::space())
+            .append(self.annotation().pretty(b))
+            .nest(4)
+            .group();
+        let line = keyword("def")
+            .append(Builder::space())
+            .append(
+                definition_variable(reference(names, self.id()))
+                    .append(ty)
+                    .append(Builder::space())
+                    .append(operator(":="))
+                    .append(
+                        Builder::line()
+                            .append(self.body().pretty(b).group())
+                            .nest(2),
+                    ),
+            )
+            .group();
+        doc_of(self)
+            .map(|doc| doc.append(Builder::hardline()))
+            .unwrap_or_else(Builder::nil)
+            .append(line)
     }
 }

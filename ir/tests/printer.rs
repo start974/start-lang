@@ -303,3 +303,24 @@ fn a_character_between_quotes_escaped() {
     assert_eq!(written('\n'), "'\\n'");
     assert_eq!(written('\t'), "'\\t'");
 }
+
+#[test]
+fn the_primitive_types_print_as_the_builder_wants_them() {
+    let b = Numbers(3, 16, 3);
+    assert_eq!(written(true.pretty(&b)), "true");
+    assert_eq!(written('\n'.pretty(&b)), "'\\n'");
+    assert_eq!(written((-1234567i32).pretty(&b)), "-1_234_567");
+    assert_eq!(written(u8::MAX.pretty(&b)), "255");
+    assert_eq!(
+        written(i128::MIN.pretty(&b)).replace('_', ""),
+        i128::MIN.to_string()
+    );
+    assert_eq!(written(1.5f32.pretty(&b)), "1.5");
+    assert_eq!(written(1e16f64.pretty(&b)), "1.0e16");
+    // the numbers of any size
+    let big: num_bigint::BigInt = "-1234567".parse().unwrap();
+    assert_eq!(written(big.pretty(&b)), "-1_234_567");
+    assert_eq!(written(big.magnitude().pretty(&b)), "1_234_567");
+    let decimal: bigdecimal::BigDecimal = "1000.5".parse().unwrap();
+    assert_eq!(written(decimal.pretty(&b)), "1_000.5");
+}

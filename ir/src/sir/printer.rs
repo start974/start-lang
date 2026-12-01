@@ -6,8 +6,6 @@
 
 use crate::builtin::{Float, Integer};
 use crate::printer::DocBuilder;
-use bigdecimal::BigDecimal;
-use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
 use std::borrow::Cow;
 
@@ -84,30 +82,29 @@ where
     B::character(c).annotate(Ann::Character)
 }
 
-/// `true` or `false`
-pub fn boolean<'a>(value: bool) -> Doc<'a> {
-    RcDoc::text(value.to_string()).annotate(Ann::Boolean)
-}
-
 /// a number, its digits as the builder `b` wants them, then its suffix
-pub fn number<'a, B>(b: &B, value: &BigUint, suffix: Option<Integer>) -> Doc<'a>
+pub fn number<'a, B, V>(b: &B, value: &'a V, suffix: Option<Integer>) -> Doc<'a>
 where
     B: DocBuilder<Annot = Ann>,
+    V: Pretty<B>,
 {
     let suffix = suffix.map_or("", Integer::source_name);
-    b.integer(&BigInt::from(value.clone()))
+    value
+        .pretty(b)
         .append(RcDoc::text(suffix))
         .annotate(Ann::Number)
 }
 
 /// a floating-point number, its digits as the builder `b` wants them, then
 /// its suffix
-pub fn decimal<'a, B>(b: &B, value: &BigDecimal, suffix: Option<Float>) -> Doc<'a>
+pub fn decimal<'a, B, V>(b: &B, value: &'a V, suffix: Option<Float>) -> Doc<'a>
 where
     B: DocBuilder<Annot = Ann>,
+    V: Pretty<B>,
 {
     let suffix = suffix.map_or("", Float::source_name);
-    b.decimal(value)
+    value
+        .pretty(b)
         .append(RcDoc::text(suffix))
         .annotate(Ann::Decimal)
 }

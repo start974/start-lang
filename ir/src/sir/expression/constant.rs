@@ -1,6 +1,6 @@
 use crate::builtin::{Float, Integer};
 use crate::printer::DocBuilder;
-use crate::sir::printer::{Ann, Pretty, boolean, character, decimal, number};
+use crate::sir::printer::{Ann, Pretty, decimal, number};
 use crate::token;
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
@@ -101,10 +101,10 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
         match self {
-            Constant::Bool(v) => boolean(*v),
+            Constant::Bool(v) => v.pretty(b).annotate(Ann::Boolean),
             Constant::Number(Number { value, suffix }) => number(b, value, *suffix),
             Constant::Decimal(Decimal { value, suffix }) => decimal(b, value, *suffix),
-            Constant::Character(c) => character(b, *c),
+            Constant::Character(c) => c.pretty(b).annotate(Ann::Character),
         }
     }
 }

@@ -5,6 +5,7 @@
 
 mod builder;
 mod pretty;
+mod primitives;
 mod render;
 mod stream;
 

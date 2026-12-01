@@ -3,7 +3,7 @@
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
-use ir::tir::printer::{In, Plain, Printer};
+use ir::tir::printer::{In, PLAIN, Printer};
 use ir::tir::{
     Command, Constant, Documentation, Documented as _, ExprDef, ExprHelp, Expression, Mismatch,
     Module, ModuleId, Name, NamedStore as _, Node, Type, TypeAnnotation, TypeDef, TypeEnv,
@@ -81,7 +81,7 @@ fn definitions_by_id_printed_as_given() {
         names: &m,
     };
     assert_eq!(
-        Plain.string_of(&shown),
+        PLAIN.string_of(&shown),
         "module m@0\n(** m *)\n\n\
          (* --- types --- *)\n(** d *)\ntype T@0.0 := u8\ntype U@0.1 := T@0.0\n\n\
          (* --- expressions --- *)\n(** d *)\ndef a@0.0 : u8 := 3\ndef b@0.1 : T@0.0 := 3\n\
@@ -94,8 +94,8 @@ fn definitions_by_id_printed_as_given() {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.string_of(&help(a)), "a : u8\n  d");
-    assert_eq!(Plain.string_of(&help(b)), "b : T");
+    assert_eq!(PLAIN.string_of(&help(a)), "a : u8\n  d");
+    assert_eq!(PLAIN.string_of(&help(b)), "b : T");
     assert_eq!(
         m[b].ty(),
         Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)))
@@ -104,8 +104,8 @@ fn definitions_by_id_printed_as_given() {
         def: &m[id],
         names: &m,
     };
-    assert_eq!(Plain.string_of(&help(t)), "T := u8\n  d");
-    assert_eq!(Plain.string_of(&help(u)), "U := T");
+    assert_eq!(PLAIN.string_of(&help(t)), "T := u8\n  d");
+    assert_eq!(PLAIN.string_of(&help(u)), "U := T");
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn every_expression_and_command_printed() {
     ));
     m.command(Command::TypeOf(b));
     m.command(Command::HelpExpr(node(a)));
-    let shown = Plain.string_of(&In {
+    let shown = PLAIN.string_of(&In {
         value: &m,
         names: &m,
     });
@@ -215,7 +215,7 @@ fn a_type_given_at_the_span_of_its_node() {
         BuiltinType::Char,
     ]
     .map(Type::Builtin);
-    let printed: Vec<_> = types.iter().map(|ty| Plain.string_of(ty)).collect();
+    let printed: Vec<_> = types.iter().map(|ty| PLAIN.string_of(ty)).collect();
     assert_eq!(printed, ["u8", "bool", "char"]);
     let mut ids = kir::Module::new(ModuleId(0), source());
     let t = ids.declare_type(node("T".to_string()));

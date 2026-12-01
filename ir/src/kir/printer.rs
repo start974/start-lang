@@ -8,8 +8,6 @@
 
 use crate::kir::Documented;
 use crate::printer::{DocBuilder, WithAux};
-use bigdecimal::BigDecimal;
-use num_bigint::BigInt;
 use pretty::RcDoc;
 use std::borrow::Cow;
 
@@ -118,37 +116,28 @@ pub fn error<'a>() -> Doc<'a> {
     RcDoc::text("<error>").annotate(Ann::Error)
 }
 
-/// `true` or `false`
-pub fn boolean<'a>(value: bool) -> Doc<'a> {
-    RcDoc::text(value.to_string()).annotate(Ann::Boolean)
-}
-
-/// a character as written (`'a'`)
-pub fn character<'a, B, Aux>(_: &B, c: char) -> Doc<'a>
-where
-    B: DocBuilder<Aux, Annot = Ann>,
-{
-    B::character(c).annotate(Ann::Character)
-}
-
-/// an integer, its digits as the builder `b` wants them, then the type it is
+/// a number, its digits as the builder `b` wants them, then the type it is
 /// written in (`i8`, nothing for a number without type)
-pub fn number<'a, B, Aux>(b: &B, value: &BigInt, suffix: &'static str) -> Doc<'a>
+pub fn number<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> Doc<'a>
 where
     B: DocBuilder<Aux, Annot = Ann>,
+    V: Pretty<B, Aux>,
 {
-    b.integer(value)
+    value
+        .pretty(b)
         .append(RcDoc::text(suffix))
         .annotate(Ann::Number)
 }
 
 /// a floating-point number, its digits as the builder `b` wants them, then
 /// the type it is written in (`f32`, nothing for a decimal without type)
-pub fn decimal<'a, B, Aux>(b: &B, value: &BigDecimal, suffix: &'static str) -> Doc<'a>
+pub fn decimal<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> Doc<'a>
 where
     B: DocBuilder<Aux, Annot = Ann>,
+    V: Pretty<B, Aux>,
 {
-    b.decimal(value)
+    value
+        .pretty(b)
         .append(RcDoc::text(suffix))
         .annotate(Ann::Decimal)
 }

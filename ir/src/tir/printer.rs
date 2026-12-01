@@ -6,16 +6,12 @@
 //! (`Ann`); a `Printer` lays it out and gives each annotation its
 //! look.
 
-use crate::kir::reference;
-use crate::sir::printer::documentation;
-use crate::tir::{
-    Command, Constant, Documented, ExprDef, Expression, Module, Names, TypeAnnotation, TypeDef,
-};
-use crate::token::printer::character;
+use crate::tir::Documented;
 use pretty::RcDoc;
+use std::borrow::Cow;
 
-pub use crate::kir::printer::{In, PrettyIn};
-pub use crate::printer::{Plain, Pretty, Printer, item, section};
+pub use crate::kir::printer::In;
+pub use crate::printer::{Pretty, Printer};
 
 /// what a piece of `tir` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +26,8 @@ pub enum Ann {
     TypeVariable,
     TypeBuiltin,
     Number,
+    /// a floating-point number
+    Decimal,
     Character,
     Boolean,
     /// `(** … *)`, the delimiters too
@@ -40,203 +38,53 @@ pub enum Ann {
 
 pub type Doc<'a> = RcDoc<'a, Ann>;
 
-/// `text` annotated by `ann`
-fn text<'a>(text: impl Into<std::borrow::Cow<'a, str>>, ann: Ann) -> Doc<'a> {
-    Doc::text(text).annotate(ann)
+/// no look: each piece as is (`Printer::string_of`, …)
+pub type Plain = crate::printer::Plain<Ann>;
+
+/// the `Plain` printer of `tir`
+pub const PLAIN: Plain = crate::printer::Plain::new();
+
+// ============================================================================
+// One function by annotation: what it takes, the document it builds
+// ============================================================================
+
+/// a keyword: `def`, `type`, `eval`, `typeof`, `help`, `module`, …
+pub fn keyword<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Keyword)
+}
+
+/// an operator: `:=`, `:`
+pub fn operator<'a>(text: &'static str) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Operator)
+}
+
+/// the definition: its name, `a@0.0`; the module in its header
+pub fn definition_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::DefinitionVariable)
+}
+
+/// a use in an expression
+pub fn expression_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::ExpressionVariable)
+}
+
+/// a type: defined and used
+pub fn type_variable<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::TypeVariable)
+}
+
+/// a builtin type
+pub fn type_builtin<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::TypeBuiltin)
+}
+
+/// the title of a section
+pub fn comment<'a>(text: impl Into<Cow<'a, str>>) -> Doc<'a> {
+    RcDoc::text(text).annotate(Ann::Comment)
 }
 
 /// the documentation of a definition, if it has one
-fn doc_of<D>(def: &D) -> Option<Doc<'_>>
-where
-    D: Documented,
-{
+pub(crate) fn doc_of(def: &impl Documented) -> Option<Doc<'_>> {
     let doc = def.doc();
-    (!doc.is_empty()).then(|| documentation(doc, Ann::Documentation))
-}
-
-// ============================================================================
-// Expressions and types
-// ============================================================================
-
-/// `c`: a constant
-fn constant(c: &Constant) -> Doc<'_> {
-    match c {
-        Constant::Bool(b) => text(b.to_string(), Ann::Boolean),
-        Constant::I8(n) => text(n.to_string(), Ann::Number),
-        Constant::I16(n) => text(n.to_string(), Ann::Number),
-        Constant::I32(n) => text(n.to_string(), Ann::Number),
-        Constant::I64(n) => text(n.to_string(), Ann::Number),
-        Constant::I128(n) => text(n.to_string(), Ann::Number),
-        Constant::Isize(n) => text(n.to_string(), Ann::Number),
-        Constant::U8(n) => text(n.to_string(), Ann::Number),
-        Constant::U16(n) => text(n.to_string(), Ann::Number),
-        Constant::U32(n) => text(n.to_string(), Ann::Number),
-        Constant::U64(n) => text(n.to_string(), Ann::Number),
-        Constant::U128(n) => text(n.to_string(), Ann::Number),
-        Constant::Usize(n) => text(n.to_string(), Ann::Number),
-        Constant::F32(n) => text(format!("{n:?}"), Ann::Number),
-        Constant::F64(n) => text(format!("{n:?}"), Ann::Number),
-        Constant::Character(c) => text(character(*c), Ann::Character),
-    }
-}
-
-impl PrettyIn for Expression {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        match self {
-            Expression::Constant(c) => constant(&c.value),
-            Expression::Variable(var, _) => {
-                text(reference(names, var.value), Ann::ExpressionVariable)
-            }
-        }
-    }
-}
-
-impl PrettyIn for TypeAnnotation {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        match self {
-            TypeAnnotation::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
-            TypeAnnotation::Variable(var) => text(reference(names, var.value), Ann::TypeVariable),
-        }
-    }
-}
-
-// ============================================================================
-// Definitions
-// ============================================================================
-
-/// an item: its documentation, `def name@id : ty := body`
-impl PrettyIn for ExprDef {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        let ty = Doc::line()
-            .append(text(":", Ann::Operator))
-            .append(Doc::space())
-            .append(self.annotation().pretty_in(names))
-            .nest(4)
-            .group();
-        let content = text(reference(names, self.id()), Ann::DefinitionVariable)
-            .append(ty)
-            .append(Doc::space())
-            .append(text(":=", Ann::Operator))
-            .append(
-                Doc::line()
-                    .append(self.body().pretty_in(names).group())
-                    .nest(2),
-            );
-        item(doc_of(self), text("def", Ann::Keyword), content)
-    }
-}
-
-/// an item: its documentation, `type name@id := ty`
-impl PrettyIn for TypeDef {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        let content = text(reference(names, self.id()), Ann::TypeVariable)
-            .append(Doc::space())
-            .append(text(":=", Ann::Operator))
-            .append(
-                Doc::softline()
-                    .append(self.ty().pretty_in(names).group())
-                    .nest(2),
-            );
-        item(doc_of(self), text("type", Ann::Keyword), content)
-    }
-}
-
-// ============================================================================
-// Commands and module
-// ============================================================================
-
-/// a definition by its id
-impl PrettyIn for Command {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        let (keyword, content) = match self {
-            Command::DefineType(id) => ("define", text(reference(names, *id), Ann::TypeVariable)),
-            Command::DefineExpr(id) => (
-                "define",
-                text(reference(names, *id), Ann::DefinitionVariable),
-            ),
-            Command::Eval(id) => ("eval", text(reference(names, *id), Ann::ExpressionVariable)),
-            Command::TypeOf(id) => (
-                "typeof",
-                text(reference(names, *id), Ann::ExpressionVariable),
-            ),
-            Command::HelpType(var) => (
-                "help type",
-                text(reference(names, var.value), Ann::TypeVariable),
-            ),
-            Command::HelpExpr(var) => (
-                "help expr",
-                text(reference(names, var.value), Ann::ExpressionVariable),
-            ),
-        };
-        item(None, text(keyword, Ann::Keyword), content)
-    }
-}
-
-/// its header, then its sections `types`, `expressions`, `commands`, a blank
-/// line between them
-impl PrettyIn for Module {
-    type Ann = Ann;
-
-    fn pretty_in<'a, N>(&'a self, names: &'a N) -> Doc<'a>
-    where
-        N: Names + ?Sized,
-    {
-        let header = text("module", Ann::Keyword)
-            .append(Doc::space())
-            .append(text(
-                format!("{}@{}", self.name(), self.id()),
-                Ann::DefinitionVariable,
-            ));
-        let header = match doc_of(self) {
-            Some(doc) => header.append(Doc::hardline()).append(doc),
-            None => header,
-        };
-        let sections = [
-            section(
-                "types",
-                Ann::Comment,
-                self.types().iter().map(|def| def.pretty_in(names)),
-            ),
-            section(
-                "expressions",
-                Ann::Comment,
-                self.exprs().iter().map(|def| def.pretty_in(names)),
-            ),
-            section(
-                "commands",
-                Ann::Comment,
-                self.commands().iter().map(|cmd| cmd.pretty_in(names)),
-            ),
-        ];
-        sections.into_iter().fold(header, |doc, section| {
-            doc.append(Doc::hardline())
-                .append(Doc::hardline())
-                .append(section)
-        })
-    }
+    (!doc.is_empty()).then(|| doc.doc_comment(Ann::Documentation))
 }

@@ -1,6 +1,6 @@
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
-use crate::kir::printer::{Ann, Pretty, boolean, character, decimal, number};
-use crate::printer::{DocBuilder, shortest};
+use crate::kir::printer::{Ann, Pretty, decimal, number};
+use crate::printer::DocBuilder;
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
@@ -190,24 +190,24 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
         match self {
-            Constant::Bool(v) => boolean(*v),
-            Constant::Character(c) => character(b, *c),
+            Constant::Bool(v) => v.pretty(b).annotate(Ann::Boolean),
+            Constant::Character(c) => c.pretty(b).annotate(Ann::Character),
             Constant::Number(n) => number(b, n, ""),
-            Constant::I8(n) => number(b, &BigInt::from(*n), "i8"),
-            Constant::I16(n) => number(b, &BigInt::from(*n), "i16"),
-            Constant::I32(n) => number(b, &BigInt::from(*n), "i32"),
-            Constant::I64(n) => number(b, &BigInt::from(*n), "i64"),
-            Constant::I128(n) => number(b, &BigInt::from(**n), "i128"),
-            Constant::Isize(n) => number(b, &BigInt::from(*n), "isize"),
-            Constant::U8(n) => number(b, &BigInt::from(*n), "u8"),
-            Constant::U16(n) => number(b, &BigInt::from(*n), "u16"),
-            Constant::U32(n) => number(b, &BigInt::from(*n), "u32"),
-            Constant::U64(n) => number(b, &BigInt::from(*n), "u64"),
-            Constant::U128(n) => number(b, &BigInt::from(**n), "u128"),
-            Constant::Usize(n) => number(b, &BigInt::from(*n), "usize"),
+            Constant::I8(n) => number(b, n, "i8"),
+            Constant::I16(n) => number(b, n, "i16"),
+            Constant::I32(n) => number(b, n, "i32"),
+            Constant::I64(n) => number(b, n, "i64"),
+            Constant::I128(n) => number(b, n.as_ref(), "i128"),
+            Constant::Isize(n) => number(b, n, "isize"),
+            Constant::U8(n) => number(b, n, "u8"),
+            Constant::U16(n) => number(b, n, "u16"),
+            Constant::U32(n) => number(b, n, "u32"),
+            Constant::U64(n) => number(b, n, "u64"),
+            Constant::U128(n) => number(b, n.as_ref(), "u128"),
+            Constant::Usize(n) => number(b, n, "usize"),
             Constant::Decimal(d) => decimal(b, d, ""),
-            Constant::F32(n) => decimal(b, &shortest(n), "f32"),
-            Constant::F64(n) => decimal(b, &shortest(n), "f64"),
+            Constant::F32(n) => decimal(b, n, "f32"),
+            Constant::F64(n) => decimal(b, n, "f64"),
         }
     }
 }

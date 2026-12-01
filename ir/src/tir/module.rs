@@ -1,8 +1,11 @@
 use crate::location::SourceId;
+use crate::printer::DocBuilder;
+use crate::tir::printer::{Ann, Pretty, comment, definition_variable, doc_of, keyword};
 use crate::tir::{
-    Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Scope,
+    Command, Documentation, Documented, ExprDef, ExprId, ModuleId, Named, NamedStore, Names, Scope,
     TypeDef, TypeId,
 };
+use pretty::RcDoc;
 use std::ops::Index;
 
 // ============================================================================
@@ -160,5 +163,56 @@ impl NamedStore<ExprId> for Module {
 impl NamedStore<TypeId> for Module {
     fn name_of(&self, id: TypeId) -> &str {
         self[id].name()
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// its header, then its sections `types`, `expressions`, `commands`, a blank
+/// line between them
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Module
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let header = keyword("module")
+            .append(Builder::space())
+            .append(definition_variable(format!(
+                "{}@{}",
+                self.name(),
+                self.id()
+            )));
+        let header = match doc_of(self) {
+            Some(doc) => header.append(Builder::hardline()).append(doc),
+            None => header,
+        };
+        let sections = [
+            self.types()
+                .iter()
+                .map(|def| def.pretty(b))
+                .fold(comment("(* --- types --- *)"), |doc, item| {
+                    doc.append(Builder::hardline()).append(item)
+                }),
+            self.exprs()
+                .iter()
+                .map(|def| def.pretty(b))
+                .fold(comment("(* --- expressions --- *)"), |doc, item| {
+                    doc.append(Builder::hardline()).append(item)
+                }),
+            self.commands()
+                .iter()
+                .map(|cmd| cmd.pretty(b))
+                .fold(comment("(* --- commands --- *)"), |doc, item| {
+                    doc.append(Builder::hardline()).append(item)
+                }),
+        ];
+        sections.into_iter().fold(header, |doc, section| {
+            doc.append(Builder::hardline())
+                .append(Builder::hardline())
+                .append(section)
+        })
     }
 }

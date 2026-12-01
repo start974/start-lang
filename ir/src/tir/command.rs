@@ -1,4 +1,10 @@
-use crate::tir::{ExprId, Node, TypeId};
+use crate::kir::reference;
+use crate::printer::DocBuilder;
+use crate::tir::printer::{
+    Ann, Pretty, definition_variable, expression_variable, keyword, type_variable,
+};
+use crate::tir::{ExprId, Names, Node, TypeId};
+use pretty::RcDoc;
 
 // ============================================================================
 // Command
@@ -23,4 +29,45 @@ pub enum Command {
     HelpType(Node<TypeId>),
     /// the expression definition asked for, as `HelpType`
     HelpExpr(Node<ExprId>),
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// a definition by its id
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Command
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self {
+            Command::DefineType(id) => keyword("define")
+                .append(Builder::space())
+                .append(type_variable(reference(names, *id)))
+                .group(),
+            Command::DefineExpr(id) => keyword("define")
+                .append(Builder::space())
+                .append(definition_variable(reference(names, *id)))
+                .group(),
+            Command::Eval(id) => keyword("eval")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, *id)))
+                .group(),
+            Command::TypeOf(id) => keyword("typeof")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, *id)))
+                .group(),
+            Command::HelpType(var) => keyword("help type")
+                .append(Builder::space())
+                .append(type_variable(reference(names, var.value)))
+                .group(),
+            Command::HelpExpr(var) => keyword("help expr")
+                .append(Builder::space())
+                .append(expression_variable(reference(names, var.value)))
+                .group(),
+        }
+    }
 }

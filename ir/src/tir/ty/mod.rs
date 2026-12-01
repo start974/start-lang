@@ -1,6 +1,8 @@
+use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::tir::printer::{Ann, Pretty};
-use crate::tir::{Node, TypeId};
+use crate::printer::DocBuilder;
+use crate::tir::printer::{Ann, Pretty, type_builtin, type_variable};
+use crate::tir::{Names, Node, TypeId};
 use pretty::RcDoc;
 
 pub mod definition;
@@ -27,16 +29,6 @@ pub enum Type {
 pub trait Typed {
     /// its type
     fn ty(&self) -> Type;
-}
-
-impl Pretty for Type {
-    type Ann = Ann;
-
-    fn pretty(&self) -> RcDoc<'_, Ann> {
-        match self {
-            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate(Ann::TypeBuiltin),
-        }
-    }
 }
 
 // ============================================================================
@@ -109,4 +101,33 @@ pub struct Mismatch {
     pub found: Type,
     /// the span of the body, the thing to change
     pub span: Span,
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder, Aux> Pretty<Builder, Aux> for Type
+where
+    Builder: DocBuilder<Aux, Annot = Ann>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+        match self {
+            Type::Builtin(builtin) => type_builtin(builtin.source_name()),
+        }
+    }
+}
+
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeAnnotation
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program, Annot = Ann>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Ann> {
+        let names = *b.aux();
+        match self {
+            TypeAnnotation::Builtin(builtin) => type_builtin(builtin.value.source_name()),
+            TypeAnnotation::Variable(var) => type_variable(reference(names, var.value)),
+        }
+    }
 }
