@@ -13,14 +13,11 @@ pub use crate::builtin::Type as BuiltinType;
 // Type
 // ============================================================================
 
-/// a type: built by `builtin`, `variable` or `error` only, so a use is always of a
-/// definition of its scope
+/// a type: a built-in one, a use of a type definition of its scope, or what
+/// could not be built; its constructors (`builtin`, `variable`, `error`) check
+/// that a use is of a definition of its scope
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Type(TypeKind);
-
-/// what a `Type` is, to match on
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TypeKind {
+pub enum Type {
     Builtin(Node<BuiltinType>),
     /// use of a type definition, resolved by the resolution
     Variable(Node<TypeId>),
@@ -32,7 +29,7 @@ pub enum TypeKind {
 impl Type {
     /// the built-in type `builtin`
     pub fn builtin(builtin: Node<BuiltinType>) -> Self {
-        Type(TypeKind::Builtin(builtin))
+        Type::Builtin(builtin)
     }
 
     /// a use of the type definition `var`; panics if `scope` does not have
@@ -42,26 +39,21 @@ impl Type {
         S: Scope<TypeId>,
     {
         assert!(scope.has(var.value), "a type of the scope");
-        Type(TypeKind::Variable(var))
+        Type::Variable(var)
     }
 
     /// what could not be built at `span`, its error reported
     pub fn error(span: Span) -> Self {
-        Type(TypeKind::Error(span))
-    }
-
-    /// what it is
-    pub fn kind(&self) -> &TypeKind {
-        &self.0
+        Type::Error(span)
     }
 }
 
 impl Spanned for Type {
     fn span(&self) -> Span {
-        match self.kind() {
-            TypeKind::Builtin(builtin) => builtin.span(),
-            TypeKind::Variable(var) => var.span(),
-            TypeKind::Error(span) => *span,
+        match self {
+            Type::Builtin(builtin) => builtin.span(),
+            Type::Variable(var) => var.span(),
+            Type::Error(span) => *span,
         }
     }
 }

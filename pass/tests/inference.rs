@@ -88,17 +88,17 @@ fn types_filled_from_the_bodies() {
     assert_eq!(
         infer("type T := char\ndef a := 1\ndef b := a\ndef c := ('x' : T)\ndef d := c"),
         "module input_1@0\n\n(* --- types --- *)\ntype T@0.0 := char\n\n(* --- expressions --- *)\n\
-         def a@0.0 : u8 := 1u8\ndef b@0.1 : u8 := a@0.0\n\
+         def a@0.0 : i32 := 1i32\ndef b@0.1 : i32 := a@0.0\n\
          def c@0.2 : T@0.0 := ('x' : T@0.0)\ndef d@0.3 : T@0.0 := c@0.2\n\n(* --- commands --- *)\n\
          define T@0.0\ndefine a@0.0\ndefine b@0.1\ndefine c@0.2\ndefine d@0.3"
     );
 }
 
 #[test]
-fn the_type_of_a_number_is_its_suffix_or_the_smallest() {
+fn the_type_of_a_number_is_its_suffix_or_i32() {
     assert_eq!(
         types(&forward("def a := 1u32\ndef b := 1\ndef c := 300")),
-        [Some("u32".into()), Some("u8".into()), Some("u16".into())]
+        [Some("u32".into()), Some("i32".into()), Some("i32".into())]
     );
     // a suffix gives a signed type, no number is negative yet
     assert_eq!(
@@ -135,8 +135,8 @@ fn a_number_takes_the_type_written() {
             "def a@0.0 : N@0.0 := 7u32",
             "def b@0.1 : u64 := (300u64 : u64)",
             "def c@0.2 : i8 := 127i8",
-            // not an integer: the smallest type, the mismatch is for the checking
-            "def d@0.3 : bool := 1u8",
+            // not an integer: `i32`, the mismatch is for the checking
+            "def d@0.3 : bool := 1i32",
         ]
     );
 }
@@ -206,10 +206,10 @@ fn the_numbers_of_a_body_are_typed() {
             .filter(|line| line.starts_with("def "))
             .collect::<Vec<_>>(),
         [
-            "def a@0.0 : u8 := 1u8",
+            "def a@0.0 : i32 := 1i32",
             "def b@0.1 : u16 := 2u16",
             "def c@0.2 : u32 := 3u32",
-            "def d@0.3 : u8 := a@0.0",
+            "def d@0.3 : i32 := a@0.0",
         ]
     );
 }
@@ -252,7 +252,7 @@ fn a_sub_env_sees_its_parent() {
 fn a_forward_use_inferred_first() {
     assert_eq!(
         show(&forward("def a := b\ndef b := 1")),
-        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : u8 := 1u8\ndef a@0.1 : u8 := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
+        "module m@0\n\n(* --- types --- *)\n\n(* --- expressions --- *)\ndef b@0.0 : i32 := 1i32\ndef a@0.1 : i32 := b@0.0\n\n(* --- commands --- *)\ndefine a@0.1\ndefine b@0.0"
     );
 }
 
@@ -261,8 +261,79 @@ fn a_type_left_empty() {
     // a body in error
     assert_eq!(
         types(&forward("def a := x\ndef b := 1")),
-        [None, Some("u8".into())]
+        [None, Some("i32".into())]
     );
     // a cycle
     assert_eq!(types(&forward("def a := b\ndef b := a")), [None, None]);
+}
+
+#[test]
+fn a_decimal_takes_the_type_written_or_f32() {
+    // `f32` with none, the type written, behind a type definition, in `e : ty`
+    let module = forward(
+        "type F := f32\ndef a := 1.5\ndef b : f32 := 1.5\ndef c : F := 2.5\ndef d := (0.5 : f32)\ndef e := 1.5f32",
+    );
+    assert_eq!(
+        show(&module)
+            .lines()
+            .filter(|line| line.starts_with("def "))
+            .collect::<Vec<_>>(),
+        [
+            "def a@0.0 : f32 := 1.5f32",
+            "def b@0.1 : f32 := 1.5f32",
+            "def c@0.2 : F@0.0 := 2.5f32",
+            "def d@0.3 : f32 := (0.5f32 : f32)",
+            "def e@0.4 : f32 := 1.5f32",
+        ]
+    );
+}
+
+#[test]
+fn a_decimal_and_an_integer_are_not_of_each_other_s_type() {
+    // typed forward, the mismatch is for the checking
+    let module = forward("def a : u8 := 1.5\ndef b : f32 := 1");
+    assert_eq!(
+        show(&module)
+            .lines()
+            .filter(|line| line.starts_with("def "))
+            .collect::<Vec<_>>(),
+        ["def a@0.0 : u8 := 1.5f32", "def b@0.1 : f32 := 1i32"]
+    );
+}
+
+#[test]
+fn a_decimal_infinite_in_its_type_has_none() {
+    let (module, errors): (_, Vec<_>) = resolved(
+        "def a : f32 := 1.5e39\ndef b := 1.5e400\ndef c : f64 := 1.5e39\ndef d : f32 := 1.5e38",
+    )
+    .infer(&Env::default())
+    .into();
+    // INF-003 for `a` and `b` (in `f32`, by default)
+    assert_eq!(
+        errors.iter().map(|err| err.code()).collect::<Vec<_>>(),
+        [3, 3]
+    );
+    assert_eq!(
+        types(&module),
+        [
+            Some("f32".into()),
+            None,
+            Some("f64".into()),
+            Some("f32".into())
+        ]
+    );
+}
+
+#[test]
+fn an_integer_above_i32_needs_a_type() {
+    let (module, errors): (_, Vec<_>) =
+        resolved("def a := 2147483647\ndef b := 2147483648\ndef c : u64 := 2147483648")
+            .infer(&Env::default())
+            .into();
+    // INF-002 for `b` only: `i32` is the type of a number without one
+    assert_eq!(errors.iter().map(|err| err.code()).collect::<Vec<_>>(), [2]);
+    assert_eq!(
+        types(&module),
+        [Some("i32".into()), None, Some("u64".into())]
+    );
 }

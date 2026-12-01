@@ -2,7 +2,7 @@
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::printer::{In, Plain, Printer};
-use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeKind, TypeStore};
+use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
 
 /// a scope of one type definition
@@ -58,7 +58,7 @@ fn a_variable_with_the_name_of_its_definition() {
     let (module, n) = module();
     assert_eq!(n.to_string(), "0.0");
     let var = Type::variable(&Only(n), node(n, 10, 11));
-    assert_eq!(var.kind(), &TypeKind::Variable(node(n, 10, 11)));
+    assert_eq!(var, Type::Variable(node(n, 10, 11)));
     let shown = In {
         value: &var,
         names: &module,
@@ -71,7 +71,7 @@ fn a_variable_with_the_name_of_its_definition() {
 fn an_error_at_its_span() {
     let (module, _) = module();
     let error = Type::error(Span::new(2, 5));
-    assert_eq!(error.kind(), &TypeKind::Error(Span::new(2, 5)));
+    assert_eq!(error, Type::Error(Span::new(2, 5)));
     assert_eq!(error.span(), Span::new(2, 5));
     let shown = In {
         value: &error,

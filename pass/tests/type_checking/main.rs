@@ -122,8 +122,8 @@ fn constants_and_variables() {
     assert_eq!(
         type_source("def a := 3\n#eval a\n#eval 'c'\n#eval true"),
         Ok(vec![
-            builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
-            builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8))),
+            builtin(BuiltinType::Integer(Integer::Signed(Signed::I32))),
+            builtin(BuiltinType::Integer(Integer::Signed(Signed::I32))),
             builtin(BuiltinType::Char),
             builtin(BuiltinType::Bool)
         ])
@@ -207,8 +207,8 @@ fn input_forgotten_after_an_error() {
     assert!(session.run("def a := 1").is_ok());
     assert_eq!(
         session.run("#eval a"),
-        Ok(vec![builtin(BuiltinType::Integer(Integer::Unsigned(
-            Unsigned::U8
+        Ok(vec![builtin(BuiltinType::Integer(Integer::Signed(
+            Signed::I32
         )))])
     );
 }
@@ -286,11 +286,8 @@ fn forward(src: &str) -> std::result::Result<Vec<tir::Type>, Vec<u8>> {
 
 #[test]
 fn a_forward_use_checked() {
-    let unsigned = tir::Type::Builtin(BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)));
-    assert_eq!(
-        forward("def a := b\ndef b := 1"),
-        Ok(vec![unsigned, unsigned])
-    );
+    let signed = tir::Type::Builtin(BuiltinType::Integer(Integer::Signed(Signed::I32)));
+    assert_eq!(forward("def a := b\ndef b := 1"), Ok(vec![signed, signed]));
     let char_ = tir::Type::Builtin(BuiltinType::Char);
     assert_eq!(
         forward("type A := B\ntype B := char\ndef c : A := 'x'"),
@@ -341,7 +338,7 @@ fn a_type_kept_as_given() {
 
 #[test]
 fn an_inferred_type_checked() {
-    // `a : u8`, inferred, used where a `char` is written
+    // `a : i32`, inferred, used where a `char` is written
     assert_eq!(type_source("def a := 1\ndef b : char := a"), Err(vec![2]));
 }
 
@@ -425,15 +422,17 @@ fn a_number_takes_the_type_expected() {
 }
 
 #[test]
-fn a_number_without_a_type_expected_has_the_smallest_type() {
+fn a_number_without_a_type_expected_is_an_i32() {
     assert_eq!(
         type_source("def a := 255\ndef b := 256\n#eval 70000"),
         Ok(vec![
-            unsigned(Unsigned::U8),
-            unsigned(Unsigned::U16),
-            unsigned(Unsigned::U32),
+            signed(Signed::I32),
+            signed(Signed::I32),
+            signed(Signed::I32),
         ])
     );
+    // above the largest `i32`, it needs a type (INF-002)
+    assert_eq!(type_source("#eval 2147483648"), Err(vec![2]));
 }
 
 #[test]
@@ -471,7 +470,7 @@ fn a_number_for_a_type_other_than_an_integer_is_a_mismatch() {
     let printer = Plain::default();
     assert_eq!(
         (err.code(), printer.message(&err.text(), Part::Text)),
-        (2, "Found type u8.".into())
+        (2, "Found type i32.".into())
     );
 }
 

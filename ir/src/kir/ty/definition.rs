@@ -1,6 +1,6 @@
 use crate::kir::printer::{Ann, Pretty};
 use crate::kir::{
-    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, State, Type, TypeKind,
+    Documentation, Documented, ModuleId, Name, Named, NamedStore, Names, State, Type,
 };
 use crate::location::{Span, Spanned};
 use pretty::RcDoc;
@@ -105,14 +105,14 @@ pub(crate) fn help_ty<'a, N>(ty: Option<&'a Type>, names: &'a N) -> RcDoc<'a, An
 where
     N: Names + ?Sized,
 {
-    match ty.map(Type::kind) {
-        Some(TypeKind::Builtin(builtin)) => {
+    match ty {
+        Some(Type::Builtin(builtin)) => {
             RcDoc::text(builtin.value.source_name()).annotate(Ann::TypeBuiltin)
         }
-        Some(TypeKind::Variable(var)) => {
+        Some(Type::Variable(var)) => {
             RcDoc::text(NamedStore::<TypeId>::name_of(names, var.value)).annotate(Ann::TypeVariable)
         }
-        Some(TypeKind::Error(_)) => RcDoc::text("<error>"),
+        Some(Type::Error(_)) => RcDoc::text("<error>"),
         None => RcDoc::nil(),
     }
 }

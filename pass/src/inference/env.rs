@@ -54,10 +54,10 @@ impl Env<'_> {
     /// for; nothing for an error or a use not declared (a cycle, reported by
     /// the resolution)
     pub fn declare_type(&mut self, id: kir::TypeId, ty: &kir::Type) {
-        let unfolded = match ty.kind() {
-            kir::TypeKind::Builtin(builtin) => Some(builtin.value),
-            kir::TypeKind::Variable(var) => self.ty(var.value),
-            kir::TypeKind::Error(_) => None,
+        let unfolded = match ty {
+            kir::Type::Builtin(builtin) => Some(builtin.value),
+            kir::Type::Variable(var) => self.ty(var.value),
+            kir::Type::Error(_) => None,
         };
         if let Some(unfolded) = unfolded {
             self.types.insert(id, unfolded);

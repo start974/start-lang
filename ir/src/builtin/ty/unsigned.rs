@@ -58,20 +58,6 @@ impl Unsigned {
         value.bits() <= self.size() as u64 * 8
     }
 
-    /// the smallest of `u8` … `u128` that holds `value` (never `usize`);
-    /// none if it is above `u128::MAX`
-    pub fn smallest(value: &BigUint) -> Option<Unsigned> {
-        [
-            Unsigned::U8,
-            Unsigned::U16,
-            Unsigned::U32,
-            Unsigned::U64,
-            Unsigned::U128,
-        ]
-        .into_iter()
-        .find(|ty| ty.holds(value))
-    }
-
     /// the largest value of the type (for `usize`, the one of the host)
     pub fn max(self) -> u128 {
         match self {

@@ -86,7 +86,8 @@ The types left out, filled.
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [INF-002](./errors/INF-002.md) | Number out of range | A number that no type holds: out of `i128` and `u128` with no type written, or out of the integer type written (`def a : u8 := 256`). |
+| [INF-002](./errors/INF-002.md) | Number out of range | A number that no type holds: above `i32` with no type written, or out of the integer type written (`def a : u8 := 256`). |
+| [INF-003](./errors/INF-003.md) | Decimal number out of range | A number with a point beyond the largest value of its floating-point type: `f32` with no type written, or the type written (`def a : f32 := 1.5e39`). |
 
 ## TYP — Type checking
 

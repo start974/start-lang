@@ -25,9 +25,9 @@ pub use expression::definition::{ExprDef, ExprHelp, ExprId, ExprStore};
 pub use module::{Module, ModuleId};
 pub use name::{Name, NameKind};
 use state::State;
+pub use ty::Type;
 pub use ty::definition::TypeStore;
 pub use ty::definition::{TypeDef, TypeHelp, TypeId};
-pub use ty::{Type, TypeKind};
 
 /// a definition of either kind: a vertex of the dependency graph of its
 /// module (`Module::deps`)

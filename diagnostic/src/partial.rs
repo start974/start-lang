@@ -1,3 +1,7 @@
+// ============================================================================
+// Partial
+// ============================================================================
+
 /// result of a pass: what it could build, even with errors, and every error
 /// it found (each one says how the pass corrected it to go on)
 #[must_use]
@@ -110,6 +114,34 @@ impl<T, E> Partial<T, E> {
     }
 }
 
+// ============================================================================
+// From an option
+// ============================================================================
+
+/// `Option<T>` → `Partial<T, E>`, as `Option::ok_or_else` for a `Result`: what
+/// is missing is an error, with a value to go on with
+pub trait OrError<T> {
+    /// the value in `Some`, or what `otherwise` gives when there is none: a
+    /// value to go on with, and its error
+    fn or_error<E>(self, otherwise: impl FnOnce() -> (T, E)) -> Partial<T, E>;
+}
+
+impl<T> OrError<T> for Option<T> {
+    fn or_error<E>(self, otherwise: impl FnOnce() -> (T, E)) -> Partial<T, E> {
+        match self {
+            Some(value) => Partial::ok(value),
+            None => {
+                let (value, error) = otherwise();
+                Partial::ok(value).with_error(error)
+            }
+        }
+    }
+}
+
+// ============================================================================
+// Transpose
+// ============================================================================
+
 /// `Option<Partial<T, E>>` → `Partial<Option<T>, E>`, as `Option::transpose` for
 /// a `Result`
 pub trait Transpose<T, E> {
@@ -125,6 +157,10 @@ impl<T, E> Transpose<T, E> for Option<Partial<T, E>> {
         }
     }
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 /// collect the values, and the errors of all
 impl<T, C, E> FromIterator<Partial<T, E>> for Partial<C, E>

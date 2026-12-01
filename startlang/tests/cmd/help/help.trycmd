@@ -1,13 +1,13 @@
 ```
 $ startlang run definition.snbx
-test0 : u8
-test1 : u8
+test0 : i32
+test1 : i32
   document of a test
-test2 : u8
+test2 : i32
   document of a test with many lines:
   lines 1
   lines 2
-test3 : u8
+test3 : i32
 
 ```
 

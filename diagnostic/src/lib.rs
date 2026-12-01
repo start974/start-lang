@@ -13,7 +13,7 @@ mod result_errors;
 /// `Diagnostic` calls each method on the variant at hand
 pub use diagnostic_derive::Diagnostic;
 pub use message::Message;
-pub use partial::{Partial, Transpose};
+pub use partial::{OrError, Partial, Transpose};
 pub use result_errors::{ResultErrors, all};
 
 use location::Spanned;

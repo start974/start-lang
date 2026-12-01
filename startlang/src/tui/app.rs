@@ -5,11 +5,11 @@
 //! ┌ input_1 ─────────────────────────┐  ← an input: its name
 //! │   1 │ def a := 3.                │  ← its code formatted, numbered
 //! │       ┌────────────────────────┐ │
-//! │       │a : u8                   │ │  ← the summary of the command (green)
+//! │       │a : i32                 │ │  ← the summary of the command (green)
 //! │       └────────────────────────┘ │
 //! │   2 │ Eval a.                    │
 //! │       ┌────────────────────────┐ │
-//! │       │3 : u8                   │ │
+//! │       │3 : i32                 │ │
 //! │       └────────────────────────┘ │
 //! └──────────────────────────────────┘
 //! ┌ input_2 ─────────────────────────┐
@@ -290,10 +290,10 @@ mod tests {
         assert!(lines[0].starts_with("┌ input_1 "), "{lines:#?}");
         assert!(lines[1].starts_with("│   1 │ def a := 3"), "{lines:#?}");
         // the summary of each command under it, in a green sub-frame
-        assert!(lines[3].contains("│a : u8"), "{lines:#?}");
+        assert!(lines[3].contains("│a : i32"), "{lines:#?}");
         assert!(lines[5].starts_with("│   2 │ #eval a"), "{lines:#?}");
-        assert!(lines[7].contains("│3 : u8"), "{lines:#?}");
-        assert_eq!(border_left_of(&app, "a : u8", 40, 16), Some(Color::Green));
+        assert!(lines[7].contains("│3 : i32"), "{lines:#?}");
+        assert_eq!(border_left_of(&app, "a : i32", 40, 16), Some(Color::Green));
     }
 
     #[test]
@@ -330,7 +330,7 @@ mod tests {
             "{lines:#?}"
         );
         assert!(
-            lines.iter().any(|line| line.contains("9 : u8")),
+            lines.iter().any(|line| line.contains("9 : i32")),
             "{lines:#?}"
         );
         assert!(

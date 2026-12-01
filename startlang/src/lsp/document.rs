@@ -75,7 +75,7 @@ impl Document {
         let mut hovers = Vec::new();
         // the uses of a type, of an expression
         fn of_type(t: &kir::Type, uses: &mut Vec<(Span, kir::DefId)>) {
-            if let kir::TypeKind::Variable(var) = t.kind() {
+            if let kir::Type::Variable(var) = t {
                 uses.push((var.span, kir::DefId::Type(var.value)));
             }
         }
@@ -195,13 +195,13 @@ mod tests {
     fn from_the_kir_when_the_checking_fails() {
         // `b : char := a`: a type error, the types still inferred
         let text = "def a := 1\ndef b : char := a";
-        assert_eq!(hover(text, 1, 16).as_deref(), Some("a : u8"));
+        assert_eq!(hover(text, 1, 16).as_deref(), Some("a : i32"));
         assert_eq!(hover(text, 1, 4).as_deref(), Some("b : char"));
     }
 
     #[test]
     fn from_the_kir_with_an_error_of_the_resolution() {
         let text = "def a := 1\n#eval a\n#eval nope";
-        assert_eq!(hover(text, 1, 6).as_deref(), Some("a : u8"));
+        assert_eq!(hover(text, 1, 6).as_deref(), Some("a : i32"));
     }
 }

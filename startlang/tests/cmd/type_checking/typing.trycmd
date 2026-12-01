@@ -11,7 +11,7 @@ bool
 
 ```
 $ startlang run bool.snbx
-u8
+i32
 u16
 u16
 

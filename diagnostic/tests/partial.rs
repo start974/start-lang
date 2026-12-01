@@ -1,6 +1,6 @@
-//! `Partial`, `Transpose`
+//! `Partial`, `Transpose`, `OrError`
 
-use diagnostic::{Partial, Transpose};
+use diagnostic::{OrError, Partial, Transpose};
 
 /// an error: its code alone
 fn error(code: i32) -> i32 {
@@ -109,4 +109,14 @@ fn err_is_the_default_value_with_its_error() {
     let partial: Partial<Vec<u8>, i32> = Partial::err(error(7));
     let pair: (_, Vec<_>) = partial.into();
     assert_eq!(pair, (vec![], vec![7]));
+}
+
+#[test]
+fn or_error_keeps_a_value_and_gives_the_fallback_with_its_error_otherwise() {
+    let some: Partial<_, i32> = Some("value").or_error(|| ("fallback", error(1)));
+    assert!(some.is_ok());
+    assert_eq!(some.get(), "value");
+    let none = None.or_error(|| ("fallback", error(1)));
+    let pair: (_, Vec<_>) = none.into();
+    assert_eq!(pair, ("fallback", vec![1]));
 }

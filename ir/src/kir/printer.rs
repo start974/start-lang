@@ -8,7 +8,7 @@
 
 use crate::kir::{
     Command, CommandKind, Constant, Documented, ExprDef, Expression, Module, Names, Type, TypeDef,
-    TypeKind, reference,
+    reference,
 };
 use crate::sir::printer::{Plain as SirPlain, Printer as SirPrinter, documentation};
 use crate::token::printer::character;
@@ -154,10 +154,10 @@ impl PrettyIn for Type {
     where
         N: Names + ?Sized,
     {
-        match self.kind() {
-            TypeKind::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
-            TypeKind::Variable(var) => text(reference(names, var.value), Ann::TypeVariable),
-            TypeKind::Error(_) => text("<error>", Ann::Error),
+        match self {
+            Type::Builtin(b) => text(b.value.source_name(), Ann::TypeBuiltin),
+            Type::Variable(var) => text(reference(names, var.value), Ann::TypeVariable),
+            Type::Error(_) => text("<error>", Ann::Error),
         }
     }
 }

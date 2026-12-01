@@ -138,7 +138,7 @@ impl Session {
             .collect()
     }
 
-    /// the summary of a command of `tir`: `a : u8`, `3 : u8` (the value
+    /// the summary of a command of `tir`: `a : i32`, `3 : i32` (the value
     /// of an `Eval` in `values`), `u8`, or the help (of a
     /// definition of any input); none for a type definition
     fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
@@ -269,9 +269,9 @@ mod tests {
             parts(&mut session, "(** the answer *)\ndef b := 42\n#help b"),
             [
                 part("Code", "(** the answer *)\ndef b := 42"),
-                part("Summary", "b : u8"),
+                part("Summary", "b : i32"),
                 part("Code", "#help b"),
-                part("Summary", "b : u8\n  the answer"),
+                part("Summary", "b : i32\n  the answer"),
             ]
         );
         // the type of a previous input, as written

@@ -68,13 +68,13 @@ $ startlang run two_typing.snbx
    │
  1 │ def a : bool := 1
    │                 ┬  
-   │                 ╰── Found type u8.
+   │                 ╰── Found type i32.
    │ 
-   │ Help: change this expression so that its type is bool, not u8
+   │ Help: change this expression so that its type is bool, not i32
    │ 
    │ Note: 
    │       Expected: bool
-   │       Found:    u8
+   │       Found:    i32
    │       Recovery: the command is left out
 ───╯
 [TYP-002] Error: Type mismatch.
@@ -82,13 +82,13 @@ $ startlang run two_typing.snbx
    │
  3 │ def b : bool := 3
    │                 ┬  
-   │                 ╰── Found type u8.
+   │                 ╰── Found type i32.
    │ 
-   │ Help: change this expression so that its type is bool, not u8
+   │ Help: change this expression so that its type is bool, not i32
    │ 
    │ Note: 
    │       Expected: bool
-   │       Found:    u8
+   │       Found:    i32
    │       Recovery: the command is left out
 ───╯
 

@@ -5,10 +5,14 @@
 
 use super::Infer;
 use super::env::Env;
-use super::error::{Error, OutOfRange};
-use diagnostic::Partial;
-use ir::builtin::{Integer, Type as BuiltinType};
+use super::error::{DecimalOutOfRange, Error, NumberOutOfRange};
+use diagnostic::{OrError as _, Partial};
+use ir::builtin::{Float, Integer, Signed, Type as BuiltinType};
 use ir::kir::{self, ExprStore as _};
+
+// ============================================================================
+// Module
+// ============================================================================
 
 /// the module, every definition of it typed where its body gives the type,
 /// the numbers of these bodies typed; its definitions are declared in a sub
@@ -57,42 +61,83 @@ impl Infer for kir::Module {
     }
 }
 
-/// a constant, its number typed: forward, it has the smallest type that holds
-/// it (the error if no type does); backward, it takes the integer type written
-/// for it (the error if it does not fit); either way a number with an error
-/// stays without type; the other constants give themselves
+// ============================================================================
+// Number
+// ============================================================================
+
+/// the type of an integer written without a suffix nor a type
+const INTEGER: Integer = Integer::Signed(Signed::I32);
+
+// ============================================================================
+// Decimal
+// ============================================================================
+
+/// the type of a decimal number written without a suffix nor a type
+const DECIMAL: Float = Float::F32;
+
+// ============================================================================
+// Constant
+// ============================================================================
+
+/// a constant, its number typed: forward, an integer is `i32` and a decimal
+/// number `f32` (the error if it does not fit); backward, it takes the type
+/// written for it if it is of its kind, an integer type for an integer, a
+/// floating-point type for a decimal number (the error if it does not fit),
+/// another type is not for it to take: it is typed forward, the mismatch is
+/// for the checking; either way a number with an error stays without type; the
+/// other constants give themselves
 impl Infer for kir::Node<kir::Constant> {
-    type Ty = Integer;
+    type Ty = BuiltinType;
 
     fn infer(self, env: &Env) -> Partial<Self, Error> {
-        let kir::Constant::Number(number) = &self.value else {
-            return Partial::ok(self);
-        };
-        match Integer::smallest(number) {
-            Some(ty) => self.infer_as(ty, env),
-            None => {
-                let error = OutOfRange::new(number.clone(), None, self.span);
-                Partial::ok(self).with_error(error.into())
-            }
+        match &self.value {
+            kir::Constant::Number(_) => self.infer_as(INTEGER.into(), env),
+            kir::Constant::Decimal(_) => self.infer_as(DECIMAL.into(), env),
+            _ => Partial::ok(self),
         }
     }
 
-    fn infer_as(self, expected: Integer, _env: &Env) -> Partial<Self, Error> {
-        let kir::Constant::Number(number) = &self.value else {
-            return Partial::ok(self);
-        };
-        match kir::Constant::number(number, expected) {
-            Some(value) => Partial::ok(kir::Node {
-                value,
-                span: self.span,
-            }),
-            None => {
-                let error = OutOfRange::new(number.clone(), Some(expected), self.span);
-                Partial::ok(self).with_error(error.into())
+    fn infer_as(self, expected: BuiltinType, env: &Env) -> Partial<Self, Error> {
+        let span = self.span;
+        let typed = |value| kir::Node { value, span };
+        match (&self.value, expected) {
+            // the error if it does not fit (002)
+            (kir::Constant::Number(value), BuiltinType::Integer(ty)) => {
+                kir::Constant::number(value, ty).map(typed).or_error(|| {
+                    (
+                        self.clone(),
+                        NumberOutOfRange {
+                            span,
+                            value: value.clone(),
+                            ty,
+                        }
+                        .into(),
+                    )
+                })
             }
+            // the error if it is infinite in the type (003)
+            (kir::Constant::Decimal(value), BuiltinType::Float(ty)) => {
+                kir::Constant::decimal(value, ty).map(typed).or_error(|| {
+                    (
+                        self.clone(),
+                        DecimalOutOfRange {
+                            span,
+                            value: value.clone(),
+                            ty,
+                        }
+                        .into(),
+                    )
+                })
+            }
+            // not a type for it: typed forward
+            _ => self.infer(env),
         }
     }
 }
+
+// ============================================================================
+// Expression
+// ============================================================================
 
 /// the numbers of the expression typed: a `e : T` gives `T` to `e` (backward),
 /// and keeps its own type when it is itself written for another (forward); a
@@ -111,21 +156,24 @@ impl Infer for kir::Expression {
     }
 
     fn infer_as(self, expected: kir::Type, env: &Env) -> Partial<kir::Expression, Error> {
-        let expected = match expected.kind() {
-            kir::TypeKind::Builtin(builtin) => Some(builtin.value),
-            kir::TypeKind::Variable(var) => env.ty(var.value),
-            kir::TypeKind::Error(_) => None,
+        let expected = match &expected {
+            kir::Type::Builtin(builtin) => Some(builtin.value),
+            kir::Type::Variable(var) => env.ty(var.value),
+            kir::Type::Error(_) => None,
         };
         match (self, expected) {
-            // the type is an integer: the number takes it; another type is not
-            // for a number to take
-            (kir::Expression::Constant(c), Some(BuiltinType::Integer(ty))) => {
+            // a built-in type: the number takes it if it is of its kind
+            (kir::Expression::Constant(c), Some(ty)) => {
                 c.infer_as(ty, env).map(kir::Expression::constant)
             }
             (expr, _) => expr.infer(env),
         }
     }
 }
+
+// ============================================================================
+// Type of an expression
+// ============================================================================
 
 /// the type of the inferred expression, at its span: none if it cannot be
 /// found; a variable has the type of its definition, as written there

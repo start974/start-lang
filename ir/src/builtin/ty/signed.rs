@@ -52,20 +52,6 @@ impl Signed {
         }
     }
 
-    /// the smallest of `i8` … `i128` that holds `value` (never `isize`); none
-    /// if it is out of `i128`
-    pub fn smallest(value: &BigInt) -> Option<Signed> {
-        [
-            Signed::I8,
-            Signed::I16,
-            Signed::I32,
-            Signed::I64,
-            Signed::I128,
-        ]
-        .into_iter()
-        .find(|ty| ty.holds(value))
-    }
-
     /// the smallest value of the type (for `isize`, the one of the host)
     pub fn min(self) -> i128 {
         match self {

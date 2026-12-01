@@ -161,8 +161,8 @@ module ok@0
 (* --- types --- *)
 
 (* --- expressions --- *)
-def a@0.0 : u8 := 1
-def _@0.1 : u8 := a@0.0
+def a@0.0 : i32 := 1
+def _@0.1 : i32 := a@0.0
 
 (* --- commands --- *)
 define a@0.0

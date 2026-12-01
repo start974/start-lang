@@ -26,19 +26,6 @@ fn unsigned_max() {
 }
 
 #[test]
-fn smallest_unsigned_holding_a_number() {
-    let smallest = |s: &str| Unsigned::smallest(&s.parse().unwrap());
-    assert_eq!(smallest("255"), Some(Unsigned::U8));
-    assert_eq!(smallest("256"), Some(Unsigned::U16));
-    assert_eq!(smallest("4294967296"), Some(Unsigned::U64));
-    assert_eq!(
-        smallest("340282366920938463463374607431768211455"),
-        Some(Unsigned::U128)
-    );
-    assert_eq!(smallest("340282366920938463463374607431768211456"), None);
-}
-
-#[test]
 fn unsigned_holds_a_number_of_its_bytes() {
     let number = |s: &str| s.parse::<num_bigint::BigUint>().unwrap();
     assert!(Unsigned::U8.holds(&number("255")));

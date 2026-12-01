@@ -1,6 +1,6 @@
 use crate::kir::{
     Command, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
-    Expression, Name, Named, NamedStore, Scope, Type, TypeDef, TypeId, TypeKind, TypeStore,
+    Expression, Name, Named, NamedStore, Scope, Type, TypeDef, TypeId, TypeStore,
 };
 use crate::location::SourceId;
 use std::fmt;
@@ -172,9 +172,9 @@ impl Module {
 
     /// the uses of `ty`, added to `deps`
     fn type_deps(&self, ty: &Type, deps: &mut Vec<DefId>) {
-        match ty.kind() {
-            TypeKind::Builtin(_) | TypeKind::Error(_) => {}
-            TypeKind::Variable(var) => self.dep(DefId::Type(var.value), deps),
+        match ty {
+            Type::Builtin(_) | Type::Error(_) => {}
+            Type::Variable(var) => self.dep(DefId::Type(var.value), deps),
         }
     }
 }
