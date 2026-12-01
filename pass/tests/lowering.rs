@@ -331,20 +331,9 @@ fn a_minus_on_a_number_is_a_negative_number() {
 }
 
 #[test]
-fn a_minus_on_something_else_is_an_error_and_left_out() {
-    let (file, errors): (_, Vec<_>) = lowered(FileKind::Sandbox, "#eval -a").into();
-    assert_eq!(
-        errors
-            .iter()
-            .map(|err| (err.code(), err.span()))
-            .collect::<Vec<_>>(),
-        [(3, span(6..8))]
-    );
-    let sir::Content::Sandbox(mut cmds) = file.content else {
-        panic!("a sandbox")
-    };
-    assert!(matches!(cmds.pop(), Some(sir::Command::Eval(e))
-        if matches!(e, sir::Expression::Variable(_))));
+#[should_panic(expected = "the minus on anything but a number")]
+fn a_minus_on_something_else_is_not_read_yet() {
+    let _ = lowered(FileKind::Sandbox, "#eval -a");
 }
 
 #[test]

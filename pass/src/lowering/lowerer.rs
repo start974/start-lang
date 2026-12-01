@@ -1,4 +1,4 @@
-use super::error::{CommandOutsideASandbox, OutOfRange, WorkInProgress};
+use super::error::{CommandOutsideASandbox, OutOfRange};
 use super::{Error, Lowering};
 use diagnostic::Partial;
 use ir::builtin::Integer;
@@ -149,15 +149,12 @@ impl Lowering for pir::Constant {
     type Output = sir::Node<sir::Constant>;
 
     fn lower(&self) -> Partial<Self::Output, Error> {
-        Partial::ok(constant(self))
-    }
-}
-
-fn constant(constant: &pir::Constant) -> sir::Node<sir::Constant> {
-    match constant {
-        pir::Constant::Bool(b) => sir::Node::from(b).map(sir::Constant::from),
-        pir::Constant::Number(n) => sir::Node::from(n).map(sir::Constant::from),
-        pir::Constant::Character(c) => sir::Node::from(c).map(sir::Constant::from),
+        match self {
+            pir::Constant::Bool(b) => Partial::ok(sir::Node::from(b).map(sir::Constant::from)),
+            pir::Constant::Number(n) => Partial::ok(sir::Node::from(n).map(sir::Constant::from)),
+            pir::Constant::Decimal(_) => todo!("lowering: a decimal number"),
+            pir::Constant::Character(c) => Partial::ok(sir::Node::from(c).map(sir::Constant::from)),
+        }
     }
 }
 
@@ -184,15 +181,15 @@ fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
 /// back into its type (`-128i8`)
 fn operand(expr: &pir::Expression) -> Partial<sir::Expression, Error> {
     match expr {
-        pir::Expression::Constant(c) => Partial::ok(sir::Expression::Constant(constant(c))),
+        pir::Expression::Constant(c) => c.lower().map(sir::Expression::Constant),
         pir::Expression::Paren(paren) => operand(&paren.inner),
         expr => expr.lower(),
     }
 }
 
 /// `op operand` lowered, at `span`: `sir` has no operator, a `-` on a number is
-/// the negative number, checked against its suffix; on anything else it is an
-/// error (003), the minus left out
+/// the negative number, checked against its suffix; on anything else it is not
+/// read yet (`todo!`)
 fn unary(
     op: &pir::expression::UnOp,
     operand: &pir::Expression,
@@ -215,9 +212,7 @@ fn unary(
                 })
             })
         }
-        (pir::expression::UnOp::Minus, operand) => {
-            Partial::ok(operand).with_error(Error::WorkInProgress(WorkInProgress::new(span)))
-        }
+        (pir::expression::UnOp::Minus, _) => todo!("lowering: the minus on anything but a number"),
     })
 }
 
@@ -228,7 +223,9 @@ impl Lowering for pir::Expression {
     fn lower(&self) -> Partial<sir::Expression, Error> {
         match self {
             pir::Expression::Variable(var) => Partial::ok(sir::Expression::Variable(var.into())),
-            pir::Expression::Constant(c) => checked(constant(c)).map(sir::Expression::Constant),
+            pir::Expression::Constant(c) => {
+                c.lower().and_then(checked).map(sir::Expression::Constant)
+            }
             pir::Expression::Paren(paren) => paren.inner.lower(),
             pir::Expression::UnOp { op, expr } => unary(&op.value, expr, op.span() + expr.span()),
             pir::Expression::Typed { expr, ty: t, .. } => {

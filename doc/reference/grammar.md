@@ -185,16 +185,22 @@ Text in quotes is a `KEYWORD` or a `SYMBOL` of the lexer, written as is.
 
 ### Constant
 
-- `constant`: `true`, `false`, a number or a character
+- `constant`: `true`, `false`, a number, a decimal number or a character
 - `boolean`: `true` or `false`
 - `number`: a number
+- `decimal`: a number with a point
 - `character`: a character
 
 ```ebnf
-constant := boolean | number | character
+constant :=
+  boolean
+| number
+| decimal
+| character
 
 boolean := "true" | "false"
 number := NUMBER
+decimal := DECIMAL
 character := CHAR
 ```
 
@@ -202,7 +208,7 @@ character := CHAR
 
 - `type`: a type
 - `type_variable`: a type variable
-- `type_builtin`: a built-in type, `i8` … `isize`, `u8` … `usize`, `bool` or `char`
+- `type_builtin`: a built-in type, `i8` … `isize`, `u8` … `usize`, `f32`, `f64`, `bool` or `char`
 
 ```ebnf
 type := type_builtin | type_variable
@@ -211,6 +217,7 @@ type_variable := IDENTIFIER
 type_builtin :=
   "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
 | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+| "f32" | "f64"
 | "bool" | "char"
 ```
 

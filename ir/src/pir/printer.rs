@@ -213,6 +213,7 @@ impl Pretty for Constant {
     fn pretty(&self) -> Doc<'_> {
         match self {
             Constant::Number(n) => token(n, text(n.value.text.as_str(), Ann::Number), true),
+            Constant::Decimal(d) => token(d, text(d.value.text.as_str(), Ann::Number), true),
             Constant::Character(c) => token(c, text(character(c.value), Ann::Character), true),
             Constant::Bool(b) => token(b, text(b.value.to_string(), Ann::Boolean), true),
         }

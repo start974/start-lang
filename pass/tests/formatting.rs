@@ -144,3 +144,10 @@ fn a_double_minus_removed() {
     assert_eq!(formatted("#eval -a"), "#eval - a");
     assert_eq!(formatted("#eval - (* c *) -a"), "#eval - (* c *) - a");
 }
+
+#[test]
+fn a_decimal_is_kept_as_written() {
+    for src in ["#eval 1.5", "#eval 1.", "#eval 1_000.25e-3f64"] {
+        assert_eq!(formatted(src), src);
+    }
+}

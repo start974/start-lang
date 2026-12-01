@@ -8,7 +8,7 @@
 //! - a use is its name and its span (`resolution` resolves it).
 //!
 //! - a unary minus on a number is the negative number (`-5`, `-128i8`); on
-//!   anything else it is an error (003), the minus left out (work in progress);
+//!   anything else it is not read yet (`todo!`);
 //! - a number that does not fit the type of its suffix is an error (004), read
 //!   as the closest value of the type.
 //!
@@ -19,7 +19,7 @@ mod error;
 mod lowerer;
 mod markdown;
 
-pub use error::{CommandOutsideASandbox, Error, OutOfRange, WorkInProgress};
+pub use error::{CommandOutsideASandbox, Error, OutOfRange};
 
 use diagnostic::Partial;
 use ir::sir;

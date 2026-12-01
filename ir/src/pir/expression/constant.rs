@@ -1,5 +1,5 @@
 use crate::location::Spanned;
-use crate::token::{Number, Token};
+use crate::token::{Decimal, Number, Token};
 
 // ============================================================================
 // Constant
@@ -11,6 +11,8 @@ pub enum Constant {
     Bool(Token<bool>),
     /// as written: its value and its text
     Number(Token<Number>),
+    /// a number with a point, as written
+    Decimal(Token<Decimal>),
     Character(Token<char>),
 }
 
@@ -23,6 +25,12 @@ impl From<Token<bool>> for Constant {
 impl From<Token<Number>> for Constant {
     fn from(value: Token<Number>) -> Self {
         Constant::Number(value)
+    }
+}
+
+impl From<Token<Decimal>> for Constant {
+    fn from(value: Token<Decimal>) -> Self {
+        Constant::Decimal(value)
     }
 }
 

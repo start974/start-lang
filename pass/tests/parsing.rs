@@ -262,3 +262,24 @@ fn a_minus_binds_tighter_than_the_colon() {
     };
     assert!(matches!(*expr, Expression::Variable(_)));
 }
+
+#[test]
+fn a_decimal_is_a_constant() {
+    use pir::{Constant, Expression};
+    let Expression::Constant(Constant::Decimal(d)) = eval("#eval 1_0.5e-3f32") else {
+        panic!("not a decimal")
+    };
+    assert_eq!(d.value.text, "1_0.5e-3f32");
+    assert_eq!(d.value.suffix, Some(ir::builtin::Float::F32));
+}
+
+#[test]
+fn the_floating_point_types_are_built_in_types() {
+    use ir::builtin::{Float, Type as BuiltinType};
+    for (text, float) in [("f32", Float::F32), ("f64", Float::F64)] {
+        let pir::Expression::Typed { ty, .. } = eval(&format!("#eval 1.5 : {text}")) else {
+            panic!("not typed")
+        };
+        assert!(matches!(ty, pir::Type::Builtin(b) if b.value == BuiltinType::Float(float)));
+    }
+}

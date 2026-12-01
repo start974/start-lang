@@ -1,7 +1,7 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
 use ir::location::{FileKind, SourceId};
-use ir::token::{Keyword, Symbol, Token, TokenKind};
+use ir::token::{self, Keyword, Symbol, Token, TokenKind};
 
 use ir::pir;
 
@@ -45,37 +45,85 @@ where
 // Expression
 // ===========================================================================
 
+/// parse boolean
+/// ```ebnf
+/// boolean := "true" | "false"
+/// ```
+pub fn boolean<'tokens, I>() -> impl Parser<'tokens, I, Token<bool>, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    select! {
+        token @ &Token { value: TokenKind::Keyword(Keyword::True), ..} =>
+            token.with_value(true),
+        token @ &Token { value: TokenKind::Keyword(Keyword::False), ..} =>
+            token.with_value(false)
+    }
+    .labelled("boolean")
+}
+
+/// parse number
+/// ```ebnf
+/// number := NUMBER
+/// ```
+pub fn number<'tokens, I>() -> impl Parser<'tokens, I, Token<token::Number>, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    select! {token @ &Token { value: TokenKind::Number(ref n), ..} =>
+        token.with_value(n.clone())
+    }
+    .labelled("number")
+}
+
+/// parse decimal
+/// ```ebnf
+/// decimal := DECIMAL
+/// ```
+pub fn decimal<'tokens, I>() -> impl Parser<'tokens, I, Token<token::Decimal>, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    select! {token @ &Token { value: TokenKind::Float(ref d), ..} =>
+        token.with_value(d.clone())
+    }
+    .labelled("decimal")
+}
+
+/// parse character
+/// ```ebnf
+/// character := CHAR
+/// ```
+pub fn character<'tokens, I>() -> impl Parser<'tokens, I, Token<char>, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    select! {token @ &Token { value: TokenKind::Character(ref c), ..} =>
+        token.with_value(*c)
+    }
+    .labelled("character")
+}
+
 /// parse constant
 /// ```ebnf
-/// constant := boolean | number | character
-/// boolean := "true" | "false"
-/// number := NUMBER
-/// character := CHAR
+/// constant :=
+///   boolean
+/// | number
+/// | decimal
+/// | character
 /// ```
 pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, pir::Constant, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     use pir::expression::constant::Constant;
-    let number = select! {token @ &Token { value: TokenKind::Number(ref n), ..} =>
-            token.with_value(n.clone())
-    }
-    .map(Constant::from);
-
-    let builtin = select! {
-        token @ &Token { value: TokenKind::Keyword(Keyword::True), ..} =>
-            token.with_value(true),
-        token @ &Token { value: TokenKind::Keyword(Keyword::False), ..} =>
-            token.with_value(false)
-    }
-    .map(Constant::from);
-
-    let character = select! {token @ &Token { value: TokenKind::Character(ref c), ..} =>
-        token.with_value(*c)
-    }
-    .map(Constant::from);
-
-    choice((builtin, number, character)).labelled("constant")
+    choice((
+        boolean().map(Constant::from),
+        number().map(Constant::from),
+        decimal().map(Constant::from),
+        character().map(Constant::from),
+    ))
+    .labelled("constant")
 }
 
 /// parse variable
@@ -224,6 +272,7 @@ where
 /// type_builtin :=
 ///   "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
 /// | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+/// | "f32" | "f64"
 /// | "bool" | "char"
 /// ```
 pub fn ty_builtin<'tokens, I>()
@@ -267,6 +316,12 @@ where
 
         token @ &Token { value: TokenKind::Keyword(Keyword::Usize), ..} =>
             token.with_value(pir::ty::Unsigned::Usize.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::F32), ..} =>
+            token.with_value(pir::ty::Float::F32.into()),
+
+        token @ &Token { value: TokenKind::Keyword(Keyword::F64), ..} =>
+            token.with_value(pir::ty::Float::F64.into()),
 
         token @ &Token { value: TokenKind::Keyword(Keyword::Bool), ..} =>
             token.with_value(pir::ty::BuiltinType::Bool),

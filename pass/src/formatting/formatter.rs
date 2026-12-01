@@ -171,6 +171,7 @@ impl Formatting for Constant {
                     ..n
                 }
             })),
+            Constant::Decimal(d) => Constant::Decimal(d.format()),
             Constant::Bool(b) => Constant::Bool(b.format()),
             Constant::Character(c) => Constant::Character(c.format()),
         }
