@@ -240,3 +240,23 @@ fn a_floating_point_constant_has_its_type() {
     assert_eq!(Constant::F32(1.5).ty(), BuiltinType::Float(Float::F32));
     assert_eq!(Constant::F64(1.5).ty(), BuiltinType::Float(Float::F64));
 }
+
+#[test]
+fn every_integer_type_has_its_constant() {
+    use num_bigint::BigInt;
+    for ty in Integer::ALL {
+        let constant = Constant::number(&BigInt::from(1), ty).expect("1 fits every type");
+        assert_eq!(constant.ty(), BuiltinType::Integer(ty));
+        // its type is on its node, not written after it
+        assert_eq!(PLAIN.string_of(&constant), "1");
+    }
+}
+
+#[test]
+fn a_floating_point_constant_printed_without_its_suffix() {
+    use ir::builtin::Float;
+    let printed = |constant: Constant| PLAIN.string_of(&constant);
+    assert_eq!(printed(Constant::F32(1.5)), "1.5");
+    assert_eq!(printed(Constant::F64(1.5)), "1.5");
+    assert_eq!(Constant::F64(1.5).ty(), BuiltinType::Float(Float::F64));
+}

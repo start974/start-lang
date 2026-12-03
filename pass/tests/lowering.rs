@@ -401,3 +401,37 @@ fn the_error_of_an_extra_main() {
     assert_eq!(recovery, "the extra `main` is left out");
     assert_eq!(help, "remove the extra `main`");
 }
+
+#[test]
+fn the_error_of_a_decimal_out_of_its_suffix() {
+    let printer = diagnostic::printer::Plain::default();
+    let parts = |src: &str| {
+        let errors = Vec::from(lowered(FileKind::Sandbox, src));
+        let err = &errors[0];
+        [
+            (err.title(), Part::Head),
+            (err.text(), Part::Text),
+            (err.expected(), Part::Text),
+            (err.found(), Part::Text),
+            (err.recovery(), Part::Text),
+            (err.help(), Part::Text),
+        ]
+        .map(|(msg, part)| printer.message(&msg, part))
+    };
+    assert_eq!(
+        parts("#eval 1.5e39f32"),
+        [
+            "Decimal number out of range.",
+            "The number 1.5e39 is beyond the largest value of f32, the type of its suffix.",
+            "a number from -3.4028235e38 to 3.4028235e38",
+            "1.5e39",
+            "the number is kept",
+            "write a number from -3.4028235e38 to 3.4028235e38, or the suffix f64",
+        ]
+    );
+    // no larger type for an `f64`
+    assert_eq!(
+        parts("#eval 1.5e400f64")[5],
+        "write a number from -1.7976931348623157e308 to 1.7976931348623157e308"
+    );
+}

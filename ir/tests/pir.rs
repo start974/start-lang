@@ -198,3 +198,81 @@ fn the_comments_before_the_end_on_their_own_line() {
     };
     assert_eq!(PLAIN.string_of(&alone), "(* end *)\n");
 }
+
+/// `(* m *) main : u8 := 3`, after `def a : u8 := 1` on its own line
+fn code() -> ir::pir::file::Code {
+    use ir::pir::file::code;
+    let number = |n: u32, text: &str| Number {
+        value: n.into(),
+        suffix: None,
+        text: text.to_string(),
+    };
+    let def: command::Definition = command::Definition {
+        keyword: tok(command::definition::Keyword, 0, 3),
+        def: Box::new(definition::Expression {
+            pattern: name("a", 4, DefinitionName).into(),
+            typed_by: Some(TypedBy {
+                colon: tok(Colon, 6, 7),
+                ty: Type::Builtin(tok(
+                    BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+                    8,
+                    10,
+                )),
+            }),
+            eq_def: tok(EqDef, 11, 13),
+            body: Expression::Constant(tok(Constant::from(number(1, "1")), 14, 15)),
+        }),
+    };
+    let main = command::Main {
+        keyword: Token::builder(command::main::Keyword, Span::new(25, 29))
+            .item(comment(" m "))
+            .build(),
+        def: Box::new(definition::Main {
+            colon: tok(Colon, 30, 31),
+            ty: tok(
+                BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+                32,
+                34,
+            ),
+            eq_def: tok(EqDef, 35, 37),
+            body: Expression::Constant(tok(Constant::from(number(3, "3")), 38, 39)),
+        }),
+    };
+    ir::pir::file::Code {
+        source: SourceId::Unknown,
+        commands: vec![code::Command::from(def), code::Command::from(main)],
+        end: Some(tok(EndOfInput, 39, 39)),
+    }
+}
+
+#[test]
+fn a_file_of_code_printed_back_with_its_main() {
+    assert_eq!(
+        PLAIN.string_of(&code()),
+        "def a : u8 := 1\n(* m *) main : u8 := 3"
+    );
+}
+
+#[test]
+fn the_main_of_a_file_of_code_from_its_keyword_to_its_body() {
+    let code = code();
+    let main = &code.commands[1];
+    assert_eq!(main.span(), Span::new(25, 39));
+    let ir::pir::file::code::Command::Main(main_command) = main else {
+        unreachable!()
+    };
+    assert_eq!(main_command.def.span(), Span::new(30, 39));
+    // what comes before the keyword, as for the other commands
+    assert_eq!(main.leading().len(), 1);
+    assert_eq!(code.commands[0].leading().len(), 0);
+    assert_eq!(code.commands[0].span(), Span::new(0, 15));
+}
+
+#[test]
+fn a_file_of_code_without_command() {
+    let empty = ir::pir::file::Code {
+        commands: Vec::new(),
+        ..code()
+    };
+    assert_eq!(PLAIN.string_of(&empty), "");
+}

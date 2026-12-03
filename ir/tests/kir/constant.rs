@@ -123,3 +123,18 @@ fn a_decimal_beyond_the_largest_of_its_type_has_none() {
     let huge: BigDecimal = "1e400".parse().unwrap();
     assert_eq!(Constant::decimal(&huge, Float::F64), None);
 }
+
+#[test]
+fn every_integer_type_has_its_constant() {
+    for ty in Integer::ALL {
+        let constant = Constant::number(&BigInt::from(1), ty).expect("1 fits every type");
+        assert_eq!(constant.ty(), Some(BuiltinType::Integer(ty)));
+        assert_eq!(PLAIN.string_of(&constant), format!("1{}", ty.source_name()));
+    }
+}
+
+#[test]
+fn a_boolean_and_a_character_are_constants() {
+    assert_eq!(Constant::from(true), Constant::Bool(true));
+    assert_eq!(Constant::from('c'), Constant::Character('c'));
+}

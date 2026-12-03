@@ -145,3 +145,15 @@ fn floating_point_numbers_of_many_digits() {
     assert_eq!(shown(Value::F64(0.0001)), "0.0001");
     assert_eq!(shown(Value::F64(0.000_012_345_678_9)), "1.23456789e-5");
 }
+
+#[test]
+fn every_integer_constant_is_a_value() {
+    use ir::builtin::Integer;
+    use num_bigint::BigInt;
+    for ty in Integer::ALL {
+        let constant = Constant::number(&BigInt::from(1), ty).expect("1 fits every type");
+        assert_eq!(shown(Value::from(&constant)), "1", "{}", ty.source_name());
+    }
+    assert_eq!(Value::from(&Constant::F32(1.5)), Value::F32(1.5));
+    assert_eq!(Value::from(&Constant::Bool(true)), Value::Bool(true));
+}
