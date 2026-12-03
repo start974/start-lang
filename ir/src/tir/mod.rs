@@ -21,8 +21,8 @@ pub use crate::kir::{
 pub use crate::sir::Documentation;
 pub use command::Command;
 pub use expression::Expression;
-pub use expression::constant::Constant;
 pub use expression::definition::ExprDef;
+pub use expression::literal::Literal;
 pub use module::Module;
 pub use ty::definition::TypeDef;
 pub use ty::{Mismatch, Type, TypeAnnotation, TypeEnv, Typed};

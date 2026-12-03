@@ -9,7 +9,7 @@ value. A program is only evaluated if it has no error.
 
 ## Values
 
-A constant is its own value `V(c)`, of the type it was given: a machine
+A literal is its own value `V(c)`, of the type it was given: a machine
 integer (`u8` … `u128`, `usize`, `i8` … `i128`, `isize`), a floating-point
 number rounded once to its type (`f32`, `f64`), a boolean, a character. There
 is no operation on them yet, so no overflow nor conversion.

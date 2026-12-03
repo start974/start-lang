@@ -1,10 +1,10 @@
 //! `kir`: each part on its public API
 
 mod command;
-mod constant;
 mod dependencies;
 mod expr_def;
 mod expression;
+mod literal;
 mod module;
 mod ty;
 mod type_def;

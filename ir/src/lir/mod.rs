@@ -14,7 +14,7 @@ pub mod output;
 pub mod printer;
 
 pub use crate::kir::ExprId;
-pub use crate::tir::Constant;
+pub use crate::tir::Literal;
 pub use expr::Expression;
 pub use global::Global;
 pub use module::{Entry, Module};

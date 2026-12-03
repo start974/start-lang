@@ -1,5 +1,5 @@
 use crate::lir::printer::Pretty;
-use crate::lir::{Constant, ExprId};
+use crate::lir::{ExprId, Literal};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
     AnnotateNumber, DocBuilder,
@@ -10,11 +10,11 @@ use pretty::RcDoc;
 // Expression
 // ============================================================================
 
-/// expression of a global or of `main`: a constant, or the value of a global
+/// expression of a global or of `main`: a literal, or the value of a global
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expression {
-    /// constant value
-    Constant(Constant),
+    /// literal value
+    Literal(Literal),
     /// value of a global, defined before
     Global(ExprId),
 }
@@ -34,7 +34,7 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Expression::Constant(c) => c.pretty(b),
+            Expression::Literal(c) => c.pretty(b),
             Expression::Global(id) => {
                 let name = format!("#{id}");
                 RcDoc::text(name).annotate_expression_variable()

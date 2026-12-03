@@ -4,8 +4,7 @@ use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
 use ir::kir::printer::{PLAIN, Printer as _};
 use ir::kir::{
-    Constant, Dependencies, ExprStore as _, Expression, Module, ModuleId, Node, Type,
-    TypeStore as _,
+    Dependencies, ExprStore as _, Expression, Literal, Module, ModuleId, Node, Type, TypeStore as _,
 };
 use ir::location::{SourceId, Span};
 
@@ -24,7 +23,7 @@ fn dependencies_in_dot() {
     // an expression of the same name and item as the type
     let a = m.declare_expr(node("T".to_string()));
     let b = m.declare_expr(node("b".to_string()));
-    let yes = Expression::constant(node(Constant::Bool(true)));
+    let yes = Expression::literal(node(Literal::Bool(true)));
     m.define_expr(
         a,
         Expression::typed(yes, Type::variable(&AnyScope, node(t))),

@@ -12,7 +12,7 @@ use ir::pir::file::{EndOfInput, Sandbox};
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{
-    Command, Constant, DefinitionName, Expression, ExpressionName, Pattern, Type, TypeName,
+    Command, DefinitionName, Expression, ExpressionName, Literal, Pattern, Type, TypeName,
 };
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
@@ -40,7 +40,7 @@ fn def_a() -> Command {
     let body = Expression::Paren(Paren {
         l_paren: tok(LParen, 15, 16),
         inner: Box::new(Expression::Typed {
-            expr: Box::new(Expression::Constant(tok(Constant::from(number), 16, 21))),
+            expr: Box::new(Expression::Literal(tok(Literal::from(number), 16, 21))),
             colon: tok(Colon, 22, 23),
             ty: Type::Variable(name("T", 24, TypeName)),
         }),
@@ -90,13 +90,13 @@ fn others() -> [Command; 3] {
         keyword: Token::builder(command::eval::Keyword, Span::new(45, 50))
             .item(Trivia::BlankLines)
             .build(),
-        expr: Box::new(Expression::Constant(tok(Constant::from('c'), 51, 54))),
+        expr: Box::new(Expression::Literal(tok(Literal::from('c'), 51, 54))),
     }
     .into();
     let check: Command = command::Check {
         keyword: tok(command::check::Keyword, 56, 62),
-        expr: Box::new(Expression::Constant(
-            Token::builder(Constant::from(true), Span::new(63, 67))
+        expr: Box::new(Expression::Literal(
+            Token::builder(Literal::from(true), Span::new(63, 67))
                 .trailing(vec![comment(" c ")])
                 .build(),
         )),
@@ -220,7 +220,7 @@ fn code() -> ir::pir::file::Code {
                 )),
             }),
             eq_def: tok(EqDef, 11, 13),
-            body: Expression::Constant(tok(Constant::from(number(1, "1")), 14, 15)),
+            body: Expression::Literal(tok(Literal::from(number(1, "1")), 14, 15)),
         }),
     };
     let main = command::Main {
@@ -235,7 +235,7 @@ fn code() -> ir::pir::file::Code {
                 34,
             ),
             eq_def: tok(EqDef, 35, 37),
-            body: Expression::Constant(tok(Constant::from(number(3, "3")), 38, 39)),
+            body: Expression::Literal(tok(Literal::from(number(3, "3")), 38, 39)),
         }),
     };
     ir::pir::file::Code {

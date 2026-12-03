@@ -14,7 +14,7 @@ use pretty::RcDoc;
 /// suffix) and its text; `Number` for an integer, `Decimal` for a number with
 /// a point
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Literal<V, T> {
+pub struct Numeral<V, T> {
     pub value: V,
     /// the type written after the digits (`42u8`, `1.5f32`)
     pub suffix: Option<T>,
@@ -23,14 +23,14 @@ pub struct Literal<V, T> {
 }
 
 /// as written
-impl<V, T> std::fmt::Display for Literal<V, T> {
+impl<V, T> std::fmt::Display for Numeral<V, T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.text)
     }
 }
 
 /// its text as written, annotated as a number
-impl<V, T, Builder> Pretty<Builder> for Literal<V, T>
+impl<V, T, Builder> Pretty<Builder> for Numeral<V, T>
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>,
@@ -41,11 +41,11 @@ where
 }
 
 /// an integer as written: its value is exact, a type is given by its suffix
-pub type Number = Literal<BigUint, Integer>;
+pub type Number = Numeral<BigUint, Integer>;
 
 /// a number with a point as written (`1.5`, `1_000.25e-3f32`): its value is
 /// exact, rounded once the type is known
-pub type Decimal = Literal<BigDecimal, Float>;
+pub type Decimal = Numeral<BigDecimal, Float>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {

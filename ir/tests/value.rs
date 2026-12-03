@@ -1,7 +1,7 @@
 //! `Value`, `Values`: what the `vm` gives back, and its printing
 
 use ir::kir::{self, ExprStore as _};
-use ir::lir::Constant;
+use ir::lir::Literal;
 use ir::location::SourceId;
 use ir::printer::DocBuilder;
 use ir::value::printer::{Ann, Printer};
@@ -41,13 +41,13 @@ impl DocBuilder for Grouped {
     }
 }
 
-/// `value`, printed as a constant
+/// `value`, printed as a literal
 fn shown(value: Value) -> String {
     Grouped.string_of(&value)
 }
 
 #[test]
-fn printed_as_constants() {
+fn printed_as_literals() {
     assert_eq!(shown(Value::U32(1234567)), "1_234_567");
     assert_eq!(shown(Value::U8(123)), "123");
     assert_eq!(shown(Value::I8(-123)), "-123");
@@ -67,12 +67,12 @@ fn a_floating_point_number_has_a_point_always() {
 }
 
 #[test]
-fn a_value_is_made_from_a_constant() {
-    assert_eq!(Value::from(&Constant::U8(3)), Value::U8(3));
-    assert_eq!(Value::from(&Constant::F64(2.5)), Value::F64(2.5));
-    assert_eq!(Value::from(&Constant::Character('c')), Value::Char('c'));
+fn a_value_is_made_from_a_literal() {
+    assert_eq!(Value::from(&Literal::U8(3)), Value::U8(3));
+    assert_eq!(Value::from(&Literal::F64(2.5)), Value::F64(2.5));
+    assert_eq!(Value::from(&Literal::Character('c')), Value::Char('c'));
     assert_eq!(
-        Value::from(&Constant::I128(Box::new(-1))),
+        Value::from(&Literal::I128(Box::new(-1))),
         Value::I128(Box::new(-1))
     );
 }
@@ -147,13 +147,13 @@ fn floating_point_numbers_of_many_digits() {
 }
 
 #[test]
-fn every_integer_constant_is_a_value() {
+fn every_integer_literal_is_a_value() {
     use ir::builtin::Integer;
     use num_bigint::BigInt;
     for ty in Integer::ALL {
-        let constant = Constant::number(&BigInt::from(1), ty).expect("1 fits every type");
-        assert_eq!(shown(Value::from(&constant)), "1", "{}", ty.source_name());
+        let literal = Literal::number(&BigInt::from(1), ty).expect("1 fits every type");
+        assert_eq!(shown(Value::from(&literal)), "1", "{}", ty.source_name());
     }
-    assert_eq!(Value::from(&Constant::F32(1.5)), Value::F32(1.5));
-    assert_eq!(Value::from(&Constant::Bool(true)), Value::Bool(true));
+    assert_eq!(Value::from(&Literal::F32(1.5)), Value::F32(1.5));
+    assert_eq!(Value::from(&Literal::Bool(true)), Value::Bool(true));
 }

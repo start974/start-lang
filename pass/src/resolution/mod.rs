@@ -16,7 +16,7 @@ pub use graph::{Def, Graph, Target, Vertex};
 
 use diagnostic::Partial;
 
-/// `sir` → `kir`: `file.resolve(&env)`, `constant.resolve(&env)`; `env` is
+/// `sir` → `kir`: `file.resolve(&env)`, `literal.resolve(&env)`; `env` is
 /// unchanged, keeping the module for the next files is up to the caller
 /// (`Env::keep`)
 pub trait Resolving {

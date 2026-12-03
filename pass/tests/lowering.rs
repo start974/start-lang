@@ -81,24 +81,24 @@ fn var_e(name: &str, range: Range<u32>) -> sir::Expression {
     sir::Expression::Variable(node(name.into(), range))
 }
 
-/// the constant `c` at `range`, alone in its expression
-fn constant(c: sir::Constant, range: Range<u32>) -> sir::Expression {
-    sir::Expression::Constant(node(c, range))
+/// the literal `c` at `range`, alone in its expression
+fn literal(c: sir::Literal, range: Range<u32>) -> sir::Expression {
+    sir::Expression::Literal(node(c, range))
 }
 
 /// the number `value` at `range`
 fn number(value: u8, range: Range<u32>) -> sir::Expression {
-    constant(BigUint::from(value).into(), range)
+    literal(BigUint::from(value).into(), range)
 }
 
 /// the boolean `value` at `range`
 fn boolean(value: bool, range: Range<u32>) -> sir::Expression {
-    constant(sir::Constant::Bool(value), range)
+    literal(sir::Literal::Bool(value), range)
 }
 
 /// the character `value` at `range`
 fn character(value: char, range: Range<u32>) -> sir::Expression {
-    constant(sir::Constant::Character(value), range)
+    literal(sir::Literal::Character(value), range)
 }
 
 fn doc(text: &str) -> Option<sir::Documentation> {
@@ -134,8 +134,8 @@ fn expressions() {
         // a suffix is kept on the number
         (
             "#eval 42u8",
-            constant(
-                sir::Constant::Number(sir::Number {
+            literal(
+                sir::Literal::Number(sir::Number {
                     value: 42u8.into(),
                     suffix: Some(Unsigned::U8.into()),
                 }),
@@ -317,12 +317,12 @@ fn a_decimal_keeps_its_exact_value_and_suffix() {
     // a point is shown even when the value is whole
     assert_eq!(printed("#eval 1."), "eval 1.0");
     assert_eq!(printed("#eval 1.e3f64"), "eval 1000.0f64");
-    let sir::Command::Eval(sir::Expression::Constant(c)) = last("#eval 1.5f64") else {
-        panic!("not a constant")
+    let sir::Command::Eval(sir::Expression::Literal(c)) = last("#eval 1.5f64") else {
+        panic!("not a literal")
     };
     assert_eq!(
         c.value,
-        sir::Constant::Decimal(sir::Decimal {
+        sir::Literal::Decimal(sir::Decimal {
             value: "1.5".parse().unwrap(),
             suffix: Some(ir::builtin::Float::F64)
         })

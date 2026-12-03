@@ -233,19 +233,19 @@ fn ty(ty: &pir::Type) -> sir::Type {
 }
 
 // ===========================================================================
-// Constant
+// Literal
 // ===========================================================================
 
 /// its value, with its span
-impl Lowering for Token<pir::Constant> {
-    type Output = sir::Node<sir::Constant>;
+impl Lowering for Token<pir::Literal> {
+    type Output = sir::Node<sir::Literal>;
 
     fn lower(&self) -> Partial<Self::Output, Error> {
-        Partial::ok(Node::from(self).map(|constant| match constant {
-            pir::Constant::Bool(b) => sir::Constant::from(b),
-            pir::Constant::Number(n) => sir::Constant::from(n),
-            pir::Constant::Decimal(d) => sir::Constant::from(d),
-            pir::Constant::Character(c) => sir::Constant::from(c),
+        Partial::ok(Node::from(self).map(|literal| match literal {
+            pir::Literal::Bool(b) => sir::Literal::from(b),
+            pir::Literal::Number(n) => sir::Literal::from(n),
+            pir::Literal::Decimal(d) => sir::Literal::from(d),
+            pir::Literal::Character(c) => sir::Literal::from(c),
         }))
     }
 }
@@ -262,19 +262,19 @@ fn check(value: &BigInt, ty: Option<Integer>, span: Span) -> Partial<(), Error> 
 }
 
 /// `node`, a number checked against its suffix
-fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
+fn checked(node: Node<sir::Literal>) -> Partial<Node<sir::Literal>, Error> {
     match &node.value {
-        sir::Constant::Number(sir::Number { value, suffix }) => {
+        sir::Literal::Number(sir::Number { value, suffix }) => {
             check(&BigInt::from(value.clone()), *suffix, node.span).map(|()| node)
         }
-        sir::Constant::Decimal(sir::Decimal {
+        sir::Literal::Decimal(sir::Decimal {
             value,
             suffix: Some(ty),
-        }) if kir::Constant::decimal(value, *ty).is_none() => Partial::err(
+        }) if kir::Literal::decimal(value, *ty).is_none() => Partial::err(
             Error::DecimalOutOfRange(DecimalOutOfRange::new(value.clone(), *ty, node.span)),
         )
         .map(|()| node),
-        sir::Constant::Bool(_) | sir::Constant::Decimal(_) | sir::Constant::Character(_) => {
+        sir::Literal::Bool(_) | sir::Literal::Decimal(_) | sir::Literal::Character(_) => {
             Partial::ok(node)
         }
     }
@@ -293,8 +293,8 @@ impl Lowering for pir::Expression {
             pir::Expression::Variable(var) => {
                 Partial::ok(sir::Expression::Variable(Node::from(var).map(String::from)))
             }
-            pir::Expression::Constant(c) => {
-                c.lower().and_then(checked).map(sir::Expression::Constant)
+            pir::Expression::Literal(c) => {
+                c.lower().and_then(checked).map(sir::Expression::Literal)
             }
             pir::Expression::Paren(paren) => paren.inner.lower(),
             pir::Expression::Typed { expr, ty: t, .. } => {

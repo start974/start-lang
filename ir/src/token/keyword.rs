@@ -26,7 +26,7 @@ pub enum Keyword {
     // built-in types: others
     Bool,
     Char,
-    // built-in constants
+    // built-in literals
     True,
     False,
 }
@@ -59,7 +59,7 @@ impl Keyword {
             // built-in types: others
             Keyword::Bool => "bool",
             Keyword::Char => "char",
-            // built-in constants
+            // built-in literals
             Keyword::True => "true",
             Keyword::False => "false",
         }

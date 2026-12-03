@@ -2,7 +2,7 @@
 //! globals
 
 use ir::kir::{self, ExprStore as _};
-use ir::lir::{Constant, Entry, Global, Module, Output};
+use ir::lir::{Entry, Global, Literal, Module, Output};
 use ir::lir::{ExprId, Expression};
 use ir::location::SourceId;
 use ir::value::Value;
@@ -33,7 +33,7 @@ fn the_globals_in_order_then_main() {
     let (a, b, e) = (ids[0], ids[1], ids[2]);
     let module = Module {
         globals: vec![
-            global(a, Expression::Constant(Constant::U8(3))),
+            global(a, Expression::Literal(Literal::U8(3))),
             global(b, Expression::Global(a)),
         ],
         entry: Entry::Evals(vec![Output {
@@ -47,7 +47,7 @@ fn the_globals_in_order_then_main() {
     // the globals kept, not `main`
     assert_eq!(vm.eval(&Expression::Global(b)), unsigned(3));
     assert_eq!(
-        vm.eval(&Expression::Constant(Constant::Character('x'))),
+        vm.eval(&Expression::Literal(Literal::Character('x'))),
         Value::Char('x')
     );
 }
@@ -57,7 +57,7 @@ fn a_global_of_a_previous_module() {
     let (first, second) = (ids(0, 1), ids(1, 1));
     let mut vm = Vm::default();
     let previous = Module {
-        globals: vec![global(first[0], Expression::Constant(Constant::Bool(true)))],
+        globals: vec![global(first[0], Expression::Literal(Literal::Bool(true)))],
         entry: Entry::Evals(vec![]),
     };
     previous.execute(&mut vm);
@@ -79,10 +79,10 @@ fn a_global_used_before_its_definition() {
 }
 
 #[test]
-fn a_signed_constant_is_a_signed_value() {
+fn a_signed_literal_is_a_signed_value() {
     let ids = ids(0, 2);
     let module = Module {
-        globals: vec![global(ids[0], Expression::Constant(Constant::I8(-5)))],
+        globals: vec![global(ids[0], Expression::Literal(Literal::I8(-5)))],
         entry: Entry::Evals(vec![Output {
             id: ids[1],
             expr: Expression::Global(ids[0]),
@@ -94,24 +94,24 @@ fn a_signed_constant_is_a_signed_value() {
     );
     let vm = Vm::default();
     for (c, v) in [
-        (Constant::I16(-1), Value::I16(-1)),
-        (Constant::I32(-1), Value::I32(-1)),
-        (Constant::I64(-1), Value::I64(-1)),
+        (Literal::I16(-1), Value::I16(-1)),
+        (Literal::I32(-1), Value::I32(-1)),
+        (Literal::I64(-1), Value::I64(-1)),
         (
-            Constant::I128(Box::new(i128::MIN)),
+            Literal::I128(Box::new(i128::MIN)),
             Value::I128(Box::new(i128::MIN)),
         ),
-        (Constant::Isize(-1), Value::Isize(-1)),
+        (Literal::Isize(-1), Value::Isize(-1)),
     ] {
-        assert_eq!(vm.eval(&Expression::Constant(c)), v);
+        assert_eq!(vm.eval(&Expression::Literal(c)), v);
     }
 }
 
 #[test]
-fn a_floating_point_constant_is_a_floating_point_value() {
+fn a_floating_point_literal_is_a_floating_point_value() {
     let ids = ids(0, 2);
     let module = Module {
-        globals: vec![global(ids[0], Expression::Constant(Constant::F32(1.5)))],
+        globals: vec![global(ids[0], Expression::Literal(Literal::F32(1.5)))],
         entry: Entry::Evals(vec![Output {
             id: ids[1],
             expr: Expression::Global(ids[0]),
@@ -122,7 +122,7 @@ fn a_floating_point_constant_is_a_floating_point_value() {
         &Value::F32(1.5)
     );
     assert_eq!(
-        Vm::default().eval(&Expression::Constant(Constant::F64(-2.5))),
+        Vm::default().eval(&Expression::Literal(Literal::F64(-2.5))),
         Value::F64(-2.5)
     );
 }

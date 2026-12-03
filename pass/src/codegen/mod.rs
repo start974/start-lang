@@ -58,7 +58,7 @@ impl Generating for tir::Module {
 /// the expression: a use is of the global named by its id
 fn expression(expr: &tir::Expression) -> lir::Expression {
     match expr {
-        tir::Expression::Constant(c) => lir::Expression::Constant(c.value.clone()),
+        tir::Expression::Literal(c) => lir::Expression::Literal(c.value.clone()),
         tir::Expression::Variable(var, _) => lir::Expression::Global(var.value),
     }
 }

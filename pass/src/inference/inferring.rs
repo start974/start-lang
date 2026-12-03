@@ -76,39 +76,39 @@ const INTEGER: Integer = Integer::Signed(Signed::I32);
 const DECIMAL: Float = Float::F32;
 
 // ============================================================================
-// Constant
+// Literal
 // ============================================================================
 
-/// a constant, its number typed: forward, an integer is `i32` and a decimal
+/// a literal, its number typed: forward, an integer is `i32` and a decimal
 /// number `f32` (the error if it does not fit); backward, it takes the type
 /// written for it if it is of its kind, an integer type for an integer, a
 /// floating-point type for a decimal number (the error if it does not fit),
 /// another type is not for it to take: it is typed forward, the mismatch is
 /// for the checking; either way a number with an error stays without type; the
-/// other constants give themselves
-impl Infer for kir::Node<kir::Constant> {
+/// other literals give themselves
+impl Infer for kir::Node<kir::Literal> {
     type Ty = BuiltinType;
 
     fn infer(self, env: &Env) -> Partial<Self, Error> {
         match &self.value {
-            kir::Constant::Number(_) => self.infer_as(INTEGER.into(), env),
-            kir::Constant::Decimal(_) => self.infer_as(DECIMAL.into(), env),
-            kir::Constant::Bool(_)
-            | kir::Constant::Character(_)
-            | kir::Constant::I8(_)
-            | kir::Constant::I16(_)
-            | kir::Constant::I32(_)
-            | kir::Constant::I64(_)
-            | kir::Constant::I128(_)
-            | kir::Constant::Isize(_)
-            | kir::Constant::U8(_)
-            | kir::Constant::U16(_)
-            | kir::Constant::U32(_)
-            | kir::Constant::U64(_)
-            | kir::Constant::U128(_)
-            | kir::Constant::Usize(_)
-            | kir::Constant::F32(_)
-            | kir::Constant::F64(_) => Partial::ok(self),
+            kir::Literal::Number(_) => self.infer_as(INTEGER.into(), env),
+            kir::Literal::Decimal(_) => self.infer_as(DECIMAL.into(), env),
+            kir::Literal::Bool(_)
+            | kir::Literal::Character(_)
+            | kir::Literal::I8(_)
+            | kir::Literal::I16(_)
+            | kir::Literal::I32(_)
+            | kir::Literal::I64(_)
+            | kir::Literal::I128(_)
+            | kir::Literal::Isize(_)
+            | kir::Literal::U8(_)
+            | kir::Literal::U16(_)
+            | kir::Literal::U32(_)
+            | kir::Literal::U64(_)
+            | kir::Literal::U128(_)
+            | kir::Literal::Usize(_)
+            | kir::Literal::F32(_)
+            | kir::Literal::F64(_) => Partial::ok(self),
         }
     }
 
@@ -117,8 +117,8 @@ impl Infer for kir::Node<kir::Constant> {
         let typed = |value| kir::Node { value, span };
         match (&self.value, expected) {
             // the error if it does not fit (002)
-            (kir::Constant::Number(value), BuiltinType::Integer(ty)) => {
-                kir::Constant::number(value, ty).map(typed).or_error(|| {
+            (kir::Literal::Number(value), BuiltinType::Integer(ty)) => {
+                kir::Literal::number(value, ty).map(typed).or_error(|| {
                     (
                         self.clone(),
                         NumberOutOfRange {
@@ -131,8 +131,8 @@ impl Infer for kir::Node<kir::Constant> {
                 })
             }
             // the error if it is infinite in the type (003)
-            (kir::Constant::Decimal(value), BuiltinType::Float(ty)) => {
-                kir::Constant::decimal(value, ty).map(typed).or_error(|| {
+            (kir::Literal::Decimal(value), BuiltinType::Float(ty)) => {
+                kir::Literal::decimal(value, ty).map(typed).or_error(|| {
                     (
                         self.clone(),
                         DecimalOutOfRange {
@@ -162,7 +162,7 @@ impl Infer for kir::Expression {
 
     fn infer(self, env: &Env) -> Partial<kir::Expression, Error> {
         match self {
-            kir::Expression::Constant(c) => c.infer(env).map(kir::Expression::constant),
+            kir::Expression::Literal(c) => c.infer(env).map(kir::Expression::literal),
             kir::Expression::Typed { expr, ty } => expr
                 .infer_as(ty.clone(), env)
                 .map(|expr| kir::Expression::typed(expr, ty)),
@@ -178,8 +178,8 @@ impl Infer for kir::Expression {
         };
         match (self, expected) {
             // a built-in type: the number takes it if it is of its kind
-            (kir::Expression::Constant(c), Some(ty)) => {
-                c.infer_as(ty, env).map(kir::Expression::constant)
+            (kir::Expression::Literal(c), Some(ty)) => {
+                c.infer_as(ty, env).map(kir::Expression::literal)
             }
             (expr, _) => expr.infer(env),
         }
@@ -194,7 +194,7 @@ impl Infer for kir::Expression {
 /// found; a variable has the type of its definition, as written there
 fn type_of(expr: &kir::Expression, env: &Env) -> Option<kir::Type> {
     match expr {
-        kir::Expression::Constant(c) => Some(kir::Type::builtin(kir::Node {
+        kir::Expression::Literal(c) => Some(kir::Type::builtin(kir::Node {
             value: c.value.ty()?,
             span: c.span,
         })),

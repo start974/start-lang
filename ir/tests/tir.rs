@@ -6,7 +6,7 @@ use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::printer::DocBuilder as _;
 use ir::tir::printer::{PLAIN, Printer};
 use ir::tir::{
-    Command, Constant, Documentation, Documented as _, ExprDef, Expression, Mismatch, Module,
+    Command, Documentation, Documented as _, ExprDef, Expression, Literal, Mismatch, Module,
     ModuleId, Name, NamedStore as _, Node, Type, TypeAnnotation, TypeDef, TypeEnv, TypeId,
     Typed as _,
 };
@@ -24,7 +24,7 @@ fn source() -> SourceId {
 }
 
 fn three() -> Expression {
-    Expression::Constant(node(Constant::U8(3)))
+    Expression::Literal(node(Literal::U8(3)))
 }
 
 /// the types of `T`, `U`: `u8`
@@ -150,7 +150,7 @@ fn every_expression_and_command_printed() {
     let c = ids.declare_expr(node("c".to_string()));
     let mut m = Module::new(ModuleId(0), source());
     let name = |name: &str| Name::from(node(name.to_string()));
-    let char_ = Expression::Constant(node(Constant::Character('x')));
+    let char_ = Expression::Literal(node(Literal::Character('x')));
     let mut a_name = name("a");
     a_name.set_span(Span::new(4, 5));
     m.expr(ExprDef::new(a, a_name, char_));
@@ -169,7 +169,7 @@ fn every_expression_and_command_printed() {
     m.expr(ExprDef::new(
         c,
         name("c"),
-        Expression::Constant(node(Constant::Bool(true))),
+        Expression::Literal(node(Literal::Bool(true))),
     ));
     m.command(Command::TypeOf(b));
     m.command(Command::HelpExpr(node(a)));
@@ -215,48 +215,48 @@ fn a_type_given_at_the_span_of_its_node() {
 }
 
 #[test]
-fn a_constant_takes_two_pointers() {
-    assert!(std::mem::size_of::<Constant>() <= 2 * std::mem::size_of::<usize>());
+fn a_literal_takes_two_pointers() {
+    assert!(std::mem::size_of::<Literal>() <= 2 * std::mem::size_of::<usize>());
 }
 
 #[test]
 fn a_number_in_a_signed_or_unsigned_type() {
     use ir::builtin::{Integer, Signed};
     use num_bigint::BigInt;
-    let number = |n: i32, ty: Integer| Constant::number(&BigInt::from(n), ty);
-    assert_eq!(number(-128, Signed::I8.into()), Some(Constant::I8(-128)));
+    let number = |n: i32, ty: Integer| Literal::number(&BigInt::from(n), ty);
+    assert_eq!(number(-128, Signed::I8.into()), Some(Literal::I8(-128)));
     assert_eq!(number(-129, Signed::I8.into()), None);
-    assert_eq!(number(255, Unsigned::U8.into()), Some(Constant::U8(255)));
+    assert_eq!(number(255, Unsigned::U8.into()), Some(Literal::U8(255)));
     assert_eq!(number(-1, Unsigned::U8.into()), None);
     assert_eq!(
-        Constant::I16(-1).ty(),
+        Literal::I16(-1).ty(),
         BuiltinType::Integer(Integer::Signed(Signed::I16))
     );
 }
 
 #[test]
-fn a_floating_point_constant_has_its_type() {
+fn a_floating_point_literal_has_its_type() {
     use ir::builtin::Float;
-    assert_eq!(Constant::F32(1.5).ty(), BuiltinType::Float(Float::F32));
-    assert_eq!(Constant::F64(1.5).ty(), BuiltinType::Float(Float::F64));
+    assert_eq!(Literal::F32(1.5).ty(), BuiltinType::Float(Float::F32));
+    assert_eq!(Literal::F64(1.5).ty(), BuiltinType::Float(Float::F64));
 }
 
 #[test]
-fn every_integer_type_has_its_constant() {
+fn every_integer_type_has_its_literal() {
     use num_bigint::BigInt;
     for ty in Integer::ALL {
-        let constant = Constant::number(&BigInt::from(1), ty).expect("1 fits every type");
-        assert_eq!(constant.ty(), BuiltinType::Integer(ty));
+        let literal = Literal::number(&BigInt::from(1), ty).expect("1 fits every type");
+        assert_eq!(literal.ty(), BuiltinType::Integer(ty));
         // its type is on its node, not written after it
-        assert_eq!(PLAIN.string_of(&constant), "1");
+        assert_eq!(PLAIN.string_of(&literal), "1");
     }
 }
 
 #[test]
-fn a_floating_point_constant_printed_without_its_suffix() {
+fn a_floating_point_literal_printed_without_its_suffix() {
     use ir::builtin::Float;
-    let printed = |constant: Constant| PLAIN.string_of(&constant);
-    assert_eq!(printed(Constant::F32(1.5)), "1.5");
-    assert_eq!(printed(Constant::F64(1.5)), "1.5");
-    assert_eq!(Constant::F64(1.5).ty(), BuiltinType::Float(Float::F64));
+    let printed = |literal: Literal| PLAIN.string_of(&literal);
+    assert_eq!(printed(Literal::F32(1.5)), "1.5");
+    assert_eq!(printed(Literal::F64(1.5)), "1.5");
+    assert_eq!(Literal::F64(1.5).ty(), BuiltinType::Float(Float::F64));
 }

@@ -190,7 +190,7 @@ where
             .append(
                 self.ty
                     .as_ref()
-                    .map_or_else(Builder::nil, |ty| ty.pretty(b).group()),
+                    .map_or_else(|| RcDoc::text("?"), |ty| ty.pretty(b).group()),
             )
             .append(help_doc(&self.doc))
     }

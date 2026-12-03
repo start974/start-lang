@@ -73,7 +73,7 @@ impl Document {
                     of_expr(expr, uses);
                     of_type(ty, uses);
                 }
-                kir::Expression::Constant(_) | kir::Expression::Error(_) => {}
+                kir::Expression::Literal(_) | kir::Expression::Error(_) => {}
             }
         }
         let mut uses = Vec::new();

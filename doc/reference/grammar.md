@@ -182,16 +182,16 @@ ESCAPE_CHAR := "\"
 
 Text in quotes is a `KEYWORD` or a `SYMBOL` of the lexer, written as is.
 
-### Constant
+### Literal
 
-- `constant`: `true`, `false`, a number, a decimal number or a character
+- `literal`: `true`, `false`, a number, a decimal number or a character
 - `boolean`: `true` or `false`
 - `number`: a number
 - `decimal`: a number with a point
 - `character`: a character
 
 ```ebnf
-constant :=
+literal :=
   boolean
 | number
 | decimal
@@ -233,7 +233,7 @@ type_definition := type_variable ":=" type
 - `expression`: an expression
 - `expression@1`: an expression, with its type after `:` or not
 - `expression@0`: an expression in parentheses, a negation, a name or a
-  constant
+  literal
 - `expression_variable`: an expression variable
 
 ```ebnf
@@ -246,7 +246,7 @@ expression@1 :=
 expression@0 :=
   "(" expression ")"
 | expression_variable
-| constant
+| literal
 
 expression_variable := IDENTIFIER
 ```

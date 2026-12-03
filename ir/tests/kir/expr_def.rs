@@ -5,7 +5,7 @@ use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::NameKind;
 use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{
-    Command, Constant, Documentation, Documented as _, DocumentedStore, ExprStore, Expression,
+    Command, Documentation, Documented as _, DocumentedStore, ExprStore, Expression, Literal,
     Module, ModuleId, Named as _, Node, Type,
 };
 use ir::location::{SourceId, Span, Spanned as _};
@@ -21,7 +21,7 @@ fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
 }
 
 fn three(start: u32, end: u32) -> Expression {
-    Expression::constant(node(Constant::from(BigInt::from(3u8)), start, end))
+    Expression::literal(node(Literal::from(BigInt::from(3u8)), start, end))
 }
 
 #[test]
@@ -104,8 +104,8 @@ fn help_its_type_as_written_then_its_doc() {
     module.define();
     let help = |id| PLAIN.string_of(&ExprHelp::from_kir(&module[id], &module));
     assert_eq!(help(a), "a : u8\n  d");
-    // no type written: none shown (the space after `:` kept)
-    assert_eq!(help(b), "b : ");
+    // no type written: `?`
+    assert_eq!(help(b), "b : ?");
     assert_eq!(
         module[a].ty(),
         Some(&Type::builtin(node(

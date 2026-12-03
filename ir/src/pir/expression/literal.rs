@@ -4,13 +4,13 @@ use crate::token::{Decimal, Number};
 use pretty::RcDoc;
 
 // ============================================================================
-// Constant
+// Literal
 // ============================================================================
 
-/// a constant as written; its token (its span, its comments) is the one of
-/// the expression (`Expression::Constant`)
+/// a literal as written; its token (its span, its comments) is the one of
+/// the expression (`Expression::Literal`)
 #[derive(Debug, Clone)]
-pub enum Constant {
+pub enum Literal {
     /// `true`, `false`
     Bool(bool),
     /// as written: its value and its text
@@ -20,27 +20,27 @@ pub enum Constant {
     Character(char),
 }
 
-impl From<bool> for Constant {
+impl From<bool> for Literal {
     fn from(value: bool) -> Self {
-        Constant::Bool(value)
+        Literal::Bool(value)
     }
 }
 
-impl From<Number> for Constant {
+impl From<Number> for Literal {
     fn from(value: Number) -> Self {
-        Constant::Number(value)
+        Literal::Number(value)
     }
 }
 
-impl From<Decimal> for Constant {
+impl From<Decimal> for Literal {
     fn from(value: Decimal) -> Self {
-        Constant::Decimal(value)
+        Literal::Decimal(value)
     }
 }
 
-impl From<char> for Constant {
+impl From<char> for Literal {
     fn from(value: char) -> Self {
-        Constant::Character(value)
+        Literal::Character(value)
     }
 }
 
@@ -48,7 +48,7 @@ impl From<char> for Constant {
 // Printing
 // ============================================================================
 
-impl<Builder> Pretty<Builder> for Constant
+impl<Builder> Pretty<Builder> for Literal
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>
@@ -57,10 +57,10 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Number(n) => n.pretty(b),
-            Constant::Decimal(d) => d.pretty(b),
-            Constant::Character(c) => c.pretty(b).annotate_character(),
-            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
+            Literal::Number(n) => n.pretty(b),
+            Literal::Decimal(d) => d.pretty(b),
+            Literal::Character(c) => c.pretty(b).annotate_character(),
+            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
         }
     }
 }

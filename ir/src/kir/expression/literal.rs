@@ -8,10 +8,10 @@ use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
 
 // ============================================================================
-// Constant
+// Literal
 // ============================================================================
 
-/// constant value, its span the one of its expression: a boolean, a
+/// literal value, its span the one of its expression: a boolean, a
 /// character, a number, a number with a point.
 ///
 /// A number or a decimal is first read without a type, as `Number` and
@@ -19,9 +19,9 @@ use pretty::RcDoc;
 /// (`I8` … `Usize`, the one of its suffix, `42u8`), a floating-point number
 /// of a type (`F32`, `F64`, `1.5f32`). The `i128` and `u128` are boxed, so
 /// that an integer takes two pointers (the tag and a value of 8 bytes). A
-/// floating-point number has no `Eq` (`NaN`): nor has a constant.
+/// floating-point number has no `Eq` (`NaN`): nor has a literal.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Constant {
+pub enum Literal {
     // ---- boolean
     /// `true`, `false`
     Bool(bool),
@@ -56,29 +56,29 @@ pub enum Constant {
     F64(f64),
 }
 
-impl Constant {
-    /// type of the constant if it is known: the one of a boolean, of a
+impl Literal {
+    /// type of the literal if it is known: the one of a boolean, of a
     /// character, of an integer, of a floating-point number; none for a
     /// `Number` or a `Decimal`, their type is found by the inference
     pub fn ty(&self) -> Option<BuiltinType> {
         Some(match self {
-            Constant::Bool(_) => BuiltinType::Bool,
-            Constant::Character(_) => BuiltinType::Char,
-            Constant::Number(_) | Constant::Decimal(_) => return None,
-            Constant::I8(_) => Signed::I8.into(),
-            Constant::I16(_) => Signed::I16.into(),
-            Constant::I32(_) => Signed::I32.into(),
-            Constant::I64(_) => Signed::I64.into(),
-            Constant::I128(_) => Signed::I128.into(),
-            Constant::Isize(_) => Signed::Isize.into(),
-            Constant::U8(_) => Unsigned::U8.into(),
-            Constant::U16(_) => Unsigned::U16.into(),
-            Constant::U32(_) => Unsigned::U32.into(),
-            Constant::U64(_) => Unsigned::U64.into(),
-            Constant::U128(_) => Unsigned::U128.into(),
-            Constant::Usize(_) => Unsigned::Usize.into(),
-            Constant::F32(_) => Float::F32.into(),
-            Constant::F64(_) => Float::F64.into(),
+            Literal::Bool(_) => BuiltinType::Bool,
+            Literal::Character(_) => BuiltinType::Char,
+            Literal::Number(_) | Literal::Decimal(_) => return None,
+            Literal::I8(_) => Signed::I8.into(),
+            Literal::I16(_) => Signed::I16.into(),
+            Literal::I32(_) => Signed::I32.into(),
+            Literal::I64(_) => Signed::I64.into(),
+            Literal::I128(_) => Signed::I128.into(),
+            Literal::Isize(_) => Signed::Isize.into(),
+            Literal::U8(_) => Unsigned::U8.into(),
+            Literal::U16(_) => Unsigned::U16.into(),
+            Literal::U32(_) => Unsigned::U32.into(),
+            Literal::U64(_) => Unsigned::U64.into(),
+            Literal::U128(_) => Unsigned::U128.into(),
+            Literal::Usize(_) => Unsigned::Usize.into(),
+            Literal::F32(_) => Float::F32.into(),
+            Literal::F64(_) => Float::F64.into(),
         })
     }
 }
@@ -87,9 +87,9 @@ impl Constant {
 // Boolean
 // ============================================================================
 
-impl From<bool> for Constant {
-    fn from(b: bool) -> Constant {
-        Constant::Bool(b)
+impl From<bool> for Literal {
+    fn from(b: bool) -> Literal {
+        Literal::Bool(b)
     }
 }
 
@@ -97,9 +97,9 @@ impl From<bool> for Constant {
 // Character
 // ============================================================================
 
-impl From<char> for Constant {
-    fn from(c: char) -> Constant {
-        Constant::Character(c)
+impl From<char> for Literal {
+    fn from(c: char) -> Literal {
+        Literal::Character(c)
     }
 }
 
@@ -107,46 +107,46 @@ impl From<char> for Constant {
 // Number
 // ============================================================================
 
-impl Constant {
+impl Literal {
     /// the number `value` in the integer type `ty`, signed or not; none if it
     /// does not fit
-    pub fn number(value: &BigInt, ty: Integer) -> Option<Constant> {
+    pub fn number(value: &BigInt, ty: Integer) -> Option<Literal> {
         match ty {
-            Integer::Signed(ty) => Constant::signed(value, ty),
+            Integer::Signed(ty) => Literal::signed(value, ty),
             // a negative number fits no unsigned type
-            Integer::Unsigned(ty) => Constant::unsigned(&value.to_biguint()?, ty),
+            Integer::Unsigned(ty) => Literal::unsigned(&value.to_biguint()?, ty),
         }
     }
 
     /// the number `value` in the signed type `ty`; none if it does not fit
-    pub fn signed(value: &BigInt, ty: Signed) -> Option<Constant> {
+    pub fn signed(value: &BigInt, ty: Signed) -> Option<Literal> {
         Some(match ty {
-            Signed::I8 => Constant::I8(value.try_into().ok()?),
-            Signed::I16 => Constant::I16(value.try_into().ok()?),
-            Signed::I32 => Constant::I32(value.try_into().ok()?),
-            Signed::I64 => Constant::I64(value.try_into().ok()?),
-            Signed::I128 => Constant::I128(Box::new(value.try_into().ok()?)),
-            Signed::Isize => Constant::Isize(value.try_into().ok()?),
+            Signed::I8 => Literal::I8(value.try_into().ok()?),
+            Signed::I16 => Literal::I16(value.try_into().ok()?),
+            Signed::I32 => Literal::I32(value.try_into().ok()?),
+            Signed::I64 => Literal::I64(value.try_into().ok()?),
+            Signed::I128 => Literal::I128(Box::new(value.try_into().ok()?)),
+            Signed::Isize => Literal::Isize(value.try_into().ok()?),
         })
     }
 
     /// the number `value` in the unsigned type `ty`; none if it does not fit
-    pub fn unsigned(value: &BigUint, ty: Unsigned) -> Option<Constant> {
+    pub fn unsigned(value: &BigUint, ty: Unsigned) -> Option<Literal> {
         Some(match ty {
-            Unsigned::U8 => Constant::U8(value.try_into().ok()?),
-            Unsigned::U16 => Constant::U16(value.try_into().ok()?),
-            Unsigned::U32 => Constant::U32(value.try_into().ok()?),
-            Unsigned::U64 => Constant::U64(value.try_into().ok()?),
-            Unsigned::U128 => Constant::U128(Box::new(value.try_into().ok()?)),
-            Unsigned::Usize => Constant::Usize(value.try_into().ok()?),
+            Unsigned::U8 => Literal::U8(value.try_into().ok()?),
+            Unsigned::U16 => Literal::U16(value.try_into().ok()?),
+            Unsigned::U32 => Literal::U32(value.try_into().ok()?),
+            Unsigned::U64 => Literal::U64(value.try_into().ok()?),
+            Unsigned::U128 => Literal::U128(Box::new(value.try_into().ok()?)),
+            Unsigned::Usize => Literal::Usize(value.try_into().ok()?),
         })
     }
 }
 
 /// a number without type
-impl From<BigInt> for Constant {
-    fn from(value: BigInt) -> Constant {
-        Constant::Number(value)
+impl From<BigInt> for Literal {
+    fn from(value: BigInt) -> Literal {
+        Literal::Number(value)
     }
 }
 
@@ -154,10 +154,10 @@ impl From<BigInt> for Constant {
 // Decimal
 // ============================================================================
 
-impl Constant {
+impl Literal {
     /// the number `value` in the floating-point type `ty`, rounded to the
     /// nearest value of the type; none if it is beyond the largest, infinite
-    pub fn decimal(value: &BigDecimal, ty: Float) -> Option<Constant> {
+    pub fn decimal(value: &BigDecimal, ty: Float) -> Option<Literal> {
         // the text is read by the type, so that it is rounded once
         let text = value.to_string();
         match ty {
@@ -165,20 +165,20 @@ impl Constant {
                 .parse::<f32>()
                 .ok()
                 .filter(|f| f.is_finite())
-                .map(Constant::F32),
+                .map(Literal::F32),
             Float::F64 => text
                 .parse::<f64>()
                 .ok()
                 .filter(|f| f.is_finite())
-                .map(Constant::F64),
+                .map(Literal::F64),
         }
     }
 }
 
 /// a number with a point, without type
-impl From<BigDecimal> for Constant {
-    fn from(value: BigDecimal) -> Constant {
-        Constant::Decimal(value)
+impl From<BigDecimal> for Literal {
+    fn from(value: BigDecimal) -> Literal {
+        Literal::Decimal(value)
     }
 }
 
@@ -214,7 +214,7 @@ where
         .annotate_decimal()
 }
 
-impl<Builder, Aux> Pretty<Builder, Aux> for Constant
+impl<Builder, Aux> Pretty<Builder, Aux> for Literal
 where
     Builder: DocBuilder<Aux>,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
@@ -224,24 +224,24 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
-            Constant::Character(c) => c.pretty(b).annotate_character(),
-            Constant::Number(n) => n.pretty(b).annotate_number(),
-            Constant::I8(n) => number(b, n, "i8"),
-            Constant::I16(n) => number(b, n, "i16"),
-            Constant::I32(n) => number(b, n, "i32"),
-            Constant::I64(n) => number(b, n, "i64"),
-            Constant::I128(n) => number(b, n.as_ref(), "i128"),
-            Constant::Isize(n) => number(b, n, "isize"),
-            Constant::U8(n) => number(b, n, "u8"),
-            Constant::U16(n) => number(b, n, "u16"),
-            Constant::U32(n) => number(b, n, "u32"),
-            Constant::U64(n) => number(b, n, "u64"),
-            Constant::U128(n) => number(b, n.as_ref(), "u128"),
-            Constant::Usize(n) => number(b, n, "usize"),
-            Constant::Decimal(d) => d.pretty(b).annotate_decimal(),
-            Constant::F32(n) => decimal(b, n, "f32"),
-            Constant::F64(n) => decimal(b, n, "f64"),
+            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
+            Literal::Character(c) => c.pretty(b).annotate_character(),
+            Literal::Number(n) => n.pretty(b).annotate_number(),
+            Literal::I8(n) => number(b, n, "i8"),
+            Literal::I16(n) => number(b, n, "i16"),
+            Literal::I32(n) => number(b, n, "i32"),
+            Literal::I64(n) => number(b, n, "i64"),
+            Literal::I128(n) => number(b, n.as_ref(), "i128"),
+            Literal::Isize(n) => number(b, n, "isize"),
+            Literal::U8(n) => number(b, n, "u8"),
+            Literal::U16(n) => number(b, n, "u16"),
+            Literal::U32(n) => number(b, n, "u32"),
+            Literal::U64(n) => number(b, n, "u64"),
+            Literal::U128(n) => number(b, n.as_ref(), "u128"),
+            Literal::Usize(n) => number(b, n, "usize"),
+            Literal::Decimal(d) => d.pretty(b).annotate_decimal(),
+            Literal::F32(n) => decimal(b, n, "f32"),
+            Literal::F64(n) => decimal(b, n, "f64"),
         }
     }
 }

@@ -15,7 +15,7 @@ impl Vm {
     /// of a `lir` come after the ones they use
     pub fn eval(&self, expr: &Expression) -> Value {
         match expr {
-            Expression::Constant(c) => Value::from(c),
+            Expression::Literal(c) => Value::from(c),
             Expression::Global(id) => {
                 (self.globals.get(id).cloned()).expect("a global defined before its use")
             }

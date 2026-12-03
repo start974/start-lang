@@ -147,15 +147,15 @@ impl TypeChecking for &kir::ExprDef {
     }
 }
 
-/// the constant with its type: a number has its own (the suffix, or the type
+/// the literal with its type: a number has its own (the suffix, or the type
 /// the inference gave); one without is a bug of the caller: the inference comes
 /// before the type checking, and its errors stop it
-impl TypeChecking for &kir::Node<kir::Constant> {
-    type Output = tir::Node<tir::Constant>;
+impl TypeChecking for &kir::Node<kir::Literal> {
+    type Output = tir::Node<tir::Literal>;
 
-    fn type_check(self, _env: &Env) -> Result<tir::Node<tir::Constant>> {
-        use kir::Constant as K;
-        use tir::Constant as T;
+    fn type_check(self, _env: &Env) -> Result<tir::Node<tir::Literal>> {
+        use kir::Literal as K;
+        use tir::Literal as T;
         let value = match &self.value {
             K::Number(_) | K::Decimal(_) => {
                 panic!("a number is typed by the inference, which comes before the type checking")
@@ -191,7 +191,7 @@ impl TypeChecking for &kir::Expression {
 
     fn type_check(self, env: &Env) -> Result<tir::Expression> {
         match self {
-            kir::Expression::Constant(c) => c.type_check(env).map(tir::Expression::Constant),
+            kir::Expression::Literal(c) => c.type_check(env).map(tir::Expression::Literal),
             kir::Expression::Variable(var) => {
                 let ty = env.expr(var.value).cloned().ok_or_else(reported)?;
                 Ok(tir::Expression::Variable(var.clone(), ty))

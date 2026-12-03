@@ -119,7 +119,7 @@ fn builtin(kind: BuiltinType) -> String {
 }
 
 #[test]
-fn constants_and_variables() {
+fn literals_and_variables() {
     assert_eq!(
         type_source("def a := 3\n#eval a\n#eval 'c'\n#eval true"),
         Ok(vec![
@@ -538,7 +538,7 @@ fn a_number_not_inferred_is_a_bug_of_the_caller() {
 }
 
 /// a module with `main : ty := value`, built by hand: the parser only gives `u8`
-fn main_of(ty: Integer, value: kir::Constant) -> kir::Module {
+fn main_of(ty: Integer, value: kir::Literal) -> kir::Module {
     use ir::kir::{ExprStore as _, Name};
     let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
     let id = module.declare_expr(Name::fresh());
@@ -551,7 +551,7 @@ fn main_of(ty: Integer, value: kir::Constant) -> kir::Module {
             span: Default::default(),
         }),
     );
-    let body = kir::Expression::constant(kir::Node {
+    let body = kir::Expression::literal(kir::Node {
         value,
         span: Default::default(),
     });
@@ -564,11 +564,11 @@ fn main_of(ty: Integer, value: kir::Constant) -> kir::Module {
 fn main_is_a_u8() {
     let u8 = Integer::Unsigned(Unsigned::U8);
     // a `u8` body in a `u8` main: kept in the `tir`
-    let mut module = main_of(u8, kir::Constant::U8(1));
+    let mut module = main_of(u8, kir::Literal::U8(1));
     let typed = (&module).type_check(&Env::default());
     assert_eq!(typed.expect("no error").main(), module.main());
     // another type: `TYP-002`, with `u8` expected
-    module = main_of(Integer::Signed(Signed::I32), kir::Constant::I32(1));
+    module = main_of(Integer::Signed(Signed::I32), kir::Literal::I32(1));
     let errs = (&module).type_check(&Env::default()).unwrap_err();
     assert_eq!(errs.iter().map(|e| e.code()).collect::<Vec<_>>(), [2]);
 }

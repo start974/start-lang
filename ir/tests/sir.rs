@@ -7,7 +7,7 @@ use ir::sir::documentation::{Block, Documentation, Inline};
 use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
-    Code, Command, Constant, Content, Definition, Expression, File, Node, Pattern, Sandbox, Type,
+    Code, Command, Content, Definition, Expression, File, Literal, Node, Pattern, Sandbox, Type,
 };
 use ir::token::Token;
 use num_bigint::BigUint;
@@ -79,7 +79,7 @@ fn doc(line: &str) -> Option<Documentation> {
 
 /// `def a : u8 := (1 : T)`, documented
 fn def_a() -> Definition {
-    let one = Expression::Constant(node(Constant::from(BigUint::from(1u8)), 16, 17));
+    let one = Expression::Literal(node(Literal::from(BigUint::from(1u8)), 16, 17));
     let body = Expression::Typed {
         expr: Box::new(one),
         ty: Type::Variable(node("T".into(), 20, 21)),
@@ -105,8 +105,8 @@ fn type_t() -> Definition {
     }))
 }
 
-fn constant(c: Node<Constant>) -> Expression {
-    Expression::Constant(c)
+fn literal(c: Node<Literal>) -> Expression {
+    Expression::Literal(c)
 }
 
 #[test]
@@ -118,8 +118,8 @@ fn a_sandbox_printed_its_commands_in_order() {
             commands: vec![
                 Command::Definition(def_a()),
                 Command::Definition(type_t()),
-                Command::Eval(constant(node(Constant::Character('c'), 0, 3))),
-                Command::TypeOf(constant(node(Constant::Bool(true), 0, 4))),
+                Command::Eval(literal(node(Literal::Character('c'), 0, 3))),
+                Command::TypeOf(literal(node(Literal::Bool(true), 0, 4))),
                 Command::Help(node("a".into(), 0, 1)),
             ],
         }),
@@ -159,7 +159,7 @@ fn a_main_printed_with_its_type() {
             7,
             9,
         )),
-        body: constant(node(Constant::Bool(true), 12, 16)),
+        body: literal(node(Literal::Bool(true), 12, 16)),
     };
     let file = File {
         source: SourceId::Unknown,
@@ -180,7 +180,7 @@ fn a_node_from_a_token_its_value_and_span() {
     let token = Token::builder('x', Span::new(2, 3)).build();
     let from = Node::from(&token);
     assert_eq!((from.value, from.span()), ('x', Span::new(2, 3)));
-    let e = constant(node(Constant::Bool(false), 7, 12));
+    let e = literal(node(Literal::Bool(false), 7, 12));
     assert_eq!(e.span(), Span::new(7, 12));
 }
 
@@ -200,21 +200,21 @@ fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
     use ir::builtin::Float;
     use ir::sir::Decimal;
     use ir::token::Decimal as Written;
-    let constant = Constant::from(Written {
+    let literal = Literal::from(Written {
         value: "0.0105".parse().unwrap(),
         suffix: Some(Float::F32),
         text: "1_0.5e-3f32".into(),
     });
     assert_eq!(
-        constant,
-        Constant::Decimal(Decimal {
+        literal,
+        Literal::Decimal(Decimal {
             value: "0.0105".parse().unwrap(),
             suffix: Some(Float::F32)
         })
     );
-    assert_eq!(PLAIN.string_of(&constant), "0.0105f32");
+    assert_eq!(PLAIN.string_of(&literal), "0.0105f32");
     // a whole value keeps a point
-    let whole = Constant::Decimal(Decimal {
+    let whole = Literal::Decimal(Decimal {
         value: "1000".parse().unwrap(),
         suffix: None,
     });

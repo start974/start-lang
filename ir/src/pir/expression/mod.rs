@@ -1,6 +1,6 @@
 use crate::location::{Span, Spanned};
 use crate::pir::printer::Pretty;
-use crate::pir::{Constant, ExpressionName, Type};
+use crate::pir::{ExpressionName, Literal, Type};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDocumentation,
     AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin,
@@ -10,7 +10,7 @@ use crate::token::Token;
 use parenthesis::Paren;
 use pretty::RcDoc;
 
-pub mod constant;
+pub mod literal;
 pub mod parenthesis;
 pub mod pattern;
 
@@ -31,8 +31,8 @@ pub enum Expression {
     /// variable
     Variable(Token<ExpressionName>),
 
-    /// constant, with its token
-    Constant(Token<Constant>),
+    /// literal, with its token
+    Literal(Token<Literal>),
 
     /// parenthesized expression
     Paren(Paren<Box<Expression>>),
@@ -49,7 +49,7 @@ impl Spanned for Expression {
     fn span(&self) -> Span {
         match self {
             Expression::Variable(var) => var.span(),
-            Expression::Constant(constant) => constant.span(),
+            Expression::Literal(literal) => literal.span(),
             Expression::Paren(paren) => paren.span(),
             Expression::Typed { expr, ty, .. } => expr.span() + ty.span(),
         }
@@ -86,7 +86,7 @@ where
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
             Expression::Variable(var) => var.pretty(b),
-            Expression::Constant(constant) => constant.pretty(b),
+            Expression::Literal(literal) => literal.pretty(b),
             Expression::Paren(paren) => paren
                 .l_paren
                 .pretty(b)

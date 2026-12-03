@@ -3,7 +3,7 @@
 use crate::AnyScope;
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::printer::{PLAIN, Printer};
-use ir::kir::{Constant, ExprId, ExprStore, Expression, Module, ModuleId, Node, Scope, Type};
+use ir::kir::{ExprId, ExprStore, Expression, Literal, Module, ModuleId, Node, Scope, Type};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::printer::DocBuilder as _;
 use num_bigint::BigInt;
@@ -35,9 +35,9 @@ fn each_kind_built_with_its_span() {
     assert_eq!(var, Expression::Variable(node(x, 1, 2)));
     assert_eq!(var.span(), Span::new(1, 2));
     assert_eq!(shown(&var, &module), "x@0.0");
-    let three = node(Constant::from(BigInt::from(3u8)), 4, 5);
-    let c = Expression::constant(three.clone());
-    assert_eq!(c, Expression::Constant(three));
+    let three = node(Literal::from(BigInt::from(3u8)), 4, 5);
+    let c = Expression::literal(three.clone());
+    assert_eq!(c, Expression::Literal(three));
     assert_eq!(c.span(), Span::new(4, 5));
     assert_eq!(shown(&c, &module), "3");
     let unsigned = Type::builtin(node(

@@ -19,7 +19,7 @@ pub mod ty;
 pub use definition::Definition;
 pub use documentation::{Block, Documentation, Inline};
 pub use expression::Expression;
-pub use expression::constant::{Constant, Decimal, Literal, Number};
+pub use expression::literal::{Decimal, Literal, Number, Numeral};
 pub use expression::pattern::Pattern;
 pub use file::sandbox::Command;
 pub use file::{Code, Content, File, Sandbox};

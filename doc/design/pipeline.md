@@ -31,7 +31,7 @@ re-exported; diagnostics (`diagnostic`) are a separate crate: the passes build t
 (`pass::type_checking::error`, …), so `ir` does not depend on `diagnostic`. A client imports the modules it needs
 (`use ir::{pir, tir};`) and writes `pir::Expression`, `tir::Type`. The trees
 `pir`, `sir` and `tir` have the **same module layout** (`command`,
-`definition`, `expression`, `ty`, `pattern`, `constant`, …) and the **same type
+`definition`, `expression`, `ty`, `pattern`, `literal`, …) and the **same type
 names**: `pir::Expression`, `sir::Expression`, `tir::Expression` are the same
 node at three stages, found at the same path in each module.
 

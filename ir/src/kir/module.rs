@@ -183,7 +183,7 @@ impl Module {
     /// the uses of `expr`, added to `deps`
     fn expr_deps(&self, expr: &Expression, deps: &mut Vec<DefId>) {
         match expr {
-            Expression::Constant(_) | Expression::Error(_) => {}
+            Expression::Literal(_) | Expression::Error(_) => {}
             Expression::Variable(var) => self.dep(DefId::Expr(var.value), deps),
             Expression::Typed { expr, ty } => {
                 self.expr_deps(expr, deps);

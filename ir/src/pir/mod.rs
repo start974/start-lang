@@ -10,7 +10,7 @@ pub mod ty;
 pub mod variable;
 
 pub use expression::Expression;
-pub use expression::constant::Constant;
+pub use expression::literal::Literal;
 pub use expression::pattern::Pattern;
 pub use file::File;
 pub use file::sandbox::Command;

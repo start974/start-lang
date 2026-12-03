@@ -213,9 +213,9 @@ impl Builder<'_, '_> {
                 }
                 _ => kir::Expression::error(var.span),
             },
-            // a constant has no error
-            sir::Expression::Constant(c) => {
-                kir::Expression::constant(c.clone().map(|c| c.resolve(self.env).get()))
+            // a literal has no error
+            sir::Expression::Literal(c) => {
+                kir::Expression::literal(c.clone().map(|c| c.resolve(self.env).get()))
             }
             sir::Expression::Typed { expr, ty } => {
                 kir::Expression::typed(self.expr(expr, module), self.ty(ty, module))

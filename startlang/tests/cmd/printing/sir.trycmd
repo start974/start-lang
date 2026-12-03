@@ -1,6 +1,6 @@
 # Printing of `sir` (`--debug lowering`)
 
-Every kind of command, a constant of each type, `e : T`, the documentation
+Every kind of command, a literal of each type, `e : T`, the documentation
 of the module and of a definition: keywords in lowercase, no final `.`.
 
 ```

@@ -14,7 +14,7 @@ fn node<T>(value: T) -> kir::Node<T> {
 }
 
 fn one() -> tir::Expression {
-    tir::Expression::Constant(node(tir::Constant::U8(1)))
+    tir::Expression::Literal(node(tir::Literal::U8(1)))
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn globals_in_the_order_of_the_ids_then_main() {
                 lir::Global {
                     id: b,
                     symbol: "b".to_string(),
-                    init: lir::Expression::Constant(lir::Constant::U8(1)),
+                    init: lir::Expression::Literal(lir::Literal::U8(1)),
                 },
                 lir::Global {
                     id: a,
@@ -66,16 +66,16 @@ fn globals_in_the_order_of_the_ids_then_main() {
 }
 
 #[test]
-fn each_constant_its_type_erased() {
+fn each_literal_its_type_erased() {
     let mut ids = kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
     let [t, c] = ["t", "c"].map(|name| ids.declare_expr(node(name.to_string())));
     let mut tir = tir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
-    let constants = [
-        (t, node(tir::Constant::Bool(true))),
-        (c, node(tir::Constant::Character('c'))),
+    let literals = [
+        (t, node(tir::Literal::Bool(true))),
+        (c, node(tir::Literal::Character('c'))),
     ];
-    for (id, constant) in constants {
-        let body = tir::Expression::Constant(constant);
+    for (id, literal) in literals {
+        let body = tir::Expression::Literal(literal);
         tir.expr(tir::ExprDef::new(id, tir::Name::fresh(), body));
         tir.command(tir::Command::DefineExpr(id));
     }
@@ -83,8 +83,8 @@ fn each_constant_its_type_erased() {
     assert_eq!(
         inits,
         [
-            lir::Expression::Constant(lir::Constant::Bool(true)),
-            lir::Expression::Constant(lir::Constant::Character('c')),
+            lir::Expression::Literal(lir::Literal::Bool(true)),
+            lir::Expression::Literal(lir::Literal::Character('c')),
         ]
     );
 }
@@ -106,7 +106,7 @@ fn the_main_of_a_file_of_code_is_an_output_not_a_global() {
         lir.entry,
         lir::Entry::Main(lir::Output {
             id: main,
-            expr: lir::Expression::Constant(lir::Constant::U8(1)),
+            expr: lir::Expression::Literal(lir::Literal::U8(1)),
         })
     );
 }

@@ -4,8 +4,8 @@ use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
 use ir::kir::printer::{Ann, Printer};
 use ir::kir::{
-    Command, CommandKind, Constant, DefId, Documentation, Documented as _, DocumentedStore as _,
-    ExprDef, ExprId, ExprStore as _, Expression, Module, ModuleId, Named as _, NamedStore as _,
+    Command, CommandKind, DefId, Documentation, Documented as _, DocumentedStore as _, ExprDef,
+    ExprId, ExprStore as _, Expression, Literal, Module, ModuleId, Named as _, NamedStore as _,
     Node, Scope as _, Type, TypeId, TypeStore as _,
 };
 use ir::location::{SourceId, Span};
@@ -43,7 +43,7 @@ fn ty_var(id: TypeId) -> Type {
 }
 
 fn yes() -> Expression {
-    Expression::constant(node(Constant::Bool(true)))
+    Expression::literal(node(Literal::Bool(true)))
 }
 
 #[test]

@@ -9,23 +9,23 @@ use num_bigint::BigUint;
 use pretty::RcDoc;
 
 // ============================================================================
-// Literal
+// Numeral
 // ============================================================================
 
 /// a value and the type written after it, its suffix (`42u8`, `1.5f32`)
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Literal<V, T> {
+pub struct Numeral<V, T> {
     pub value: V,
     pub suffix: Option<T>,
 }
 
 /// a literal as the lexer read it: its value and its suffix, not its text
-impl<V, W, T> From<token::Literal<V, T>> for Literal<W, T>
+impl<V, W, T> From<token::Numeral<V, T>> for Numeral<W, T>
 where
     W: From<V>,
 {
-    fn from(literal: token::Literal<V, T>) -> Self {
-        Literal {
+    fn from(literal: token::Numeral<V, T>) -> Self {
+        Numeral {
             value: literal.value.into(),
             suffix: literal.suffix,
         }
@@ -34,18 +34,18 @@ where
 
 /// a number: its value, not negative, and the type written after its digits,
 /// its suffix (`42u8`)
-pub type Number = Literal<BigUint, Integer>;
+pub type Number = Numeral<BigUint, Integer>;
 
 /// a number with a point: its exact value, rounded once its type is known
-pub type Decimal = Literal<BigDecimal, Float>;
+pub type Decimal = Numeral<BigDecimal, Float>;
 
 // ============================================================================
-// Constant
+// Literal
 // ============================================================================
 
-/// constant value, its span the one of its expression
+/// literal value, its span the one of its expression
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Constant {
+pub enum Literal {
     /// `true` / `false`
     Bool(bool),
     Number(Number),
@@ -57,16 +57,16 @@ pub enum Constant {
 // Conversions
 // ============================================================================
 
-impl From<bool> for Constant {
-    fn from(b: bool) -> Constant {
-        Constant::Bool(b)
+impl From<bool> for Literal {
+    fn from(b: bool) -> Literal {
+        Literal::Bool(b)
     }
 }
 
 /// a number without suffix
-impl From<BigUint> for Constant {
-    fn from(value: BigUint) -> Constant {
-        Constant::Number(Number {
+impl From<BigUint> for Literal {
+    fn from(value: BigUint) -> Literal {
+        Literal::Number(Number {
             value,
             suffix: None,
         })
@@ -74,22 +74,22 @@ impl From<BigUint> for Constant {
 }
 
 /// a number as the lexer read it: its value and its suffix, not its text
-impl From<token::Number> for Constant {
-    fn from(number: token::Number) -> Constant {
-        Constant::Number(number.into())
+impl From<token::Number> for Literal {
+    fn from(number: token::Number) -> Literal {
+        Literal::Number(number.into())
     }
 }
 
 /// a decimal number as the lexer read it: its value and its suffix, not its text
-impl From<token::Decimal> for Constant {
-    fn from(decimal: token::Decimal) -> Constant {
-        Constant::Decimal(decimal.into())
+impl From<token::Decimal> for Literal {
+    fn from(decimal: token::Decimal) -> Literal {
+        Literal::Decimal(decimal.into())
     }
 }
 
-impl From<char> for Constant {
-    fn from(c: char) -> Constant {
-        Constant::Character(c)
+impl From<char> for Literal {
+    fn from(c: char) -> Literal {
+        Literal::Character(c)
     }
 }
 
@@ -97,7 +97,7 @@ impl From<char> for Constant {
 // Printing
 // ============================================================================
 
-impl<Builder> Pretty<Builder> for Constant
+impl<Builder> Pretty<Builder> for Literal
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
@@ -107,16 +107,16 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Constant::Bool(v) => v.pretty(b).annotate_boolean(),
-            Constant::Number(Number { value, suffix }) => value
+            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
+            Literal::Number(Number { value, suffix }) => value
                 .pretty(b)
                 .append(RcDoc::text(suffix.map_or("", Integer::source_name)))
                 .annotate_number(),
-            Constant::Decimal(Decimal { value, suffix }) => value
+            Literal::Decimal(Decimal { value, suffix }) => value
                 .pretty(b)
                 .append(RcDoc::text(suffix.map_or("", Float::source_name)))
                 .annotate_decimal(),
-            Constant::Character(c) => c.pretty(b).annotate_character(),
+            Literal::Character(c) => c.pretty(b).annotate_character(),
         }
     }
 }

@@ -5,11 +5,11 @@ use crate::printer::{
     AnnotateNumber, DocBuilder,
 };
 use crate::tir::printer::Pretty;
-use crate::tir::{Constant, ExprId, Names, Node, Type, Typed};
+use crate::tir::{ExprId, Literal, Names, Node, Type, Typed};
 use pretty::RcDoc;
 
-pub mod constant;
 pub mod definition;
+pub mod literal;
 
 // ============================================================================
 // Expression
@@ -22,15 +22,15 @@ pub enum Expression {
     /// use of a definition, of its type
     Variable(Node<ExprId>, Type),
 
-    /// constant, of its builtin type
-    Constant(Node<Constant>),
+    /// literal, of its builtin type
+    Literal(Node<Literal>),
 }
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
         match self {
             Expression::Variable(var, _) => var.span(),
-            Expression::Constant(c) => c.span(),
+            Expression::Literal(c) => c.span(),
         }
     }
 }
@@ -39,7 +39,7 @@ impl Typed for Expression {
     fn ty(&self) -> Type {
         match self {
             Expression::Variable(_, ty) => *ty,
-            Expression::Constant(c) => Type::Builtin(c.value.ty()),
+            Expression::Literal(c) => Type::Builtin(c.value.ty()),
         }
     }
 }
@@ -65,7 +65,7 @@ where
                 let name = reference(names, var.value);
                 RcDoc::text(name).annotate_expression_variable()
             }
-            Expression::Constant(c) => c.value.pretty(b),
+            Expression::Literal(c) => c.value.pretty(b),
         }
     }
 }

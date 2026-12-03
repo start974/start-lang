@@ -1,6 +1,6 @@
 //! Values: what the `vm` gives back, one per `Eval` of a module (`Values`).
 //! A value has no span and no type: it keeps its shape only, as a `lir`
-//! constant it is made from (`printer`). The answer of a `Help` is a result
+//! literal it is made from (`printer`). The answer of a `Help` is a result
 //! too (`help`).
 
 pub mod help;
@@ -53,25 +53,25 @@ impl FromIterator<(ExprId, Value)> for Values {
     }
 }
 
-impl From<&lir::Constant> for Value {
-    fn from(c: &lir::Constant) -> Self {
+impl From<&lir::Literal> for Value {
+    fn from(c: &lir::Literal) -> Self {
         match c {
-            lir::Constant::I8(n) => Self::I8(*n),
-            lir::Constant::I16(n) => Self::I16(*n),
-            lir::Constant::I32(n) => Self::I32(*n),
-            lir::Constant::I64(n) => Self::I64(*n),
-            lir::Constant::I128(n) => Self::I128(n.clone()),
-            lir::Constant::Isize(n) => Self::Isize(*n),
-            lir::Constant::U8(n) => Self::U8(*n),
-            lir::Constant::U16(n) => Self::U16(*n),
-            lir::Constant::U32(n) => Self::U32(*n),
-            lir::Constant::U64(n) => Self::U64(*n),
-            lir::Constant::U128(n) => Self::U128(n.clone()),
-            lir::Constant::Usize(n) => Self::Usize(*n),
-            lir::Constant::F32(n) => Self::F32(*n),
-            lir::Constant::F64(n) => Self::F64(*n),
-            lir::Constant::Bool(b) => Self::Bool(*b),
-            lir::Constant::Character(c) => Self::Char(*c),
+            lir::Literal::I8(n) => Self::I8(*n),
+            lir::Literal::I16(n) => Self::I16(*n),
+            lir::Literal::I32(n) => Self::I32(*n),
+            lir::Literal::I64(n) => Self::I64(*n),
+            lir::Literal::I128(n) => Self::I128(n.clone()),
+            lir::Literal::Isize(n) => Self::Isize(*n),
+            lir::Literal::U8(n) => Self::U8(*n),
+            lir::Literal::U16(n) => Self::U16(*n),
+            lir::Literal::U32(n) => Self::U32(*n),
+            lir::Literal::U64(n) => Self::U64(*n),
+            lir::Literal::U128(n) => Self::U128(n.clone()),
+            lir::Literal::Usize(n) => Self::Usize(*n),
+            lir::Literal::F32(n) => Self::F32(*n),
+            lir::Literal::F64(n) => Self::F64(*n),
+            lir::Literal::Bool(b) => Self::Bool(*b),
+            lir::Literal::Character(c) => Self::Char(*c),
         }
     }
 }
@@ -80,7 +80,7 @@ impl From<&lir::Constant> for Value {
 // Printing
 // ============================================================================
 
-/// as a constant of `tir`: its number as the builder wants it
+/// as a literal of `tir`: its number as the builder wants it
 impl<Builder, Aux> Pretty<Builder, Aux> for Value
 where
     Builder: DocBuilder<Aux>,

@@ -260,7 +260,7 @@ impl<'a> Builder<'a, '_> {
     fn expr(&mut self, expr: &'a sir::Expression, from: Option<usize>) {
         match expr {
             sir::Expression::Variable(var) => self.used(var, Expected::Expression, from),
-            sir::Expression::Constant(_) => {}
+            sir::Expression::Literal(_) => {}
             sir::Expression::Typed { expr, ty } => {
                 self.expr(expr, from);
                 self.ty(ty, from);

@@ -213,17 +213,17 @@ fn a_main_in_a_sandbox_is_an_error_left_out() {
 }
 
 #[test]
-fn constants() {
-    use pir::{Constant, Expression};
+fn literals() {
+    use pir::{Expression, Literal};
     assert!(
-        matches!(eval("#eval true"), Expression::Constant(c) if matches!(&c.value, Constant::Bool(b) if *b))
+        matches!(eval("#eval true"), Expression::Literal(c) if matches!(&c.value, Literal::Bool(b) if *b))
     );
     assert!(matches!(
         eval("#eval 42"),
-        Expression::Constant(c) if matches!(c.value, Constant::Number(_))
+        Expression::Literal(c) if matches!(c.value, Literal::Number(_))
     ));
     assert!(
-        matches!(eval("#eval 'c'"), Expression::Constant(c) if matches!(&c.value, Constant::Character(c) if *c == 'c'))
+        matches!(eval("#eval 'c'"), Expression::Literal(c) if matches!(&c.value, Literal::Character(c) if *c == 'c'))
     );
     assert!(matches!(eval("#eval x"), Expression::Variable(x) if &*x.value == "x"));
 }
@@ -237,7 +237,7 @@ fn typed_expression_in_parentheses() {
     let Expression::Typed { expr, ty, .. } = *paren.inner else {
         panic!("not typed")
     };
-    assert!(matches!(*expr, Expression::Constant(_)));
+    assert!(matches!(*expr, Expression::Literal(_)));
     assert!(
         matches!(ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Integer(Integer::Unsigned(pir::ty::Unsigned::U8)))
     );
@@ -317,12 +317,12 @@ fn every_unsigned_integer_type_is_a_builtin_type() {
 }
 
 #[test]
-fn a_decimal_is_a_constant() {
-    use pir::{Constant, Expression};
-    let Expression::Constant(token) = eval("#eval 1_0.5e-3f32") else {
-        panic!("not a constant")
+fn a_decimal_is_a_literal() {
+    use pir::{Expression, Literal};
+    let Expression::Literal(token) = eval("#eval 1_0.5e-3f32") else {
+        panic!("not a literal")
     };
-    let Constant::Decimal(d) = token.value else {
+    let Literal::Decimal(d) = token.value else {
         panic!("not a decimal")
     };
     assert_eq!(d.text, "1_0.5e-3f32");

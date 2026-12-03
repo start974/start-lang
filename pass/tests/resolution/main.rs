@@ -322,7 +322,7 @@ fn definition_with_a_wrong_type_keeps_its_body() {
     assert_eq!(codes, [3]);
     let m = &resolved.value;
     let b = &m[expr_id(m, 1)];
-    assert!(matches!(b.body(), kir::Expression::Constant(_)));
+    assert!(matches!(b.body(), kir::Expression::Literal(_)));
     assert_eq!(b.ty(), Some(&kir::Type::error(Span::new(19, 20))));
 }
 
@@ -642,7 +642,7 @@ fn each_error_says_what_is_wrong_and_what_to_do() {
 }
 
 #[test]
-fn a_check_and_every_constant() {
+fn a_check_and_every_literal() {
     let module = resolve("def b := true\ndef c := 'c'\n#check c");
     assert_eq!(module.commands().len(), 3);
 }
@@ -671,78 +671,75 @@ fn the_definitions_of_the_modules_kept_by_their_ids() {
 #[test]
 fn a_decimal_keeps_its_value_and_takes_the_type_of_its_suffix() {
     let module = resolve("#eval 1.5\n#eval 1.5f32\n#eval 1.5f64");
-    let constants: Vec<_> = (0..3)
+    let literals: Vec<_> = (0..3)
         .map(|i| match evaluated(&module, i) {
-            Some(kir::Expression::Constant(c)) => c.value.clone(),
-            other => panic!("not a constant: {other:?}"),
+            Some(kir::Expression::Literal(c)) => c.value.clone(),
+            other => panic!("not a literal: {other:?}"),
         })
         .collect();
     assert_eq!(
-        constants,
+        literals,
         [
             // no suffix: no type yet, the inference gives it
-            kir::Constant::Decimal("1.5".parse().unwrap()),
-            kir::Constant::F32(1.5),
-            kir::Constant::F64(1.5),
+            kir::Literal::Decimal("1.5".parse().unwrap()),
+            kir::Literal::F32(1.5),
+            kir::Literal::F64(1.5),
         ]
     );
 }
 
 #[test]
-fn a_constant_is_resolved_alone() {
+fn a_literal_is_resolved_alone() {
     use ir::builtin::{Float, Integer, Unsigned};
     let env = Env::default();
-    let resolved = |c: sir::Constant| {
-        let (constant, errors): (kir::Constant, Vec<_>) = c.resolve(&env).into();
+    let resolved = |c: sir::Literal| {
+        let (literal, errors): (kir::Literal, Vec<_>) = c.resolve(&env).into();
         assert!(errors.is_empty());
-        constant
+        literal
     };
+    assert_eq!(resolved(sir::Literal::Bool(true)), kir::Literal::Bool(true));
     assert_eq!(
-        resolved(sir::Constant::Bool(true)),
-        kir::Constant::Bool(true)
-    );
-    assert_eq!(
-        resolved(sir::Constant::Character('c')),
-        kir::Constant::Character('c')
+        resolved(sir::Literal::Character('c')),
+        kir::Literal::Character('c')
     );
     // an integer: of its suffix, or without type
     let number = |suffix| {
-        sir::Constant::Number(sir::Number {
+        sir::Literal::Number(sir::Number {
             value: 42u8.into(),
             suffix,
         })
     };
     assert_eq!(
         resolved(number(Some(Integer::Unsigned(Unsigned::U8)))),
-        kir::Constant::U8(42)
+        kir::Literal::U8(42)
     );
-    assert_eq!(resolved(number(None)), kir::Constant::Number(42.into()));
+    assert_eq!(resolved(number(None)), kir::Literal::Number(42.into()));
     // a number that does not fit its suffix stays without type
-    let large = sir::Constant::Number(sir::Number {
+    let large = sir::Literal::Number(sir::Number {
         value: 300u16.into(),
         suffix: Some(Integer::Unsigned(Unsigned::U8)),
     });
-    assert_eq!(resolved(large), kir::Constant::Number(300.into()));
+    assert_eq!(resolved(large), kir::Literal::Number(300.into()));
     // a decimal, likewise
     let decimal = |suffix| {
-        sir::Constant::Decimal(sir::Decimal {
+        sir::Literal::Decimal(sir::Decimal {
             value: "1.5".parse().unwrap(),
             suffix,
         })
     };
-    assert_eq!(resolved(decimal(Some(Float::F32))), kir::Constant::F32(1.5));
+    assert_eq!(resolved(decimal(Some(Float::F32))), kir::Literal::F32(1.5));
     assert_eq!(
         resolved(decimal(None)),
-        kir::Constant::Decimal("1.5".parse().unwrap())
+        kir::Literal::Decimal("1.5".parse().unwrap())
     );
     // infinite in its suffix (`LOW-003` in a file): kept as it is
-    let infinite = sir::Constant::Decimal(sir::Decimal {
+    let infinite = sir::Literal::Decimal(sir::Decimal {
         value: "1.5e39".parse().unwrap(),
         suffix: Some(Float::F32),
     });
     assert_eq!(
         resolved(infinite),
-        kir::Constant::Decimal("1.5e39".parse().unwrap())
+        kir::Literal::Decimal("1.5e39".parse().unwrap())
     );
 }
 

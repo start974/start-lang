@@ -1,5 +1,5 @@
 use crate::kir::printer::Pretty;
-use crate::kir::{Constant, ExprId, Names, Node, Scope, Type, reference};
+use crate::kir::{ExprId, Literal, Names, Node, Scope, Type, reference};
 use crate::location::{Span, Spanned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateError, AnnotateExpressionVariable,
@@ -7,14 +7,14 @@ use crate::printer::{
 };
 use pretty::RcDoc;
 
-pub mod constant;
 pub mod definition;
+pub mod literal;
 
 // ============================================================================
 // Expression
 // ============================================================================
 
-/// expression: built by `variable`, `constant`, `typed` or `error`, so a use is
+/// expression: built by `variable`, `literal`, `typed` or `error`, so a use is
 /// always of a definition of its scope. Its span is the one of its nodes:
 /// the parentheses, gone with the lowering, are not in it
 #[derive(Debug, Clone, PartialEq)]
@@ -22,8 +22,8 @@ pub enum Expression {
     /// use of a definition, resolved by the resolution
     Variable(Node<ExprId>),
 
-    /// constant
-    Constant(Node<Constant>),
+    /// literal
+    Literal(Node<Literal>),
 
     /// expression restricted to a type: `e : ty`
     Typed { expr: Box<Expression>, ty: Type },
@@ -44,9 +44,9 @@ impl Expression {
         Expression::Variable(var)
     }
 
-    /// the constant `c`
-    pub fn constant(c: Node<Constant>) -> Self {
-        Expression::Constant(c)
+    /// the literal `c`
+    pub fn literal(c: Node<Literal>) -> Self {
+        Expression::Literal(c)
     }
 
     /// `expr : ty`
@@ -67,7 +67,7 @@ impl Spanned for Expression {
     fn span(&self) -> Span {
         match self {
             Expression::Variable(var) => var.span(),
-            Expression::Constant(c) => c.span(),
+            Expression::Literal(c) => c.span(),
             Expression::Typed { expr, ty } => expr.span() + ty.span(),
             Expression::Error(span) => *span,
         }
@@ -99,7 +99,7 @@ where
             Expression::Variable(var) => {
                 RcDoc::text(reference(names, var.value)).annotate_expression_variable()
             }
-            Expression::Constant(c) => c.value.pretty(b),
+            Expression::Literal(c) => c.value.pretty(b),
             Expression::Typed { expr, ty } => RcDoc::text("(")
                 .annotate_operator()
                 .append(expr.pretty(b))

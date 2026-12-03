@@ -1,8 +1,8 @@
-//! `lir`: the printing of a module, its constants
+//! `lir`: the printing of a module, its literals
 
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
 use ir::lir::printer::{PLAIN, Plain, Pretty, Printer as _};
-use ir::lir::{Constant, Entry, Expression, Global, Module, Output};
+use ir::lir::{Entry, Expression, Global, Literal, Module, Output};
 use ir::location::SourceId;
 
 fn printed<P>(x: &P) -> String
@@ -13,16 +13,16 @@ where
 }
 
 #[test]
-fn a_constant_of_each_type() {
-    assert_eq!(printed(&Constant::U8(42)), "42");
-    assert_eq!(printed(&Constant::I8(-42)), "-42");
+fn a_literal_of_each_type() {
+    assert_eq!(printed(&Literal::U8(42)), "42");
+    assert_eq!(printed(&Literal::I8(-42)), "-42");
     assert_eq!(
-        printed(&Constant::I128(Box::new(i128::MIN))),
+        printed(&Literal::I128(Box::new(i128::MIN))),
         i128::MIN.to_string()
     );
-    assert_eq!(printed(&Constant::Bool(true)), "true");
-    assert_eq!(printed(&Constant::Character('c')), "'c'");
-    assert_eq!(printed(&Constant::Character('\'')), "'\\''");
+    assert_eq!(printed(&Literal::Bool(true)), "true");
+    assert_eq!(printed(&Literal::Character('c')), "'c'");
+    assert_eq!(printed(&Literal::Character('\'')), "'\\''");
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn definitions_then_main() {
         globals: vec![Global {
             id: a,
             symbol: "a".to_string(),
-            init: Expression::Constant(Constant::U8(3)),
+            init: Expression::Literal(Literal::U8(3)),
         }],
         entry: Entry::Evals(vec![Output {
             id: eval,
@@ -69,7 +69,7 @@ fn a_global_of_a_previous_module_and_an_empty_main() {
 }
 
 #[test]
-fn a_constant_is_the_one_of_tir() {
-    let constant: ir::tir::Constant = Constant::U16(7);
-    assert_eq!(constant.ty(), ir::builtin::Unsigned::U16.into());
+fn a_literal_is_the_one_of_tir() {
+    let literal: ir::tir::Literal = Literal::U16(7);
+    assert_eq!(literal.ty(), ir::builtin::Unsigned::U16.into());
 }

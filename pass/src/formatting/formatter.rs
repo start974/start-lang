@@ -16,7 +16,7 @@ use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::{self, EndOfInput};
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
-    self, Command, Constant, DefinitionName, Expression, ExpressionName, Pattern, Type, TypeName,
+    self, Command, DefinitionName, Expression, ExpressionName, Literal, Pattern, Type, TypeName,
 };
 use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
@@ -241,14 +241,14 @@ impl Formatting for Expression {
     fn format(self) -> Self {
         match self {
             Expression::Variable(var) => Expression::Variable(var.format()),
-            Expression::Constant(constant) => Expression::Constant(constant.format()),
+            Expression::Literal(literal) => Expression::Literal(literal.format()),
             Expression::Paren(paren) => parenthesized(paren, false),
             Expression::Typed { expr, colon, ty } => Expression::Typed {
                 // a typed expression keeps its parentheses here: `(e : A) : B`
                 expr: Box::new(match *expr {
                     Expression::Paren(paren) => parenthesized(paren, true),
                     expr @ (Expression::Variable(_)
-                    | Expression::Constant(_)
+                    | Expression::Literal(_)
                     | Expression::Typed { .. }) => expr.format(),
                 }),
                 colon: colon.format(),
@@ -276,24 +276,22 @@ fn parenthesized(paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression 
 }
 
 // ===========================================================================
-// Constant
+// Literal
 // ===========================================================================
 
 /// a number in its base, grouped again
-impl Formatting for Constant {
+impl Formatting for Literal {
     fn format(self) -> Self {
         match self {
-            Constant::Number(n) => {
+            Literal::Number(n) => {
                 let suffix = n.suffix.map_or("", Integer::source_name);
                 let digits = &n.text[..n.text.len() - suffix.len()];
-                Constant::Number(Number {
+                Literal::Number(Number {
                     text: number(digits) + suffix,
                     ..n
                 })
             }
-            constant @ (Constant::Bool(_) | Constant::Decimal(_) | Constant::Character(_)) => {
-                constant
-            }
+            literal @ (Literal::Bool(_) | Literal::Decimal(_) | Literal::Character(_)) => literal,
         }
     }
 }

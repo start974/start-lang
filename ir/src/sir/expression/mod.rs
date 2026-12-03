@@ -4,10 +4,10 @@ use crate::printer::{
     AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::sir::printer::Pretty;
-use crate::sir::{Constant, Node, Type};
+use crate::sir::{Literal, Node, Type};
 use pretty::RcDoc;
 
-pub mod constant;
+pub mod literal;
 pub mod pattern;
 
 // ============================================================================
@@ -20,7 +20,7 @@ pub enum Expression {
     /// use of a name, not resolved
     Variable(Node<String>),
 
-    Constant(Node<Constant>),
+    Literal(Node<Literal>),
 
     /// `(expr : ty)`
     Typed {
@@ -33,7 +33,7 @@ impl Spanned for Expression {
     fn span(&self) -> Span {
         match self {
             Expression::Variable(var) => var.span(),
-            Expression::Constant(constant) => constant.span(),
+            Expression::Literal(literal) => literal.span(),
             Expression::Typed { expr, ty } => expr.span() + ty.span(),
         }
     }
@@ -61,7 +61,7 @@ where
             Expression::Variable(var) => {
                 RcDoc::text(var.value.as_str()).annotate_expression_variable()
             }
-            Expression::Constant(c) => c.value.pretty(b),
+            Expression::Literal(c) => c.value.pretty(b),
             Expression::Typed { expr, ty } => RcDoc::text("(")
                 .annotate_operator()
                 .append(expr.pretty(b))

@@ -104,26 +104,26 @@ where
     .labelled("character")
 }
 
-/// parse constant
+/// parse literal
 /// ```ebnf
-/// constant :=
+/// literal :=
 ///   boolean
 /// | number
 /// | decimal
 /// | character
 /// ```
-pub fn constant<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::Constant>, Extra<'tokens>>
+pub fn literal<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::Literal>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::expression::constant::Constant;
+    use pir::expression::literal::Literal;
     choice((
-        boolean().map(|token| token.map(Constant::from)),
-        number().map(|token| token.map(Constant::from)),
-        decimal().map(|token| token.map(Constant::from)),
-        character().map(|token| token.map(Constant::from)),
+        boolean().map(|token| token.map(Literal::from)),
+        number().map(|token| token.map(Literal::from)),
+        decimal().map(|token| token.map(Literal::from)),
+        character().map(|token| token.map(Literal::from)),
     ))
-    .labelled("constant")
+    .labelled("literal")
 }
 
 /// parse variable
@@ -142,7 +142,7 @@ where
 /// parse expression@0
 /// ```ebnf
 /// expression@0 :=
-///   constant
+///   literal
 /// | variable
 /// | "(" expression ")"
 /// ```
@@ -155,7 +155,7 @@ where
     use pir::Expression;
     use pir::expression::parenthesis::Paren;
 
-    let constant = constant().map(Expression::Constant);
+    let literal = literal().map(Expression::Literal);
     let variable = variable().map(|var| Expression::Variable(var.map(pir::ExpressionName)));
     let parens = {
         let l_paren =
@@ -172,7 +172,7 @@ where
             })
             .map(Expression::Paren)
     };
-    choice((constant, variable, parens))
+    choice((literal, variable, parens))
 }
 
 /// parse expression@1
