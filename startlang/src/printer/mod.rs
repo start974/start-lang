@@ -115,7 +115,7 @@ impl Printer {
     pub fn debug_tokens(&self, debug: bool, tokens: &token::TokenStream) {
         if debug {
             Self::section("token", || {
-                self.println::<token::printer::Ann, _>(tokens);
+                self.println_token(tokens);
             });
         }
     }
@@ -124,7 +124,7 @@ impl Printer {
     pub fn debug_pir(&self, debug: bool, pir: &pir::File) {
         if debug {
             Self::section("pir", || {
-                self.println::<pir::printer::Ann, _>(pir);
+                self.println_pir(pir);
             });
         }
     }
@@ -133,7 +133,7 @@ impl Printer {
     pub fn debug_sir(&self, debug: bool, sir: &sir::File) {
         if debug {
             Self::section("sir", || {
-                self.println::<sir::printer::Ann, _>(sir);
+                self.println_sir(sir);
             });
         }
     }
@@ -142,7 +142,7 @@ impl Printer {
     pub fn debug_dependencies(&self, debug: bool, dependencies: &kir::Dependencies) {
         if debug {
             Self::section("dependencies", || {
-                self.println::<kir::printer::Ann, _>(dependencies);
+                self.println_kir(dependencies);
             });
         }
     }
@@ -175,7 +175,7 @@ impl Printer {
     pub fn debug_lir(&self, debug: bool, lir: &lir::Module) {
         if debug {
             Self::section("lir", || {
-                self.println::<lir::printer::Ann, _>(lir);
+                self.println_lir(lir);
             });
         }
     }
@@ -189,6 +189,22 @@ impl Printer {
         Look::new(self).string_of(x)
     }
 
+    /// the text of `x`, a node of `token`, in the look of its theme
+    pub fn string_of_token<'p, P>(&'p self, x: &P) -> String
+    where
+        P: IrPretty<Look<'p, token::printer::Ann>>,
+    {
+        self.string_of::<token::printer::Ann, _>(x)
+    }
+
+    /// `x`, a node of `token`, on stdout, then a newline, in the look of its theme
+    pub fn println_token<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, token::printer::Ann>>,
+    {
+        println!("{}", self.string_of_token(x));
+    }
+
     /// the text of `x`, a node of `pir`, in the look of its theme
     pub fn string_of_pir<'p, P>(&'p self, x: &P) -> String
     where
@@ -197,12 +213,44 @@ impl Printer {
         self.string_of::<pir::printer::Ann, _>(x)
     }
 
+    /// `x`, a node of `pir`, on stdout, then a newline, in the look of its theme
+    pub fn println_pir<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, pir::printer::Ann>>,
+    {
+        println!("{}", self.string_of_pir(x));
+    }
+
+    /// the text of `x`, a node of `sir`, in the look of its theme
+    pub fn string_of_sir<'p, P>(&'p self, x: &P) -> String
+    where
+        P: IrPretty<Look<'p, sir::printer::Ann>>,
+    {
+        self.string_of::<sir::printer::Ann, _>(x)
+    }
+
+    /// `x`, a node of `sir`, on stdout, then a newline, in the look of its theme
+    pub fn println_sir<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, sir::printer::Ann>>,
+    {
+        println!("{}", self.string_of_sir(x));
+    }
+
     /// the text of `x`, a node of `kir`, in the look of its theme
     pub fn string_of_kir<'p, P>(&'p self, x: &P) -> String
     where
         P: IrPretty<Look<'p, kir::printer::Ann>>,
     {
         self.string_of::<kir::printer::Ann, _>(x)
+    }
+
+    /// `x`, a node of `kir`, on stdout, then a newline, in the look of its theme
+    pub fn println_kir<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, kir::printer::Ann>>,
+    {
+        println!("{}", self.string_of_kir(x));
     }
 
     /// the text of `x`, a node of `tir`, in the look of its theme
@@ -218,16 +266,23 @@ impl Printer {
     where
         P: IrPretty<Look<'p, tir::printer::Ann>>,
     {
-        self.println::<tir::printer::Ann, _>(x);
+        println!("{}", self.string_of_tir(x));
     }
 
-    /// `x` on stdout, then a newline, in the look of the theme of its IR
-    pub fn println<'p, A, P>(&'p self, x: &P)
+    /// the text of `x`, a node of `lir`, in the look of its theme
+    pub fn string_of_lir<'p, P>(&'p self, x: &P) -> String
     where
-        A: Themed,
-        P: IrPretty<Look<'p, A>>,
+        P: IrPretty<Look<'p, lir::printer::Ann>>,
     {
-        Look::new(self).println(x);
+        self.string_of::<lir::printer::Ann, _>(x)
+    }
+
+    /// `x`, a node of `lir`, on stdout, then a newline, in the look of its theme
+    pub fn println_lir<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, lir::printer::Ann>>,
+    {
+        println!("{}", self.string_of_lir(x));
     }
 
     /// text of an error, with its place in the source, read in the cache

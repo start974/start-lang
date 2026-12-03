@@ -69,8 +69,6 @@ impl_annotate!(
 impl_annotate!(Ann, Comment, AnnotateComment::annotate_comment);
 impl_annotate!(Ann, Error, AnnotateError::annotate_error);
 
-pub type Doc<'a> = RcDoc<'a, Ann>;
-
 /// no look: each piece as is (`Printer::string_of`, …)
 pub type Plain = crate::printer::Plain<Ann>;
 

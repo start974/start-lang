@@ -4,8 +4,6 @@
 //! annotated with what each piece is (`Ann`); a `Printer` lays it out and
 //! gives each annotation its look.
 
-use pretty::RcDoc;
-
 use crate::printer::impl_annotate;
 
 pub use crate::printer::{Pretty, Printer};
@@ -45,8 +43,6 @@ impl_annotate!(Ann, Boolean, AnnotateBoolean::annotate_boolean);
 impl_annotate!(Ann, Number, AnnotateNumber::annotate_number);
 impl_annotate!(Ann, Decimal, AnnotateDecimal::annotate_decimal);
 impl_annotate!(Ann, Character, AnnotateCharacter::annotate_character);
-
-pub type Doc<'a> = RcDoc<'a, Ann>;
 
 /// no look: each piece as is (`Printer::string_of`, …)
 pub type Plain = crate::printer::Plain<Ann>;
