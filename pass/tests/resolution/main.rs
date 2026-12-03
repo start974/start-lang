@@ -741,3 +741,14 @@ fn a_constant_is_resolved_alone() {
         kir::Constant::Decimal("1.5e39".parse().unwrap())
     );
 }
+
+#[test]
+fn main_defines_the_name_main_after_the_definitions() {
+    let (module, codes) = forward("def a : u8 := 1\nmain : u8 := a");
+    assert!(codes.is_empty());
+    let main = expr_id(&module, 1);
+    assert_eq!(module[main].name(), "main");
+    assert_eq!(module.main(), Some(main));
+    // its body uses `a`, resolved in the file
+    assert_eq!(module[main].body(), &var_e(&module, 0, 29..30));
+}

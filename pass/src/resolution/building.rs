@@ -49,12 +49,11 @@ pub(super) fn module(
     let builder = Builder { graph, ids, env };
     match &file.content {
         sir::Content::Code(code) => {
-            // TODO(main): resolve `main` (TODO.md, To do 5)
-            if code.main.is_some() {
-                todo!("resolution of main");
-            }
             for (command, def) in code.definitions.iter().enumerate() {
                 builder.definition(command, def, &mut module);
+            }
+            if let Some(main) = &code.main {
+                builder.main(main, &mut module);
             }
         }
         sir::Content::Sandbox(sandbox) => {
@@ -137,6 +136,25 @@ impl Builder<'_, '_> {
                 def.clone(),
             ))),
         }
+    }
+
+    /// `main`, the last command of the module: the definition of the name
+    /// `main`, of the type as written, not in the scope of the file
+    fn main(&self, main: &sir::definition::Main, module: &mut kir::Module) {
+        let name = sir::Node {
+            value: "main".to_string(),
+            span: main.span,
+        };
+        let id = module.declare_expr(name);
+        module.set_main(id);
+        if let Some(doc) = &main.doc {
+            module.set_doc_of(id, doc.clone());
+        }
+        module.command(kir::Command::define_expr(module, id));
+        let ty = self.ty(&main.ty, module);
+        module.type_expr(id, ty);
+        let body = self.expr(&main.body, module);
+        module.define_expr(id, body);
     }
 
     /// the command `command`, `cmd`, of a sandbox, placed in `module`

@@ -89,7 +89,7 @@ impl<'a> Graph<'a> {
             errors: Vec::new(),
         };
         match &file.content {
-            sir::Content::Code(code) => builder.code(&code.definitions),
+            sir::Content::Code(code) => builder.code(&code.definitions, code.main.as_ref()),
             sir::Content::Sandbox(sandbox) => builder.sandbox(&sandbox.commands),
         }
         Partial::ok(builder.graph).with_errors(builder.errors)
@@ -165,9 +165,9 @@ struct Builder<'a, 'e> {
 }
 
 impl<'a> Builder<'a, '_> {
-    /// a file of code: every name in scope before the uses, a second one of
+    /// a file of code (and its `main`, no vertex): every name in scope before the uses, a second one of
     /// a name an error and no vertex
-    fn code(&mut self, defs: &'a [sir::Definition]) {
+    fn code(&mut self, defs: &'a [sir::Definition], main: Option<&'a sir::definition::Main>) {
         for (command, def) in defs.iter().enumerate() {
             let name = Def::of(def).name();
             if self.scope.contains_key(name.value.as_str()) {
@@ -181,6 +181,10 @@ impl<'a> Builder<'a, '_> {
         }
         for (command, def) in defs.iter().enumerate() {
             self.definition(command, def);
+        }
+        if let Some(main) = main {
+            self.ty(&main.ty, None);
+            self.expr(&main.body, None);
         }
     }
 

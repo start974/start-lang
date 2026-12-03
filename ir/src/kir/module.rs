@@ -51,6 +51,8 @@ pub struct Module {
     types: Vec<TypeDef>,
     /// private: a `Define` is of a definition of the module
     commands: Vec<Command>,
+    /// the definition `main` of a file of code, if it has one
+    main: Option<ExprId>,
     /// built: every declaration defined (`define`)
     defined: bool,
 }
@@ -66,6 +68,7 @@ impl Module {
             exprs: Vec::new(),
             types: Vec::new(),
             commands: Vec::new(),
+            main: None,
             defined: false,
         }
     }
@@ -93,6 +96,17 @@ impl Module {
     /// add `cmd` after the other commands
     pub fn command(&mut self, cmd: Command) {
         self.commands.push(cmd);
+    }
+
+    /// its entry point, `main`, if it has one
+    pub fn main(&self) -> Option<ExprId> {
+        self.main
+    }
+
+    /// `id`, a definition of the module, is its `main`
+    pub fn set_main(&mut self, id: ExprId) {
+        assert_eq!(id.parent, self.id, "an id of this module");
+        self.main = Some(id);
     }
 
     /// as `expr`, to change it
