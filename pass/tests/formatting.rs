@@ -37,10 +37,10 @@ fn parentheses_of_a_typed_expression_typed_kept() {
 fn parentheses_with_a_comment_kept() {
     assert_eq!(formatted("#eval (* c *) (a)"), "#eval (* c *) (a)");
     let mut file = parse("#eval (a (* c *))").format();
-    let Some(Command::Eval { expr, .. }) = file.commands.pop() else {
+    let Some(Command::Eval(eval)) = file.commands.pop() else {
         panic!("not an eval")
     };
-    assert!(matches!(*expr, Expression::Paren(_)));
+    assert!(matches!(*eval.expr, Expression::Paren(_)));
 }
 
 #[test]

@@ -1,5 +1,5 @@
 use crate::location::{Span, Spanned};
-pub use crate::pir::expression::definition::EqDef;
+pub use crate::pir::definition::expression::EqDef;
 use crate::pir::printer::Pretty;
 use crate::pir::{TypeName, ty};
 use crate::printer::{
@@ -10,13 +10,13 @@ use crate::token::Token;
 use pretty::RcDoc;
 
 #[derive(Debug)]
-pub struct TypeDefinition {
+pub struct Type {
     pub name: Token<TypeName>,
     pub eq_def: Token<EqDef>,
     pub ty: ty::Type,
 }
 
-impl Spanned for TypeDefinition {
+impl Spanned for Type {
     fn span(&self) -> Span {
         self.name.span() + self.ty.span()
     }
@@ -26,7 +26,7 @@ impl Spanned for TypeDefinition {
 // Printing
 // ============================================================================
 
-impl<Builder> Pretty<Builder> for TypeDefinition
+impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>

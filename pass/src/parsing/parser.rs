@@ -219,29 +219,27 @@ where
 /// expression_definition := expression_variable (":" type)? ":=" expression
 /// ```
 pub fn expression_definition<'tokens, I>()
--> impl Parser<'tokens, I, pir::ExpressionDefinition, Extra<'tokens>>
+-> impl Parser<'tokens, I, pir::definition::Expression, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::expression::definition::{ExpressionDefinition, TypedBy};
+    use pir::definition::{Expression, TypedBy};
 
     let typed_by = {
         let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
         colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
     };
-    let eq_def = operator(Symbol::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
+    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
     pattern()
         .then(typed_by.or_not())
         .then(eq_def)
         .then(expression())
-        .map(
-            |(((pattern, typed_by), eq_def), body)| ExpressionDefinition {
-                pattern,
-                typed_by,
-                eq_def,
-                body,
-            },
-        )
+        .map(|(((pattern, typed_by), eq_def), body)| Expression {
+            pattern,
+            typed_by,
+            eq_def,
+            body,
+        })
 }
 
 // ===========================================================================
@@ -343,15 +341,16 @@ where
 /// ```ebnf
 /// type_definition := type_variable ":=" type
 /// ```
-pub fn type_definition<'tokens, I>() -> impl Parser<'tokens, I, pir::TypeDefinition, Extra<'tokens>>
+pub fn type_definition<'tokens, I>()
+-> impl Parser<'tokens, I, pir::definition::Type, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    let eq_def = operator(Symbol::EqDef, pir::expression::definition::EqDef).labelled("\":=\"");
+    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
     ty_var()
         .then(eq_def)
         .then(ty())
-        .map(|((name, eq_def), ty)| pir::TypeDefinition { name, eq_def, ty })
+        .map(|((name, eq_def), ty)| pir::definition::Type { name, eq_def, ty })
 }
 
 // ===========================================================================
@@ -373,61 +372,104 @@ where
 // Command
 // ===========================================================================
 
-fn kw_def<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Definition>, Extra<'tokens>>
+fn kw_main<'tokens, I>()
+-> impl Parser<'tokens, I, Token<pir::command::main::Keyword>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::Definition;
     select! {
-        token @ &Token {value: TokenKind::Keyword(Keyword::Def), ..} =>
-            token.with_value(Definition),
+        token @ &Token {value: TokenKind::Keyword(Keyword::Main), ..} =>
+            token.with_value(pir::command::main::Keyword),
     }
 }
 
-fn kw_eval<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Eval>, Extra<'tokens>>
+fn kw_def<'tokens, I>()
+-> impl Parser<'tokens, I, Token<pir::command::definition::Keyword>, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    select! {
+        token @ &Token {value: TokenKind::Keyword(Keyword::Def), ..} =>
+            token.with_value(pir::command::definition::Keyword),
+    }
+}
+
+fn kw_eval<'tokens, I>()
+-> impl Parser<'tokens, I, Token<pir::command::eval::Keyword>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Symbol(Symbol::Eval), ..} =>
-            token.with_value(pir::command::Eval),
+            token.with_value(pir::command::eval::Keyword),
     }
 }
 
-fn kw_typeof<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Check>, Extra<'tokens>>
+fn kw_typeof<'tokens, I>()
+-> impl Parser<'tokens, I, Token<pir::command::check::Keyword>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Symbol(Symbol::Check), ..} =>
-            token.with_value(pir::command::Check),
+            token.with_value(pir::command::check::Keyword),
     }
 }
 
-fn kw_help<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Help>, Extra<'tokens>>
+fn kw_help<'tokens, I>()
+-> impl Parser<'tokens, I, Token<pir::command::help::Keyword>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Symbol(Symbol::Help), ..} =>
-            token.with_value(pir::command::Help),
+            token.with_value(pir::command::help::Keyword),
     }
 }
 
-fn kw_type<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::Type>, Extra<'tokens>>
+fn kw_type<'tokens, I>() -> impl Parser<'tokens, I, Token<pir::command::ty::Keyword>, Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     select! {
         token @ &Token {value: TokenKind::Keyword(Keyword::Type), ..} =>
-            token.with_value(pir::command::Type),
+            token.with_value(pir::command::ty::Keyword),
     }
+}
+
+/// parse what follows `main`: its type is the only `u8`
+/// ```ebnf
+/// main_definition := ":" "u8" ":=" expression
+/// ```
+pub fn main_definition<'tokens, I>()
+-> impl Parser<'tokens, I, pir::definition::Main, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
+    let u8 = select! {
+        token @ &Token {value: TokenKind::Keyword(Keyword::U8), ..} =>
+            token.with_value(pir::ty::Unsigned::U8.into()),
+    }
+    .labelled("\"u8\"");
+    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
+    colon
+        .then(u8)
+        .then(eq_def)
+        .then(expression())
+        .map(|(((colon, ty), eq_def), body)| pir::definition::Main {
+            colon,
+            ty,
+            eq_def,
+            body,
+        })
 }
 
 /// parse a command, ended by the next command or the end of input
 /// ```ebnf
 /// command :=
 ///   "def" expression_definition
+/// | "main" main_definition
 /// | "type" type_definition
 /// | "#eval" expr
 /// | "#check" expr
@@ -437,24 +479,27 @@ pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tok
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::Command;
+    use pir::command::{Check, Definition, Eval, Help, Main, Type};
 
     choice((
+        kw_main()
+            .then(main_definition().map(Box::new))
+            .map(|(keyword, def)| Main { keyword, def }.into()),
         kw_def()
             .then(expression_definition().map(Box::new))
-            .map(|(keyword, def)| Command::ExpressionDefinition { keyword, def }),
+            .map(|(keyword, def)| Definition { keyword, def }.into()),
         kw_type()
             .then(type_definition().map(Box::new))
-            .map(|(keyword, def)| Command::TypeDefinition { keyword, def }),
+            .map(|(keyword, def)| Type { keyword, def }.into()),
         kw_eval()
             .then(expression().map(Box::new))
-            .map(|(keyword, expr)| Command::Eval { keyword, expr }),
+            .map(|(keyword, expr)| Eval { keyword, expr }.into()),
         kw_typeof()
             .then(expression().map(Box::new))
-            .map(|(keyword, expr)| Command::TypeOf { keyword, expr }),
+            .map(|(keyword, expr)| Check { keyword, expr }.into()),
         kw_help()
             .then(help_var().map(Box::new))
-            .map(|(keyword, var)| Command::Help { keyword, var }),
+            .map(|(keyword, var)| Help { keyword, var }.into()),
     ))
     .labelled("command")
 }

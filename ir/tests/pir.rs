@@ -46,10 +46,10 @@ fn def_a() -> Command {
         }),
         r_paren: tok(RParen, 25, 26),
     });
-    let keyword = Token::builder(command::Definition, Span::new(0, 3))
+    let keyword = Token::builder(command::definition::Keyword, Span::new(0, 3))
         .item(DocComment::from(" a doc ").into())
         .build();
-    Command::ExpressionDefinition {
+    command::Definition {
         keyword,
         def: Box::new(ExpressionDefinition {
             pattern: name("a", 4, DefinitionName).into(),
@@ -65,14 +65,15 @@ fn def_a() -> Command {
             body,
         }),
     }
+    .into()
 }
 
 /// `type T := bool`, after a comment
 fn type_t() -> Command {
-    let keyword = Token::builder(command::Type, Span::new(29, 33))
+    let keyword = Token::builder(command::ty::Keyword, Span::new(29, 33))
         .item(comment(" T "))
         .build();
-    Command::TypeDefinition {
+    command::Type {
         keyword,
         def: Box::new(TypeDefinition {
             name: name("T", 34, TypeName),
@@ -80,28 +81,32 @@ fn type_t() -> Command {
             ty: Type::Builtin(tok(BuiltinType::Bool, 39, 43)),
         }),
     }
+    .into()
 }
 
 /// `#eval 'c'` after a blank line, `#check true (* c *)`, `#help a`
 fn others() -> [Command; 3] {
-    let eval = Command::Eval {
-        keyword: Token::builder(command::Eval, Span::new(45, 50))
+    let eval: Command = command::Eval {
+        keyword: Token::builder(command::eval::Keyword, Span::new(45, 50))
             .item(Trivia::BlankLines)
             .build(),
         expr: Box::new(Expression::Constant(tok(Constant::from('c'), 51, 54))),
-    };
-    let check = Command::TypeOf {
-        keyword: tok(command::Check, 56, 62),
+    }
+    .into();
+    let check: Command = command::Check {
+        keyword: tok(command::check::Keyword, 56, 62),
         expr: Box::new(Expression::Constant(
             Token::builder(Constant::from(true), Span::new(63, 67))
                 .trailing(vec![comment(" c ")])
                 .build(),
         )),
-    };
-    let help = Command::Help {
-        keyword: tok(command::Help, 78, 83),
+    }
+    .into();
+    let help: Command = command::Help {
+        keyword: tok(command::help::Keyword, 78, 83),
         var: Box::new(name("a", 84, ExpressionName)),
-    };
+    }
+    .into();
     [eval, check, help]
 }
 
@@ -153,13 +158,13 @@ fn each_node_from_its_first_token_to_its_last() {
     let [eval, check, help] = others();
     let def = def_a();
     assert_eq!(def.span(), Span::new(0, 26));
-    let Command::ExpressionDefinition { def: expr_def, .. } = &def else {
+    let Command::ExpressionDefinition(command::Definition { def: expr_def, .. }) = &def else {
         unreachable!()
     };
     assert_eq!(expr_def.span(), Span::new(4, 26));
     assert_eq!(expr_def.body.span(), Span::new(15, 26));
     let ty = type_t();
-    let Command::TypeDefinition { def: ty_def, .. } = &ty else {
+    let Command::TypeDefinition(command::Type { def: ty_def, .. }) = &ty else {
         unreachable!()
     };
     assert_eq!(

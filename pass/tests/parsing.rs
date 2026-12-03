@@ -124,7 +124,7 @@ fn commands(text: &str) -> Vec<pir::Command> {
 /// the expression of the only command of `text`, an `Eval`
 fn eval(text: &str) -> pir::Expression {
     match commands(text).pop() {
-        Some(pir::Command::Eval { expr, .. }) => *expr,
+        Some(pir::Command::Eval(eval)) => *eval.expr,
         kind => panic!("not an Eval: {kind:?}"),
     }
 }
@@ -133,19 +133,31 @@ fn eval(text: &str) -> pir::Expression {
 fn every_command_with_each_keyword() {
     use pir::Command;
     let keywords: Vec<_> = commands(
-        "def a := 1 type T := u8
+        "def a := 1 main : u8 := a type T := u8
          #eval a #check a #help a",
     )
     .into_iter()
     .map(|kind| match kind {
-        Command::ExpressionDefinition { keyword, .. } => format!("{:?}", keyword.value),
-        Command::TypeDefinition { keyword, .. } => format!("{:?}", keyword.value),
-        Command::Eval { keyword, .. } => format!("{:?}", keyword.value),
-        Command::TypeOf { keyword, .. } => format!("{:?}", keyword.value),
-        Command::Help { keyword, var } => format!("{:?} {}", keyword.value, &*var.value),
+        Command::Main(_) => "Main".to_string(),
+        Command::ExpressionDefinition(_) => "Definition".to_string(),
+        Command::TypeDefinition(_) => "Type".to_string(),
+        Command::Eval(_) => "Eval".to_string(),
+        Command::TypeOf(_) => "Check".to_string(),
+        Command::Help(help) => format!("Help {}", &*help.var.value),
     })
     .collect();
-    assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
+    assert_eq!(
+        keywords,
+        ["Definition", "Main", "Type", "Eval", "Check", "Help a"]
+    );
+}
+
+#[test]
+fn main_is_u8_only() {
+    assert!(parse("main : u8 := 0").is_ok());
+    for text in ["main := 0", "main : u16 := 0", "main : T := 0", "main : u8"] {
+        assert!(!parse(text).is_ok(), "{text}");
+    }
 }
 
 #[test]
@@ -188,16 +200,16 @@ fn typed_expression_in_parentheses() {
 fn definitions_with_their_types() {
     use pir::{Command, Type};
     let mut kinds = commands("def a : bool := true type T := char").into_iter();
-    let Some(Command::ExpressionDefinition { def, .. }) = kinds.next() else {
+    let Some(Command::ExpressionDefinition(def)) = kinds.next() else {
         panic!("not an expression definition")
     };
-    let typed_by = def.typed_by.expect("typed");
+    let typed_by = def.def.typed_by.expect("typed");
     assert!(matches!(typed_by.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Bool));
-    let Some(Command::TypeDefinition { def, .. }) = kinds.next() else {
+    let Some(Command::TypeDefinition(def)) = kinds.next() else {
         panic!("not a type definition")
     };
-    assert_eq!(&*def.name.value, "T");
-    assert!(matches!(def.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
+    assert_eq!(&*def.def.name.value, "T");
+    assert!(matches!(def.def.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
 }
 
 #[test]

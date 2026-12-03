@@ -1,7 +1,7 @@
 use crate::location::{Span, Spanned};
 use crate::pir::expression::Colon;
 use crate::pir::printer::Pretty;
-use crate::pir::{Expression, Pattern, Type};
+use crate::pir::{self, Pattern};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator,
@@ -22,21 +22,21 @@ pub struct EqDef;
 #[derive(Debug)]
 pub struct TypedBy {
     pub colon: Token<Colon>,
-    pub ty: Type,
+    pub ty: pir::Type,
 }
 
 // ============================================================================
 // Expression Definition
 // ============================================================================
 #[derive(Debug)]
-pub struct ExpressionDefinition {
+pub struct Expression {
     pub pattern: Pattern,
     pub typed_by: Option<TypedBy>,
     pub eq_def: Token<EqDef>,
-    pub body: Expression,
+    pub body: pir::Expression,
 }
 
-impl Spanned for ExpressionDefinition {
+impl Spanned for Expression {
     fn span(&self) -> Span {
         self.pattern.span() + self.body.span()
     }
@@ -73,7 +73,7 @@ where
     }
 }
 
-impl<Builder> Pretty<Builder> for ExpressionDefinition
+impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>

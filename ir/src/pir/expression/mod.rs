@@ -11,7 +11,6 @@ use parenthesis::Paren;
 use pretty::RcDoc;
 
 pub mod constant;
-pub mod definition;
 pub mod parenthesis;
 pub mod pattern;
 

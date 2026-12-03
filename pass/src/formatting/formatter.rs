@@ -9,17 +9,21 @@ use ir::builtin::Integer;
 use ir::builtin::Type as BuiltinType;
 use ir::location::{FileKind, SourceId};
 use ir::pir::command;
+use ir::pir::definition;
+use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
-use ir::pir::expression::definition::{EqDef, TypedBy};
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
-    self, Command, Constant, DefinitionName, Expression, ExpressionDefinition, ExpressionName,
-    Pattern, Type, TypeDefinition, TypeName,
+    self, Command, Constant, DefinitionName, Expression, ExpressionName, Pattern, Type, TypeName,
 };
 use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
+
+// ===========================================================================
+// File
+// ===========================================================================
 
 impl Formatting for pir::File {
     fn format(self) -> Self {
@@ -31,36 +35,119 @@ impl Formatting for pir::File {
     }
 }
 
+// ===========================================================================
+// Command
+// ===========================================================================
+
 impl Formatting for Command {
     fn format(self) -> Self {
         match self {
-            Command::ExpressionDefinition { keyword, def } => Command::ExpressionDefinition {
-                keyword: keyword.format(),
-                def: Box::new(def.format()),
-            },
-            Command::TypeDefinition { keyword, def } => Command::TypeDefinition {
-                keyword: keyword.format(),
-                def: Box::new(def.format()),
-            },
-            Command::Eval { keyword, expr } => Command::Eval {
-                keyword: keyword.format(),
-                expr: Box::new(expr.format()),
-            },
-            Command::TypeOf { keyword, expr } => Command::TypeOf {
-                keyword: keyword.format(),
-                expr: Box::new(expr.format()),
-            },
-            Command::Help { keyword, var } => Command::Help {
-                keyword: keyword.format(),
-                var: Box::new(var.format()),
-            },
+            Command::Main(command) => command.format().into(),
+            Command::ExpressionDefinition(command) => command.format().into(),
+            Command::TypeDefinition(command) => command.format().into(),
+            Command::Eval(command) => command.format().into(),
+            Command::TypeOf(command) => command.format().into(),
+            Command::Help(command) => command.format().into(),
         }
     }
 }
 
-impl Formatting for ExpressionDefinition {
+// ===========================================================================
+// Main
+// ===========================================================================
+
+impl Formatting for command::Main {
     fn format(self) -> Self {
-        ExpressionDefinition {
+        command::Main {
+            keyword: self.keyword.format(),
+            def: Box::new(self.def.format()),
+        }
+    }
+}
+
+impl Formatting for definition::Main {
+    fn format(self) -> Self {
+        definition::Main {
+            colon: self.colon.format(),
+            ty: self.ty.format(),
+            eq_def: self.eq_def.format(),
+            body: self.body.format(),
+        }
+    }
+}
+
+// ===========================================================================
+// Definition
+// ===========================================================================
+
+impl Formatting for command::Definition {
+    fn format(self) -> Self {
+        command::Definition {
+            keyword: self.keyword.format(),
+            def: Box::new(self.def.format()),
+        }
+    }
+}
+
+// ===========================================================================
+// Type
+// ===========================================================================
+
+impl Formatting for command::Type {
+    fn format(self) -> Self {
+        command::Type {
+            keyword: self.keyword.format(),
+            def: Box::new(self.def.format()),
+        }
+    }
+}
+
+// ===========================================================================
+// Eval
+// ===========================================================================
+
+impl Formatting for command::Eval {
+    fn format(self) -> Self {
+        command::Eval {
+            keyword: self.keyword.format(),
+            expr: Box::new(self.expr.format()),
+        }
+    }
+}
+
+// ===========================================================================
+// Check
+// ===========================================================================
+
+impl Formatting for command::Check {
+    fn format(self) -> Self {
+        command::Check {
+            keyword: self.keyword.format(),
+            expr: Box::new(self.expr.format()),
+        }
+    }
+}
+
+// ===========================================================================
+// Help
+// ===========================================================================
+
+impl Formatting for command::Help {
+    fn format(self) -> Self {
+        command::Help {
+            keyword: self.keyword.format(),
+            var: Box::new(self.var.format()),
+        }
+    }
+}
+
+// ===========================================================================
+// Expression definition
+// ===========================================================================
+
+impl Formatting for definition::Expression {
+    fn format(self) -> Self {
+        definition::Expression {
             pattern: self.pattern.format(),
             typed_by: self.typed_by.map(Formatting::format),
             eq_def: self.eq_def.format(),
@@ -78,15 +165,23 @@ impl Formatting for TypedBy {
     }
 }
 
-impl Formatting for TypeDefinition {
+// ===========================================================================
+// Type definition
+// ===========================================================================
+
+impl Formatting for definition::Type {
     fn format(self) -> Self {
-        TypeDefinition {
+        definition::Type {
             name: self.name.format(),
             eq_def: self.eq_def.format(),
             ty: self.ty.format(),
         }
     }
 }
+
+// ===========================================================================
+// Pattern
+// ===========================================================================
 
 impl Formatting for Pattern {
     fn format(self) -> Self {
@@ -96,6 +191,10 @@ impl Formatting for Pattern {
     }
 }
 
+// ===========================================================================
+// Type (of an expression)
+// ===========================================================================
+
 impl Formatting for Type {
     fn format(self) -> Self {
         match self {
@@ -104,6 +203,10 @@ impl Formatting for Type {
         }
     }
 }
+
+// ===========================================================================
+// Expression
+// ===========================================================================
 
 /// the useless parentheses removed, inside out
 impl Formatting for Expression {
@@ -142,6 +245,10 @@ fn parenthesized(paren: Paren<Box<Expression>>, typed_kept: bool) -> Expression 
     }
 }
 
+// ===========================================================================
+// Constant
+// ===========================================================================
+
 /// a number in its base, grouped again
 impl Formatting for Constant {
     fn format(self) -> Self {
@@ -158,6 +265,10 @@ impl Formatting for Constant {
         }
     }
 }
+
+// ===========================================================================
+// Token
+// ===========================================================================
 
 /// the comments before and after formatted, then its value
 impl<T> Formatting for Token<T>
@@ -183,11 +294,12 @@ macro_rules! unchanged {
 }
 
 unchanged!(
-    command::Definition,
-    command::Type,
-    command::Eval,
-    command::Check,
-    command::Help,
+    command::definition::Keyword,
+    command::ty::Keyword,
+    command::main::Keyword,
+    command::eval::Keyword,
+    command::check::Keyword,
+    command::help::Keyword,
     Colon,
     EqDef,
     LParen,
@@ -198,6 +310,10 @@ unchanged!(
     TypeName,
     BuiltinType,
 );
+
+// ===========================================================================
+// Trivia
+// ===========================================================================
 
 impl Formatting for Trivia {
     fn format(self) -> Self {
@@ -211,6 +327,10 @@ impl Formatting for Trivia {
         }
     }
 }
+
+// ===========================================================================
+// Documentation
+// ===========================================================================
 
 /// `doc` with each block of startlang (no tag, or `startlang`) formatted,
 /// without its tag
@@ -243,6 +363,10 @@ fn text(lines: Vec<String>) -> String {
         format!(" {} ", lines.join("\n"))
     }
 }
+
+// ===========================================================================
+// Number
+// ===========================================================================
 
 /// `text` of a number, its base kept: the prefix and the digits in lowercase,
 /// the `_` written again from the right, by 3 in decimal and octal, by 4 in

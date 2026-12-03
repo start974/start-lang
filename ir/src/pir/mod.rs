@@ -2,6 +2,7 @@
 //! formatter; lowered to `sir`.
 
 pub mod command;
+pub mod definition;
 pub mod expression;
 pub mod file;
 pub mod printer;
@@ -11,9 +12,7 @@ pub mod variable;
 pub use command::Command;
 pub use expression::Expression;
 pub use expression::constant::Constant;
-pub use expression::definition::ExpressionDefinition;
 pub use expression::pattern::Pattern;
 pub use file::File;
 pub use ty::Type;
-pub use ty::definition::TypeDefinition;
 pub use variable::{DefinitionName, ExpressionName, TypeName};

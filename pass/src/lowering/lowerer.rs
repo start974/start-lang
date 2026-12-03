@@ -8,6 +8,10 @@ use ir::token::{Token, Trivia};
 use ir::{kir, pir, sir};
 use num_bigint::BigInt;
 
+// ===========================================================================
+// File
+// ===========================================================================
+
 /// its documentation and every command, in source order; in a file of code, a
 /// command other than a definition is an error (002), left out
 impl Lowering for pir::File {
@@ -54,11 +58,12 @@ fn definition(cmd: &pir::Command) -> Partial<Option<sir::Definition>, Error> {
 /// the trivia before the keyword of a command
 fn leading(command: &pir::Command) -> &[Trivia] {
     match command {
-        pir::Command::ExpressionDefinition { keyword, .. } => keyword.leading(),
-        pir::Command::TypeDefinition { keyword, .. } => keyword.leading(),
-        pir::Command::Eval { keyword, .. } => keyword.leading(),
-        pir::Command::TypeOf { keyword, .. } => keyword.leading(),
-        pir::Command::Help { keyword, .. } => keyword.leading(),
+        pir::Command::Main(command) => command.keyword.leading(),
+        pir::Command::ExpressionDefinition(command) => command.keyword.leading(),
+        pir::Command::TypeDefinition(command) => command.keyword.leading(),
+        pir::Command::Eval(command) => command.keyword.leading(),
+        pir::Command::TypeOf(command) => command.keyword.leading(),
+        pir::Command::Help(command) => command.keyword.leading(),
     }
 }
 
@@ -81,39 +86,73 @@ fn documentation<T>(keyword: &Token<T>) -> Option<sir::Documentation> {
     }
 }
 
+// ===========================================================================
+// Command
+// ===========================================================================
+
 /// the keyword variant dropped, the documentation of a definition kept
 impl Lowering for pir::Command {
     type Output = sir::Command;
 
     fn lower(&self) -> Partial<sir::Command, Error> {
         match self {
-            pir::Command::ExpressionDefinition { keyword, def } => def.body.lower().map(|body| {
-                let def: sir::Definition = sir::ExpressionDefinition {
-                    doc: documentation(keyword),
-                    pattern: pattern(&def.pattern),
-                    ty: def.typed_by.as_ref().map(|typed_by| ty(&typed_by.ty)),
-                    body,
-                }
-                .into();
-                def.into()
-            }),
-            pir::Command::TypeDefinition { keyword, def } => {
-                let def: sir::Definition = sir::TypeDefinition {
-                    doc: documentation(keyword),
-                    name: Node::from(&def.name).map(String::from),
-                    ty: ty(&def.ty),
-                }
-                .into();
-                Partial::ok(def.into())
+            // TODO(main): lower `main : u8 := e`, an error in a sandbox (TODO.md, To do 5)
+            pir::Command::Main(_) => todo!("lowering of main"),
+            pir::Command::ExpressionDefinition(def) => def.lower().map(sir::Command::from),
+            pir::Command::TypeDefinition(def) => def.lower().map(sir::Command::from),
+            pir::Command::Eval(eval) => eval.expr.lower().map(sir::Command::Eval),
+            pir::Command::TypeOf(check) => check.expr.lower().map(sir::Command::TypeOf),
+            pir::Command::Help(help) => {
+                let name = Node::from(help.var.as_ref()).map(String::from);
+                Partial::ok(sir::Command::Help(name))
             }
-            pir::Command::Eval { expr, .. } => expr.lower().map(sir::Command::Eval),
-            pir::Command::TypeOf { expr, .. } => expr.lower().map(sir::Command::TypeOf),
-            pir::Command::Help { var, .. } => Partial::ok(sir::Command::Help(
-                Node::from(var.as_ref()).map(String::from),
-            )),
         }
     }
 }
+
+// ===========================================================================
+// Definition
+// ===========================================================================
+
+/// `def` and its documentation, the one before its keyword
+impl Lowering for pir::command::Definition {
+    type Output = sir::Definition;
+
+    fn lower(&self) -> Partial<sir::Definition, Error> {
+        let doc = documentation(&self.keyword);
+        let pattern = pattern(&self.def.pattern);
+        let ty = (self.def.typed_by.as_ref()).map(|typed_by| ty(&typed_by.ty));
+        self.def.body.lower().map(|body| {
+            sir::ExpressionDefinition {
+                doc,
+                pattern,
+                ty,
+                body,
+            }
+            .into()
+        })
+    }
+}
+
+// ===========================================================================
+// Type definition
+// ===========================================================================
+
+/// `type` and its documentation, the one before its keyword
+impl Lowering for pir::command::Type {
+    type Output = sir::Definition;
+
+    fn lower(&self) -> Partial<sir::Definition, Error> {
+        let doc = documentation(&self.keyword);
+        let name = Node::from(&self.def.name).map(String::from);
+        let ty = ty(&self.def.ty);
+        Partial::ok(sir::TypeDefinition { doc, name, ty }.into())
+    }
+}
+
+// ===========================================================================
+// Pattern
+// ===========================================================================
 
 /// the name it defines, with its span
 impl Lowering for pir::Pattern {
@@ -130,6 +169,10 @@ fn pattern(pattern: &pir::Pattern) -> sir::Pattern {
     }
 }
 
+// ===========================================================================
+// Type
+// ===========================================================================
+
 /// a built-in type, or a use of a type by its name (not resolved)
 impl Lowering for pir::Type {
     type Output = sir::Type;
@@ -145,6 +188,10 @@ fn ty(ty: &pir::Type) -> sir::Type {
         pir::Type::Variable(var) => sir::Type::Variable(Node::from(var).map(String::from)),
     }
 }
+
+// ===========================================================================
+// Constant
+// ===========================================================================
 
 /// its value, with its span
 impl Lowering for Token<pir::Constant> {
@@ -187,6 +234,10 @@ fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
         _ => Partial::ok(node),
     }
 }
+
+// ===========================================================================
+// Expression
+// ===========================================================================
 
 /// the parentheses dropped, a use of a name not resolved
 impl Lowering for pir::Expression {
