@@ -1,30 +1,30 @@
-//! A second `main` in a file of code (006).
+//! A `main` after the first one of a file of code (006).
 
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
-/// an error of the lowering: a second `main` in a file of code (006), which
+/// an error of the lowering: a `main` after the first one in a file of code (006), which
 /// has one entry point
 #[derive(Debug, Clone)]
-pub struct MainTwice {
+pub struct MainMoreThanOnce {
     span: Span,
 }
 
-impl MainTwice {
-    /// the second `main`, at `span`
+impl MainMoreThanOnce {
+    /// the extra `main`, at `span`
     pub(in crate::lowering) fn new(span: Span) -> Self {
-        MainTwice { span }
+        MainMoreThanOnce { span }
     }
 }
 
-impl Spanned for MainTwice {
+impl Spanned for MainMoreThanOnce {
     fn span(&self) -> Span {
         self.span
     }
 }
 
-impl Diagnostic for MainTwice {
+impl Diagnostic for MainMoreThanOnce {
     fn tag(&self) -> &'static str {
         TAG
     }
@@ -34,7 +34,7 @@ impl Diagnostic for MainTwice {
     }
 
     fn title(&self) -> Message {
-        Message::text("Main twice.")
+        Message::text("Main more than once.")
     }
 
     fn text(&self) -> Message {
@@ -42,10 +42,10 @@ impl Diagnostic for MainTwice {
     }
 
     fn recovery(&self) -> Message {
-        Message::text("the second `main` is left out")
+        Message::text("the extra `main` is left out")
     }
 
     fn help(&self) -> Message {
-        Message::text("remove one of the two `main`")
+        Message::text("remove the extra `main`")
     }
 }

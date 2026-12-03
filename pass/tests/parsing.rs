@@ -18,11 +18,34 @@ fn parse(text: &str) -> Partial<pir::File, Error> {
         .parse()
 }
 
+/// `text` of a file of code parsed, and every parsing error
+fn parse_code(text: &str) -> Partial<pir::File, Error> {
+    Result::from(text.lex(SourceId::File("test.scod".into()), FileKind::Code))
+        .unwrap_or_else(|_| panic!("lexing error in {text}"))
+        .parse()
+}
+
+/// the sandbox of `file`
+fn sandbox(file: pir::File) -> pir::file::Sandbox {
+    match file {
+        pir::File::Sandbox(file) => file,
+        pir::File::Code(_) => panic!("a sandbox"),
+    }
+}
+
+/// the file of code of `file`
+fn code(file: pir::File) -> pir::file::Code {
+    match file {
+        pir::File::Code(file) => file,
+        pir::File::Sandbox(_) => panic!("a file of code"),
+    }
+}
+
 #[test]
 fn whole_file() {
     let parsed = parse("def a := 1\n#eval a\n#eval (a : u8)");
     assert!(parsed.is_ok());
-    let file: &pir::File = parsed.as_ref();
+    let file = sandbox(parsed.get());
     assert_eq!(file.commands.len(), 3);
 }
 
@@ -31,7 +54,7 @@ fn the_file_with_errors_keeps_the_other_commands() {
     let parsed = parse("def := 1\n#eval 2");
     let (file, errors): (_, Vec<_>) = parsed.into();
     assert_eq!(errors.len(), 1);
-    assert_eq!(file.commands.len(), 1);
+    assert_eq!(sandbox(file).commands.len(), 1);
 }
 
 #[test]
@@ -39,15 +62,17 @@ fn the_file_keeps_the_source_of_its_tokens_and_its_kind() {
     let source = SourceId::File("test.scod".into());
     let tokens = "def a := 1".lex(source.clone(), FileKind::Code).get();
     let file = tokens.parse().get();
-    assert_eq!((file.source, file.kind), (source, FileKind::Code));
+    assert_eq!(
+        (file.source().clone(), file.kind()),
+        (source, FileKind::Code)
+    );
 }
 
 #[test]
 fn empty_file() {
     let parsed = parse("  (* nothing *)  ");
     assert!(parsed.is_ok());
-    let file: &pir::File = parsed.as_ref();
-    assert!(file.commands.is_empty());
+    assert!(sandbox(parsed.get()).commands.is_empty());
 }
 
 #[test]
@@ -99,7 +124,7 @@ fn error_says_what_is_wrong_and_notes_expected_and_found() {
         only_error("#eval 1 2"),
         [
             Some("unexpected token.".into()),
-            Some("- \":\"\n- command".into()),
+            Some("- \":\"\n- command\n- definition".into()),
             Some("NUMBER \"2\"".into()),
         ]
     );
@@ -117,8 +142,7 @@ fn error_says_what_is_wrong_and_notes_expected_and_found() {
 fn commands(text: &str) -> Vec<pir::Command> {
     let parsed = parse(text);
     assert!(parsed.is_ok(), "errors in {text}");
-    let file = parsed.get();
-    file.commands
+    sandbox(parsed.get()).commands
 }
 
 /// the expression of the only command of `text`, an `Eval`
@@ -133,12 +157,11 @@ fn eval(text: &str) -> pir::Expression {
 fn every_command_with_each_keyword() {
     use pir::Command;
     let keywords: Vec<_> = commands(
-        "def a := 1 main : u8 := a type T := u8
+        "def a := 1 type T := u8
          #eval a #check a #help a",
     )
     .into_iter()
     .map(|kind| match kind {
-        Command::Main(_) => "Main".to_string(),
         Command::ExpressionDefinition(_) => "Definition".to_string(),
         Command::TypeDefinition(_) => "Type".to_string(),
         Command::Eval(_) => "Eval".to_string(),
@@ -146,18 +169,47 @@ fn every_command_with_each_keyword() {
         Command::Help(help) => format!("Help {}", &*help.var.value),
     })
     .collect();
-    assert_eq!(
-        keywords,
-        ["Definition", "Main", "Type", "Eval", "Check", "Help a"]
-    );
+    assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
 }
 
 #[test]
 fn main_is_u8_only() {
-    assert!(parse("main : u8 := 0").is_ok());
+    assert!(parse_code("main : u8 := 0").is_ok());
     for text in ["main := 0", "main : u16 := 0", "main : T := 0", "main : u8"] {
-        assert!(!parse(text).is_ok(), "{text}");
+        assert!(!parse_code(text).is_ok(), "{text}");
     }
+}
+
+#[test]
+fn a_file_of_code_has_its_definitions_and_its_mains() {
+    use pir::file::code::Command;
+    // the mains are commands as the others: a second one is for the lowering
+    let parsed = parse_code("def a := 1\nmain : u8 := a\ntype T := u8\nmain : u8 := 2");
+    assert!(parsed.is_ok());
+    let kinds: Vec<_> = (code(parsed.get()).commands.iter())
+        .map(|command| match command {
+            Command::ExpressionDefinition(_) => "def",
+            Command::TypeDefinition(_) => "type",
+            Command::Main(_) => "main",
+        })
+        .collect();
+    assert_eq!(kinds, ["def", "main", "type", "main"]);
+}
+
+#[test]
+fn a_command_in_a_file_of_code_is_an_error_left_out() {
+    let (file, errors): (_, Vec<_>) = parse_code("def x := 1\n#eval x\n#help x").into();
+    assert_eq!(errors.len(), 2);
+    assert_eq!(code(file).commands.len(), 1);
+    let span = errors[0].span();
+    assert_eq!((span.start(), span.end()), (11, 16));
+}
+
+#[test]
+fn a_main_in_a_sandbox_is_an_error_left_out() {
+    let (file, errors): (_, Vec<_>) = parse("def a := 1\nmain : u8 := 0").into();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(sandbox(file).commands.len(), 1);
 }
 
 #[test]
@@ -240,8 +292,12 @@ fn tokens_without_end_of_input_give_an_empty_file() {
     let parsed = TokenStream::new(source.clone(), FileKind::Sandbox, Vec::new()).parse();
     let (file, errors): (_, Vec<_>) = parsed.into();
     assert_eq!(errors.len(), 1);
-    assert_eq!((file.source, file.kind), (source, FileKind::Sandbox));
-    assert!(file.commands.is_empty() && file.end.is_none());
+    assert_eq!(
+        (file.source().clone(), file.kind()),
+        (source, FileKind::Sandbox)
+    );
+    assert!(file.end().is_none());
+    assert!(sandbox(file).commands.is_empty());
 }
 
 #[test]

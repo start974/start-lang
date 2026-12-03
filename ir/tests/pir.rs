@@ -2,17 +2,17 @@
 //! each node
 
 use ir::builtin::{Integer, Unsigned};
-use ir::location::{FileKind, SourceId, Span, Spanned as _};
+use ir::location::{SourceId, Span, Spanned as _};
 use ir::pir::command;
 use ir::pir::definition;
 use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
-use ir::pir::file::EndOfInput;
+use ir::pir::file::{EndOfInput, Sandbox};
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{
-    Command, Constant, DefinitionName, Expression, ExpressionName, File, Pattern, Type, TypeName,
+    Command, Constant, DefinitionName, Expression, ExpressionName, Pattern, Type, TypeName,
 };
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
@@ -111,12 +111,11 @@ fn others() -> [Command; 3] {
 }
 
 /// the commands, then the end
-fn file() -> File {
+fn file() -> Sandbox {
     let mut commands = vec![def_a(), type_t()];
     commands.extend(others());
-    File {
+    Sandbox {
         source: SourceId::Unknown,
-        kind: FileKind::Sandbox,
         commands,
         end: Some(tok(EndOfInput, 87, 87)),
     }
@@ -146,7 +145,7 @@ fn a_trailing_comment_after_its_token() {
 
 #[test]
 fn without_end_nothing_after_the_commands() {
-    let file = File {
+    let file = Sandbox {
         end: None,
         ..file()
     };
@@ -187,13 +186,13 @@ fn the_comments_before_the_end_on_their_own_line() {
     let end = Token::builder(EndOfInput, Span::new(87, 87))
         .item(comment(" end "))
         .build();
-    let file = File {
+    let file = Sandbox {
         end: Some(end),
         ..file()
     };
     assert!(PLAIN.string_of(&file).ends_with("#help a\n(* end *)\n"));
     // alone in the file: nothing before them
-    let alone = File {
+    let alone = Sandbox {
         commands: Vec::new(),
         ..file
     };

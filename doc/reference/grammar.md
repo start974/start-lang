@@ -259,40 +259,50 @@ expression_variable := IDENTIFIER
 expression_definition := expression_variable (":" type)? ":=" expression
 ```
 
-### Main
+### Code
 
-- `main_definition`: the type `u8` and the value of `main`, the entry point
-  of a file of code: its value is the exit code of the program
+A file of code (`.scod`) holds definitions and a `main`; no command.
+
+- `definition`: the definition of an expression or of a type
+- `main`: the entry point; its value is the exit code of the program
+- `main_definition`: the type of `main`, `u8`, and its value
+- `file_code`: the definitions and the `main`, in any order, up to its end; a
+  `main` after the first one is an error of the lowering, left out
 
 ```ebnf
+definition :=
+  "def" expression_definition
+| "type" type_definition
+
+main := "main" main_definition
 main_definition := ":" "u8" ":=" expression
+
+file_code := (definition | main)* EOI
 ```
 
-### Command
+### Sandbox
 
-- `command`: a command, a definition (`def`, `type`, `main`) or `#eval`,
-  `#check`, `#help`; it has no end mark: it ends where the next command
-  starts, or at the end of the source
+A sandbox (`.snbx`, the TUI) holds commands and definitions; no `main`. A
+command has no end mark: it ends where the next one starts, or at the end of
+the source.
+
+- `command`: `#eval`, `#check` or `#help`
+- `file_sandbox`: the commands and the definitions (as in a file of code), in
+  any order, up to its end; a `main` is an error
 
 ```ebnf
 command :=
-  "def" expression_definition
-| "main" main_definition
-| "type" type_definition
-| "#eval" expression
+  "#eval" expression
 | "#check" expression
 | "#help" expression_variable
+
+file_sandbox := (command | definition)* EOI
 ```
 
-### File
+### Errors
 
-- `file`: the commands of a source, up to its end
-
-```ebnf
-file := command* EOI
-```
-
-A command in error is skipped, from its first token up to the next keyword
-of a command (`def`, `main`, `type`, `#eval`, `#check`, `#help`) or the end of the
-source, and the parsing goes on there. A `.` is no token: it is an unexpected
-character.
+A command or a definition in error is skipped, from its first token up to the
+next keyword of a command (`def`, `main`, `type`, `#eval`, `#check`, `#help`)
+or the end of the source, and the parsing goes on there. So a command in a
+file of code, and a `main` in a sandbox, are unexpected tokens. A `.` is no
+token: it is an unexpected character.

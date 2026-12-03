@@ -10,14 +10,15 @@
 //! - a number that does not fit the type of its suffix is an error (004), read
 //!   as the closest value of the type.
 //!
-//! A file of code holds definitions only: a command there is an error (002),
-//! left out.
+//! A file of code has its definitions and its `main` (`sir::file::Code`), a
+//! sandbox its commands (`sir::file::Sandbox`): the parsing has told them
+//! apart.
 
 mod error;
 mod lowerer;
 mod markdown;
 
-pub use error::{CommandOutsideASandbox, DecimalOutOfRange, Error, OutOfRange};
+pub use error::{DecimalOutOfRange, Error, OutOfRange};
 
 use diagnostic::Partial;
 use ir::sir;

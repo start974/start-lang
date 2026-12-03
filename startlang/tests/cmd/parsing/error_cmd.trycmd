@@ -35,7 +35,9 @@ $ startlang run command.snbx
    │ Help: write one of the expected tokens here, or start the next command
    │ 
    │ Note: 
-   │       Expected: command
+   │       Expected:
+   │                 - command
+   │                 - definition
    │       Found:    NUMBER "3"
    │       Recovery: the command is skipped up to the next command
 ───╯
@@ -58,6 +60,7 @@ $ startlang run last_command.snbx
    │       Expected:
    │                 - ":"
    │                 - command
+   │                 - definition
    │       Found:    IDENTIFIER "a"
    │       Recovery: the command is skipped up to the next command
 ───╯

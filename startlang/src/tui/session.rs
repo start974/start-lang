@@ -122,8 +122,12 @@ impl Session {
     /// command
     fn commands(&self, compiled: Compiled) -> Vec<Part> {
         let Compiled { pir, tir, values } = compiled;
+        let pir::File::Sandbox(sandbox) = pir else {
+            unreachable!("an input of the TUI is a sandbox")
+        };
         let mut typed = tir.commands().iter();
-        pir.commands
+        sandbox
+            .commands
             .into_iter()
             .scan(0, |first, command| {
                 let code = Part::Code {

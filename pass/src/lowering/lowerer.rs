@@ -1,10 +1,8 @@
-use super::error::{
-    CommandOutsideASandbox, DecimalOutOfRange, MainInASandbox, MainTwice, OutOfRange,
-};
+use super::error::{DecimalOutOfRange, MainMoreThanOnce, OutOfRange};
 use super::{Error, Lowering};
 use diagnostic::Partial;
 use ir::builtin::Integer;
-use ir::location::{FileKind, Span, Spanned};
+use ir::location::{Span, Spanned};
 use ir::sir::Node;
 use ir::token::{Token, Trivia};
 use ir::{kir, pir, sir};
@@ -14,95 +12,81 @@ use num_bigint::BigInt;
 // File
 // ===========================================================================
 
-/// its documentation and every command, in source order; in a file of code, a
-/// command other than a definition is an error (002), left out; in a sandbox,
-/// `main` is an error (003), left out
+/// a file of code or a sandbox, each as its own kind
 impl Lowering for pir::File {
     type Output = sir::File;
 
     fn lower(&self) -> Partial<sir::File, Error> {
-        let file = self;
-        let first = match (file.commands.first(), &file.end) {
-            (Some(cmd), _) => leading(cmd),
-            (None, Some(end)) => end.leading(),
-            (None, None) => &[][..],
-        };
-        let content = match file.kind {
-            FileKind::Code => code(&file.commands).map(sir::Content::Code),
-            FileKind::Sandbox => (file.commands.iter())
-                .map(sandbox_command)
-                .collect::<Partial<Vec<_>, _>>()
-                .map(|cmds| {
-                    sir::Content::Sandbox(sir::Sandbox {
-                        commands: cmds.into_iter().flatten().collect(),
-                    })
-                }),
-        };
-        content.map(|content| sir::File {
-            source: file.source.clone(),
-            module_doc: module_documentation(first),
-            content,
-        })
+        match self {
+            pir::File::Code(file) => file.lower(),
+            pir::File::Sandbox(file) => file.lower(),
+        }
     }
 }
 
-/// the definitions of a file of code, and its `main`; a command that is not a
-/// definition (002) and a second `main` (006) are left out, with their error
-fn code(commands: &[pir::Command]) -> Partial<sir::Code, Error> {
-    let mut code = sir::Code::default();
-    let mut errors = Vec::new();
-    for cmd in commands {
-        match cmd {
-            pir::Command::Main(main) => {
+/// its documentation, its definitions and its `main`; a `main` after the first one is an
+/// error (006), left out
+impl Lowering for pir::file::Code {
+    type Output = sir::File;
+
+    fn lower(&self) -> Partial<sir::File, Error> {
+        let first = match (self.commands.first(), &self.end) {
+            (Some(cmd), _) => cmd.leading(),
+            (None, Some(end)) => end.leading(),
+            (None, None) => &[][..],
+        };
+        let mut code = sir::Code::default();
+        let mut errors = Vec::new();
+        self.commands.iter().for_each(|cmd| match cmd {
+            pir::file::code::Command::ExpressionDefinition(def) => {
+                let (lowered, errs): (_, Vec<_>) = def.lower().into();
+                code.definitions.push(lowered);
+                errors.extend(errs);
+            }
+            pir::file::code::Command::TypeDefinition(def) => {
+                let (lowered, errs): (_, Vec<_>) = def.lower().into();
+                code.definitions.push(lowered);
+                errors.extend(errs);
+            }
+            pir::file::code::Command::Main(main) => {
                 let (lowered, errs): (_, Vec<_>) = main.lower().into();
                 errors.extend(errs);
                 match code.main {
                     None => code.main = Some(lowered),
-                    Some(_) => errors.push(Error::MainTwice(MainTwice::new(cmd.span()))),
+                    Some(_) => {
+                        errors.push(Error::MainMoreThanOnce(MainMoreThanOnce::new(main.span())))
+                    }
                 }
             }
-            _ => {
-                let (def, errs): (_, Vec<_>) = definition(cmd).into();
-                errors.extend(errs);
-                code.definitions.extend(def);
-            }
-        }
-    }
-    Partial::ok(code).with_errors(errors)
-}
-
-/// `cmd` lowered if it is a definition; otherwise left out, with its error
-fn definition(cmd: &pir::Command) -> Partial<Option<sir::Definition>, Error> {
-    let (lowered, errors): (_, Vec<_>) = cmd.lower().into();
-    match lowered {
-        sir::Command::Definition(def) => Partial::ok(Some(def)).with_errors(errors),
-        _ => Partial::ok(None)
-            .with_errors(errors)
-            .with_error(Error::CommandOutsideASandbox(CommandOutsideASandbox::new(
-                cmd.span(),
-            ))),
+        });
+        Partial::ok(sir::File {
+            source: self.source.clone(),
+            module_doc: module_documentation(first),
+            content: sir::Content::Code(code),
+        })
+        .with_errors(errors)
     }
 }
 
-/// `cmd` lowered, unless it is a `main`: left out, with its error
-fn sandbox_command(cmd: &pir::Command) -> Partial<Option<sir::Command>, Error> {
-    match cmd {
-        pir::Command::Main(_) => {
-            Partial::ok(None).with_error(Error::MainInASandbox(MainInASandbox::new(cmd.span())))
-        }
-        _ => cmd.lower().map(Some),
-    }
-}
+/// its documentation and its commands, in source order
+impl Lowering for pir::file::Sandbox {
+    type Output = sir::File;
 
-/// the trivia before the keyword of a command
-fn leading(command: &pir::Command) -> &[Trivia] {
-    match command {
-        pir::Command::Main(command) => command.keyword.leading(),
-        pir::Command::ExpressionDefinition(command) => command.keyword.leading(),
-        pir::Command::TypeDefinition(command) => command.keyword.leading(),
-        pir::Command::Eval(command) => command.keyword.leading(),
-        pir::Command::TypeOf(command) => command.keyword.leading(),
-        pir::Command::Help(command) => command.keyword.leading(),
+    fn lower(&self) -> Partial<sir::File, Error> {
+        let first = match (self.commands.first(), &self.end) {
+            (Some(cmd), _) => cmd.leading(),
+            (None, Some(end)) => end.leading(),
+            (None, None) => &[][..],
+        };
+        (self.commands.iter())
+            .map(Lowering::lower)
+            .collect::<Partial<Vec<_>, _>>()
+            .map(|commands| sir::Content::Sandbox(sir::Sandbox { commands }))
+            .map(|content| sir::File {
+                source: self.source.clone(),
+                module_doc: module_documentation(first),
+                content,
+            })
     }
 }
 
@@ -135,8 +119,6 @@ impl Lowering for pir::Command {
 
     fn lower(&self) -> Partial<sir::Command, Error> {
         match self {
-            // a file lowers its `main` itself: a sandbox refuses it, a file of code keeps it
-            pir::Command::Main(_) => unreachable!("main is lowered by its file"),
             pir::Command::ExpressionDefinition(def) => def.lower().map(sir::Command::from),
             pir::Command::TypeDefinition(def) => def.lower().map(sir::Command::from),
             pir::Command::Eval(eval) => eval.expr.lower().map(sir::Command::Eval),

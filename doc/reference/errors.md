@@ -58,7 +58,7 @@ The tokens read as commands, by the grammar.
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [PAR-002](./errors/PAR-002.md) | Parsing error | A token where the grammar expects another one: the note gives the tokens expected and the one found. |
+| [PAR-002](./errors/PAR-002.md) | Parsing error | A token where the grammar expects another one: the note gives the tokens expected and the one found (a command in a file of code, a `main` in a sandbox). |
 
 ## LOW — Lowering
 
@@ -66,11 +66,9 @@ The commands checked against the kind of the file, and what the lowering does no
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [LOW-002](./errors/LOW-002.md) | Command outside a sandbox | A command (`#eval`, `#check`, `#help`) in a file of code: a `.scod` holds definitions only. |
-| [LOW-003](./errors/LOW-003.md) | Main in a sandbox | `main : u8 := e` in a sandbox: only a file of code (`.scod`) has a `main`. |
 | [LOW-004](./errors/LOW-004.md) | Number out of range | A number with a suffix that does not fit its type (`256u8`, `-5u8`): the number is kept. |
 | [LOW-005](./errors/LOW-005.md) | Decimal number out of range | A number with a point and a suffix that is infinite in its type (`1.5e39f32`): the number is kept. |
-| [LOW-006](./errors/LOW-006.md) | Main twice | A second `main` in a file of code: it has one entry point, the second is left out. |
+| [LOW-006](./errors/LOW-006.md) | Main more than once | A `main` after the first one in a file of code: it has one entry point, the extra ones are left out. |
 
 ## RES — Resolution
 

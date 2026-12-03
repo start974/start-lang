@@ -6,11 +6,11 @@ mod parser;
 pub use error::Error;
 
 use diagnostic::Partial;
-use ir::location::Spanned;
+use ir::location::{FileKind, Spanned};
 use ir::pir;
 use ir::token::{Token, TokenKind, TokenStream};
 
-use parser::file;
+use parser::{file_code, file_sandbox};
 
 type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, &'tokens Token<TokenKind>>;
 
@@ -37,15 +37,27 @@ impl Parsing for TokenStream {
             .collect::<Vec<_>>();
         let input = tokens.map(eoi, |(token, span)| (token, span));
 
-        let (file, errs) = file(self.source().clone(), self.kind())
-            .parse(input)
-            .into_output_errors();
+        // each kind of file has its own grammar
+        let source = self.source().clone();
+        let (file, errs) = match self.kind() {
+            FileKind::Code => file_code(source).parse(input),
+            FileKind::Sandbox => file_sandbox(source).parse(input),
+        }
+        .into_output_errors();
         // chumsky gives no file only with an error
-        let file = file.unwrap_or_else(|| pir::File {
-            source: self.source().clone(),
-            kind: self.kind(),
-            commands: Vec::new(),
-            end: None,
+        let file = file.unwrap_or_else(|| match self.kind() {
+            FileKind::Code => pir::file::Code {
+                source: self.source().clone(),
+                commands: Vec::new(),
+                end: None,
+            }
+            .into(),
+            FileKind::Sandbox => pir::file::Sandbox {
+                source: self.source().clone(),
+                commands: Vec::new(),
+                end: None,
+            }
+            .into(),
         });
         Partial::ok(file).with_errors(errs.iter().map(Error::of))
     }

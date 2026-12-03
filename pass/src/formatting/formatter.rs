@@ -13,7 +13,7 @@ use ir::pir::definition;
 use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
-use ir::pir::file::EndOfInput;
+use ir::pir::file::{self, EndOfInput};
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
     self, Command, Constant, DefinitionName, Expression, ExpressionName, Pattern, Type, TypeName,
@@ -27,7 +27,36 @@ use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
 impl Formatting for pir::File {
     fn format(self) -> Self {
-        pir::File {
+        match self {
+            pir::File::Code(file) => file.format().into(),
+            pir::File::Sandbox(file) => file.format().into(),
+        }
+    }
+}
+
+impl Formatting for file::Code {
+    fn format(self) -> Self {
+        file::Code {
+            commands: self.commands.into_iter().map(Formatting::format).collect(),
+            end: self.end.map(Formatting::format),
+            ..self
+        }
+    }
+}
+
+impl Formatting for file::code::Command {
+    fn format(self) -> Self {
+        match self {
+            file::code::Command::ExpressionDefinition(command) => command.format().into(),
+            file::code::Command::TypeDefinition(command) => command.format().into(),
+            file::code::Command::Main(command) => command.format().into(),
+        }
+    }
+}
+
+impl Formatting for file::Sandbox {
+    fn format(self) -> Self {
+        file::Sandbox {
             commands: self.commands.into_iter().map(Formatting::format).collect(),
             end: self.end.map(Formatting::format),
             ..self
@@ -42,7 +71,6 @@ impl Formatting for pir::File {
 impl Formatting for Command {
     fn format(self) -> Self {
         match self {
-            Command::Main(command) => command.format().into(),
             Command::ExpressionDefinition(command) => command.format().into(),
             Command::TypeDefinition(command) => command.format().into(),
             Command::Eval(command) => command.format().into(),

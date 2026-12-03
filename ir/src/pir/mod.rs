@@ -9,10 +9,10 @@ pub mod printer;
 pub mod ty;
 pub mod variable;
 
-pub use command::Command;
 pub use expression::Expression;
 pub use expression::constant::Constant;
 pub use expression::pattern::Pattern;
 pub use file::File;
+pub use file::sandbox::Command;
 pub use ty::Type;
 pub use variable::{DefinitionName, ExpressionName, TypeName};

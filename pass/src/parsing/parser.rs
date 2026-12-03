@@ -1,6 +1,6 @@
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
-use ir::location::{FileKind, SourceId};
+use ir::location::SourceId;
 use ir::token::{self, Keyword, Symbol, Token, TokenKind};
 
 use ir::pir;
@@ -465,13 +465,49 @@ where
         })
 }
 
-/// parse a command, ended by the next command or the end of input
+/// parse the `main`, ended by the next command or the end of input
+/// ```ebnf
+/// main := "main" main_definition
+/// ```
+pub fn main<'tokens, I>() -> impl Parser<'tokens, I, pir::command::Main, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    kw_main()
+        .then(main_definition().map(Box::new))
+        .map(|(keyword, def)| pir::command::Main { keyword, def })
+        .labelled("main")
+}
+
+/// parse a definition, ended by the next command or the end of input; `T` is
+/// what holds it, a command of a sandbox or of a file of code
+/// ```ebnf
+/// definition :=
+///   "def" expression_definition
+/// | "type" type_definition
+/// ```
+pub fn definition<'tokens, I, T>() -> impl Parser<'tokens, I, T, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+    T: From<pir::command::Definition> + From<pir::command::Type>,
+{
+    use pir::command::{Definition, Type};
+
+    choice((
+        kw_def()
+            .then(expression_definition().map(Box::new))
+            .map(|(keyword, def)| Definition { keyword, def }.into()),
+        kw_type()
+            .then(type_definition().map(Box::new))
+            .map(|(keyword, def)| Type { keyword, def }.into()),
+    ))
+    .labelled("definition")
+}
+
+/// parse a command of a sandbox, ended by the next command or the end of input
 /// ```ebnf
 /// command :=
-///   "def" expression_definition
-/// | "main" main_definition
-/// | "type" type_definition
-/// | "#eval" expr
+///   "#eval" expr
 /// | "#check" expr
 /// | "#help" expression_variable
 /// ```
@@ -479,18 +515,9 @@ pub fn command<'tokens, I>() -> impl Parser<'tokens, I, pir::Command, Extra<'tok
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
-    use pir::command::{Check, Definition, Eval, Help, Main, Type};
+    use pir::command::{Check, Eval, Help};
 
     choice((
-        kw_main()
-            .then(main_definition().map(Box::new))
-            .map(|(keyword, def)| Main { keyword, def }.into()),
-        kw_def()
-            .then(expression_definition().map(Box::new))
-            .map(|(keyword, def)| Definition { keyword, def }.into()),
-        kw_type()
-            .then(type_definition().map(Box::new))
-            .map(|(keyword, def)| Type { keyword, def }.into()),
         kw_eval()
             .then(expression().map(Box::new))
             .map(|(keyword, expr)| Eval { keyword, expr }.into()),
@@ -525,22 +552,19 @@ where
 // File
 // ===========================================================================
 
-/// parse a whole file; a broken command is skipped up to the next command
-/// keyword or the end of input (its error is recorded) and parsing goes on
-/// with the next command
-/// ```ebnf
-/// file := command* EOI
-/// ```
-pub fn file<'tokens, I>(
-    source: SourceId,
-    kind: FileKind,
-) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
+/// the items of a file, up to its end; a broken item is skipped up to the next
+/// command keyword or the end of input (its error is recorded) and parsing
+/// goes on with the next item
+fn items<'tokens, I, O>(
+    item: impl Parser<'tokens, I, O, Extra<'tokens>>,
+) -> impl Parser<'tokens, I, (Vec<O>, Token<pir::file::EndOfInput>), Extra<'tokens>>
 where
     I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
 {
     // where the next command starts (not consumed)
     let next = choice((
         kw_def().ignored(),
+        kw_main().ignored(),
         kw_type().ignored(),
         kw_eval().ignored(),
         kw_typeof().ignored(),
@@ -548,24 +572,59 @@ where
         end_of_input().ignored(),
     ))
     .rewind();
-    // the broken command is skipped from its first token (its own keyword
-    // would end the skip at once), up to the next command
+    // the broken item is skipped from its first token (its own keyword would
+    // end the skip at once), up to the next command
     let skipped = any()
         .ignored()
         .then(any().and_is(next.not()).repeated())
         .map(|_| None);
-    // a command is only tried before the end of input
-    let command = end_of_input()
+    // an item is only tried before the end of input
+    end_of_input()
         .not()
-        .ignore_then(command().map(Some).recover_with(via_parser(skipped)));
-    command
+        .ignore_then(item.map(Some).recover_with(via_parser(skipped)))
         .repeated()
         .collect::<Vec<_>>()
+        .map(|items| items.into_iter().flatten().collect())
         .then(end_of_input())
-        .map(move |(commands, end)| pir::File {
+}
+
+/// parse a whole sandbox: its commands and its definitions, in any order
+/// ```ebnf
+/// file_sandbox := (command | definition)* EOI
+/// ```
+pub fn file_sandbox<'tokens, I>(
+    source: SourceId,
+) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    let item = choice((command(), definition()));
+    items(item).map(move |(commands, end)| {
+        pir::file::Sandbox {
             source: source.clone(),
-            kind,
-            commands: commands.into_iter().flatten().collect(),
+            commands,
             end: Some(end),
-        })
+        }
+        .into()
+    })
+}
+
+/// parse a whole file of code: its definitions and its `main`, in any order
+/// (a `main` after the first one is an error of the lowering)
+/// ```ebnf
+/// file_code := (definition | main)* EOI
+/// ```
+pub fn file_code<'tokens, I>(source: SourceId) -> impl Parser<'tokens, I, pir::File, Extra<'tokens>>
+where
+    I: ValueInput<'tokens, Token = &'tokens Token<TokenKind>, Span = SimpleSpan>,
+{
+    let item = choice((main().map(Into::into), definition()));
+    items(item).map(move |(commands, end)| {
+        pir::file::Code {
+            source: source.clone(),
+            commands,
+            end: Some(end),
+        }
+        .into()
+    })
 }

@@ -106,22 +106,6 @@ fn doc(text: &str) -> Option<sir::Documentation> {
 }
 
 #[test]
-fn a_command_in_a_file_of_code_left_out() {
-    let (file, errors): (_, Vec<_>) =
-        lowered(FileKind::Code, "def x := 1\n#eval x\n#help x").into();
-    let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
-    // the whole command, keyword and dot
-    assert_eq!(codes, [(2, span(11..18)), (2, span(19..26))]);
-    let sir::Content::Code(code) = file.content else {
-        panic!("a file of code");
-    };
-    assert!(matches!(
-        code.definitions[..],
-        [sir::Definition::Expression(_)]
-    ));
-}
-
-#[test]
 fn main_in_a_file_of_code_defines_main() {
     let file = Result::from(lowered(FileKind::Code, "(** m *)\nmain : u8 := 0"))
         .unwrap_or_else(|_| panic!("an error"));
@@ -139,55 +123,6 @@ fn main_in_a_file_of_code_defines_main() {
     };
     assert_eq!(code.main, Some(expected));
     assert!(code.definitions.is_empty());
-}
-
-#[test]
-fn main_in_a_sandbox_left_out() {
-    let (file, errors): (_, Vec<_>) =
-        lowered(FileKind::Sandbox, "def a := 1\nmain : u8 := 0").into();
-    let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
-    assert_eq!(codes, [(3, span(11..25))]);
-    assert_eq!(commands(file).len(), 1);
-}
-
-#[test]
-fn the_error_of_a_main_in_a_sandbox() {
-    let errors = Vec::from(lowered(FileKind::Sandbox, "main : u8 := 0"));
-    let printer = diagnostic::printer::Plain::default();
-    let [title, text, recovery, help] = [
-        (errors[0].title(), Part::Head),
-        (errors[0].text(), Part::Text),
-        (errors[0].recovery(), Part::Text),
-        (errors[0].help(), Part::Text),
-    ]
-    .map(|(msg, part)| printer.message(&msg, part));
-    assert_eq!(title, "Main in a sandbox.");
-    assert_eq!(
-        text,
-        "A sandbox (`.snbx`) is not a program: it has no `main`."
-    );
-    assert_eq!(recovery, "the `main` is left out");
-    assert_eq!(help, "write `main` in a `.scod`, or remove it");
-}
-
-#[test]
-fn the_error_of_a_command_in_a_file_of_code() {
-    let errors = Vec::from(lowered(FileKind::Code, "#eval 1"));
-    let printer = diagnostic::printer::Plain::default();
-    let [title, text, recovery, help] = [
-        (errors[0].title(), Part::Head),
-        (errors[0].text(), Part::Text),
-        (errors[0].recovery(), Part::Text),
-        (errors[0].help(), Part::Text),
-    ]
-    .map(|(msg, part)| printer.message(&msg, part));
-    assert_eq!(title, "Command outside a sandbox.");
-    assert_eq!(text, "A file of code (`.scod`) has no command.");
-    assert_eq!(recovery, "the command is left out");
-    assert_eq!(
-        help,
-        "write the commands (`#eval`, `#check`, `#help`) in a `.snbx`, or in the TUI"
-    );
 }
 
 #[test]
@@ -334,12 +269,11 @@ fn documentation_of_the_module_or_of_the_definition() {
 fn empty_file() {
     // parsed up to its end, or not (no `end`)
     let parsed = lower("");
-    let unparsed = pir::File {
+    let unparsed = pir::File::from(pir::file::Code {
         source: SourceId::File("test.scod".into()),
-        kind: FileKind::Code,
         commands: Vec::new(),
         end: None,
-    }
+    })
     .lower()
     .get();
     // its kind kept
@@ -435,7 +369,7 @@ fn printed_with_errors(src: &str) -> String {
 }
 
 #[test]
-fn a_second_main_left_out() {
+fn an_extra_main_left_out() {
     let (file, errors): (_, Vec<_>) =
         lowered(FileKind::Code, "main : u8 := 1\ndef a := 2\nmain : u8 := 3").into();
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
@@ -449,7 +383,7 @@ fn a_second_main_left_out() {
 }
 
 #[test]
-fn the_error_of_a_second_main() {
+fn the_error_of_an_extra_main() {
     let errors = Vec::from(lowered(FileKind::Code, "main : u8 := 1\nmain : u8 := 2"));
     let printer = diagnostic::printer::Plain::default();
     let [title, text, recovery, help] = [
@@ -459,11 +393,11 @@ fn the_error_of_a_second_main() {
         (errors[0].help(), Part::Text),
     ]
     .map(|(msg, part)| printer.message(&msg, part));
-    assert_eq!(title, "Main twice.");
+    assert_eq!(title, "Main more than once.");
     assert_eq!(
         text,
         "A file of code has one `main`: this one comes after the first."
     );
-    assert_eq!(recovery, "the second `main` is left out");
-    assert_eq!(help, "remove one of the two `main`");
+    assert_eq!(recovery, "the extra `main` is left out");
+    assert_eq!(help, "remove the extra `main`");
 }

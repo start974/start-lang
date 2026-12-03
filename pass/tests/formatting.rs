@@ -36,7 +36,10 @@ fn parentheses_of_a_typed_expression_typed_kept() {
 #[test]
 fn parentheses_with_a_comment_kept() {
     assert_eq!(formatted("#eval (* c *) (a)"), "#eval (* c *) (a)");
-    let mut file = parse("#eval (a (* c *))").format();
+    let file = parse("#eval (a (* c *))").format();
+    let pir::File::Sandbox(mut file) = file else {
+        panic!("not a sandbox")
+    };
     let Some(Command::Eval(eval)) = file.commands.pop() else {
         panic!("not an eval")
     };

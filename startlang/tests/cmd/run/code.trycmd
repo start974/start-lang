@@ -125,7 +125,8 @@ $ startlang run parsing.scod
    │ 
    │ Note: 
    │       Expected:
-   │                 - command
+   │                 - main
+   │                 - definition
    │                 - EOI
    │       Found:    EOI
    │       Recovery: the command is left out
