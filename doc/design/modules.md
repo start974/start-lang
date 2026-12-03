@@ -1,5 +1,7 @@
 # Modules and imports
 
+> **Status:** not implemented yet (v0.3).
+
 ## Layout
 
 Module `A` is made of the files `A.scod`, `A.sprp`, … (one per kind); its

@@ -2,7 +2,7 @@
 
 [← Home](../Home.md)
 
-> Describes v0.2.0-beta.2. The design is in [design/tooling](../design/tooling.md#repl).
+> Describes v0.2.0-beta.3. The design is in [design/tooling](../design/tooling.md#repl).
 
 ```sh
 startlang tui
@@ -14,7 +14,7 @@ one after the other: a definition of an input is known in the next ones.
 
 ```
 ┌ input_1 ───────────────────────────────────────┐
-│   1 │ type N := nat                            │
+│   1 │ type N := u8                            │
 │   2 │ def a : N := 3                           │
 │       ┌──────────────────────────────────────┐ │
 │       │a : N                                 │ │
@@ -51,7 +51,7 @@ Each input is shown in a frame named after it (`input_1`, `input_2`, …):
   | `#eval a`         | `3 : N`                         |
   | `#check a`        | `N`                             |
   | `#help a`         | `a : N` and its documentation   |
-  | `type N := nat`   | none                            |
+  | `type N := u8`   | none                            |
 
 - **With errors**: the input as you typed it, then the errors in a red frame;
   they point inside the input (`input_2:1:7`: input 2, line 1, column 7). An

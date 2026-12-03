@@ -1,10 +1,16 @@
 # Tooling
 
+> **Status:** `startlang run`, `format`, `tui` and `lsp` on one file, and `main`
+> without argument, are implemented (v0.2.0-beta.3). The project, the tests,
+> the plugins and what the sections call *later* are not implemented yet.
+
 The compiler is a library with a clear API; the CLI and the LSP (crate
 `startlang`) are only clients of it, and may move to another repository one
 day.
 
 ## CLI
+
+> **Implemented:** `run <file>`, `format <file>`, `tui`, `lsp`. **Not implemented yet:** the projects (`projet.toml`, `new`, `check`, `build`, `test`, `doc`, `run` without a file).
 
 Cargo-style: commands work on the project found by walking up to
 `projet.toml`; an optional path restricts them to a file or a module.
@@ -39,6 +45,8 @@ The entry point is declared with the `main` keyword in a `.scod`.
 
 ## Tests
 
+> **Not implemented yet.** Comes with the `test` keyword.
+
 Written with a `test` keyword; a test is a sequence of
 `assert (cond) "message"` and fails at the first false `assert`.
 
@@ -60,10 +68,12 @@ test arith :=
 
 ## Documentation
 
+> **Implemented:** the language documentation and the formatting of the blocks of code of a documentation. **Not implemented yet:** `startlang doc` and the doc tests.
+
 Documentation is part of the tooling and evolves at every version:
 
 - language documentation: `doc/reference/grammar.md`,
-  `doc/reference/typing.md`, `doc/reference/semantics.md`;
+  `doc/reference/inference.md`, `doc/reference/type-checking.md`, `doc/reference/semantics.md`;
 - API documentation generated from the `(** … *)` comments
   (`startlang doc`), with the doc tests.
 
@@ -102,6 +112,8 @@ Later:
 
 ## LSP
 
+> **Implemented:** diagnostics and hover on one file. **Not implemented yet:** the project, go-to-definition, what *later* lists.
+
 - Walks up to `projet.toml` and loads the whole project; diagnostics on every
   file; on each change, rechecks the modified file and its dependents.
 - Multi-file hover and go-to-definition.
@@ -110,6 +122,8 @@ Later:
   generate the lemmas left to prove, reorder proofs (formatter).
 
 ## Plugins
+
+> **Not implemented yet.**
 
 Plugins add commands and LSP features. They are written in startlang, which
 needs the Rust FFI (see [backend](./backend.md)).

@@ -1,5 +1,9 @@
 # Memory and base types
 
+> **Status:** the integers, the floats, `bool` and `char` are implemented
+> (v0.2.0-beta.3). The rest (`unit`, `never`, affine types, `const`, memory
+> management) is not implemented yet.
+
 ## Value types
 
 Scalars, all copyable:

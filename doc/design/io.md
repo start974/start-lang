@@ -1,5 +1,7 @@
 # Input / output
 
+> **Status:** not implemented yet (v0.4.0-beta.7).
+
 The language is pure: a function called with the same arguments always
 returns the same result. I/O must therefore be visible in the types,
 otherwise the compiler could remove, reorder or merge I/O calls, and the

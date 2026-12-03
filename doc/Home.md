@@ -16,7 +16,7 @@ How to use startlang today.
 | [Interactive session (TUI)](./guide/tui.md) | `startlang tui`: what an input gives, keys, history, scrolling |
 | [Language tour](./guide/language-tour.md) | Commands, types, literals, comments and documentation |
 | [Command line](./guide/cli.md) | `run`, `tui`, `format`, `lsp`, debug flags |
-| [Theme](./guide/theme.md) | Colors used when printing programs |
+| [Theme](./guide/theme.md) | The default theme: the colors of the code, the tokens and the errors |
 
 ## Reference
 
@@ -25,7 +25,8 @@ The formal definition of the language.
 | Page | Content |
 |------|---------|
 | [Grammar](./reference/grammar.md) | Lexer and parser, in EBNF |
-| [Typing](./reference/typing.md) | Typing rules |
+| [Inference](./reference/inference.md) | Rules to find the types left out |
+| [Type checking](./reference/type-checking.md) | Typing rules |
 | [Semantics](./reference/semantics.md) | Evaluation rules |
 | [Errors](./reference/errors.md) | Each error code, why it happens, an example |
 

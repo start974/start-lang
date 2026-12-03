@@ -1,5 +1,7 @@
 # State
 
+> **Status:** not implemented yet.
+
 [← Design](./README.md)
 
 ## Mutable references come later

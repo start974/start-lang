@@ -2,8 +2,7 @@
 
 [← Home](../Home.md)
 
-> Describes v0.2.0-beta.3 (the syntax changed since v0.1.0, see the
-> [changelog](../changelog/v0.2.0.md#v020-beta3--cleanup)).
+> Describes v0.2.0-beta.3.
 
 ## Install
 
@@ -21,7 +20,7 @@ Create `hello.snbx`:
 
 ```
 (** the answer *)
-def answer : nat := 42
+def answer : u8 := 42
 
 #eval answer
 #check answer
@@ -36,9 +35,23 @@ startlang run hello.snbx
 
 ```
 42
-nat
-answer : nat
+u8
+answer : u8
   the answer
+```
+
+## A program
+
+A file of code (`.scod`) has a `main`, which gives the exit code. Create
+`hello.scod`:
+
+```
+def answer : u8 := 42
+main : u8 := answer
+```
+
+```sh
+startlang run hello.scod; echo $?    # 42
 ```
 
 ## Interactive session

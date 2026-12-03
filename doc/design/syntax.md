@@ -1,14 +1,18 @@
 # Syntax
 
+> **Status:** the commands, the keywords, the definitions without `rec` and
+> the forward references of a file of code are implemented (v0.2.0-beta.3).
+> The sections marked *Not implemented yet* are planned.
+
 ## Commands
 
-- No final dot: a command ends where the next command keyword, or the
+- A command has no end mark: it ends where the next command keyword, or the
   next `#`, starts. Newlines and indentation have no meaning; the
   formatter handles the layout.
 
   ```
-  type Nat := ℕ
-  def two : Nat := 2
+  type N := u8
+  def two : N := 2
   #eval two
   ```
 - The commands of a sandbox start with `#` (`#eval`, `#check`, `#help`),
@@ -17,21 +21,21 @@
   the REPL; the other kinds only contain declarations. Another `#name` is
   a lexing error listing the commands.
 - `eval`, `check` and `help` are not keywords: they stay free as names.
-- The operator shortcuts (`$` for `eval`, and those of `typeof` and `help`)
-  are removed, freeing these symbols for `.synt` notations.
+- A command has no operator shortcut: the symbols stay free for `.synt`
+  notations.
 
 ## Keywords
 
 All keywords are lowercase with short names, no long aliases.
 
-| Before               | After           |
-|----------------------|-----------------|
-| `Definition` / `Def` | `def`           |
-| `Type` / `Ty`        | `type`          |
-| `Import`             | `use`           |
-| `Eval` / `$`         | `#eval`         |
-| `TypeOf` / `?:`      | `#check`        |
-| `Help` / `?`         | `#help`         |
+| Keyword | Command or declaration |
+|---------|------------------------|
+| `def`   | a definition           |
+| `type`  | a type definition      |
+| `use`   | an import              |
+| `#eval`  | prints a value         |
+| `#check` | prints a type          |
+| `#help`  | prints a definition and its documentation |
 
 | Role         | Keywords                                                                                       | Kind       |
 |--------------|------------------------------------------------------------------------------------------------|------------|
@@ -40,7 +44,7 @@ All keywords are lowercase with short names, no long aliases.
 | Visibility   | `pub`                                                                                          | reserved   |
 | Expressions  | `let`, `in`, `if`, `then`, `else`, `match`, `with`, `where`, `assert`, `copy`, `free`, `panic` | reserved   |
 | Commands     | `#eval`, `#check`, `#help` (tokens of their own, not names)                                    | reserved   |
-| Built-ins    | `bool`, `char`, `i8` … `i64`, `u8` … `u64`, `true`, `false` (no stdlib in v0.2: names come with `std`) | reserved   |
+| Built-ins    | `bool`, `char`, `i8` … `i128`, `isize`, `u8` … `u128`, `usize`, `f32`, `f64`, `true`, `false` (no stdlib in v0.2: names come with `std`) | reserved   |
 | File kinds   | `synt`, `code`, `prop` (`proof` is already reserved)                                           | contextual |
 | Path roots   | `lib`, `super`, `self`                                                                         | contextual |
 | Renaming     | `as`                                                                                           | contextual |
@@ -57,12 +61,16 @@ def let := 3           (* error: let is reserved *)
 
 ## Delimiters
 
+> **Not implemented yet.** Only the parentheses around an expression exist; groups of paths and preconditions come with the modules (v0.3) and the proofs (v0.7).
+
 - `( … )` for tuples of paths (`use` groups, `pub(…)`), and to open a
   module locally in an expression: `std.nat.(add 1 (mul 2 3))`.
 - `{ … }` for preconditions (see [proofs](./proofs.md)).
 - No block form.
 
 ## Definitions
+
+> **Implemented:** `def name (: ty)? := e`. **Not implemented yet:** visibility, `rec`, `where`, case analysis and pattern matching (functions and ADT, v0.4).
 
 ```
 visibility def (rec)? name (: ty)? := e
@@ -79,6 +87,8 @@ visibility def (rec)? name (: ty)? := e
   [proofs](./proofs.md)).
 
 ## Monadic `let*`
+
+> **Not implemented yet.** Comes with `let` and the monads (v0.2.0-beta.4, v0.4.0-beta.6).
 
 Code in a monad (`IO`, `State σ`, `Option`, …) is written with `let*`, the
 monadic form of `let`:
@@ -101,6 +111,8 @@ def next : State i32 i32 :=
 ```
 
 ## Free declaration order and recursion
+
+> **Implemented:** a definition of a file of code can be used before it is defined; a cycle of definitions is an error (`RES-005`). **Not implemented yet:** `rec`, recursive types, forward references across files (v0.3).
 
 - A declaration can be used before it is defined (in the file, and across
   files since cyclic imports are allowed). Names are resolved in two
@@ -125,6 +137,8 @@ type rec t := u                           (* error: alias, not a sum type *)
 ```
 
 ## Equality
+
+> **Not implemented yet.** Comes with the functions and the propositions.
 
 - `==` is the computed equality of the code (a boolean); `=` is the
   logical equality of propositions (to confirm).

@@ -1,5 +1,9 @@
 # File kinds
 
+> **Status:** `.scod` and `.snbx` are implemented (v0.2.0-beta.3). The other
+> kinds and the imports between kinds are not implemented yet; those
+> sections say so.
+
 ## Extensions
 
 Each file kind is named after what it adds to a module.
@@ -16,8 +20,7 @@ Each file kind is named after what it adds to a module.
 - The defaults can be overridden per project in `projet.toml`
   (see [modules](./modules.md)); custom extensions are free (no `s` rule),
   but each kind keeps a distinct extension.
-- The legacy `.st` format is removed (no alias, no compatibility). An unknown
-  extension, `.st` included, is an error listing the expected ones.
+- An unknown extension is an error listing the expected ones.
 
 ## Kind of a source
 
@@ -30,6 +33,17 @@ file or a URL is of the kind of its extension, `None` for another extension.
   no manifest. The other kinds require a project. Until projects exist
   (v0.3.0-beta.2), a standalone `.scod` is allowed.
 
+## Code `.scod`
+
+- Holds definitions (`def`, `type`) and one `main`, in any order; a name can
+  be used before its definition.
+- `main : u8 := e` is the entry point: `startlang run` exits with its value.
+  Another type is a parsing error until the types of `main` are opened
+  (`PAR-002`); a second `main` is left out (`LOW-006`); `run` on a file
+  without one is `COM-005`. It is a definition named `main` of its module,
+  but not a name the file can use.
+- No command: `#eval`, `#check` and `#help` are `PAR-002` (see the sandbox).
+
 ## Sandbox `.snbx`
 
 - Can import everything except proofs; never importable.
@@ -39,6 +53,8 @@ file or a URL is of the kind of its extension, `None` for another extension.
 - Relaxed rules: `admit` and holes allowed (warnings in `check`).
 
 ## Import table between kinds
+
+> **Not implemented yet.** Imports come with the modules (v0.3); the kinds `.synt`, `.sprp`, `.sprf` with v0.5 and v0.6.
 
 Row imports column.
 
@@ -64,6 +80,8 @@ proof obligations; propositions are never executed.
   of the same module cannot define the same name.
 
 ## Matrix
+
+> **Not implemented yet.** See the import table.
 
 |                              | `.synt`          | `.scod`         | `.sprp`                     | `.sprf`          | `.snbx`          |
 |------------------------------|------------------|-----------------|-----------------------------|------------------|------------------|

@@ -9,7 +9,8 @@
 
 **Reference**
 - [Grammar](./reference/grammar.md)
-- [Typing](./reference/typing.md)
+- [Inference](./reference/inference.md)
+- [Type checking](./reference/type-checking.md)
 - [Semantics](./reference/semantics.md)
 - [Errors](./reference/errors.md)
 

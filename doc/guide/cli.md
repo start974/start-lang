@@ -2,7 +2,7 @@
 
 [← Home](../Home.md)
 
-> Describes v0.2.0-beta.2. The target CLI is in [design/tooling](../design/tooling.md).
+> Describes v0.2.0-beta.3. The target CLI is in [design/tooling](../design/tooling.md).
 
 ```
 startlang <COMMAND>
@@ -10,7 +10,7 @@ startlang <COMMAND>
 
 | Command | Description |
 |---------|-------------|
-| `run [--debug <phases>] <path>` | Interprets a file. Exit code `0` on success, non-zero on error |
+| `run [--debug <phases>] <path>` | Interprets a file. A sandbox (`.snbx`): exit code `0` on success, non-zero on error. A file of code (`.scod`): the value of its `main`; one without a `main` is an error (COM-005) |
 | `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error TUI-002 otherwise) |
 | `format <path>` | Formats a file (see below) |
 | `lsp` | Starts the language server on stdio |
@@ -48,7 +48,9 @@ with how to fix it, in [Errors](../reference/errors.md):
 ## Debugging
 
 `--debug` takes a comma-separated list of phases; each one prints the
-representation it built, before the outputs of the file:
+representation it built, before the outputs of the file, between the lines
+`================== START <name> ===================` and
+`=================== END <name> ====================`, `<name>` being the IR (`token`, `pir`, `sir`, `kir`, `dependencies`, `tir`, `lir`):
 
 | Phase | Prints |
 |-------|--------|
@@ -59,7 +61,7 @@ representation it built, before the outputs of the file:
 | `dependencies` | the dependency graph of the module, in `dot` |
 | `inference` | `kir` with the types filled |
 | `type-checking` | `tir`: each definition with its type as given |
-| `codegen` | `lir`: the globals (`global #0.0 (* a *) := 42`), then `main` (`eval #0.1 := #0.0`) |
+| `codegen` | `lir`: the globals (`global #0.0 (* a *) := 42`), then `evals` of a sandbox (`eval #0.1 := #0.0`), or the `main` of a file of code |
 
 The representations after `lowering` have a format of their own, not the
 syntax of the source: a command without its `#` (`eval a`), a documentation
@@ -74,30 +76,34 @@ prints the graph even with errors:
 
 ```
 $ startlang run --debug resolution,inference file.snbx
+================== START kir ===================
 module file@0
 
 (* --- types --- *)
 
 (* --- expressions --- *)
 (** the answer *)
-def a@0.0 : nat := 42
+def a@0.0 : u8 := 42
 def _@0.1 := a@0.0
 
 (* --- commands --- *)
 define a@0.0
 eval _@0.1
+=================== END kir ====================
+================== START kir ===================
 module file@0
 
 (* --- types --- *)
 
 (* --- expressions --- *)
 (** the answer *)
-def a@0.0 : nat := 42
-def _@0.1 : nat := a@0.0
+def a@0.0 : u8 := 42u8
+def _@0.1 : u8 := a@0.0
 
 (* --- commands --- *)
 define a@0.0
 eval _@0.1
+=================== END kir ====================
 42
 ```
 
@@ -105,8 +111,6 @@ with `file.snbx`:
 
 ```
 (** the answer *)
-def a : nat := 42
+def a : u8 := 42
 #eval a
 ```
-
-The `Set` / `Unset` debug commands of v0.1 are removed.
