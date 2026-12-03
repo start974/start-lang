@@ -31,6 +31,8 @@ pub struct Module {
     /// indexed by the `item` of a `TypeId`
     types: Vec<TypeDef>,
     commands: Vec<Command>,
+    /// the definition `main` of a file of code, if it has one
+    main: Option<ExprId>,
 }
 
 impl Module {
@@ -44,7 +46,20 @@ impl Module {
             exprs: Vec::new(),
             types: Vec::new(),
             commands: Vec::new(),
+            main: None,
         }
+    }
+
+    /// its entry point, `main`, if it has one
+    pub fn main(&self) -> Option<ExprId> {
+        self.main
+    }
+
+    /// `id`, a definition of the module, is its `main`
+    pub fn with_main(mut self, id: ExprId) -> Self {
+        assert_eq!(id.parent(), self.id, "an id of this module");
+        self.main = Some(id);
+        self
     }
 
     /// its id

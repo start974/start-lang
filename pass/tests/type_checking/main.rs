@@ -6,6 +6,7 @@ mod env;
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use diagnostic::{Diagnostic, ResultErrors as _};
 use ir::builtin::{Float, Integer, Signed, Unsigned};
+use ir::kir;
 use ir::kir::{Documented as _, Named as _};
 use ir::location::FileKind;
 use ir::location::SourceId;
@@ -534,4 +535,40 @@ fn a_number_not_inferred_is_a_bug_of_the_caller() {
         // without the inference
         let _ = kir.type_check(&Env::default());
     }
+}
+
+/// a module with `main : ty := value`, built by hand: the parser only gives `u8`
+fn main_of(ty: Integer, value: kir::Constant) -> kir::Module {
+    use ir::kir::{ExprStore as _, Name};
+    let mut module = kir::Module::new(kir::ModuleId(0), SourceId::Tui(0));
+    let id = module.declare_expr(Name::fresh());
+    module.set_main(id);
+    module.command(kir::Command::define_expr(&module, id));
+    module.type_expr(
+        id,
+        kir::Type::builtin(kir::Node {
+            value: BuiltinType::Integer(ty),
+            span: Default::default(),
+        }),
+    );
+    let body = kir::Expression::constant(kir::Node {
+        value,
+        span: Default::default(),
+    });
+    module.define_expr(id, body);
+    module.define();
+    module
+}
+
+#[test]
+fn main_is_a_u8() {
+    let u8 = Integer::Unsigned(Unsigned::U8);
+    // a `u8` body in a `u8` main: kept in the `tir`
+    let mut module = main_of(u8, kir::Constant::U8(1));
+    let typed = (&module).type_check(&Env::default());
+    assert_eq!(typed.expect("no error").main(), module.main());
+    // another type: `TYP-002`, with `u8` expected
+    module = main_of(Integer::Signed(Signed::I32), kir::Constant::I32(1));
+    let errs = (&module).type_check(&Env::default()).unwrap_err();
+    assert_eq!(errs.iter().map(|e| e.code()).collect::<Vec<_>>(), [2]);
 }

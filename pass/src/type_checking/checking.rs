@@ -7,6 +7,7 @@ use super::env::Env;
 use super::error::{Error, LeftOut as _};
 use super::{Result, TypeChecking, error};
 use diagnostic::{ResultErrors as _, all};
+use ir::builtin::{Integer, Unsigned};
 use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
@@ -25,6 +26,21 @@ fn restrict(expr: tir::Expression, ty: tir::Type, env: &Env) -> Result<tir::Expr
         return Ok(expr);
     }
     Err(vec![error::unexpected_type(&ty, &expr.ty(), expr.span())])
+}
+
+/// `main` checked: its type is `u8`, reported on its definition otherwise
+fn main(def: &tir::ExprDef) -> Result<()> {
+    let u8 = tir::Type::Builtin(tir::ty::BuiltinType::Integer(Integer::Unsigned(
+        Unsigned::U8,
+    )));
+    match def.ty() == u8 {
+        true => Ok(()),
+        false => Err(left_out(vec![error::unexpected_type(
+            &u8,
+            &def.ty(),
+            def.span(),
+        )])),
+    }
 }
 
 /// `errs`, the errors of a definition: its command is left out
@@ -52,7 +68,11 @@ fn definition(def: &kir::ExprDef, env: &mut Env) -> Result<tir::ExprDef> {
 
 /// the `tir` of `kir`: its definitions `types` and `exprs`, checked, in the
 /// order of their ids; its commands as in `kir`
-fn module(kir: &kir::Module, types: Vec<tir::TypeDef>, exprs: Vec<tir::ExprDef>) -> tir::Module {
+fn module(
+    kir: &kir::Module,
+    types: Vec<tir::TypeDef>,
+    exprs: Vec<tir::ExprDef>,
+) -> Result<tir::Module> {
     let mut types: HashMap<_, _> = types.into_iter().map(|def| (def.id(), def)).collect();
     let mut exprs: HashMap<_, _> = exprs.into_iter().map(|def| (def.id(), def)).collect();
     let mut module = tir::Module::new(kir.id(), kir.source().clone()).with_doc(kir.doc().clone());
@@ -67,7 +87,11 @@ fn module(kir: &kir::Module, types: Vec<tir::TypeDef>, exprs: Vec<tir::ExprDef>)
     for cmd in kir.commands().iter().filter_map(command) {
         module.command(cmd);
     }
-    module
+    if let Some(id) = kir.main() {
+        main(&module[id])?;
+        module = module.with_main(id);
+    }
+    Ok(module)
 }
 
 /// the command of `tir` for `cmd`; none for one left out (already
@@ -104,7 +128,7 @@ impl TypeChecking for &kir::Module {
             (types, exprs)
         });
         let (types, exprs) = all(types).zip(all(exprs))?;
-        Ok(module(self, types, exprs))
+        module(self, types, exprs)
     }
 }
 
