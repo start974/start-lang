@@ -25,7 +25,7 @@ impl Lowering for pir::File {
 }
 
 /// its documentation, its definitions and its `main`; a `main` after the first one is an
-/// error (006), left out
+/// error (004), left out
 impl Lowering for pir::file::Code {
     type Output = sir::File;
 
@@ -250,7 +250,7 @@ impl Lowering for Token<pir::Constant> {
     }
 }
 
-/// the error (004) if `value` does not fit the type of its suffix `ty`; the
+/// the error (002) if `value` does not fit the type of its suffix `ty`; the
 /// number itself is kept
 fn check(value: &BigInt, ty: Option<Integer>, span: Span) -> Partial<(), Error> {
     match ty {

@@ -51,7 +51,7 @@ A number has the type the [inference](./inference.md) gave it: its suffix
 (`42u8`), the type expected where it is written (`def a : u16 := 42`,
 `(42 : u16)`), else `i32` for an integer and `f32` for a number with a point.
 The type checking only reads it: a number with no type has an error already
-reported (`INF-002`, `INF-003`, `LOW-004`, `LOW-005`), and the checking does
+reported (`INF-002`, `INF-003`, `LOW-002`, `LOW-003`), and the checking does
 not run. An integer where a float is expected, or the other way, keeps its
 own type and is a mismatch (`TYP-002`): `def a : f32 := 1`.
 
@@ -120,4 +120,4 @@ is `def a : u8 := 1`).
 The body of `main` has the type `u8`, as any definition of that type. Its
 type, as written, must be `u8`: another type is `TYP-002`, reported on `main`
 itself (today the parser only reads `u8`, so it cannot happen). A file of code
-has at most one `main` (`LOW-006`), and `main` is not a name the file can use.
+has at most one `main` (`LOW-004`), and `main` is not a name the file can use.

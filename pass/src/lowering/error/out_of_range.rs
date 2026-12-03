@@ -1,4 +1,4 @@
-//! A number that does not fit the type of its suffix (004).
+//! A number that does not fit the type of its suffix (002).
 
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
@@ -6,7 +6,7 @@ use ir::builtin::Integer;
 use ir::location::{Span, Spanned};
 use num_bigint::BigInt;
 
-/// the number `value` does not fit `ty`, the type of its suffix (004)
+/// the number `value` does not fit `ty`, the type of its suffix (002)
 #[derive(Debug, Clone)]
 pub struct OutOfRange {
     span: Span,
@@ -33,7 +33,7 @@ impl Diagnostic for OutOfRange {
     }
 
     fn code(&self) -> u8 {
-        4
+        2
     }
 
     fn title(&self) -> Message {

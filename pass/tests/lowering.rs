@@ -338,7 +338,7 @@ fn a_number_is_checked_against_its_suffix() {
     }
     // above the largest
     for src in ["#eval 256u8", "#eval 128i8"] {
-        assert_eq!(codes(src), [4], "{src}");
+        assert_eq!(codes(src), [2], "{src}");
     }
 }
 
@@ -352,7 +352,7 @@ fn a_decimal_is_checked_against_its_suffix() {
         assert_eq!(codes(src), [], "{src}");
     }
     for src in ["#eval 1.5e39f32", "#eval 1.5e400f64"] {
-        assert_eq!(codes(src), [5], "{src}");
+        assert_eq!(codes(src), [3], "{src}");
     }
 }
 
@@ -373,7 +373,7 @@ fn an_extra_main_left_out() {
     let (file, errors): (_, Vec<_>) =
         lowered(FileKind::Code, "main : u8 := 1\ndef a := 2\nmain : u8 := 3").into();
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
-    assert_eq!(codes, [(6, span(26..40))]);
+    assert_eq!(codes, [(4, span(26..40))]);
     let sir::Content::Code(code) = file.content else {
         panic!("a file of code");
     };

@@ -33,7 +33,7 @@ startlang run a.scod; echo $?    # 3
 ```
 
 A file of code without `main` does not run ([COM-005](../reference/errors/COM-005.md)),
-and a second `main` is left out ([LOW-006](../reference/errors/LOW-006.md)).
+and a second `main` is left out ([LOW-004](../reference/errors/LOW-004.md)).
 
 ## Type aliases
 

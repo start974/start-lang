@@ -731,7 +731,7 @@ fn a_constant_is_resolved_alone() {
         resolved(decimal(None)),
         kir::Constant::Decimal("1.5".parse().unwrap())
     );
-    // infinite in its suffix (`LOW-005` in a file): kept as it is
+    // infinite in its suffix (`LOW-003` in a file): kept as it is
     let infinite = sir::Constant::Decimal(sir::Decimal {
         value: "1.5e39".parse().unwrap(),
         suffix: Some(Float::F32),

@@ -42,8 +42,8 @@ $ startlang run other_type.scod
 
 ```
 $ startlang run twice.scod
-? 6
-[LOW-006] Error: Main more than once.
+? 4
+[LOW-004] Error: Main more than once.
    ╭─[ twice.scod:2:1 ]
    │
  2 │ main : u8 := 2

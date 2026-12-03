@@ -67,9 +67,9 @@ The commands checked against the kind of the file, and what the lowering does no
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [LOW-004](./errors/LOW-004.md) | Number out of range | A number with a suffix that does not fit its type (`256u8`, `-5u8`): the number is kept. |
-| [LOW-005](./errors/LOW-005.md) | Decimal number out of range | A number with a point and a suffix that is infinite in its type (`1.5e39f32`): the number is kept. |
-| [LOW-006](./errors/LOW-006.md) | Main more than once | A `main` after the first one in a file of code: it has one entry point, the extra ones are left out. |
+| [LOW-002](./errors/LOW-002.md) | Number out of range | A number with a suffix that does not fit its type (`256u8`, `-5u8`): the number is kept. |
+| [LOW-003](./errors/LOW-003.md) | Decimal number out of range | A number with a point and a suffix that is infinite in its type (`1.5e39f32`): the number is kept. |
+| [LOW-004](./errors/LOW-004.md) | Main more than once | A `main` after the first one in a file of code: it has one entry point, the extra ones are left out. |
 
 ## RES — Resolution
 

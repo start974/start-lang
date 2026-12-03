@@ -1,10 +1,10 @@
-//! A `main` after the first one of a file of code (006).
+//! A `main` after the first one of a file of code (004).
 
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
-/// an error of the lowering: a `main` after the first one in a file of code (006), which
+/// an error of the lowering: a `main` after the first one in a file of code (004), which
 /// has one entry point
 #[derive(Debug, Clone)]
 pub struct MainMoreThanOnce {
@@ -30,7 +30,7 @@ impl Diagnostic for MainMoreThanOnce {
     }
 
     fn code(&self) -> u8 {
-        6
+        4
     }
 
     fn title(&self) -> Message {

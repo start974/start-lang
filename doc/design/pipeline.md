@@ -72,7 +72,7 @@ comes in v0.5, on `kir`, after the resolution.
 | 0 | Load | path / REPL input → `Source` (id, content; its `FileKind`, from the id) | unreadable file, unknown extension | `ir::location` |
 | 1 | Lex | `Source` → all tokens, up to `EndOfInput` | bad characters, unclosed comments / literals; lexing continues after an error | `lexing` |
 | 2 | Parse | tokens → `pir::File` (every command) | syntax errors, one per broken command; resynchronizes on the next command start | `parsing` |
-| 3 | Lower | `pir::File` → `sir::File` | a number out of the range of its suffix (`LOW-004`, `LOW-005`), a `main` after the first one (`LOW-006`, left out) | `lowering` |
+| 3 | Lower | `pir::File` → `sir::File` | a number out of the range of its suffix (`LOW-002`, `LOW-003`), a `main` after the first one (`LOW-004`, left out) | `lowering` |
 | 4 | Resolve | `sir::File` → `kir::Module` | an unknown name, or a name of the wrong kind (expression / type), a name defined twice, a cycle of definitions; the command is left out | `resolution` |
 | 5 | Infer | `kir::Module` → `kir::Module` | a number out of the range of its type (`INF-002`, `INF-003`); the types left out are filled | `inference` |
 | 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors (`TYP-002`), the type of `main` included (`u8`); a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `type_checking` |

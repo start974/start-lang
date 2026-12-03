@@ -87,7 +87,7 @@ $ startlang run float_out_of_range.snbx
 ```
 $ startlang run signed_out_of_range.snbx
 ? 1
-[LOW-004] Error: Number out of range.
+[LOW-002] Error: Number out of range.
    ╭─[ signed_out_of_range.snbx:1:7 ]
    │
  1 │ #eval 128i8
@@ -101,7 +101,7 @@ $ startlang run signed_out_of_range.snbx
    │       Found:    128
    │       Recovery: the number is kept
 ───╯
-[LOW-004] Error: Number out of range.
+[LOW-002] Error: Number out of range.
    ╭─[ signed_out_of_range.snbx:2:7 ]
    │
  2 │ #eval 32768i16

@@ -1,4 +1,4 @@
-//! A decimal number infinite in the type of its suffix (005).
+//! A decimal number infinite in the type of its suffix (003).
 
 use super::TAG;
 use bigdecimal::BigDecimal;
@@ -6,7 +6,7 @@ use diagnostic::{Diagnostic, Message};
 use ir::builtin::Float;
 use ir::location::{Span, Spanned};
 
-/// the decimal number `value` is infinite in `ty`, the type of its suffix (005)
+/// the decimal number `value` is infinite in `ty`, the type of its suffix (003)
 #[derive(Debug, Clone)]
 pub struct DecimalOutOfRange {
     span: Span,
@@ -41,7 +41,7 @@ impl Diagnostic for DecimalOutOfRange {
     }
 
     fn code(&self) -> u8 {
-        5
+        3
     }
 
     fn title(&self) -> Message {

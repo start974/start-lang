@@ -7,7 +7,7 @@
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
 //!
-//! - a number that does not fit the type of its suffix is an error (004), read
+//! - a number that does not fit the type of its suffix is an error (002), read
 //!   as the closest value of the type.
 //!
 //! A file of code has its definitions and its `main` (`sir::file::Code`), a

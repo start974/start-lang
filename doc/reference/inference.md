@@ -42,7 +42,7 @@ beyond the largest `f32` has no type: `INF-003`.
 ```
 
 A number with a suffix (`42u8`, `1.5f32`) has the type of its suffix. The
-lowering already checked that it fits (`LOW-004`, `LOW-005`): nothing is left
+lowering already checked that it fits (`LOW-002`, `LOW-003`): nothing is left
 to find.
 
 ## BOOL-TRUE and BOOL-FALSE
