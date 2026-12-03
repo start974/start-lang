@@ -8,7 +8,6 @@ use crate::sir::{Constant, Node, Type};
 use pretty::RcDoc;
 
 pub mod constant;
-pub mod definition;
 pub mod pattern;
 
 // ============================================================================

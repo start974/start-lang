@@ -33,7 +33,7 @@ fn lower(src: &str) -> sir::File {
 /// the commands of a sandbox
 fn commands(file: sir::File) -> Vec<sir::Command> {
     match file.content {
-        sir::Content::Sandbox(cmds) => cmds,
+        sir::Content::Sandbox(sandbox) => sandbox.commands,
         sir::Content::Code(_) => panic!("a sandbox"),
     }
 }
@@ -112,10 +112,62 @@ fn a_command_in_a_file_of_code_left_out() {
     let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
     // the whole command, keyword and dot
     assert_eq!(codes, [(2, span(11..18)), (2, span(19..26))]);
-    let sir::Content::Code(defs) = file.content else {
+    let sir::Content::Code(code) = file.content else {
         panic!("a file of code");
     };
-    assert!(matches!(defs[..], [sir::Definition::Expression(_)]));
+    assert!(matches!(
+        code.definitions[..],
+        [sir::Definition::Expression(_)]
+    ));
+}
+
+#[test]
+fn main_in_a_file_of_code_defines_main() {
+    let file = Result::from(lowered(FileKind::Code, "(** m *)\nmain : u8 := 0"))
+        .unwrap_or_else(|_| panic!("an error"));
+    let sir::Content::Code(code) = file.content else {
+        panic!("a file of code");
+    };
+    let expected = sir::definition::Main {
+        doc: doc("m"),
+        span: span(9..13),
+        ty: builtin_t(
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+            16..18,
+        ),
+        body: number(0, 22..23),
+    };
+    assert_eq!(code.main, Some(expected));
+    assert!(code.definitions.is_empty());
+}
+
+#[test]
+fn main_in_a_sandbox_left_out() {
+    let (file, errors): (_, Vec<_>) =
+        lowered(FileKind::Sandbox, "def a := 1\nmain : u8 := 0").into();
+    let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
+    assert_eq!(codes, [(3, span(11..25))]);
+    assert_eq!(commands(file).len(), 1);
+}
+
+#[test]
+fn the_error_of_a_main_in_a_sandbox() {
+    let errors = Vec::from(lowered(FileKind::Sandbox, "main : u8 := 0"));
+    let printer = diagnostic::printer::Plain::default();
+    let [title, text, recovery, help] = [
+        (errors[0].title(), Part::Head),
+        (errors[0].text(), Part::Text),
+        (errors[0].recovery(), Part::Text),
+        (errors[0].help(), Part::Text),
+    ]
+    .map(|(msg, part)| printer.message(&msg, part));
+    assert_eq!(title, "Main in a sandbox.");
+    assert_eq!(
+        text,
+        "A sandbox (`.snbx`) is not a program: it has no `main`."
+    );
+    assert_eq!(recovery, "the `main` is left out");
+    assert_eq!(help, "write `main` in a `.scod`, or remove it");
 }
 
 #[test]
@@ -187,7 +239,7 @@ fn definitions_and_help() {
         (
             "(** the answer *)\ndef a : u16 := 42",
             sir::Command::Definition(sir::Definition::Expression(Box::new(
-                sir::ExpressionDefinition {
+                sir::definition::Expression {
                     doc: doc("the answer"),
                     pattern: var_p("a", 22..23),
                     ty: Some(builtin_t(
@@ -200,7 +252,7 @@ fn definitions_and_help() {
         ),
         (
             "type T := u16",
-            sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
+            sir::Command::Definition(sir::Definition::Type(Box::new(sir::definition::Type {
                 doc: None,
                 name: node("T".into(), 5..6),
                 ty: builtin_t(
@@ -211,7 +263,7 @@ fn definitions_and_help() {
         ),
         (
             "(** t *)\ntype T := u16",
-            sir::Command::Definition(sir::Definition::Type(Box::new(sir::TypeDefinition {
+            sir::Command::Definition(sir::Definition::Type(Box::new(sir::definition::Type {
                 doc: doc("t"),
                 name: node("T".into(), 14..15),
                 ty: builtin_t(
@@ -291,8 +343,11 @@ fn empty_file() {
     .lower()
     .get();
     // its kind kept
-    assert_eq!(parsed.content, sir::Content::Sandbox(Vec::new()));
-    assert_eq!(unparsed.content, sir::Content::Code(Vec::new()));
+    assert_eq!(
+        parsed.content,
+        sir::Content::Sandbox(sir::Sandbox::default())
+    );
+    assert_eq!(unparsed.content, sir::Content::Code(sir::Code::default()));
     for file in [parsed, unparsed] {
         assert_eq!(file.module_doc, None);
     }
@@ -377,4 +432,38 @@ fn a_number_out_of_its_suffix_is_kept() {
 fn printed_with_errors(src: &str) -> String {
     let (file, _): (_, Vec<_>) = lowered(FileKind::Sandbox, src).into();
     PLAIN.string_of(&file)
+}
+
+#[test]
+fn a_second_main_left_out() {
+    let (file, errors): (_, Vec<_>) =
+        lowered(FileKind::Code, "main : u8 := 1\ndef a := 2\nmain : u8 := 3").into();
+    let codes: Vec<_> = errors.iter().map(|err| (err.code(), err.span())).collect();
+    assert_eq!(codes, [(6, span(26..40))]);
+    let sir::Content::Code(code) = file.content else {
+        panic!("a file of code");
+    };
+    // the first one is kept, the definitions too
+    assert_eq!(code.main.map(|main| main.body), Some(number(1, 13..14)));
+    assert_eq!(code.definitions.len(), 1);
+}
+
+#[test]
+fn the_error_of_a_second_main() {
+    let errors = Vec::from(lowered(FileKind::Code, "main : u8 := 1\nmain : u8 := 2"));
+    let printer = diagnostic::printer::Plain::default();
+    let [title, text, recovery, help] = [
+        (errors[0].title(), Part::Head),
+        (errors[0].text(), Part::Text),
+        (errors[0].recovery(), Part::Text),
+        (errors[0].help(), Part::Text),
+    ]
+    .map(|(msg, part)| printer.message(&msg, part));
+    assert_eq!(title, "Main twice.");
+    assert_eq!(
+        text,
+        "A file of code has one `main`: this one comes after the first."
+    );
+    assert_eq!(recovery, "the second `main` is left out");
+    assert_eq!(help, "remove one of the two `main`");
 }

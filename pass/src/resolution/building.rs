@@ -48,13 +48,17 @@ pub(super) fn module(
     }
     let builder = Builder { graph, ids, env };
     match &file.content {
-        sir::Content::Code(defs) => {
-            for (command, def) in defs.iter().enumerate() {
+        sir::Content::Code(code) => {
+            // TODO(main): resolve `main` (TODO.md, To do 5)
+            if code.main.is_some() {
+                todo!("resolution of main");
+            }
+            for (command, def) in code.definitions.iter().enumerate() {
                 builder.definition(command, def, &mut module);
             }
         }
-        sir::Content::Sandbox(cmds) => {
-            for (command, cmd) in cmds.iter().enumerate() {
+        sir::Content::Sandbox(sandbox) => {
+            for (command, cmd) in sandbox.commands.iter().enumerate() {
                 builder.command(command, cmd, &mut module);
             }
         }
@@ -84,7 +88,7 @@ fn declare(def: Def<'_>, module: &mut kir::Module) -> kir::DefId {
 }
 
 /// the name `def` defines
-fn def_name(def: &sir::ExpressionDefinition) -> &sir::Node<String> {
+fn def_name(def: &sir::definition::Expression) -> &sir::Node<String> {
     let sir::Pattern::Variable(name) = &def.pattern;
     name
 }

@@ -4,15 +4,15 @@
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::pir::command;
+use ir::pir::definition;
+use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
-use ir::pir::expression::definition::{EqDef, TypedBy};
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{
-    Command, Constant, DefinitionName, Expression, ExpressionDefinition, ExpressionName, File,
-    Pattern, Type, TypeDefinition, TypeName,
+    Command, Constant, DefinitionName, Expression, ExpressionName, File, Pattern, Type, TypeName,
 };
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
@@ -51,7 +51,7 @@ fn def_a() -> Command {
         .build();
     command::Definition {
         keyword,
-        def: Box::new(ExpressionDefinition {
+        def: Box::new(definition::Expression {
             pattern: name("a", 4, DefinitionName).into(),
             typed_by: Some(TypedBy {
                 colon: tok(Colon, 6, 7),
@@ -75,7 +75,7 @@ fn type_t() -> Command {
         .build();
     command::Type {
         keyword,
-        def: Box::new(TypeDefinition {
+        def: Box::new(definition::Type {
             name: name("T", 34, TypeName),
             eq_def: tok(EqDef, 36, 38),
             ty: Type::Builtin(tok(BuiltinType::Bool, 39, 43)),

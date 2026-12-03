@@ -4,8 +4,6 @@ use crate::sir::Node;
 use crate::sir::printer::Pretty;
 use pretty::RcDoc;
 
-pub mod definition;
-
 pub use crate::builtin::Type as BuiltinType;
 
 // ============================================================================

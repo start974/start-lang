@@ -1,11 +1,17 @@
+pub mod code;
+pub mod sandbox;
+
+pub use code::Code;
+pub use sandbox::{Command, Sandbox};
+
 use crate::location::SourceId;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
     AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
+use crate::sir::Documentation;
 use crate::sir::printer::Pretty;
-use crate::sir::{Command, Definition, Documentation};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -15,11 +21,8 @@ use pretty::RcDoc;
 /// what a file holds, by its kind
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Content {
-    /// a `.scod`: definitions only
-    Code(Vec<Definition>),
-    /// a `.snbx`, an input of the TUI: definitions and commands, in source
-    /// order
-    Sandbox(Vec<Command>),
+    Code(Code),
+    Sandbox(Sandbox),
 }
 
 /// the content of a file, and its module documentation
@@ -36,8 +39,7 @@ pub struct File {
 // Printing
 // ============================================================================
 
-/// the module documentation and a blank line, then its definitions or its
-/// commands, one per line
+/// the module documentation and a blank line, then its content
 impl<Builder> Pretty<Builder> for File
 where
     Builder: DocBuilder,
@@ -62,12 +64,8 @@ where
             None => Builder::nil(),
         };
         let items = match &self.content {
-            Content::Code(defs) => {
-                RcDoc::intersperse(defs.iter().map(|x| x.pretty(b)), Builder::hardline())
-            }
-            Content::Sandbox(cmds) => {
-                RcDoc::intersperse(cmds.iter().map(|x| x.pretty(b)), Builder::hardline())
-            }
+            Content::Code(code) => code.pretty(b),
+            Content::Sandbox(sandbox) => sandbox.pretty(b),
         };
         module_doc.append(items)
     }

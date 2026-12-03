@@ -15,8 +15,8 @@ use std::collections::HashMap;
 /// a definition of the file
 #[derive(Debug, Clone, Copy)]
 pub enum Def<'a> {
-    Expr(&'a sir::ExpressionDefinition),
-    Type(&'a sir::TypeDefinition),
+    Expr(&'a sir::definition::Expression),
+    Type(&'a sir::definition::Type),
 }
 
 impl<'a> Def<'a> {
@@ -89,8 +89,8 @@ impl<'a> Graph<'a> {
             errors: Vec::new(),
         };
         match &file.content {
-            sir::Content::Code(defs) => builder.code(defs),
-            sir::Content::Sandbox(cmds) => builder.sandbox(cmds),
+            sir::Content::Code(code) => builder.code(&code.definitions),
+            sir::Content::Sandbox(sandbox) => builder.sandbox(&sandbox.commands),
         }
         Partial::ok(builder.graph).with_errors(builder.errors)
     }

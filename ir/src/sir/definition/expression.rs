@@ -4,7 +4,7 @@ use crate::printer::{
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::sir::printer::Pretty;
-use crate::sir::{Documentation, Expression, Pattern, Type};
+use crate::sir::{self, Documentation, Pattern};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -13,11 +13,11 @@ use pretty::RcDoc;
 
 /// `pattern : ty := body`, with the documentation written before it
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExpressionDefinition {
+pub struct Expression {
     pub doc: Option<Documentation>,
     pub pattern: Pattern,
-    pub ty: Option<Type>,
-    pub body: Expression,
+    pub ty: Option<sir::Type>,
+    pub body: sir::Expression,
 }
 
 // ============================================================================
@@ -25,7 +25,7 @@ pub struct ExpressionDefinition {
 // ============================================================================
 
 /// `pattern : T := body`
-impl<Builder> Pretty<Builder> for ExpressionDefinition
+impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>

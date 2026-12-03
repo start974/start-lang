@@ -2,12 +2,12 @@
 
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{SourceId, Span, Spanned as _};
+use ir::sir::definition;
 use ir::sir::documentation::{Block, Documentation, Inline};
 use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
-    Command, Constant, Content, Definition, Expression, ExpressionDefinition, File, Node, Pattern,
-    Type, TypeDefinition,
+    Code, Command, Constant, Content, Definition, Expression, File, Node, Pattern, Sandbox, Type,
 };
 use ir::token::Token;
 use num_bigint::BigUint;
@@ -84,7 +84,7 @@ fn def_a() -> Definition {
         expr: Box::new(one),
         ty: Type::Variable(node("T".into(), 20, 21)),
     };
-    Definition::Expression(Box::new(ExpressionDefinition {
+    Definition::Expression(Box::new(definition::Expression {
         doc: doc("a"),
         pattern: Pattern::Variable(node("a".into(), 4, 5)),
         ty: Some(Type::Builtin(node(
@@ -98,7 +98,7 @@ fn def_a() -> Definition {
 
 /// `type T := bool`
 fn type_t() -> Definition {
-    Definition::Type(Box::new(TypeDefinition {
+    Definition::Type(Box::new(definition::Type {
         doc: None,
         name: node("T".into(), 5, 6),
         ty: Type::Builtin(node(BuiltinType::Bool, 10, 14)),
@@ -114,13 +114,15 @@ fn a_sandbox_printed_its_commands_in_order() {
     let file = File {
         source: SourceId::Unknown,
         module_doc: doc("m"),
-        content: Content::Sandbox(vec![
-            Command::Definition(def_a()),
-            Command::Definition(type_t()),
-            Command::Eval(constant(node(Constant::Character('c'), 0, 3))),
-            Command::TypeOf(constant(node(Constant::Bool(true), 0, 4))),
-            Command::Help(node("a".into(), 0, 1)),
-        ]),
+        content: Content::Sandbox(Sandbox {
+            commands: vec![
+                Command::Definition(def_a()),
+                Command::Definition(type_t()),
+                Command::Eval(constant(node(Constant::Character('c'), 0, 3))),
+                Command::TypeOf(constant(node(Constant::Bool(true), 0, 4))),
+                Command::Help(node("a".into(), 0, 1)),
+            ],
+        }),
     };
     assert_eq!(
         PLAIN.string_of(&file),
@@ -130,7 +132,7 @@ fn a_sandbox_printed_its_commands_in_order() {
 
 #[test]
 fn a_code_file_printed_its_definitions() {
-    let untyped = Definition::Expression(Box::new(ExpressionDefinition {
+    let untyped = Definition::Expression(Box::new(definition::Expression {
         doc: None,
         pattern: Pattern::Variable(node("b".into(), 4, 5)),
         ty: None,
@@ -139,9 +141,38 @@ fn a_code_file_printed_its_definitions() {
     let file = File {
         source: SourceId::Unknown,
         module_doc: None,
-        content: Content::Code(vec![type_t(), untyped]),
+        content: Content::Code(Code {
+            definitions: vec![type_t(), untyped],
+            main: None,
+        }),
     };
     assert_eq!(PLAIN.string_of(&file), "type T := bool\ndef b := a");
+}
+
+#[test]
+fn a_main_printed_with_its_type() {
+    let main = definition::Main {
+        doc: doc("e"),
+        span: Span::new(0, 4),
+        ty: Type::Builtin(node(
+            BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
+            7,
+            9,
+        )),
+        body: constant(node(Constant::Bool(true), 12, 16)),
+    };
+    let file = File {
+        source: SourceId::Unknown,
+        module_doc: None,
+        content: Content::Code(Code {
+            definitions: vec![type_t()],
+            main: Some(main),
+        }),
+    };
+    assert_eq!(
+        PLAIN.string_of(&file),
+        "type T := bool\n(** e *)\nmain : u8 := true"
+    );
 }
 
 #[test]

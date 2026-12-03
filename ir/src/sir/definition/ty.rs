@@ -9,7 +9,7 @@ use pretty::RcDoc;
 
 /// `name := ty`, with the documentation written before it
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TypeDefinition {
+pub struct Type {
     pub doc: Option<Documentation>,
     pub name: Node<String>,
     pub ty: ty::Type,
@@ -20,7 +20,7 @@ pub struct TypeDefinition {
 // ============================================================================
 
 /// `N := T`
-impl<Builder> Pretty<Builder> for TypeDefinition
+impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>
