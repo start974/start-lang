@@ -10,8 +10,8 @@ startlang <COMMAND>
 
 | Command | Description |
 |---------|-------------|
-| `run [--debug <phases>] <path>` | Interprets a file. A sandbox (`.snbx`): exit code `0` on success, non-zero on error. A file of code (`.scod`): the value of its `main`; one without a `main` is an error (COM-005) |
-| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error TUI-002 otherwise) |
+| `run [--debug <phases>] <path>` | Interprets a file. A sandbox (`.snbx`): exit code `0` on success, non-zero on error. A file of code (`.scod`): the value of its `main`; one without a `main` is an error ([COM-005](../reference/errors/COM-005.md)) |
+| `tui` | Starts the interactive session in a terminal UI (see [TUI](./tui.md)); needs a terminal (error [TUI-002](../reference/errors/TUI-002.md) otherwise) |
 | `format <path>` | Formats a file (see below) |
 | `lsp` | Starts the language server on stdio |
 | `--help`, `--version` | |

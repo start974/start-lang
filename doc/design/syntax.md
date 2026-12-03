@@ -112,7 +112,7 @@ def next : State i32 i32 :=
 
 ## Free declaration order and recursion
 
-> **Implemented:** a definition of a file of code can be used before it is defined; a cycle of definitions is an error (`RES-005`). **Not implemented yet:** `rec`, recursive types, forward references across files (v0.3).
+> **Implemented:** a definition of a file of code can be used before it is defined; a cycle of definitions is an error ([`RES-005`](../reference/errors/RES-005.md)). **Not implemented yet:** `rec`, recursive types, forward references across files (v0.3).
 
 - A declaration can be used before it is defined (in the file, and across
   files since cyclic imports are allowed). Names are resolved in two

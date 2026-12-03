@@ -100,7 +100,7 @@ A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
   the start of a name: `types`, `def'`)
 - `SYMBOL`: what is written in quotes and could not be a name: an operator,
   or a command of a sandbox, `#` and its name in one token; another name is
-  an error (`LEX-003`)
+  an error ([`LEX-003`](./errors/LEX-003.md))
 
 The parser never uses `KEYWORD` or `SYMBOL`: it writes the text itself in
 quotes (`"def"`, `":="`). An error shows a symbol found as its text
@@ -156,7 +156,7 @@ FLOAT_SUFFIX := "f32" | "f64"
 ```
 
 A character that is no digit in a `DECIMAL`, or an `e` without digit after it,
-is an error (`LEX-006`) on that character: the token is kept.
+is an error ([`LEX-006`](./errors/LEX-006.md)) on that character: the token is kept.
 
 ### Character
 

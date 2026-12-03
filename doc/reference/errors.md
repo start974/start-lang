@@ -3,10 +3,10 @@
 [← Home](../Home.md)
 
 An error is named by a **tag** of three letters, the pass that reports it, and a
-**number**: `LEX-002`, `PAR-002`, `RES-004`. The number is also the **exit code** of
+**number**: [`LEX-002`](./errors/LEX-002.md), [`PAR-002`](./errors/PAR-002.md), [`RES-004`](./errors/RES-004.md). The number is also the **exit code** of
 the process: from 2 to 255, counted again in each pass, the first error of a pass being
 `-002`. `0` is a success; `1` is never the number of an error, it is the exit code when there
-are several errors (each one is printed with its own name). So `LEX-002` and `PAR-002` both
+are several errors (each one is printed with its own name). So [`LEX-002`](./errors/LEX-002.md) and [`PAR-002`](./errors/PAR-002.md) both
 exit with `2`: the number says which error inside its pass, the tag says which pass. A pass
 with errors stops the next ones: only the errors of the first pass that fails are printed.
 

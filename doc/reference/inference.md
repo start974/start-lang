@@ -20,7 +20,7 @@ own. Each rule has its section.
 ```
 
 An integer written without a suffix, where no type is expected, is an `i32`.
-If it does not fit (above `2147483647`), it has no type: `INF-002`, and the
+If it does not fit (above `2147483647`), it has no type: [`INF-002`](./errors/INF-002.md), and the
 definition whose body it is has none either.
 
 ## DECIMAL
@@ -32,7 +32,7 @@ definition whose body it is has none either.
 ```
 
 A number with a point, without a suffix nor a type expected, is an `f32`. One
-beyond the largest `f32` has no type: `INF-003`.
+beyond the largest `f32` has no type: [`INF-003`](./errors/INF-003.md).
 
 ## SUFFIX
 
@@ -42,7 +42,7 @@ beyond the largest `f32` has no type: `INF-003`.
 ```
 
 A number with a suffix (`42u8`, `1.5f32`) has the type of its suffix. The
-lowering already checked that it fits (`LOW-002`, `LOW-003`): nothing is left
+lowering already checked that it fits ([`LOW-002`](./errors/LOW-002.md), [`LOW-003`](./errors/LOW-003.md)): nothing is left
 to find.
 
 ## BOOL-TRUE and BOOL-FALSE
@@ -57,8 +57,8 @@ names: nothing in `Γ` can hide them. They have no suffix and no other type:
 wherever they are written they give themselves the type `bool`, even where
 another type is expected. `def a := true` has the type `bool`;
 `def a : u8 := true` keeps `bool` (rule `AS-OTHER`) and the type checking
-reports `TYP-002`, as for `false`. A `bool` is never an integer, nor the other
-way: `def a : bool := 1` is `TYP-002` too.
+reports [`TYP-002`](./errors/TYP-002.md), as for `false`. A `bool` is never an integer, nor the other
+way: `def a : bool := 1` is [`TYP-002`](./errors/TYP-002.md) too.
 
 ## CHAR
 
@@ -72,7 +72,7 @@ type `char`: `'a'`, `'τ'`, or an escape (`'\n'`, `'\x7E'`, `'\126'`,
 `'\o176'`, `'\u{3C4}'`). The lexer checks the literal (an escape out of range,
 or an empty `''`, is a lexing error), so the inference has nothing to find:
 no size, no range, no suffix. As for `bool`, a `char` is not a number:
-`def a : u8 := 'a'` keeps `char` and is `TYP-002`; there is no conversion
+`def a : u8 := 'a'` keeps `char` and is [`TYP-002`](./errors/TYP-002.md); there is no conversion
 between a `char` and an integer.
 
 ## VAR
@@ -108,7 +108,7 @@ if it can), and has this type itself.
 A number takes the type expected where it is written if it is of its kind: an
 integer for an integer type, a number with a point for a float type
 (`def a : u16 := 42`, `def b : f64 := 1.5`). If it does not fit, it has no
-type (`INF-002`, `INF-003`, with the bounds of `τ`).
+type ([`INF-002`](./errors/INF-002.md), [`INF-003`](./errors/INF-003.md), with the bounds of `τ`).
 
 ## AS-OTHER
 
@@ -120,7 +120,7 @@ type (`INF-002`, `INF-003`, with the bounds of `τ`).
 
 `AS-OTHER` keeps the type `e` gives itself: a number for a type that is not of
 its kind (`def a : bool := 1`), or any other expression (`true`, `'a'`, a
-use), is typed forward and the mismatch is for the type checking (`TYP-002`).
+use), is typed forward and the mismatch is for the type checking ([`TYP-002`](./errors/TYP-002.md)).
 A written type that is an alias is unfolded first (`type N := u8`,
 `def a : N := 1`).
 

@@ -39,10 +39,10 @@ file or a URL is of the kind of its extension, `None` for another extension.
   be used before its definition.
 - `main : u8 := e` is the entry point: `startlang run` exits with its value.
   Another type is a parsing error until the types of `main` are opened
-  (`PAR-002`); a second `main` is left out (`LOW-004`); `run` on a file
-  without one is `COM-005`. It is a definition named `main` of its module,
+  ([`PAR-002`](../reference/errors/PAR-002.md)); a second `main` is left out ([`LOW-004`](../reference/errors/LOW-004.md)); `run` on a file
+  without one is [`COM-005`](../reference/errors/COM-005.md). It is a definition named `main` of its module,
   but not a name the file can use.
-- No command: `#eval`, `#check` and `#help` are `PAR-002` (see the sandbox).
+- No command: `#eval`, `#check` and `#help` are [`PAR-002`](../reference/errors/PAR-002.md) (see the sandbox).
 
 ## Sandbox `.snbx`
 
