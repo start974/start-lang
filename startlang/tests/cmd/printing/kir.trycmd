@@ -7,6 +7,7 @@ commands.
 
 ```
 $ startlang run --debug resolution all.snbx
+================== START kir ===================
 module all@0
 (** a module *)
 
@@ -30,6 +31,7 @@ eval _@0.3
 typeof _@0.4
 help type N@0.0
 help expr a@0.0
+=================== END kir ====================
 42
 bool
 N := u16
@@ -42,6 +44,7 @@ a : N
 
 ```
 $ startlang run --debug inference all.snbx
+================== START kir ===================
 module all@0
 (** a module *)
 
@@ -65,6 +68,7 @@ eval _@0.3
 typeof _@0.4
 help type N@0.0
 help expr a@0.0
+=================== END kir ====================
 42
 bool
 N := u16
@@ -79,6 +83,7 @@ No type: its title alone.
 
 ```
 $ startlang run --debug resolution empty.snbx
+================== START kir ===================
 module empty@0
 
 (* --- types --- *)
@@ -88,5 +93,6 @@ def a@0.0 := 1
 
 (* --- commands --- *)
 define a@0.0
+=================== END kir ====================
 
 ```

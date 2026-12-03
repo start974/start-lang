@@ -5,6 +5,7 @@ of the module and of a definition: keywords in lowercase, no final `.`.
 
 ```
 $ startlang run --debug lowering all.snbx
+================== START sir ===================
 (** a module *)
 
 type N := u16
@@ -16,6 +17,7 @@ eval a
 typeof b
 help N
 help a
+=================== END sir ====================
 42
 bool
 N := u16

@@ -1,5 +1,6 @@
 ```
 $ startlang run --debug lexing debug.snbx
+================== START token ===================
 KEYWORD(def)
 IDENTIFIER(a)
 ":"
@@ -40,6 +41,7 @@ CHAR('c')
 "#eval"
 IDENTIFIER(c)
 END_OF_INPUT
+=================== END token ====================
 b : u16
   definition of is u16
 u16

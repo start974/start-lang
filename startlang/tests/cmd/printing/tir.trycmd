@@ -6,6 +6,7 @@ Each definition with its type as given, an expression without `e : T`.
 
 ```
 $ startlang run --debug type-checking all.snbx
+================== START tir ===================
 module all@0
 (** a module *)
 
@@ -29,6 +30,7 @@ eval _@0.3
 typeof _@0.4
 help type N@0.0
 help expr a@0.0
+=================== END tir ====================
 42
 bool
 N := u16
@@ -43,6 +45,7 @@ No type: its title alone.
 
 ```
 $ startlang run --debug type-checking empty.snbx
+================== START tir ===================
 module empty@0
 
 (* --- types --- *)
@@ -52,5 +55,6 @@ def a@0.0 : i32 := 1
 
 (* --- commands --- *)
 define a@0.0
+=================== END tir ====================
 
 ```

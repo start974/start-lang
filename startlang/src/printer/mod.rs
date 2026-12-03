@@ -103,31 +103,47 @@ impl Printer {
         }
     }
 
+    /// what `print` prints, between the lines `START` and `END`, with
+    /// the `name` of the IR
+    fn section(name: &str, print: impl FnOnce()) {
+        println!("================== START {name} ===================");
+        print();
+        println!("=================== END {name} ====================");
+    }
+
     /// the tokens on stdout if `debug` (`--debug lexing`)
     pub fn debug_tokens(&self, debug: bool, tokens: &token::TokenStream) {
         if debug {
-            self.println::<token::printer::Ann, _>(tokens);
+            Self::section("token", || {
+                self.println::<token::printer::Ann, _>(tokens);
+            });
         }
     }
 
     /// `pir` on stdout if `debug` (`--debug parsing`)
     pub fn debug_pir(&self, debug: bool, pir: &pir::File) {
         if debug {
-            self.println::<pir::printer::Ann, _>(pir);
+            Self::section("pir", || {
+                self.println::<pir::printer::Ann, _>(pir);
+            });
         }
     }
 
     /// `sir` on stdout if `debug` (`--debug lowering`)
     pub fn debug_sir(&self, debug: bool, sir: &sir::File) {
         if debug {
-            self.println::<sir::printer::Ann, _>(sir);
+            Self::section("sir", || {
+                self.println::<sir::printer::Ann, _>(sir);
+            });
         }
     }
 
     /// the dependency graph on stdout if `debug` (`--debug dependencies`)
     pub fn debug_dependencies(&self, debug: bool, dependencies: &kir::Dependencies) {
         if debug {
-            self.println::<kir::printer::Ann, _>(dependencies);
+            Self::section("dependencies", || {
+                self.println::<kir::printer::Ann, _>(dependencies);
+            });
         }
     }
 
@@ -135,9 +151,11 @@ impl Printer {
     /// `inference`), its names its own
     pub fn debug_kir(&self, debug: bool, kir: &kir::Module) {
         if debug {
-            Look::<kir::printer::Ann>::new(self)
-                .with_aux(kir)
-                .println(kir);
+            Self::section("kir", || {
+                Look::<kir::printer::Ann>::new(self)
+                    .with_aux(kir)
+                    .println(kir);
+            });
         }
     }
 
@@ -145,16 +163,20 @@ impl Printer {
     /// names its own
     pub fn debug_tir(&self, debug: bool, tir: &tir::Module) {
         if debug {
-            Look::<tir::printer::Ann>::new(self)
-                .with_aux(tir)
-                .println(tir);
+            Self::section("tir", || {
+                Look::<tir::printer::Ann>::new(self)
+                    .with_aux(tir)
+                    .println(tir);
+            });
         }
     }
 
     /// a module of `lir` on stdout if `debug` (`--debug codegen`)
     pub fn debug_lir(&self, debug: bool, lir: &lir::Module) {
         if debug {
-            self.println::<lir::printer::Ann, _>(lir);
+            Self::section("lir", || {
+                self.println::<lir::printer::Ann, _>(lir);
+            });
         }
     }
 
