@@ -14,7 +14,7 @@ Each page gives an example, as `startlang run` prints it, and how to fix it.
 
 | Tag | Pass |
 |-----|------|
-| `COM` | Common: what every tool can fail on, a file read or written |
+| `COM` | Common: what every tool can fail on, a file read |
 | `LEX` | Lexing |
 | `PAR` | Parsing |
 | `LOW` | Lowering |
@@ -27,15 +27,13 @@ Each page gives an example, as `startlang run` prints it, and how to fix it.
 
 ## COM — Common
 
-Not a pass (`pass::common`): a file read or written, before and after the passes, for every
-tool that reads or writes one (`run`, `format`, the LSP).
+Not a pass (`pass::common`): a file read, before the passes, for every tool that reads one
+(`run`, `format`).
 
 | Tag | Error | Why |
 |-----|-------|-----|
-| [COM-002](./errors/COM-002.md) | Cannot read file | The file given to `run`, `format` or the LSP does not exist, or it cannot be read (permissions). |
+| [COM-002](./errors/COM-002.md) | Cannot read file | The file given to `run` or `format` does not exist, or it cannot be read (permissions). |
 | [COM-003](./errors/COM-003.md) | Unknown file extension | The file is neither a file of code (`.scod`) nor a sandbox (`.snbx`). |
-| [COM-004](./errors/COM-004.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
-| [COM-005](./errors/COM-005.md) | No `main` | `run` is given a file of code (`.scod`) without a `main`: nothing says what to run. |
 
 ## LEX — Lexing
 
@@ -117,11 +115,19 @@ The errors of one tool, none of the passes: its own numbers, from 2.
 
 ### `RUN`
 
-None yet.
+The command `startlang run`.
+
+| Tag | Error | Why |
+|-----|-------|-----|
+| [RUN-002](./errors/RUN-002.md) | No `main` | `run` is given a file of code (`.scod`) without a `main`: nothing says what to run. |
 
 ### `FMT`
 
-None yet.
+The command `startlang format`.
+
+| Tag | Error | Why |
+|-----|-------|-----|
+| [FMT-002](./errors/FMT-002.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
 
 ### `TUI`
 

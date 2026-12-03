@@ -2,7 +2,7 @@
 
 mod error;
 
-pub use error::Error;
+pub use error::{Error, MissingMain};
 
 use crate::printer::Printer;
 use diagnostic::printer::ErrorPrinter as _;
@@ -194,7 +194,7 @@ impl Compiler {
         lir
     }
 
-    /// a file of code is run by its `main`: `COM-005` without one
+    /// a file of code is run by its `main`: `RUN-002` without one
     fn check_main(&self, tir: &tir::Module) -> Result<(), Vec<Error>> {
         if self.kind != FileKind::Code || tir.main().is_some() {
             return Ok(());
@@ -202,9 +202,7 @@ impl Compiler {
         let SourceId::File(path) = &self.source else {
             unreachable!("a file of code is read from a path")
         };
-        Err(vec![
-            common::Error::from(common::MissingMain::new(path)).into(),
-        ])
+        Err(vec![MissingMain::new(path).into()])
     }
 
     /// exit code so far: the code of the only error, `1` for several, `0`

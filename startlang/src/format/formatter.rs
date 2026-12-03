@@ -1,3 +1,4 @@
+use super::error::WriteFile;
 use super::{Error, Mode, diff::print_diff};
 use crate::printer::Printer;
 use diagnostic::Diagnostic as _;
@@ -96,8 +97,8 @@ impl Formatter {
 
         match mode {
             Mode::Overwrite => {
-                if let Err(err) = common::write(&self.path, &formatted) {
-                    self.fail(common::Error::from(err).into());
+                if std::fs::write(&self.path, &formatted).is_err() {
+                    self.fail(WriteFile::new(&self.path).into());
                 }
             }
             Mode::Diff if print_diff(&self.content, &formatted) => {

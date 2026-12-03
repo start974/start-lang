@@ -104,7 +104,7 @@ notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
 
 | Client | Phases | Last step |
 |--------|--------|-----------|
-| `startlang run` | 0–8 | prints; exits with the code of the only error (`1` for several), or, for a file of code, the value of its `main` ([`COM-005`](../reference/errors/COM-005.md) without one) |
+| `startlang run` | 0–8 | prints; exits with the code of the only error (`1` for several), or, for a file of code, the value of its `main` ([`RUN-002`](../reference/errors/RUN-002.md) without one) |
 | REPL | 1–7 per input | env (type checker + VM) kept between inputs |
 | LSP | 0–7 | errors → diagnostics, `tir` → hover; *info* diagnostics: `#check` / `#help` from type checking, `#eval` by running, only in a sandbox (`.snbx`) and only if there is no error |
 | `startlang format` | 0–2 | prints the `pir::File` (the formatter never sees `sir`) |

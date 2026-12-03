@@ -3,25 +3,24 @@
 use diagnostic::Diagnostic;
 use ir::location::FileKind;
 use ir::location::{Span, Spanned};
-use pass::common::{self, Error, ReadFile, UnknownExtension, WriteFile};
+use pass::common::{self, Error, ReadFile, UnknownExtension};
 use std::path::Path;
 
 /// the error of a kind, as a tool holds it
-fn errors() -> [Error; 3] {
+fn errors() -> [Error; 2] {
     let path = Path::new("a.snbx");
     [
         ReadFile::new(path).into(),
         UnknownExtension::new(path).into(),
-        WriteFile::new(path).into(),
     ]
 }
 
 #[test]
 fn each_kind_has_its_code() {
     let codes: Vec<_> = errors().iter().map(Diagnostic::code).collect();
-    assert_eq!(codes, [2, 3, 4]);
+    assert_eq!(codes, [2, 3]);
     let names: Vec<_> = errors().iter().map(Diagnostic::name).collect();
-    assert_eq!(names, ["COM-002", "COM-003", "COM-004"]);
+    assert_eq!(names, ["COM-002", "COM-003"]);
 }
 
 #[test]
@@ -86,14 +85,4 @@ fn a_file_not_read_without_a_kind_nor_when_missing() {
     assert_eq!(unknown.code(), 3);
     let missing = common::read(&dir.join("missing.snbx")).unwrap_err();
     assert_eq!(missing.code(), 2);
-}
-
-#[test]
-fn a_file_written_or_not() {
-    let dir = dir("write");
-    let path = dir.join("a.snbx");
-    common::write(&path, "#eval 2").unwrap();
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "#eval 2");
-    let err = common::write(&dir.join("none").join("a.snbx"), "").unwrap_err();
-    assert_eq!(Error::from(err).code(), 4);
 }
