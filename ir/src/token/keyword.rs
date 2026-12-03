@@ -5,6 +5,7 @@ pub enum Keyword {
     // declarations
     Def,
     Type,
+    Main,
     // built-in types: signed integers
     I8,
     I16,
@@ -37,6 +38,7 @@ impl Keyword {
             // declarations
             Keyword::Def => "def",
             Keyword::Type => "type",
+            Keyword::Main => "main",
             // built-in types: signed integers
             Keyword::I8 => "i8",
             Keyword::I16 => "i16",

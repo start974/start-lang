@@ -129,6 +129,7 @@ pub fn keyword<'src>() -> impl Parser<'src, &'src str, token::Keyword, Err<Error
     choice((
         just("def").to(Keyword::Def),
         just("type").to(Keyword::Type),
+        just("main").to(Keyword::Main),
         just("i8").to(Keyword::I8),
         just("i16").to(Keyword::I16),
         just("i32").to(Keyword::I32),

@@ -259,15 +259,25 @@ expression_variable := IDENTIFIER
 expression_definition := expression_variable (":" type)? ":=" expression
 ```
 
+### Main
+
+- `main_definition`: the type `u8` and the value of `main`, the entry point
+  of a file of code: its value is the exit code of the program
+
+```ebnf
+main_definition := ":" "u8" ":=" expression
+```
+
 ### Command
 
-- `command`: a command, a definition (`def`, `type`) or `#eval`, `#check`,
-  `#help`; it has no end mark: it ends where the next command starts, or at
-  the end of the source
+- `command`: a command, a definition (`def`, `type`, `main`) or `#eval`,
+  `#check`, `#help`; it has no end mark: it ends where the next command
+  starts, or at the end of the source
 
 ```ebnf
 command :=
   "def" expression_definition
+| "main" main_definition
 | "type" type_definition
 | "#eval" expression
 | "#check" expression
@@ -283,6 +293,6 @@ file := command* EOI
 ```
 
 A command in error is skipped, from its first token up to the next keyword
-of a command (`def`, `type`, `#eval`, `#check`, `#help`) or the end of the
+of a command (`def`, `main`, `type`, `#eval`, `#check`, `#help`) or the end of the
 source, and the parsing goes on there. A `.` is no token: it is an unexpected
 character.

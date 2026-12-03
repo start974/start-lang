@@ -423,12 +423,14 @@ fn a_reserved_word_is_a_keyword() {
     use ir::token::Keyword;
     // a quote or another letter makes it a name again
     assert_eq!(
-        tokens("def def' type types u8 u128 usize u8x true"),
+        tokens("def def' type types main mains u8 u128 usize u8x true"),
         [
             TokenKind::Keyword(Keyword::Def),
             TokenKind::Identifier("def'".into()),
             TokenKind::Keyword(Keyword::Type),
             TokenKind::Identifier("types".into()),
+            TokenKind::Keyword(Keyword::Main),
+            TokenKind::Identifier("mains".into()),
             TokenKind::Keyword(Keyword::U8),
             TokenKind::Keyword(Keyword::U128),
             TokenKind::Keyword(Keyword::Usize),
