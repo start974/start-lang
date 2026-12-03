@@ -91,6 +91,12 @@ where
                 .l_paren
                 .pretty(b)
                 .append(paren.inner.pretty(b))
+                // a comment before `)` is apart from what precedes it
+                .append(if paren.r_paren.has_comment() {
+                    Builder::space()
+                } else {
+                    Builder::nil()
+                })
                 .append(paren.r_paren.pretty(b)),
             Expression::Typed { expr, colon, ty } => expr
                 .pretty(b)
