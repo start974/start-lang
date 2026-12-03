@@ -89,7 +89,18 @@ fn help_on_a_type_shows_a_type() {
         fn write(&self, ann: &Ann, text: &str, out: &mut impl std::fmt::Write) -> std::fmt::Result {
             match ann {
                 Ann::TypeVariable => write!(out, "[{text}]"),
-                _ => out.write_str(text),
+                Ann::Keyword
+                | Ann::Operator
+                | Ann::DefinitionVariable
+                | Ann::ExpressionVariable
+                | Ann::TypeBuiltin
+                | Ann::Number
+                | Ann::Decimal
+                | Ann::Character
+                | Ann::Boolean
+                | Ann::Documentation
+                | Ann::Comment
+                | Ann::Error => out.write_str(text),
             }
         }
     }

@@ -50,7 +50,7 @@ fn trivia_changed_each_side() {
         .build();
     let upper = token.map_trivia(|item| match item {
         Trivia::Comment(c) => Comment(c.0.to_uppercase()).into(),
-        item => item,
+        item @ (Trivia::DocComment(_) | Trivia::BlankLines) => item,
     });
     assert_eq!(upper.leading(), [Comment::from(" A ").into()]);
     assert_eq!(upper.trailing(), [Comment::from(" B ").into()]);

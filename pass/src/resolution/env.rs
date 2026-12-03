@@ -25,7 +25,11 @@ impl Env {
             let (name, def) = match *cmd.kind() {
                 kir::CommandKind::DefineExpr(id) => (module.name_of(id), kir::DefId::Expr(id)),
                 kir::CommandKind::DefineType(id) => (module.name_of(id), kir::DefId::Type(id)),
-                _ => continue,
+                kir::CommandKind::Eval(_)
+                | kir::CommandKind::TypeOf(_)
+                | kir::CommandKind::HelpType(_)
+                | kir::CommandKind::HelpExpr(_)
+                | kir::CommandKind::LeftOut(_) => continue,
             };
             self.names.insert(name.to_string(), def);
         }

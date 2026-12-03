@@ -38,7 +38,7 @@ impl Env<'_> {
             tir::TypeAnnotation::Variable(var) if self.ty(var.value).is_none() => {
                 self.unfold_in(module, module[var.value].ty())
             }
-            _ => self.unfold(ty),
+            tir::TypeAnnotation::Builtin(_) | tir::TypeAnnotation::Variable(_) => self.unfold(ty),
         }
     }
 

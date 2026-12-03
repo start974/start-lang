@@ -89,15 +89,15 @@ impl Printer {
         for cmd in tir.commands() {
             match cmd {
                 tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => {}
-                tir::Command::Eval(id) => self.println::<tir::printer::Ann, _>(values.get(*id)),
-                tir::Command::TypeOf(id) => self.println::<tir::printer::Ann, _>(&tir[*id].ty()),
+                tir::Command::Eval(id) => self.println_tir(values.get(*id)),
+                tir::Command::TypeOf(id) => self.println_tir(&tir[*id].ty()),
                 tir::Command::HelpExpr(var) => {
                     let help = ExprHelp::from_tir(&tir[var.value], tir);
-                    self.println::<tir::printer::Ann, _>(&help)
+                    self.println_tir(&help)
                 }
                 tir::Command::HelpType(var) => {
                     let help = TypeHelp::from_tir(&tir[var.value], tir);
-                    self.println::<tir::printer::Ann, _>(&help)
+                    self.println_tir(&help)
                 }
             }
         }
@@ -211,6 +211,14 @@ impl Printer {
         P: IrPretty<Look<'p, tir::printer::Ann>>,
     {
         self.string_of::<tir::printer::Ann, _>(x)
+    }
+
+    /// `x`, a node of `tir`, on stdout, then a newline, in the look of its theme
+    pub fn println_tir<'p, P>(&'p self, x: &P)
+    where
+        P: IrPretty<Look<'p, tir::printer::Ann>>,
+    {
+        self.println::<tir::printer::Ann, _>(x);
     }
 
     /// `x` on stdout, then a newline, in the look of the theme of its IR

@@ -141,7 +141,7 @@ impl<T> TokenBuilder<T> {
                     self.leading.push(Trivia::BlankLines);
                 }
             }
-            comment => {
+            comment @ (Trivia::Comment(_) | Trivia::DocComment(_)) => {
                 if matches!(self.leading.as_slice(), [Trivia::BlankLines]) {
                     self.leading.pop();
                 }
@@ -272,7 +272,9 @@ where
             }
             doc = match item {
                 Trivia::BlankLines => doc.append(Builder::hardline()),
-                comment => doc.append(comment.pretty(b)),
+                comment @ (Trivia::Comment(_) | Trivia::DocComment(_)) => {
+                    doc.append(comment.pretty(b))
+                }
             };
             last_is_comment = !matches!(item, Trivia::BlankLines);
         }

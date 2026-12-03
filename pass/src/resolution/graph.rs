@@ -196,7 +196,9 @@ impl<'a> Builder<'a, '_> {
                 sir::Command::Definition(def) => {
                     self.vertex(command, def);
                 }
-                _ => self.graph.vertex_of.push(None),
+                sir::Command::Eval(_) | sir::Command::TypeOf(_) | sir::Command::Help(_) => {
+                    self.graph.vertex_of.push(None)
+                }
             }
         }
         for (command, cmd) in cmds.iter().enumerate() {

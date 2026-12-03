@@ -247,7 +247,9 @@ impl Formatting for Expression {
                 // a typed expression keeps its parentheses here: `(e : A) : B`
                 expr: Box::new(match *expr {
                     Expression::Paren(paren) => parenthesized(paren, true),
-                    expr => expr.format(),
+                    expr @ (Expression::Variable(_)
+                    | Expression::Constant(_)
+                    | Expression::Typed { .. }) => expr.format(),
                 }),
                 colon: colon.format(),
                 ty: ty.format(),
@@ -289,7 +291,9 @@ impl Formatting for Constant {
                     ..n
                 })
             }
-            constant => constant,
+            constant @ (Constant::Bool(_) | Constant::Decimal(_) | Constant::Character(_)) => {
+                constant
+            }
         }
     }
 }
@@ -370,7 +374,7 @@ fn documentation(doc: Documentation) -> Documentation {
                 text: code(&text).unwrap_or(text),
             }
         }
-        block => block,
+        block @ (Block::Paragraph(_) | Block::Code { .. } | Block::Raw(_)) => block,
     });
     Documentation::new(blocks.collect())
 }

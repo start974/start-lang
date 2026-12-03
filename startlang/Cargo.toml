@@ -7,6 +7,9 @@ edition = "2024"
 cc="*"
 glob = "0.3.4"
 
+[lints]
+workspace = true
+
 [dependencies]
 pass = { path = "../pass" }
 diagnostic = { path = "../diagnostic" }

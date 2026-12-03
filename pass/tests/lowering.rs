@@ -229,7 +229,10 @@ fn docs(src: &str) -> (Option<sir::Documentation>, Vec<Option<sir::Documentation
         .into_iter()
         .filter_map(|cmd| match cmd {
             sir::Command::Definition(sir::Definition::Expression(def)) => Some(def.doc),
-            _ => None,
+            sir::Command::Definition(_)
+            | sir::Command::Eval(_)
+            | sir::Command::TypeOf(_)
+            | sir::Command::Help(_) => None,
         })
         .collect();
     (module_doc, defs)

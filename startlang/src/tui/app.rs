@@ -94,9 +94,14 @@ impl App {
             Event::Mouse(mouse) => match mouse.kind {
                 MouseEventKind::ScrollUp => self.scroll_up(WHEEL),
                 MouseEventKind::ScrollDown => self.scroll_down(WHEEL),
-                _ => {}
+                MouseEventKind::Down(_)
+                | MouseEventKind::Up(_)
+                | MouseEventKind::Drag(_)
+                | MouseEventKind::Moved
+                | MouseEventKind::ScrollLeft
+                | MouseEventKind::ScrollRight => {}
             },
-            _ => {}
+            Event::Paste(_) | Event::FocusGained | Event::FocusLost | Event::Resize(..) => {}
         }
     }
 
@@ -115,7 +120,31 @@ impl App {
             // half the output area at a time
             KeyCode::PageUp => self.scroll_up((self.view.get().0 / 2).max(1)),
             KeyCode::PageDown => self.scroll_down((self.view.get().0 / 2).max(1)),
-            _ => match self.editor.key(key) {
+            KeyCode::Backspace
+            | KeyCode::Enter
+            | KeyCode::Left
+            | KeyCode::Right
+            | KeyCode::Up
+            | KeyCode::Down
+            | KeyCode::Home
+            | KeyCode::End
+            | KeyCode::Tab
+            | KeyCode::BackTab
+            | KeyCode::Delete
+            | KeyCode::Insert
+            | KeyCode::F(_)
+            | KeyCode::Char(_)
+            | KeyCode::Null
+            | KeyCode::Esc
+            | KeyCode::CapsLock
+            | KeyCode::ScrollLock
+            | KeyCode::NumLock
+            | KeyCode::PrintScreen
+            | KeyCode::Pause
+            | KeyCode::Menu
+            | KeyCode::KeypadBegin
+            | KeyCode::Media(_)
+            | KeyCode::Modifier(_) => match self.editor.key(key) {
                 Action::None => {}
                 Action::Run(input) => self.run(&input),
                 Action::Quit => self.quit = true,

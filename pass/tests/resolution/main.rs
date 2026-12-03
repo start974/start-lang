@@ -175,7 +175,11 @@ impl kir::Scope<kir::ExprId> for Any {
 fn evaluated(module: &kir::Module, index: usize) -> Option<&kir::Expression> {
     match module.commands()[index].kind() {
         kir::CommandKind::Eval(id) | kir::CommandKind::TypeOf(id) => Some(module[*id].body()),
-        _ => None,
+        kir::CommandKind::DefineType(_)
+        | kir::CommandKind::DefineExpr(_)
+        | kir::CommandKind::HelpType(_)
+        | kir::CommandKind::HelpExpr(_)
+        | kir::CommandKind::LeftOut(_) => None,
     }
 }
 

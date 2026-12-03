@@ -53,7 +53,7 @@ fn variants(input: &DeriveInput) -> syn::Result<Vec<&Ident>> {
         .iter()
         .map(|variant| match &variant.fields {
             Fields::Unnamed(fields) if fields.unnamed.len() == 1 => Ok(&variant.ident),
-            _ => Err(syn::Error::new_spanned(
+            Fields::Named(_) | Fields::Unnamed(_) | Fields::Unit => Err(syn::Error::new_spanned(
                 variant,
                 "each variant holds one `Diagnostic`: `Variant(Error)`",
             )),

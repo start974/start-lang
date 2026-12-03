@@ -302,7 +302,7 @@ mod tests {
             .iter()
             .filter_map(|part| match part {
                 Part::Code { first, .. } => Some(*first),
-                _ => None,
+                Part::Summary(_) | Part::Error(_) => None,
             })
             .collect();
         assert_eq!(firsts, [0, 1]);

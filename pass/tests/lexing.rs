@@ -397,7 +397,12 @@ fn numbers_in_every_base_with_underscores() {
         .into_iter()
         .filter_map(|token| match token {
             TokenKind::Number(n) => Some((u32::try_from(&n.value).unwrap(), n.text)),
-            _ => None,
+            TokenKind::Identifier(_)
+            | TokenKind::Keyword(_)
+            | TokenKind::Symbol(_)
+            | TokenKind::Decimal(_)
+            | TokenKind::Character(_)
+            | TokenKind::EndOfInput => None,
         })
         .collect();
     let values: Vec<_> = numbers.iter().map(|(value, _)| *value).collect();

@@ -157,7 +157,13 @@ impl Custom {
     fn found(self, text: &str) -> Message {
         match self {
             Custom::InvalidDigit(_) => Message::items([format!("\"{text}\"")]),
-            _ => Message::nil(),
+            Custom::InvalidEscape
+            | Custom::CommentNotClosed
+            | Custom::WithoutDigit(_)
+            | Custom::UnescapedCharacter
+            | Custom::EmptyCharacter
+            | Custom::UnknownCommand
+            | Custom::ExponentTooLarge => Message::nil(),
         }
     }
 

@@ -93,7 +93,22 @@ impl Infer for kir::Node<kir::Constant> {
         match &self.value {
             kir::Constant::Number(_) => self.infer_as(INTEGER.into(), env),
             kir::Constant::Decimal(_) => self.infer_as(DECIMAL.into(), env),
-            _ => Partial::ok(self),
+            kir::Constant::Bool(_)
+            | kir::Constant::Character(_)
+            | kir::Constant::I8(_)
+            | kir::Constant::I16(_)
+            | kir::Constant::I32(_)
+            | kir::Constant::I64(_)
+            | kir::Constant::I128(_)
+            | kir::Constant::Isize(_)
+            | kir::Constant::U8(_)
+            | kir::Constant::U16(_)
+            | kir::Constant::U32(_)
+            | kir::Constant::U64(_)
+            | kir::Constant::U128(_)
+            | kir::Constant::Usize(_)
+            | kir::Constant::F32(_)
+            | kir::Constant::F64(_) => Partial::ok(self),
         }
     }
 
@@ -151,7 +166,7 @@ impl Infer for kir::Expression {
             kir::Expression::Typed { expr, ty } => expr
                 .infer_as(ty.clone(), env)
                 .map(|expr| kir::Expression::typed(expr, ty)),
-            expr => Partial::ok(expr),
+            expr @ (kir::Expression::Variable(_) | kir::Expression::Error(_)) => Partial::ok(expr),
         }
     }
 

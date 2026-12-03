@@ -18,7 +18,18 @@ pub(super) fn documentation(text: &str) -> Documentation {
                 skip(&mut events);
                 Block::Raw(text[range].trim_end().to_string())
             }
-            _ => Block::Raw(text[range].trim_end().to_string()),
+            Event::End(_)
+            | Event::Text(_)
+            | Event::Code(_)
+            | Event::InlineMath(_)
+            | Event::DisplayMath(_)
+            | Event::Html(_)
+            | Event::InlineHtml(_)
+            | Event::FootnoteReference(_)
+            | Event::SoftBreak
+            | Event::HardBreak
+            | Event::Rule
+            | Event::TaskListMarker(_) => Block::Raw(text[range].trim_end().to_string()),
         });
     }
     Documentation::new(blocks)
@@ -65,7 +76,13 @@ fn inlines(events: &mut OffsetIter<'_>, text: &str) -> Vec<Inline> {
                 skip(events);
                 Inline::Raw(text[range].to_string())
             }
-            _ => Inline::Raw(text[range].to_string()),
+            Event::InlineMath(_)
+            | Event::DisplayMath(_)
+            | Event::Html(_)
+            | Event::InlineHtml(_)
+            | Event::FootnoteReference(_)
+            | Event::Rule
+            | Event::TaskListMarker(_) => Inline::Raw(text[range].to_string()),
         };
         // a text may come in several events: one text
         match (inlines.last_mut(), inline) {
@@ -88,7 +105,17 @@ fn code(kind: CodeBlockKind<'_>, events: &mut OffsetIter<'_>) -> Block {
         match event {
             Event::Text(t) => text.push_str(&t),
             Event::End(_) => break,
-            _ => {}
+            Event::Start(_)
+            | Event::Code(_)
+            | Event::InlineMath(_)
+            | Event::DisplayMath(_)
+            | Event::Html(_)
+            | Event::InlineHtml(_)
+            | Event::FootnoteReference(_)
+            | Event::SoftBreak
+            | Event::HardBreak
+            | Event::Rule
+            | Event::TaskListMarker(_) => {}
         }
     }
     Block::Code { lang, text }
@@ -102,7 +129,17 @@ fn skip(events: &mut OffsetIter<'_>) {
             Event::Start(_) => depth += 1,
             Event::End(_) if depth == 0 => return,
             Event::End(_) => depth -= 1,
-            _ => {}
+            Event::Text(_)
+            | Event::Code(_)
+            | Event::InlineMath(_)
+            | Event::DisplayMath(_)
+            | Event::Html(_)
+            | Event::InlineHtml(_)
+            | Event::FootnoteReference(_)
+            | Event::SoftBreak
+            | Event::HardBreak
+            | Event::Rule
+            | Event::TaskListMarker(_) => {}
         }
     }
 }

@@ -1,3 +1,6 @@
 [workspace]
 resolver = "3"
 members = [ "diagnostic", "diagnostic/derive", "ir", "location", "location/derive", "pass", "startlang"]
+
+[workspace.lints.clippy]
+wildcard_enum_match_arm = "warn"

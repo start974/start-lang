@@ -44,7 +44,10 @@ impl Document {
             match cmd {
                 tir::Command::HelpExpr(var) => hovers.push((var.span, expr(var.value))),
                 tir::Command::HelpType(var) => hovers.push((var.span, ty(var.value))),
-                _ => {}
+                tir::Command::DefineType(_)
+                | tir::Command::DefineExpr(_)
+                | tir::Command::Eval(_)
+                | tir::Command::TypeOf(_) => {}
             }
         }
         Self::new(hovers, memo)
@@ -97,7 +100,11 @@ impl Document {
                 kir::CommandKind::HelpType(var) => {
                     uses.push((var.span, kir::DefId::Type(var.value)));
                 }
-                _ => {}
+                kir::CommandKind::DefineType(_)
+                | kir::CommandKind::DefineExpr(_)
+                | kir::CommandKind::Eval(_)
+                | kir::CommandKind::TypeOf(_)
+                | kir::CommandKind::LeftOut(_) => {}
             }
         }
         for (span, def) in uses {
@@ -157,7 +164,9 @@ mod tests {
         let hover = document.hover(Position { line, character })?;
         match hover.contents {
             HoverContents::Scalar(MarkedString::LanguageString(code)) => Some(code.value),
-            other => panic!("a code: {other:?}"),
+            other @ (HoverContents::Scalar(_)
+            | HoverContents::Array(_)
+            | HoverContents::Markup(_)) => panic!("a code: {other:?}"),
         }
     }
 

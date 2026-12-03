@@ -20,7 +20,11 @@ impl Generating for tir::Module {
         let defined: HashSet<_> = (self.commands().iter())
             .filter_map(|cmd| match cmd {
                 tir::Command::DefineExpr(id) => Some(*id),
-                _ => None,
+                tir::Command::DefineType(_)
+                | tir::Command::Eval(_)
+                | tir::Command::TypeOf(_)
+                | tir::Command::HelpType(_)
+                | tir::Command::HelpExpr(_) => None,
             })
             .collect();
         // the order of the ids: topological (the resolution)
@@ -38,7 +42,11 @@ impl Generating for tir::Module {
                 (self.commands().iter())
                     .filter_map(|cmd| match cmd {
                         tir::Command::Eval(id) => Some(output(*id)),
-                        _ => None,
+                        tir::Command::DefineType(_)
+                        | tir::Command::DefineExpr(_)
+                        | tir::Command::TypeOf(_)
+                        | tir::Command::HelpType(_)
+                        | tir::Command::HelpExpr(_) => None,
                     })
                     .collect(),
             ),

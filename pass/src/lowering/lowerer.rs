@@ -274,7 +274,9 @@ fn checked(node: Node<sir::Constant>) -> Partial<Node<sir::Constant>, Error> {
             Error::DecimalOutOfRange(DecimalOutOfRange::new(value.clone(), *ty, node.span)),
         )
         .map(|()| node),
-        _ => Partial::ok(node),
+        sir::Constant::Bool(_) | sir::Constant::Decimal(_) | sir::Constant::Character(_) => {
+            Partial::ok(node)
+        }
     }
 }
 
