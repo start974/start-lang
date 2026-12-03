@@ -79,6 +79,11 @@ impl Printer {
         self.code
     }
 
+    /// the exit code of a program that ran without error: its own
+    pub fn exit_with(&mut self, code: u8) {
+        self.code = code.into();
+    }
+
     /// the value, type or help each command of `tir` asks for, in order
     pub fn outputs(&self, tir: &tir::Module, values: &Values) {
         for cmd in tir.commands() {

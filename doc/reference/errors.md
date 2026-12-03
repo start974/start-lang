@@ -35,6 +35,7 @@ tool that reads or writes one (`run`, `format`, the LSP).
 | [COM-002](./errors/COM-002.md) | Cannot read file | The file given to `run`, `format` or the LSP does not exist, or it cannot be read (permissions). |
 | [COM-003](./errors/COM-003.md) | Unknown file extension | The file is neither a file of code (`.scod`) nor a sandbox (`.snbx`); the old `.st` included. |
 | [COM-004](./errors/COM-004.md) | Cannot write file | `format` (`--overwrite`, the default) cannot rewrite the file: it is read-only, or its directory is missing. |
+| [COM-005](./errors/COM-005.md) | No `main` | `run` is given a file of code (`.scod`) without a `main`: nothing says what to run. |
 
 ## LEX — Lexing
 

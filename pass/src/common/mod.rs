@@ -6,7 +6,7 @@
 
 mod error;
 
-pub use error::{Error, ReadFile, UnknownExtension, WriteFile};
+pub use error::{Error, MissingMain, ReadFile, UnknownExtension, WriteFile};
 
 use ir::location::{FileKind, SourceId};
 use std::path::Path;

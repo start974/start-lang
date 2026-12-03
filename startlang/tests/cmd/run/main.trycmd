@@ -1,0 +1,83 @@
+# The `main` of a file of code (`.scod`)
+
+The exit code of `run` is the value of `main`.
+
+## `main` gives the exit code
+
+```
+$ startlang run zero.scod
+? 0
+
+```
+
+```
+$ startlang run three.scod
+? 3
+
+```
+
+## A type other than `u8`
+
+```
+$ startlang run other_type.scod
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ other_type.scod:1:8 ]
+   │
+ 1 │ main : i32 := 0
+   │        ─┬─  
+   │         ╰─── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: "u8"
+   │       Found:    KEYWORD "i32"
+   │       Recovery: the command is skipped up to the next command
+───╯
+
+```
+
+## More than one `main`
+
+```
+$ startlang run twice.scod
+? 6
+[LOW-006] Error: Main more than once.
+   ╭─[ twice.scod:2:1 ]
+   │
+ 2 │ main : u8 := 2
+   │ ───────┬──────  
+   │        ╰──────── A file of code has one `main`: this one comes after the first.
+   │ 
+   │ Help: remove the extra `main`
+   │ 
+   │ Note: 
+   │       Recovery: the extra `main` is left out
+───╯
+
+```
+
+## `main` in a sandbox
+
+```
+$ startlang run in_sandbox.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ in_sandbox.snbx:1:1 ]
+   │
+ 1 │ main : u8 := 0
+   │ ──┬─  
+   │   ╰─── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - command
+   │                 - definition
+   │       Found:    KEYWORD "main"
+   │       Recovery: the command is skipped up to the next command
+───╯
+
+```

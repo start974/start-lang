@@ -8,8 +8,8 @@ use crate::printer::Printer;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::FileKind;
 use ir::location::SourceId;
-use ir::value::Values;
-use ir::{kir, tir};
+use ir::value::{Value, Values};
+use ir::{kir, lir, pir, sir, tir};
 use pass::codegen::Generating as _;
 use pass::common;
 use pass::execution::{Executing as _, Vm};
@@ -114,7 +114,13 @@ impl Compiler {
             return self;
         }
         match self.compile() {
-            Ok(Compiled { tir, values }) => self.printer.outputs(&tir, &values),
+            Ok(Compiled { tir, values }) => {
+                self.printer.outputs(&tir, &values);
+                // a file of code exits with the value of its `main`
+                if let Some(Value::U8(code)) = tir.main().map(|id| values.get(id)) {
+                    self.printer.exit_with(*code);
+                }
+            }
             Err(errs) => self.printer.errors(errs, &self.source),
         }
         self
@@ -122,19 +128,35 @@ impl Compiler {
 
     /// every pass on the file; the next pass only runs if there is no error
     fn compile(&self) -> Result<Compiled, Vec<Error>> {
-        // lexing
-        let tokens = self
-            .content()
+        let pir = self.parse()?;
+        let sir = self.lower(pir)?;
+        let kir = self.resolve(sir)?;
+        let kir = self.infer(kir)?;
+        let tir = self.type_check(kir)?;
+        self.check_main(&tir)?;
+        let lir = self.codegen(&tir);
+        let values = lir.execute(&mut Vm::default());
+        Ok(Compiled { tir, values })
+    }
+
+    /// lexing, then parsing: the errors of the lexing too
+    fn parse(&self) -> Result<pir::File, Vec<Error>> {
+        let tokens = (self.content())
             .lex(self.source.clone(), self.kind)
             .map_errors(Error::from)
             .inspect(|tokens| self.printer.debug_tokens(self.debug_lexing, tokens));
-        // parsing: the errors of the lexing too
         let pir = Result::from(tokens.and_then(|tokens| tokens.parse()))?;
         self.printer.debug_pir(self.debug_parsing, &pir);
-        // lowering
+        Ok(pir)
+    }
+
+    fn lower(&self, pir: pir::File) -> Result<sir::File, Vec<Error>> {
         let sir = Result::from(pir.lower().map_errors(Error::from))?;
         self.printer.debug_sir(self.debug_lowering, &sir);
-        // resolution
+        Ok(sir)
+    }
+
+    fn resolve(&self, sir: sir::File) -> Result<kir::Module, Vec<Error>> {
         let kir = Result::from(
             sir.resolve(&resolution::Env::default())
                 // even with errors: the uses that could be resolved
@@ -146,24 +168,43 @@ impl Compiler {
                 .map_errors(Error::from),
         )?;
         self.printer.debug_kir(self.debug_resolution, &kir);
-        // inference: typed where the bodies give the type
-        let kir = Result::from(
+        Ok(kir)
+    }
+
+    /// typed where the bodies give the type
+    fn infer(&self, kir: kir::Module) -> Result<kir::Module, Vec<Error>> {
+        Result::from(
             kir.infer(&Env::default())
                 // even with errors: the definitions that could be typed
                 .inspect(|kir| self.printer.debug_kir(self.debug_inference, kir))
                 .map_errors(Error::from),
-        )?;
-        // type checking
-        let tir = kir
-            .type_check(&type_checking::Env::default())
+        )
+    }
+
+    fn type_check(&self, kir: kir::Module) -> Result<tir::Module, Vec<Error>> {
+        let tir = (kir.type_check(&type_checking::Env::default()))
             .map_err(|errs| errs.into_iter().map(Error::from).collect::<Vec<_>>())?;
         self.printer.debug_tir(self.debug_type_checking, &tir);
-        // codegen
+        Ok(tir)
+    }
+
+    fn codegen(&self, tir: &tir::Module) -> lir::Module {
         let lir = tir.generate();
         self.printer.debug_lir(self.debug_codegen, &lir);
-        // execution
-        let values = lir.execute(&mut Vm::default());
-        Ok(Compiled { tir, values })
+        lir
+    }
+
+    /// a file of code is run by its `main`: `COM-005` without one
+    fn check_main(&self, tir: &tir::Module) -> Result<(), Vec<Error>> {
+        if self.kind != FileKind::Code || tir.main().is_some() {
+            return Ok(());
+        }
+        let SourceId::File(path) = &self.source else {
+            unreachable!("a file of code is read from a path")
+        };
+        Err(vec![
+            common::Error::from(common::MissingMain::new(path)).into(),
+        ])
     }
 
     /// exit code so far: the code of the only error, `1` for several, `0`

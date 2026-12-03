@@ -1,10 +1,12 @@
 //! The errors of `common`: reading a file (101), its extension (102), writing
 //! it (103); one module per kind, each a `Diagnostic` at no place of a source.
 
+mod missing_main;
 mod read_file;
 mod unknown_extension;
 mod write_file;
 
+pub use missing_main::MissingMain;
 pub use read_file::ReadFile;
 pub use unknown_extension::UnknownExtension;
 pub use write_file::WriteFile;
@@ -33,6 +35,8 @@ pub enum Error {
     UnknownExtension(UnknownExtension),
     /// a file cannot be written (103)
     WriteFile(WriteFile),
+    /// a file of code run has no `main` (5)
+    MissingMain(MissingMain),
 }
 
 impl From<ReadFile> for Error {
@@ -50,5 +54,11 @@ impl From<UnknownExtension> for Error {
 impl From<WriteFile> for Error {
     fn from(err: WriteFile) -> Self {
         Error::WriteFile(err)
+    }
+}
+
+impl From<MissingMain> for Error {
+    fn from(err: MissingMain) -> Self {
+        Error::MissingMain(err)
     }
 }

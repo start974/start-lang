@@ -1,12 +1,24 @@
 # The kind of a file, from its extension
 
-## A file of code (`.scod`): definitions only
+## A file of code (`.scod`): definitions and `main`
 
-Its definitions are checked; nothing is printed.
+Its definitions and its `main` are checked; nothing is printed.
 
 ```
 $ startlang run code.scod
 ? 0
+
+```
+
+## A file of code without `main`
+
+It cannot be run: the exit code is the one of the error.
+
+```
+$ startlang run nomain.scod
+? 5
+[COM-005] Error: No `main` in the file "nomain.scod".
+Help: add `main : u8 := 0` to the file, or run a sandbox (`.snbx`)
 
 ```
 
