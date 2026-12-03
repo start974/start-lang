@@ -57,10 +57,10 @@ fn globals_in_the_order_of_the_ids_then_main() {
                 },
             ],
             // the `TypeOf` is not evaluated
-            main: vec![lir::Output {
+            entry: lir::Entry::Evals(vec![lir::Output {
                 id: eval,
                 expr: lir::Expression::Global(a),
-            }],
+            }]),
         }
     );
 }
@@ -86,5 +86,27 @@ fn each_constant_its_type_erased() {
             lir::Expression::Constant(lir::Constant::Bool(true)),
             lir::Expression::Constant(lir::Constant::Character('c')),
         ]
+    );
+}
+
+#[test]
+fn the_main_of_a_file_of_code_is_an_output_not_a_global() {
+    let mut ids = kir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
+    let main = ids.declare_expr(node("main".to_string()));
+    let mut tir = tir::Module::new(kir::ModuleId(0), SourceId::File("m".into()));
+    tir.expr(tir::ExprDef::new(
+        main,
+        tir::Name::from(node("main".to_string())),
+        one(),
+    ));
+    tir.command(tir::Command::DefineExpr(main));
+    let lir = tir.with_main(main).generate();
+    assert!(lir.globals.is_empty());
+    assert_eq!(
+        lir.entry,
+        lir::Entry::Main(lir::Output {
+            id: main,
+            expr: lir::Expression::Constant(lir::Constant::U8(1)),
+        })
     );
 }

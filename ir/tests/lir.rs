@@ -2,7 +2,7 @@
 
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
 use ir::lir::printer::{PLAIN, Plain, Pretty, Printer as _};
-use ir::lir::{Constant, Expression, Global, Module, Output};
+use ir::lir::{Constant, Entry, Expression, Global, Module, Output};
 use ir::location::SourceId;
 
 fn printed<P>(x: &P) -> String
@@ -36,15 +36,15 @@ fn definitions_then_main() {
             symbol: "a".to_string(),
             init: Expression::Constant(Constant::U8(3)),
         }],
-        main: vec![Output {
+        entry: Entry::Evals(vec![Output {
             id: eval,
             expr: Expression::Global(a),
-        }],
+        }]),
     };
     assert_eq!(
         printed(&module),
         "(* --- definitions --- *)\nglobal #0.0 (* a *) := 3\n\n\
-         (* --- main --- *)\neval #0.1 := #0.0"
+         (* --- evals --- *)\neval #0.1 := #0.0"
     );
 }
 
@@ -60,11 +60,11 @@ fn a_global_of_a_previous_module_and_an_empty_main() {
             symbol: "b".to_string(),
             init: Expression::Global(a),
         }],
-        main: Vec::new(),
+        entry: Entry::Evals(Vec::new()),
     };
     assert_eq!(
         printed(&module),
-        "(* --- definitions --- *)\nglobal #1.0 (* b *) := #0.0\n\n(* --- main --- *)"
+        "(* --- definitions --- *)\nglobal #1.0 (* b *) := #0.0\n\n(* --- evals --- *)"
     );
 }
 

@@ -139,7 +139,7 @@ $ startlang run --debug codegen ok.snbx
 (* --- definitions --- *)
 global #0.0 (* a *) := 1
 
-(* --- main --- *)
+(* --- evals --- *)
 eval #0.1 := #0.0
 1
 
@@ -170,7 +170,7 @@ eval _@0.1
 (* --- definitions --- *)
 global #0.0 (* a *) := 1
 
-(* --- main --- *)
+(* --- evals --- *)
 eval #0.1 := #0.0
 1
 

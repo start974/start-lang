@@ -2,7 +2,7 @@
 //! globals
 
 use ir::kir::{self, ExprStore as _};
-use ir::lir::{Constant, Global, Module, Output};
+use ir::lir::{Constant, Entry, Global, Module, Output};
 use ir::lir::{ExprId, Expression};
 use ir::location::SourceId;
 use ir::value::Value;
@@ -36,10 +36,10 @@ fn the_globals_in_order_then_main() {
             global(a, Expression::Constant(Constant::U8(3))),
             global(b, Expression::Global(a)),
         ],
-        main: vec![Output {
+        entry: Entry::Evals(vec![Output {
             id: e,
             expr: Expression::Global(b),
-        }],
+        }]),
     };
     let mut vm = Vm::default();
     let values = module.execute(&mut vm);
@@ -58,15 +58,15 @@ fn a_global_of_a_previous_module() {
     let mut vm = Vm::default();
     let previous = Module {
         globals: vec![global(first[0], Expression::Constant(Constant::Bool(true)))],
-        main: vec![],
+        entry: Entry::Evals(vec![]),
     };
     previous.execute(&mut vm);
     let next = Module {
         globals: vec![],
-        main: vec![Output {
+        entry: Entry::Evals(vec![Output {
             id: second[0],
             expr: Expression::Global(first[0]),
-        }],
+        }]),
     };
     assert_eq!(next.execute(&mut vm).get(second[0]), &Value::Bool(true));
 }
@@ -83,10 +83,10 @@ fn a_signed_constant_is_a_signed_value() {
     let ids = ids(0, 2);
     let module = Module {
         globals: vec![global(ids[0], Expression::Constant(Constant::I8(-5)))],
-        main: vec![Output {
+        entry: Entry::Evals(vec![Output {
             id: ids[1],
             expr: Expression::Global(ids[0]),
-        }],
+        }]),
     };
     assert_eq!(
         module.execute(&mut Vm::default()).get(ids[1]),
@@ -112,10 +112,10 @@ fn a_floating_point_constant_is_a_floating_point_value() {
     let ids = ids(0, 2);
     let module = Module {
         globals: vec![global(ids[0], Expression::Constant(Constant::F32(1.5)))],
-        main: vec![Output {
+        entry: Entry::Evals(vec![Output {
             id: ids[1],
             expr: Expression::Global(ids[0]),
-        }],
+        }]),
     };
     assert_eq!(
         module.execute(&mut Vm::default()).get(ids[1]),

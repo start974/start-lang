@@ -12,15 +12,33 @@ use pretty::RcDoc;
 // ============================================================================
 
 /// the code of a module: its globals in topological order, each one after
-/// the globals it uses (of this module or of a previous one); then `main`,
-/// the values to get back at the end, in the order of the commands
+/// the globals it uses (of this module or of a previous one); then its entry
 #[derive(Debug, Clone, PartialEq)]
 pub struct Module {
     pub globals: Vec<Global>,
-    pub main: Vec<Output>,
+    pub entry: Entry,
 }
 
-/// its sections `definitions` and `main`, a blank line between them
+/// what a module gives back: the values of the `Eval`s of a sandbox, in the
+/// order of the commands; or the value of the `main` of a file of code, not
+/// a global
+#[derive(Debug, Clone, PartialEq)]
+pub enum Entry {
+    Evals(Vec<Output>),
+    Main(Output),
+}
+
+impl Entry {
+    /// the values to get back, in order
+    pub fn outputs(&self) -> &[Output] {
+        match self {
+            Entry::Evals(outputs) => outputs,
+            Entry::Main(output) => std::slice::from_ref(output),
+        }
+    }
+}
+
+/// its sections `definitions` and `evals` or `main`, a blank line between them
 impl<Builder> Pretty<Builder> for Module
 where
     Builder: DocBuilder,
@@ -39,10 +57,18 @@ where
             RcDoc::text("(* --- definitions --- *)").annotate_comment(),
             |doc, item| doc.append(Builder::hardline()).append(item),
         );
-        let main = self.main.iter().map(|output| output.pretty(b)).fold(
-            RcDoc::text("(* --- main --- *)").annotate_comment(),
-            |doc, item| doc.append(Builder::hardline()).append(item),
-        );
+        let section = match self.entry {
+            Entry::Evals(_) => "(* --- evals --- *)",
+            Entry::Main(_) => "(* --- main --- *)",
+        };
+        let main = self
+            .entry
+            .outputs()
+            .iter()
+            .map(|output| output.pretty(b))
+            .fold(RcDoc::text(section).annotate_comment(), |doc, item| {
+                doc.append(Builder::hardline()).append(item)
+            });
         definitions
             .append(Builder::hardline())
             .append(Builder::hardline())

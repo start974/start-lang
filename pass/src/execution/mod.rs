@@ -12,7 +12,7 @@ use ir::value::Values;
 /// `lir` → values: `lir.execute(&mut vm)`
 pub trait Executing {
     /// define every global of the module, in order, after the globals `vm`
-    /// keeps of the previous modules; then the values of `main`
+    /// keeps of the previous modules; then the values of its entry
     fn execute(&self, vm: &mut Vm) -> Values;
 }
 
@@ -21,7 +21,7 @@ impl Executing for lir::Module {
         for global in &self.globals {
             vm.define(global.id, &global.init);
         }
-        (self.main.iter())
+        (self.entry.outputs().iter())
             .map(|output| (output.id, vm.eval(&output.expr)))
             .collect()
     }

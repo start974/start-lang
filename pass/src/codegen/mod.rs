@@ -1,8 +1,8 @@
 //! `tir` → `lir`: the code to answer the `Eval`s of a module. Each defined
 //! expression becomes a global, named by its id, in the order of the ids
 //! (topological: the resolution);
-//! each `Eval` a value of `main`, in command order. Types and
-//! spans are dropped. No state: a global of a previous module (an input of
+//! the entry: the `main` of a file of code (not a global), else each `Eval`
+//! in command order. Types and spans are dropped. No state: a global of a previous module (an input of
 //! the TUI) is named by its id too. No error: `tir` has none.
 
 use ir::tir::Named as _;
@@ -25,19 +25,25 @@ impl Generating for tir::Module {
             .collect();
         // the order of the ids: topological (the resolution)
         let globals = (self.exprs().iter())
-            .filter(|def| defined.contains(&def.id()))
+            .filter(|def| defined.contains(&def.id()) && Some(def.id()) != self.main())
             .map(global)
             .collect();
-        let main = (self.commands().iter())
-            .filter_map(|cmd| match cmd {
-                tir::Command::Eval(id) => Some(lir::Output {
-                    id: *id,
-                    expr: expression(self[*id].body()),
-                }),
-                _ => None,
-            })
-            .collect();
-        lir::Module { globals, main }
+        let output = |id: lir::ExprId| lir::Output {
+            id,
+            expr: expression(self[id].body()),
+        };
+        let entry = match self.main() {
+            Some(id) => lir::Entry::Main(output(id)),
+            None => lir::Entry::Evals(
+                (self.commands().iter())
+                    .filter_map(|cmd| match cmd {
+                        tir::Command::Eval(id) => Some(output(*id)),
+                        _ => None,
+                    })
+                    .collect(),
+            ),
+        };
+        lir::Module { globals, entry }
     }
 }
 
