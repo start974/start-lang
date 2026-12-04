@@ -114,23 +114,6 @@ $ startlang run typing.scod
 ```
 $ startlang run parsing.scod
 ? 1
-[PAR-002] Error: Parsing error
-   ╭─[ parsing.scod:1:1 ]
-   │
- 1 │ def a := .
-   │ │ 
-   │ ╰─ unexpected end of input.
-   │ 
-   │ Help: write one of the expected tokens here, or start the next command
-   │ 
-   │ Note: 
-   │       Expected:
-   │                 - main
-   │                 - definition
-   │                 - EOI
-   │       Found:    EOI
-   │       Recovery: the command is left out
-───╯
 [LEX-002] Error: Unexpected character
    ╭─[ parsing.scod:1:10 ]
    │
@@ -144,6 +127,20 @@ $ startlang run parsing.scod
    │       Expected: TOKEN
    │       Found:    "."
    │       Recovery: the character is skipped
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ parsing.scod:1:12 ]
+   │
+ 1 │ def a := .
+   │            │ 
+   │            ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    EOI
+   │       Recovery: the command is left out
 ───╯
 
 ```
