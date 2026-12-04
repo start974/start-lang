@@ -6,7 +6,8 @@
 def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *)
   := (* comment 5 *) 3
-(* comment 6 *) #eval (* #eval var a *) a
+(* comment 6 *)
+#eval (* #eval var a *) a
 (* #eval last comment *)
 
 def b : u16 := (* many comment
@@ -15,10 +16,7 @@ def b : u16 := (* many comment
   end of many comment *)
   a
 (** doc type *)
-type (* comment 1 *)
-  N1 (* comment 2 *)
-  := (* comment 3 *) u16
+type (* comment 1 *) N1 (* comment 2 *) := (* comment 3 *) u16
 (* comment 4 *)
 
-#check (* type of a *)
-  a
+#check (* type of a *) a

@@ -17,9 +17,9 @@ fn trivia_set_and_taken_each_side() {
         (&[][..], &[comment.clone()][..])
     );
     // the leading set, the trailing kept
-    token.set_leading(vec![Trivia::BlankLines]);
+    token.set_leading(vec![Trivia::BlankLines(1)]);
     assert_eq!(token.trailing(), std::slice::from_ref(&comment));
-    assert_eq!(token.take_leading(), [Trivia::BlankLines]);
+    assert_eq!(token.take_leading(), [Trivia::BlankLines(1)]);
     assert_eq!(token.take_trailing(), [comment]);
     assert_eq!((token.leading(), token.trailing()), (&[][..], &[][..]));
 }
@@ -45,14 +45,17 @@ fn a_documentation_before_its_token() {
 #[test]
 fn trivia_changed_each_side() {
     let token = Token::builder(1, Span::new(0, 1))
-        .items([Trivia::BlankLines, Comment::from(" a ").into()])
+        .items([Trivia::BlankLines(1), Comment::from(" a ").into()])
         .trailing(vec![Comment::from(" b ").into()])
         .build();
     let upper = token.map_trivia(|item| match item {
         Trivia::Comment(c) => Comment(c.0.to_uppercase()).into(),
-        item @ (Trivia::DocComment(_) | Trivia::BlankLines) => item,
+        item @ (Trivia::DocComment(_) | Trivia::BlankLines(_)) => item,
     });
-    assert_eq!(upper.leading(), [Comment::from(" A ").into()]);
+    assert_eq!(
+        upper.leading(),
+        [Trivia::BlankLines(1), Comment::from(" A ").into()]
+    );
     assert_eq!(upper.trailing(), [Comment::from(" B ").into()]);
 }
 
@@ -73,11 +76,15 @@ fn value_changed_place_and_comments_kept() {
 
 #[test]
 fn blank_lines_are_no_comment() {
+    // kept as written: the builder drops nothing
     let token = Token::builder((), Span::default())
-        .item(Trivia::BlankLines)
-        .item(Trivia::BlankLines)
+        .item(Trivia::BlankLines(2))
+        .item(Trivia::BlankLines(1))
         .build();
-    assert_eq!(token.leading(), [Trivia::BlankLines]);
+    assert_eq!(
+        token.leading(),
+        [Trivia::BlankLines(2), Trivia::BlankLines(1)]
+    );
     assert!(!token.has_comment());
 }
 
@@ -171,7 +178,7 @@ fn a_stream_one_token_per_line_with_its_comments() {
         .trailing(vec![Comment::from(" t ").into()])
         .build();
     tokens[1] = Token::builder(TokenKind::Keyword(Keyword::Def), Span::new(1, 2))
-        .item(Trivia::BlankLines)
+        .item(Trivia::BlankLines(1))
         .build();
     let stream = TokenStream::new(SourceId::Unknown, FileKind::Code, tokens);
     assert_eq!(

@@ -96,7 +96,7 @@ fn module_documentation(leading: &[Trivia]) -> Option<sir::Documentation> {
         .iter()
         .position(|item| matches!(item, Trivia::DocComment(_)))?;
     match (&leading[first], leading.get(first + 1)) {
-        (Trivia::DocComment(doc), Some(Trivia::BlankLines)) => Some(super::read(doc)),
+        (Trivia::DocComment(doc), Some(Trivia::BlankLines(_))) => Some(super::read(doc)),
         _ => None,
     }
 }

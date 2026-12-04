@@ -17,7 +17,8 @@ pub use doc_comment::DocComment;
 pub enum Trivia {
     Comment(Comment),
     DocComment(DocComment),
-    BlankLines,
+    /// the number of blank lines written, at least one
+    BlankLines(usize),
 }
 
 impl From<Comment> for Trivia {
@@ -47,7 +48,7 @@ where
         match self {
             Trivia::Comment(comment) => comment.pretty(b),
             Trivia::DocComment(documentation) => documentation.pretty(b),
-            Trivia::BlankLines => Builder::nil(),
+            Trivia::BlankLines(_) => Builder::nil(),
         }
     }
 }

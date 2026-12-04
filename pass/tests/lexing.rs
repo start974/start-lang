@@ -58,9 +58,19 @@ fn documentation_separated_by_a_blank_line() {
         leading("(** module *)\n\n(** doc of a *)\ndef a := 1"),
         vec![
             DocComment::from(" module ").into(),
-            Trivia::BlankLines,
+            Trivia::BlankLines(1),
             DocComment::from(" doc of a ").into(),
         ]
+    );
+}
+
+#[test]
+fn blank_lines_as_written() {
+    assert_eq!(leading("\n\n\n\ndef a := 1"), vec![Trivia::BlankLines(3)]);
+    // alone before a comment too
+    assert_eq!(
+        leading("\n\n\n(* c *)\ndef a := 1"),
+        vec![Trivia::BlankLines(2), Comment::from(" c ").into()]
     );
 }
 
@@ -68,7 +78,7 @@ fn documentation_separated_by_a_blank_line() {
 fn blank_line_with_spaces() {
     assert_eq!(
         leading("(** module *)\n  \t\ndef a := 1"),
-        vec![DocComment::from(" module ").into(), Trivia::BlankLines]
+        vec![DocComment::from(" module ").into(), Trivia::BlankLines(1)]
     );
 }
 

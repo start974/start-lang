@@ -64,10 +64,15 @@ where
         + AnnotateDocumentation<'x, Builder::Annot>,
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
-        self.keyword
-            .pretty(b)
-            .append(Builder::softline())
-            .append(self.var.pretty(b).nest(2))
-            .group()
+        // the comments before the keyword are out of the group: the break after them is a line break
+        self.keyword.pretty_leading(b).append(
+            self.keyword
+                .value
+                .pretty(b)
+                .append(self.keyword.pretty_trailing(b))
+                .append(Builder::softline())
+                .append(self.var.pretty(b).nest(2))
+                .group(),
+        )
     }
 }

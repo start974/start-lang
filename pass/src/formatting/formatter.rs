@@ -87,7 +87,7 @@ impl Formatting for Command {
 impl Formatting for command::Main {
     fn format(self) -> Self {
         command::Main {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             def: Box::new(self.def.format()),
         }
     }
@@ -111,7 +111,7 @@ impl Formatting for definition::Main {
 impl Formatting for command::Definition {
     fn format(self) -> Self {
         command::Definition {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             def: Box::new(self.def.format()),
         }
     }
@@ -124,7 +124,7 @@ impl Formatting for command::Definition {
 impl Formatting for command::Type {
     fn format(self) -> Self {
         command::Type {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             def: Box::new(self.def.format()),
         }
     }
@@ -137,7 +137,7 @@ impl Formatting for command::Type {
 impl Formatting for command::Eval {
     fn format(self) -> Self {
         command::Eval {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             expr: Box::new(self.expr.format()),
         }
     }
@@ -150,7 +150,7 @@ impl Formatting for command::Eval {
 impl Formatting for command::Check {
     fn format(self) -> Self {
         command::Check {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             expr: Box::new(self.expr.format()),
         }
     }
@@ -163,7 +163,7 @@ impl Formatting for command::Check {
 impl Formatting for command::Help {
     fn format(self) -> Self {
         command::Help {
-            keyword: self.keyword.format(),
+            keyword: command_keyword(self.keyword),
             var: Box::new(self.var.format()),
         }
     }
@@ -300,14 +300,30 @@ impl Formatting for Literal {
 // Token
 // ===========================================================================
 
-/// the comments before and after formatted, then its value
+/// the comments before and after formatted, then its value; the blank lines
+/// are none before a comment
 impl<T> Formatting for Token<T>
 where
     T: Formatting,
 {
     fn format(self) -> Self {
-        self.map_trivia(Formatting::format).map(Formatting::format)
+        let mut token = self.map_trivia(Formatting::format).map(Formatting::format);
+        let mut leading = token.take_leading();
+        if leading.len() > 1 && matches!(leading.first(), Some(Trivia::BlankLines(_))) {
+            leading.remove(0);
+        }
+        token.set_leading(leading);
+        token
     }
+}
+
+/// the keyword of a command: as a token, its blank lines kept (as one) even
+/// before a comment, to separate the commands
+fn command_keyword<T>(token: Token<T>) -> Token<T>
+where
+    T: Formatting,
+{
+    token.map_trivia(Formatting::format).map(Formatting::format)
 }
 
 /// a value with nothing to format in it: a keyword, a symbol, a name
@@ -353,7 +369,7 @@ impl Formatting for Trivia {
                 let markdown = doc.lower().get();
                 DocComment::Markdown(documentation(markdown)).into()
             }
-            Trivia::BlankLines => Trivia::BlankLines,
+            Trivia::BlankLines(_) => Trivia::BlankLines(1),
         }
     }
 }

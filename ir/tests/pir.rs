@@ -88,7 +88,7 @@ fn type_t() -> Command {
 fn others() -> [Command; 3] {
     let eval: Command = command::Eval {
         keyword: Token::builder(command::eval::Keyword, Span::new(45, 50))
-            .item(Trivia::BlankLines)
+            .item(Trivia::BlankLines(1))
             .build(),
         expr: Box::new(Expression::Literal(tok(Literal::from('c'), 51, 54))),
     }
@@ -127,7 +127,8 @@ fn printed_back_with_its_comments() {
         PLAIN.string_of(&file()),
         "(** a doc *)\n\
          def a : u8 := (1_000 : T)\n\
-         (* T *) type T := bool\n\
+         (* T *)\n\
+         type T := bool\n\
          \n\
          #eval 'c'\n\
          #check true (* c *)\n\
@@ -249,7 +250,7 @@ fn code() -> ir::pir::file::Code {
 fn a_file_of_code_printed_back_with_its_main() {
     assert_eq!(
         PLAIN.string_of(&code()),
-        "def a : u8 := 1\n(* m *) main : u8 := 3"
+        "def a : u8 := 1\n(* m *)\nmain : u8 := 3"
     );
 }
 

@@ -114,7 +114,7 @@ impl<T> Token<T> {
     pub fn has_comment(&self) -> bool {
         self.leading()
             .iter()
-            .any(|item| !matches!(item, Trivia::BlankLines))
+            .any(|item| !matches!(item, Trivia::BlankLines(_)))
     }
 }
 
@@ -132,22 +132,9 @@ pub struct TokenBuilder<T> {
 }
 
 impl<T> TokenBuilder<T> {
-    /// add an item written before: blank lines once in a row, and a comment
-    /// drops the blank lines alone before it
+    /// add an item written before, as written
     pub fn item(mut self, item: Trivia) -> Self {
-        match item {
-            Trivia::BlankLines => {
-                if !matches!(self.leading.last(), Some(Trivia::BlankLines)) {
-                    self.leading.push(Trivia::BlankLines);
-                }
-            }
-            comment @ (Trivia::Comment(_) | Trivia::DocComment(_)) => {
-                if matches!(self.leading.as_slice(), [Trivia::BlankLines]) {
-                    self.leading.pop();
-                }
-                self.leading.push(comment);
-            }
-        }
+        self.leading.push(item);
         self
     }
 
@@ -255,6 +242,51 @@ impl Spanned for TokenStream {
 // Printing
 // ============================================================================
 
+impl<T> Token<T> {
+    /// the comments and blank lines before it, and the break that ends them
+    pub fn pretty_leading<Builder>(&self, b: &Builder) -> RcDoc<'_, Builder::Annot>
+    where
+        Builder: DocBuilder,
+        for<'x> RcDoc<'x, Builder::Annot>:
+            AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
+    {
+        let mut last_is_comment = false;
+        let mut doc = Builder::nil();
+        for item in self.leading() {
+            if last_is_comment {
+                doc = doc.append(Builder::hardline());
+            }
+            match item {
+                Trivia::BlankLines(count) => {
+                    last_is_comment = false;
+                    doc = (0..*count).fold(doc, |doc, _| doc.append(Builder::hardline()));
+                }
+                comment @ (Trivia::Comment(_) | Trivia::DocComment(_)) => {
+                    last_is_comment = true;
+                    doc = doc.append(comment.pretty(b));
+                }
+            };
+        }
+        doc.append(match self.leading().last() {
+            Some(Trivia::DocComment(_)) => Builder::hardline(),
+            Some(Trivia::Comment(_)) => Builder::line(),
+            _ => Builder::nil(),
+        })
+    }
+
+    /// the comments after it, each after a space
+    pub fn pretty_trailing<Builder>(&self, b: &Builder) -> RcDoc<'_, Builder::Annot>
+    where
+        Builder: DocBuilder,
+        for<'x> RcDoc<'x, Builder::Annot>:
+            AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
+    {
+        self.trailing().iter().fold(Builder::nil(), |doc, item| {
+            doc.append(Builder::space()).append(item.pretty(b))
+        })
+    }
+}
+
 /// the comments and blank lines before, the value, the comments after
 impl<T, Builder> Pretty<Builder> for Token<T>
 where
@@ -264,29 +296,9 @@ where
         AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
-        let mut last_is_comment = false;
-        let mut doc = Builder::nil();
-        for item in self.leading() {
-            if last_is_comment {
-                doc = doc.append(Builder::hardline());
-            }
-            doc = match item {
-                Trivia::BlankLines => doc.append(Builder::hardline()),
-                comment @ (Trivia::Comment(_) | Trivia::DocComment(_)) => {
-                    doc.append(comment.pretty(b))
-                }
-            };
-            last_is_comment = !matches!(item, Trivia::BlankLines);
-        }
-        doc.append(match self.leading().last() {
-            Some(Trivia::DocComment(_)) => Builder::hardline(),
-            Some(Trivia::Comment(_)) => Builder::line(),
-            _ => Builder::nil(),
-        })
-        .append(self.value.pretty(b))
-        .append(self.trailing().iter().fold(Builder::nil(), |doc, item| {
-            doc.append(Builder::space()).append(item.pretty(b))
-        }))
+        self.pretty_leading(b)
+            .append(self.value.pretty(b))
+            .append(self.pretty_trailing(b))
     }
 }
 
@@ -320,7 +332,7 @@ mod tests {
         let mut token = Token::builder((), Span::new(0, 1)).build();
         assert!(token.trivia.is_none());
         token.set_trailing(vec![Comment::from(" c ").into()]);
-        token.set_leading(vec![Trivia::BlankLines]);
+        token.set_leading(vec![Trivia::BlankLines(1)]);
         assert!(token.trivia.is_some());
         token.take_leading();
         assert!(token.trivia.is_some());

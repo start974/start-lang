@@ -25,5 +25,6 @@ type (* comment 1 *) N1 (* comment 2 *) :=
 (* comment 3 *) u16 (* comment 4*)
 
 
+(* a long comment that goes well past the width of eighty columns, written on a single line, to be kept as it is *)
 #check (* type of a *) a
 

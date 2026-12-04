@@ -10,7 +10,8 @@ $ startlang format --print bad_comment.snbx
 def (* comment1 *)
   a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *)
   := (* comment 5 *) 3
-(* comment 6 *) #eval (* #eval var a *) a
+(* comment 6 *)
+#eval (* #eval var a *) a
 (* #eval last comment *)
 def b : u16 := (* many comment
   bla bla bla
@@ -18,14 +19,13 @@ def b : u16 := (* many comment
   end of many comment *)
   
   a
+
 (** doc type *)
-type (* comment 1 *)
-  N1 (* comment 2 *)
-  := (* comment 3 *) u16
+type (* comment 1 *) N1 (* comment 2 *) := (* comment 3 *) u16
 (* comment 4 *)
 
-#check (* type of a *)
-  a
+(* a long comment that goes well past the width of eighty columns, written on a single line, to be kept as it is *)
+#check (* type of a *) a
 
 ```
 
@@ -47,34 +47,32 @@ $ startlang format --diff bad_comment.snbx
         6 + def (* comment1 *)
         7 +   a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *)
         8 +   := (* comment 5 *) 3
-        9 + (* comment 6 *) #eval (* #eval var a *) a
-       10 + (* #eval last comment *)
-       11 + def b : u16 := (* many comment
-  11   12 |   bla bla bla
-  12   13 |   bla bla bla blaaa
+        9 + (* comment 6 *)
+       10 + #eval (* #eval var a *) a
+       11 + (* #eval last comment *)
+       12 + def b : u16 := (* many comment
+  11   13 |   bla bla bla
+  12   14 |   bla bla bla blaaa
   13      - 
-  14   14 |   end of many comment *)
+  14   15 |   end of many comment *)
   15      - 
   16      - 
   17      - 
   18      - 
-       15 +   
-  19   16 |   a
-  20      - 
-  21   17 | (** doc type *)
+       16 +   
+  19   17 |   a
+  20   18 | 
+  21   19 | (** doc type *)
   22      - type (* comment 1 *) N1 (* comment 2 *) :=
   23      - 
   24      - 
   25      - (* comment 3 *) u16 (* comment 4*)
   26      - 
-  27      - 
-  28      - #check (* type of a *) a
-       18 + type (* comment 1 *)
-       19 +   N1 (* comment 2 *)
-       20 +   := (* comment 3 *) u16
+       20 + type (* comment 1 *) N1 (* comment 2 *) := (* comment 3 *) u16
        21 + (* comment 4 *)
-  29   22 | 
-       23 + #check (* type of a *)
-       24 +   a
+  27   22 | 
+  28   23 | (* a long comment that goes well past the width of eighty columns, written on a single line, to be kept as it is *)
+  29   24 | #check (* type of a *) a
+  30      - 
 
 ```

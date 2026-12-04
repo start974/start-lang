@@ -71,7 +71,7 @@ pub fn comment<'src>() -> impl Parser<'src, &'src str, Trivia, Err<ErrorChumsky<
 pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> + Sized {
     /// ```ebnf
     /// trivia(rule) := (BLANK_LINES | WS* COMMENT | WS* DOC)* WS* rule
-    /// BLANK_LINES := (INLINE_WS* NEWLINE){2,}
+    /// BLANK_LINES := (INLINE_WS* NEWLINE){2,}   (one blank line less than the newlines)
     /// ```
     fn with_trivia(self) -> impl Parser<'src, &'src str, Token<T>, Err<ErrorChumsky<'src>>> {
         // a line with only spaces or tabs is blank too
@@ -79,7 +79,8 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
             .then(newline())
             .repeated()
             .at_least(2)
-            .to(Trivia::BlankLines);
+            .count()
+            .map(|newlines| Trivia::BlankLines(newlines - 1));
         let comment = whitespace().ignore_then(comment());
 
         let trivia = (lines.or(comment)).repeated().collect::<Vec<Trivia>>();
