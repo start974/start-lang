@@ -20,7 +20,7 @@ fn height(lines: usize) -> u16 {
 
 /// width of the line numbers and their separator (`   1 │ `), and
 /// indentation of the sub-frames
-pub(super) const NUMBERS: u16 = 7;
+pub const NUMBERS: u16 = 7;
 
 /// styled text, owned: the text of a part
 pub(super) type Styled = Text<'static>;
@@ -74,7 +74,7 @@ impl Widget for SubFrame<'_> {
 
 /// a part of the frame of an input
 #[derive(Debug, PartialEq)]
-pub(super) enum Part {
+pub enum Part {
     /// lines of code, the first one being the line `first` (0-based)
     Code { first: usize, text: Styled },
     /// the summary of a command: in a green sub-frame
@@ -123,11 +123,11 @@ impl Widget for &Part {
 /// an input run: a frame with its source as name, its code and what it
 /// gave
 #[derive(Debug, PartialEq)]
-pub(super) struct Output {
+pub struct Output {
     /// the id of the input, a source of its own (`input_3`): its errors
     /// point inside it
-    pub(super) source: SourceId,
-    pub(super) parts: Vec<Part>,
+    pub source: SourceId,
+    pub parts: Vec<Part>,
 }
 
 impl Output {
@@ -151,7 +151,7 @@ impl Widget for &Output {
 }
 
 /// text with ANSI colors (theme, `ariadne`) as styled text
-pub(super) fn styled(ansi: &str) -> Styled {
+pub fn styled(ansi: &str) -> Styled {
     ansi.into_text()
         .unwrap_or_else(|_| Text::raw(ansi.to_string()))
 }

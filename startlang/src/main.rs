@@ -2,11 +2,7 @@ use clap::{ArgGroup, Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::exit;
 
-mod format;
-mod lsp;
-mod printer;
-mod run;
-mod tui;
+use startlang::{format, lsp, run, tui};
 
 #[derive(Parser)]
 #[command(version)]

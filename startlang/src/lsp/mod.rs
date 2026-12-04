@@ -1,10 +1,10 @@
 use tower_lsp::{LspService, Server};
 
 pub mod backend;
-mod diagnostics;
-mod document;
+pub mod diagnostics;
+pub mod document;
 mod error;
-mod position_memo;
+pub mod position_memo;
 
 pub use error::Error;
 

@@ -1,10 +1,10 @@
 //! `startlang tui`: the interactive session in a terminal UI.
 
-mod app;
-mod editor;
+pub mod app;
+pub mod editor;
 mod error;
-mod output;
-mod session;
+pub mod output;
+pub mod session;
 mod terminal;
 
 pub use error::Error;

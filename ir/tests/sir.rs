@@ -1,7 +1,7 @@
-//! `sir`: its documentation, its printing
+//! `sir`: its printing
 
 use ir::builtin::{Integer, Unsigned};
-use ir::documentation::{Block, Documentation, Inline};
+use ir::documentation::Documentation;
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::sir::definition;
 use ir::sir::printer::{PLAIN, Printer as _};
@@ -11,61 +11,6 @@ use ir::sir::{
 };
 use ir::token::Token;
 use num_bigint::BigUint;
-
-#[test]
-fn documentation_display() {
-    let doc = Documentation::from(vec![
-        "This is line 1.".to_string(),
-        "This is line 2.".to_string(),
-    ]);
-    let expected = "This is line 1.\nThis is line 2.\n";
-    assert_eq!(format!("{doc}"), expected);
-}
-
-#[test]
-fn empty_by_default() {
-    assert!(Documentation::default().is_empty());
-    assert!(Documentation::from(Vec::new()).is_empty());
-    assert!(!Documentation::from(vec!["a".to_string()]).is_empty());
-}
-
-#[test]
-fn written_back_as_markdown() {
-    let doc = Documentation::new(vec![
-        Block::Paragraph(vec![
-            Inline::Text("see ".into()),
-            Inline::Code("a".into()),
-            Inline::Text(", ".into()),
-            Inline::Emphasis(vec![Inline::Text("very".into())]),
-            Inline::Text(" ".into()),
-            Inline::Strong(vec![Inline::Text("much".into())]),
-            Inline::SoftBreak,
-            Inline::Link {
-                content: vec![Inline::Text("here".into())],
-                url: "https://example.com".into(),
-                title: None,
-            },
-        ]),
-        Block::Code {
-            lang: Some("startlang".into()),
-            text: "#eval a\n".into(),
-        },
-        Block::Raw("- a list".into()),
-    ]);
-    assert_eq!(
-        doc.lines(),
-        [
-            "see `a`, *very* **much**",
-            "[here](https://example.com)",
-            "",
-            "```startlang",
-            "#eval a",
-            "```",
-            "",
-            "- a list",
-        ]
-    );
-}
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {
     Node {
@@ -186,17 +131,6 @@ fn a_node_from_a_token_its_value_and_span() {
 }
 
 #[test]
-fn its_blocks_in_order() {
-    let blocks = vec![
-        Block::Raw("# t".into()),
-        Block::Paragraph(vec![Inline::HardBreak]),
-    ];
-    let doc = Documentation::new(blocks.clone());
-    assert_eq!(doc.blocks(), blocks);
-    assert_eq!(doc.to_string(), "# t\n\n\\\n\n");
-}
-
-#[test]
 fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
     use ir::builtin::Float;
     use ir::sir::Decimal;
@@ -220,39 +154,4 @@ fn a_decimal_is_its_value_and_its_suffix_not_its_text() {
         suffix: None,
     });
     assert_eq!(PLAIN.string_of(&whole), "1000.0");
-}
-
-#[test]
-fn documentation_empty_closed() {
-    assert_eq!(PLAIN.string_of(&Documentation::default()), "(***)");
-}
-
-#[test]
-fn documentation_each_line_on_a_line() {
-    let doc = Documentation::from(vec!["a".to_string(), "b".to_string()]);
-    assert_eq!(PLAIN.string_of(&doc), "(** a\nb *)");
-}
-
-#[test]
-fn text_escaped_when_written_back() {
-    let doc = Documentation::new(vec![Block::Paragraph(vec![Inline::Text(
-        r"a*b_c`d[e]<f\g".into(),
-    )])]);
-    assert_eq!(doc.lines(), [r"a\*b\_c\`d\[e\]\<f\\g"]);
-}
-
-#[test]
-fn code_and_link_escaped_when_written_back() {
-    let doc = Documentation::new(vec![Block::Paragraph(vec![
-        Inline::Code("a`b".into()),
-        Inline::Text(" ".into()),
-        Inline::Code("`c".into()),
-        Inline::Text(" ".into()),
-        Inline::Link {
-            content: vec![Inline::Text("x*y".into())],
-            url: "u(1)".into(),
-            title: None,
-        },
-    ])]);
-    assert_eq!(doc.lines(), [r"``a`b`` `` `c `` [x\*y](u\(1\))"]);
 }

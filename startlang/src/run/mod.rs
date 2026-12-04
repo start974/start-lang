@@ -51,26 +51,26 @@ pub fn run(path: &Path, debug: &[Debug]) -> i32 {
 /// every pass on the file `source`, whose text is `content`; `printer`
 /// prints its outputs, its errors and the IRs of the phases asked by
 /// `--debug`
-struct Compiler {
+pub struct Compiler {
     source: SourceId,
     kind: FileKind,
     content: String,
     printer: Printer,
-    debug_lexing: bool,
-    debug_parsing: bool,
-    debug_lowering: bool,
-    debug_resolution: bool,
-    debug_dependencies: bool,
-    debug_inference: bool,
-    debug_type_checking: bool,
-    debug_codegen: bool,
+    pub debug_lexing: bool,
+    pub debug_parsing: bool,
+    pub debug_lowering: bool,
+    pub debug_resolution: bool,
+    pub debug_dependencies: bool,
+    pub debug_inference: bool,
+    pub debug_type_checking: bool,
+    pub debug_codegen: bool,
 }
 
 impl Compiler {
     /// a compiler of the file at `path`, printing the IRs of the phases in
     /// `debug`; if its extension gives no kind or it cannot be read, its
     /// error is printed and the compiler has no text
-    fn new(path: &Path, debug: &[Debug]) -> Self {
+    pub fn new(path: &Path, debug: &[Debug]) -> Self {
         let source = SourceId::File(path.to_path_buf());
         let mut printer = Printer::new();
         // nothing read yet: the errors of the file have no place in it
@@ -109,7 +109,7 @@ impl Compiler {
 
     /// compile the file, then print its outputs or its errors, unless there
     /// is already an error
-    fn run(mut self) -> Self {
+    pub fn run(mut self) -> Self {
         if self.code() != 0 {
             return self;
         }
@@ -207,64 +207,12 @@ impl Compiler {
 
     /// exit code so far: the code of the only error, `1` for several, `0`
     /// for none
-    fn code(&self) -> i32 {
+    pub fn code(&self) -> i32 {
         self.printer.code()
     }
 
     /// whole text of the file
     fn content(&self) -> &str {
         &self.content
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// the phases `--debug` asked for, as set in the compiler of a file
-    fn phases(debug: &[Debug]) -> [bool; 8] {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cmd/run/phases.in/three.snbx");
-        let compiler = Compiler::new(&path, debug);
-        assert_eq!(compiler.code(), 0, "{} not read", path.display());
-        [
-            compiler.debug_lexing,
-            compiler.debug_parsing,
-            compiler.debug_lowering,
-            compiler.debug_resolution,
-            compiler.debug_dependencies,
-            compiler.debug_inference,
-            compiler.debug_type_checking,
-            compiler.debug_codegen,
-        ]
-    }
-
-    #[test]
-    fn compiler_debugs_the_phases_asked() {
-        assert_eq!(phases(&[]), [false; 8]);
-        assert_eq!(
-            phases(&[
-                Debug::Lexing,
-                Debug::Dependencies,
-                Debug::Inference,
-                Debug::TypeChecking
-            ]),
-            [true, false, false, false, true, true, true, false]
-        );
-    }
-
-    #[test]
-    fn no_run_without_a_kind() {
-        for path in ["a.st", "a.txt", "a"] {
-            let code = Compiler::new(Path::new(path), &[]).run().code();
-            assert_eq!(code, 3, "{path}");
-        }
-    }
-
-    #[test]
-    fn no_run_without_the_file() {
-        let code = Compiler::new(Path::new("missing.snbx"), &[Debug::Lexing])
-            .run()
-            .code();
-        assert_ne!(code, 0);
     }
 }

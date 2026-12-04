@@ -45,6 +45,12 @@ pub struct Printer {
     sources: Sources,
 }
 
+impl Default for Printer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Printer {
     pub fn new() -> Self {
         Self {
