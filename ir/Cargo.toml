@@ -12,3 +12,4 @@ location = { path = "../location" }
 num-bigint = "0.5.1"
 
 pretty = "0.12.5"
+pulldown-cmark = { version = "0.13.6", default-features = false }

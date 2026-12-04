@@ -13,6 +13,5 @@ location = { path = "../location" }
 pretty = "0.12.5"
 
 chumsky = "0.14.2"
-pulldown-cmark = { version = "0.13.6", default-features = false }
 num-bigint = "0.5.1"
 bigdecimal = "0.4.11"

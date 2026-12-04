@@ -1,7 +1,7 @@
 //! `Token`: its trivia, its printing
 
+use ir::documentation::Documentation;
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
-use ir::sir::Documentation;
 use ir::token::printer::{PLAIN, Printer as _};
 use ir::token::{
     Comment, DocComment, Keyword, Number, Symbol, Token, TokenKind, TokenStream, Trivia,

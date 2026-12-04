@@ -15,10 +15,10 @@ pub mod module;
 pub mod printer;
 pub mod ty;
 
+pub use crate::documentation::Documentation;
 pub use crate::kir::{
     Documented, ExprId, ModuleId, Name, NameKind, Named, NamedStore, Names, Node, Scope, TypeId,
 };
-pub use crate::sir::Documentation;
 pub use command::Command;
 pub use expression::Expression;
 pub use expression::definition::ExprDef;

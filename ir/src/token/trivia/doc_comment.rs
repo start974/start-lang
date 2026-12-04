@@ -1,5 +1,5 @@
+use crate::documentation::Documentation;
 use crate::printer::{AnnotateDocumentation, DocBuilder, Pretty};
-use crate::sir::Documentation;
 use pretty::RcDoc;
 
 // ============================================================================

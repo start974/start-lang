@@ -2,7 +2,7 @@
 //!
 //! - one node per construct: keyword variants merged, parentheses dropped
 //!   (the span of the expression keeps them), comments and trivia dropped;
-//! - the documentation read as markdown (`markdown`): of a definition, the
+//! - the documentation read as markdown (`ir::documentation`): of a definition, the
 //!   `(** … *)` written just before its keyword; of the module, the first `(** … *)` of the file
 //!   followed by a blank line;
 //! - a use is its name and its span (`resolution` resolves it).
@@ -16,7 +16,6 @@
 
 mod error;
 mod lowerer;
-mod markdown;
 
 pub use error::{DecimalOutOfRange, Error, OutOfRange};
 
@@ -38,14 +37,9 @@ impl Lowering for DocComment {
     type Output = sir::Documentation;
 
     fn lower(&self) -> Partial<Self::Output, Error> {
-        Partial::ok(read(self))
-    }
-}
-
-/// the markdown of `doc`
-fn read(doc: &DocComment) -> sir::Documentation {
-    match doc {
-        DocComment::Raw(text) => markdown::documentation(text),
-        DocComment::Markdown(md) => md.clone(),
+        Partial::ok(match self {
+            DocComment::Raw(text) => sir::Documentation::read(text),
+            DocComment::Markdown(md) => md.clone(),
+        })
     }
 }

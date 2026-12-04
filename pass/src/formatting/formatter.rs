@@ -381,16 +381,38 @@ impl Formatting for Trivia {
 /// `doc` with each block of startlang (no tag, or `startlang`) formatted,
 /// without its tag
 fn documentation(doc: Documentation) -> Documentation {
-    let blocks = doc.blocks().iter().cloned().map(|block| match block {
-        Block::Code { lang, text } if lang.as_deref().is_none_or(|l| l == "startlang") => {
-            Block::Code {
-                lang: None,
-                text: code(&text).unwrap_or(text),
+    Documentation::new(blocks(doc.blocks().to_vec()))
+}
+
+/// `blocks`, the blocks of startlang inside a quote or a list too formatted
+fn blocks(blocks: Vec<Block>) -> Vec<Block> {
+    blocks
+        .into_iter()
+        .map(|block| match block {
+            Block::Code { lang, text } if lang.as_deref().is_none_or(|l| l == "startlang") => {
+                Block::Code {
+                    lang: None,
+                    text: code(&text).unwrap_or(text),
+                }
             }
-        }
-        block @ (Block::Paragraph(_) | Block::Code { .. } | Block::Raw(_)) => block,
-    });
-    Documentation::new(blocks.collect())
+            Block::Quote(inner) => Block::Quote(self::blocks(inner)),
+            Block::List {
+                start,
+                items,
+                loose,
+            } => Block::List {
+                start,
+                items: items.into_iter().map(self::blocks).collect(),
+                loose,
+            },
+            block @ (Block::Paragraph(_)
+            | Block::Heading { .. }
+            | Block::Rule
+            | Block::Code { .. }
+            | Block::Html(_)
+            | Block::Raw(_)) => block,
+        })
+        .collect()
 }
 
 /// `text`, a sandbox, formatted; `None` if it has an error: kept as written

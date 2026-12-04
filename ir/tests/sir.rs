@@ -1,9 +1,9 @@
 //! `sir`: its documentation, its printing
 
 use ir::builtin::{Integer, Unsigned};
+use ir::documentation::{Block, Documentation, Inline};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::sir::definition;
-use ir::sir::documentation::{Block, Documentation, Inline};
 use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
@@ -43,6 +43,7 @@ fn written_back_as_markdown() {
             Inline::Link {
                 content: vec![Inline::Text("here".into())],
                 url: "https://example.com".into(),
+                title: None,
             },
         ]),
         Block::Code {
@@ -230,4 +231,28 @@ fn documentation_empty_closed() {
 fn documentation_each_line_on_a_line() {
     let doc = Documentation::from(vec!["a".to_string(), "b".to_string()]);
     assert_eq!(PLAIN.string_of(&doc), "(** a\nb *)");
+}
+
+#[test]
+fn text_escaped_when_written_back() {
+    let doc = Documentation::new(vec![Block::Paragraph(vec![Inline::Text(
+        r"a*b_c`d[e]<f\g".into(),
+    )])]);
+    assert_eq!(doc.lines(), [r"a\*b\_c\`d\[e\]\<f\\g"]);
+}
+
+#[test]
+fn code_and_link_escaped_when_written_back() {
+    let doc = Documentation::new(vec![Block::Paragraph(vec![
+        Inline::Code("a`b".into()),
+        Inline::Text(" ".into()),
+        Inline::Code("`c".into()),
+        Inline::Text(" ".into()),
+        Inline::Link {
+            content: vec![Inline::Text("x*y".into())],
+            url: "u(1)".into(),
+            title: None,
+        },
+    ])]);
+    assert_eq!(doc.lines(), [r"``a`b`` `` `c `` [x\*y](u\(1\))"]);
 }

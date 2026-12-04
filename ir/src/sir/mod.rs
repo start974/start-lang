@@ -9,15 +9,14 @@
 //! API of `sir`, for code built without a source; unstable until v1.0.
 
 pub mod definition;
-pub mod documentation;
 pub mod expression;
 pub mod file;
 mod node;
 pub mod printer;
 pub mod ty;
 
+pub use crate::documentation::{Block, Documentation, Inline};
 pub use definition::Definition;
-pub use documentation::{Block, Documentation, Inline};
 pub use expression::Expression;
 pub use expression::literal::{Decimal, Literal, Number, Numeral};
 pub use expression::pattern::Pattern;

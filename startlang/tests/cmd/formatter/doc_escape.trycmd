@@ -1,0 +1,11 @@
+# The escapes of a documentation: written back, in the text, the code and the link
+
+trycmd shows every `\` of the output as `/`: the input has `a\*b`, `\\`, …
+
+```
+$ startlang format --print doc_escape.snbx
+(** a/*b, snake/_case, /`tick/`, /[x/] and a // *)
+def a := 1
+(** ``a`b`` and [x/*y](u/(1/)) *)
+def b := 2
+```
