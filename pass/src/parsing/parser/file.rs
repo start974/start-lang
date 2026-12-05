@@ -1,4 +1,8 @@
-use super::command::{definition, main, query, starts_command};
+//! The parsing of a file: the end of input, a file of code and a sandbox.
+
+use super::definition::{definition, kw_def, kw_type};
+use super::main::{kw_main, main};
+use super::query::{kw_eval, kw_help, kw_typeof, query};
 use super::{Parse, Tokens};
 use chumsky::prelude::*;
 use ir::location::SourceId;
@@ -95,4 +99,23 @@ where
         }
         .into()
     })
+}
+
+// ===========================================================================
+// Starts a command
+// ===========================================================================
+
+/// the keyword that starts a command, of a sandbox or of a file of code
+pub fn starts_command<'tokens, I>() -> impl Parse<'tokens, I, ()>
+where
+    I: Tokens<'tokens>,
+{
+    choice((
+        kw_def().ignored(),
+        kw_main().ignored(),
+        kw_type().ignored(),
+        kw_eval().ignored(),
+        kw_typeof().ignored(),
+        kw_help().ignored(),
+    ))
 }

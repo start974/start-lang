@@ -1,3 +1,5 @@
+//! The parsing of the expressions: a variable, a literal, a parenthesis, and its `:` type.
+
 use super::literal::literal;
 use super::ty::ty;
 use super::{Parse, Tokens, symbol, variable};
@@ -100,34 +102,4 @@ where
         expression1(expr0).boxed()
     })
     .labelled("expression")
-}
-
-/// parse expression definition
-/// ```ebnf
-/// expression_definition := expression_variable (":" type)? ":=" expression
-/// ```
-pub fn expression_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::ExpressionDefinition>
-where
-    I: Tokens<'tokens>,
-{
-    use pir::ExpressionDefinition;
-    use pir::definition::TypedBy;
-
-    let typed_by = {
-        let colon = symbol(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
-        colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
-    };
-    let eq_def = symbol(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
-    pattern()
-        .then(typed_by.or_not())
-        .then(eq_def)
-        .then(expression())
-        .map(
-            |(((pattern, typed_by), eq_def), body)| ExpressionDefinition {
-                pattern,
-                typed_by,
-                eq_def,
-                body,
-            },
-        )
 }

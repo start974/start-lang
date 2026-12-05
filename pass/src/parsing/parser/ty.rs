@@ -1,7 +1,9 @@
-use super::{Parse, Tokens, symbol, variable};
+//! The parsing of the types: a builtin type or a type variable.
+
+use super::{Parse, Tokens, variable};
 use chumsky::prelude::*;
 use ir::pir;
-use ir::token::{Keyword, Symbol, Token, TokenKind};
+use ir::token::{Keyword, Token, TokenKind};
 
 // ===========================================================================
 // Type
@@ -79,19 +81,4 @@ where
     let var = ty_var().map(pir::Type::Variable);
 
     choice((builtin, var)).labelled("type")
-}
-
-/// parse type definition
-/// ```ebnf
-/// type_definition := type_variable ":=" type
-/// ```
-pub fn type_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::TypeDefinition>
-where
-    I: Tokens<'tokens>,
-{
-    let eq_def = symbol(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
-    ty_var()
-        .then(eq_def)
-        .then(ty())
-        .map(|((name, eq_def), ty)| pir::TypeDefinition { name, eq_def, ty })
 }

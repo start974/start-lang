@@ -6,6 +6,10 @@ use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::token::TokenKind;
 
+// ===========================================================================
+// Error
+// ===========================================================================
+
 /// an error of the parsing: a token that does not fit the grammar (301), or
 /// the end of input
 #[derive(Debug, Clone)]
@@ -32,6 +36,10 @@ impl Error {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for Error {
     fn span(&self) -> Span {
@@ -83,6 +91,10 @@ impl Diagnostic for Error {
         Message::text("write one of the expected tokens here, or start the next command")
     }
 }
+
+// ===========================================================================
+// Found
+// ===========================================================================
 
 /// the token found, as in the grammar: `IDENTIFIER "x"`, `":="`, `"#eval"`, `EOI`
 fn found(found: Option<&TokenKind>) -> Message {

@@ -1,3 +1,5 @@
+//! The parsing of the literals: a boolean, a number, a decimal number, a character.
+
 use super::{Parse, Tokens};
 use chumsky::prelude::*;
 use ir::pir;

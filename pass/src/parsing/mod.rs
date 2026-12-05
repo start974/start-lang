@@ -14,6 +14,10 @@ use parser::{file_code, file_sandbox};
 
 type ErrorChumsky<'tokens> = chumsky::error::Rich<'tokens, &'tokens Token<TokenKind>>;
 
+// ===========================================================================
+// Parsing
+// ===========================================================================
+
 /// tokens → `pir::File`: `tokens.parse()`
 pub trait Parsing {
     /// parse the whole token stream: its commands, in a file of its source,

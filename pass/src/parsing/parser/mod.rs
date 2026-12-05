@@ -1,10 +1,12 @@
 //! The parser: the tokens of a file to its `pir`, one module per part of the
 //! grammar.
 
-mod command;
+mod definition;
 mod expression;
 mod file;
 mod literal;
+mod main;
+mod query;
 mod ty;
 
 use chumsky::input::ValueInput;
@@ -12,6 +14,10 @@ use chumsky::prelude::*;
 use ir::token::{Keyword, Symbol, Token, TokenKind};
 
 pub use file::{file_code, file_sandbox};
+
+// ===========================================================================
+// Parse
+// ===========================================================================
 
 /// parser state of chumsky: errors are `Rich` errors on tokens
 pub type Extra<'a> = chumsky::extra::Err<chumsky::error::Rich<'a, &'a Token<TokenKind>>>;
