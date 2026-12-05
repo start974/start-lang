@@ -1,11 +1,16 @@
-//! A file that cannot be read (101).
+//! A file that cannot be read (2).
 
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use std::path::{Path, PathBuf};
 
-/// a file that cannot be read (101): at no place of a source, its header and its help only
+// ============================================================================
+// Read File
+// ============================================================================
+
+/// a file that cannot be read (2): at no place of a source, its
+/// header and its help only
 #[derive(Debug, Clone)]
 pub struct ReadFile(PathBuf);
 
@@ -15,6 +20,10 @@ impl ReadFile {
         Self(path.to_path_buf())
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for ReadFile {
     fn span(&self) -> Span {

@@ -1,11 +1,16 @@
-//! A file whose extension gives no kind (102).
+//! A file whose extension gives no kind (3).
 
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use std::path::{Path, PathBuf};
 
-/// a file whose extension gives no kind (102): at no place of a source, its header and its help only
+// ============================================================================
+// Unknown Extension
+// ============================================================================
+
+/// a file whose extension gives no kind (3): at no place of a source, its
+/// header and its help only
 #[derive(Debug, Clone)]
 pub struct UnknownExtension(PathBuf);
 
@@ -15,6 +20,10 @@ impl UnknownExtension {
         Self(path.to_path_buf())
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for UnknownExtension {
     fn span(&self) -> Span {

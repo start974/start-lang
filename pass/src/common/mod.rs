@@ -11,10 +11,18 @@ pub use error::{Error, ReadFile, UnknownExtension};
 use ir::location::{FileKind, SourceId};
 use std::path::Path;
 
+// ============================================================================
+// Kind
+// ============================================================================
+
 /// the kind of the file at `path`, from its extension; else `UnknownExtension`
 pub fn kind_of(path: &Path) -> Result<FileKind, UnknownExtension> {
     FileKind::of(&SourceId::File(path.to_path_buf())).ok_or_else(|| UnknownExtension::new(path))
 }
+
+// ============================================================================
+// Read
+// ============================================================================
 
 /// the kind and the text of the file at `path`: not read without a kind
 /// (`UnknownExtension`), then `ReadFile` if it cannot be read

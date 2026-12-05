@@ -1,4 +1,5 @@
-//! The errors of `common`: reading a file (2), its extension (3); one module per kind, each a `Diagnostic` at no place of a source.
+//! The errors of `common`: reading a file (2), its extension (3); one module
+//! per kind, each a `Diagnostic` at no place of a source.
 
 mod read_file;
 mod unknown_extension;
@@ -10,6 +11,10 @@ use diagnostic::{Diagnostic, Message};
 use location::Spanned;
 use std::path::Path;
 
+// ============================================================================
+// Tag
+// ============================================================================
+
 /// the tag of the errors of this pass
 const TAG: &str = "COM";
 
@@ -20,6 +25,10 @@ fn about(text: &str, path: &Path) -> Message {
         .with_text(".")
 }
 
+// ============================================================================
+// Error
+// ============================================================================
+
 /// an error every tool can give: each kind a `Diagnostic` of its own, the
 /// variant at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
@@ -29,6 +38,10 @@ pub enum Error {
     /// the extension of a file gives no kind (3)
     UnknownExtension(UnknownExtension),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<ReadFile> for Error {
     fn from(err: ReadFile) -> Self {
