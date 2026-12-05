@@ -1,3 +1,5 @@
+//! A module of `lir`: its globals and its entry.
+
 use crate::lir::printer::Pretty;
 use crate::lir::{Global, Output};
 use crate::printer::{
@@ -19,6 +21,10 @@ pub struct Module {
     pub entry: Entry,
 }
 
+// ============================================================================
+// Entry
+// ============================================================================
+
 /// what a module gives back: the values of the `Eval`s of a sandbox, in the
 /// order of the commands; or the value of the `main` of a file of code, not
 /// a global
@@ -37,6 +43,10 @@ impl Entry {
         }
     }
 }
+
+// ============================================================================
+// Printing
+// ============================================================================
 
 /// its sections `definitions` and `evals` or `main`, a blank line between them
 impl<Builder> Pretty<Builder> for Module

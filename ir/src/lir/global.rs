@@ -1,3 +1,5 @@
+//! A global: a definition of a module, named by the id of its definition in `tir`.
+
 use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Expression};
 use crate::printer::{

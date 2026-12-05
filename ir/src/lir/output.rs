@@ -1,3 +1,5 @@
+//! An output: a value an entry gives back, and the expression that makes it.
+
 use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Expression};
 use crate::printer::{

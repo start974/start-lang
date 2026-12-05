@@ -1,3 +1,5 @@
+//! The expressions of `lir`: a literal or a use of a global.
+
 use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Literal};
 use crate::printer::{
