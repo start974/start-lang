@@ -15,6 +15,10 @@ use std::collections::HashMap;
 
 pub use help::{ExprHelp, HelpType, TypeHelp};
 
+// ============================================================================
+// Value
+// ============================================================================
+
 /// a value; a floating-point number has no `Eq` (`NaN`): nor has a value
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -36,6 +40,10 @@ pub enum Value {
     Char(char),
 }
 
+// ============================================================================
+// Values
+// ============================================================================
+
 /// the values of the `main` of a module: the value of each `Eval`, by its id
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Values(HashMap<ExprId, Value>);
@@ -53,6 +61,11 @@ impl FromIterator<(ExprId, Value)> for Values {
     }
 }
 
+// ============================================================================
+// Conversion
+// ============================================================================
+
+/// the value of a literal of `lir`
 impl From<&lir::Literal> for Value {
     fn from(c: &lir::Literal) -> Self {
         match c {

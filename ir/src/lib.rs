@@ -9,9 +9,10 @@
 //! - `lir`: low IR, backend-independent code (built by `codegen`, run by `vm`);
 //! - `value`: what the `vm` gives back, a value per `Eval`.
 //!
-//! Shared by every IR: `documentation` (the markdown of a `(** … *)`), `builtin` (the types known by the compiler, and the
-//! numbers stored in their smallest type) and
-//! `printer` (`Pretty`, `Printer`), re-exported by each IR that uses them.
+//! Shared by every IR: `documentation` (the markdown of a `(** … *)`),
+//! `builtin` (the types known by the compiler, and the numbers stored in their
+//! smallest type) and `printer` (`Pretty`, `Printer`), re-exported by each IR
+//! that uses them.
 //!
 //! See `doc/design/pipeline.md`.
 
