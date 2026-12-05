@@ -6,8 +6,16 @@ use location::{Span, Spanned};
 use pass::{common, inference, lexing, lowering, parsing, resolution, type_checking};
 use std::path::{Path, PathBuf};
 
+// ============================================================================
+// Tag
+// ============================================================================
+
 /// the tag of the errors of this tool
 const TAG: &str = "RUN";
+
+// ============================================================================
+// Missing main
+// ============================================================================
 
 /// a file of code run without a `main` (RUN-002): at no place of a source,
 /// its header and its help only
@@ -20,6 +28,10 @@ impl MissingMain {
         Self(path.to_path_buf())
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for MissingMain {
     fn span(&self) -> Span {
@@ -52,13 +64,17 @@ impl Diagnostic for MissingMain {
     }
 }
 
+// ============================================================================
+// Error
+// ============================================================================
+
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
 pub enum Error {
     /// a file of code without a `main` (2)
     MissingMain(MissingMain),
-    /// reading the file (101, 102)
+    /// reading the file (2, 3)
     Common(common::Error),
     Lexing(lexing::Error),
     Parsing(parsing::Error),
@@ -67,6 +83,10 @@ pub enum Error {
     Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<MissingMain> for Error {
     fn from(err: MissingMain) -> Self {
