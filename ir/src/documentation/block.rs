@@ -1,3 +1,5 @@
+//! A block of markdown: a paragraph, a heading, a quote, a list, a code block…
+
 use super::Inline;
 
 // ============================================================================

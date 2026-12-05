@@ -1,3 +1,5 @@
+//! A piece of markdown inside a block: text, code, emphasis, a link, an image…
+
 use std::fmt::{Formatter, Result, Write as _};
 
 // ============================================================================
