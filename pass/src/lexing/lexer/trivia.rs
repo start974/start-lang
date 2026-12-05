@@ -18,7 +18,7 @@ pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>
     /// ```
     fn with_trivia(self) -> impl Lex<'src, Token<T>> {
         let rule_loc =
-            self.map_with(move |value, e| (value, crate::utils::chumsky_span::span(e.span())));
+            self.map_with(move |value, e| (value, crate::common::chumsky_span::span(e.span())));
 
         leading()
             .then_ignore(whitespace())

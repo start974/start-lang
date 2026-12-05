@@ -1,10 +1,14 @@
-//! What every tool can fail on, before and after the passes: reading a file
-//! (COM-002), its extension (COM-003). Not a pass: it has no input
-//! and no output, only these functions and their errors, each at no place of
-//! a source, so a tool holds them in its own error, as it holds those of the
-//! passes.
+//! What the tools and the passes share. Public: what every tool can fail on,
+//! before and after the passes, reading a file (COM-002) and its extension
+//! (COM-003). Not a pass: it has no input and no output, only these functions
+//! and their errors, each at no place of a source, so a tool holds them in its
+//! own error, as it holds those of the passes. Private to the passes: the
+//! spans of `chumsky` (`chumsky_span`), the names of the grammar in the errors
+//! (`grammar`).
 
+pub(crate) mod chumsky_span;
 mod error;
+pub(crate) mod grammar;
 
 pub use error::{Error, ReadFile, UnknownExtension};
 

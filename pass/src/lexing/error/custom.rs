@@ -196,7 +196,7 @@ impl CustomError {
     pub(super) fn of(err: &ErrorChumsky<'_>, message: &str, source: &str) -> Self {
         CustomError {
             custom: Custom::of(message),
-            span: crate::utils::chumsky_span::span(*err.span()),
+            span: crate::common::chumsky_span::span(*err.span()),
             text: source[err.span().start..err.span().end].to_string(),
         }
     }
