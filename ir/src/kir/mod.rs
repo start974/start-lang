@@ -9,10 +9,13 @@
 
 pub mod command;
 pub mod dependencies;
+mod documented;
 pub mod expression;
 pub mod module;
 pub mod name;
+mod named;
 pub mod printer;
+mod scope;
 mod state;
 pub mod ty;
 
@@ -20,79 +23,15 @@ pub use crate::documentation::Documentation;
 pub use crate::sir::Node;
 pub use command::{Command, CommandKind};
 pub use dependencies::Dependencies;
+pub use documented::{Documented, DocumentedStore};
 pub use expression::Expression;
 pub use expression::definition::{ExprDef, ExprId, ExprStore};
 pub use expression::literal::Literal;
 pub use module::{Module, ModuleId};
 pub use name::{Name, NameKind};
+pub use named::{Named, NamedStore, Names, reference};
+pub use scope::{DefId, Scope};
 use state::State;
 pub use ty::Type;
 pub use ty::definition::TypeStore;
 pub use ty::definition::{TypeDef, TypeId};
-
-/// a definition of either kind: a vertex of the dependency graph of its
-/// module (`Module::deps`)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DefId {
-    Expr(ExprId),
-    Type(TypeId),
-}
-
-/// the definitions visible where a use is built, of any kind of id
-/// (`ExprId`, `TypeId`): a use is only made of an id of its scope. An
-/// id outside it is a bug of the caller (ids are made by `kir` only), so the
-/// constructors of the uses panic on it
-pub trait Scope<Id> {
-    /// whether `id` is a definition of the scope
-    fn has(&self, id: Id) -> bool;
-}
-
-/// an item with a documentation (a module, a definition), empty by default
-pub trait Documented {
-    /// its documentation, empty when there is none
-    fn doc(&self) -> &Documentation;
-
-    /// documented by `doc`, replacing its documentation
-    fn set_doc(&mut self, doc: Documentation);
-
-    /// documented by `doc`, replacing its documentation
-    fn with_doc(mut self, doc: Documentation) -> Self
-    where
-        Self: Sized,
-    {
-        self.set_doc(doc);
-        self
-    }
-}
-
-/// a store whose items, of any kind of id (`ModuleId`, `ExprId`, `TypeId`), are documented by their id
-pub trait DocumentedStore<Id> {
-    /// the item `id` documented by `doc`, replacing its documentation
-    fn set_doc_of(&mut self, id: Id, doc: Documentation);
-}
-
-/// an item with a name (a module, a definition)
-pub trait Named {
-    /// its name
-    fn name(&self) -> &str;
-}
-
-/// a store whose items, of any kind of id, are named by their id
-pub trait NamedStore<Id> {
-    /// the name of the item `id`
-    fn name_of(&self, id: Id) -> &str;
-}
-
-/// the names of the definitions of either kind, to print the uses
-pub trait Names: NamedStore<ExprId> + NamedStore<TypeId> {}
-
-impl<T> Names for T where T: NamedStore<ExprId> + NamedStore<TypeId> + ?Sized {}
-
-/// a use of the definition `id`: `name@id`
-pub fn reference<N, Id>(names: &N, id: Id) -> String
-where
-    N: NamedStore<Id> + ?Sized,
-    Id: Copy + std::fmt::Display,
-{
-    format!("{}@{id}", names.name_of(id))
-}

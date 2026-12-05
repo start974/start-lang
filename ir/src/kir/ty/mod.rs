@@ -1,3 +1,5 @@
+//! The types of `kir`: a builtin type or a use of a type definition.
+
 use crate::kir::printer::Pretty;
 use crate::kir::{Names, Node, Scope, TypeId, reference};
 use crate::location::{Span, Spanned};

@@ -1,3 +1,9 @@
+//! Where a definition is: declared, then defined once.
+
+// ============================================================================
+// State
+// ============================================================================
+
 /// where a definition is: declared, then defined (by `T`, its body or its
 /// type), once
 #[derive(Debug, Clone, PartialEq, Eq)]

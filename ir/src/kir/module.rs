@@ -1,3 +1,5 @@
+//! A module: the definitions and the commands of a file, resolved.
+
 use crate::kir::printer::{Pretty, doc_of};
 use crate::kir::{
     Command, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,

@@ -1,5 +1,11 @@
+//! The name of a definition: written in the source, or fresh.
+
 use crate::kir::Node;
 use crate::location::{Span, Spanned, SpannedSet};
+
+// ============================================================================
+// Name
+// ============================================================================
 
 /// kind of a name: written in the source, or fresh, made by the resolution
 /// for an expression without name (the one of an `Eval`, a `TypeOf`; never

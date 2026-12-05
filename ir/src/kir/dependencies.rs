@@ -5,6 +5,10 @@ use crate::kir::{DefId, Module, reference};
 use crate::printer::DocBuilder;
 use pretty::RcDoc;
 
+// ============================================================================
+// Dependencies
+// ============================================================================
+
 /// the dependency graph of a module, in dot: each definition (an expression
 /// in blue, a type in green), then an edge from each one to each definition
 /// of the module it uses (`Module::deps`)
@@ -20,6 +24,10 @@ impl Dependencies<'_> {
         }
     }
 }
+
+// ============================================================================
+// Printing
+// ============================================================================
 
 /// plain text, without annotation: dot reads it
 impl<Builder, Aux> Pretty<Builder, Aux> for Dependencies<'_>

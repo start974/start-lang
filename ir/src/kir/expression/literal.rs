@@ -1,3 +1,5 @@
+//! The literals: a boolean, a character, a number, a number with a point.
+
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
 use crate::kir::printer::Pretty;
 use crate::printer::{

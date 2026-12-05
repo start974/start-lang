@@ -1,3 +1,5 @@
+//! The definition of a type: its identifier, its definition and the store of them.
+
 use crate::kir::printer::{Pretty, doc_of};
 use crate::kir::{Documentation, Documented, ModuleId, Name, Named, Names, State, Type, reference};
 use crate::location::{Span, Spanned};

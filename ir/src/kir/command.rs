@@ -1,3 +1,5 @@
+//! The commands of a module, as written in the source: what they check, evaluate or ask.
+
 use crate::kir::printer::Pretty;
 use crate::kir::{ExprId, Names, Node, Scope, TypeId, reference};
 use crate::printer::{

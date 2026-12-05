@@ -1,3 +1,5 @@
+//! The expressions of `kir`: a literal or a use of a definition.
+
 use crate::kir::printer::Pretty;
 use crate::kir::{ExprId, Literal, Names, Node, Scope, Type, reference};
 use crate::location::{Span, Spanned};
