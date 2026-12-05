@@ -4,7 +4,8 @@
 
 use super::{Error, backend::Backend, document::Document, position_memo::PositionMemo};
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
-use ir::location::{SourceId, Span, Spanned as _};
+use ir::kir;
+use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::tir::printer::{PLAIN as IR_PLAIN, Plain as IrPlain, Pretty, Printer as _};
 use ir::tir::{self, Typed as _};
 use ir::value::{ExprHelp, TypeHelp};
@@ -18,80 +19,93 @@ use pass::parsing::Parsing as _;
 use pass::resolution::{self, Resolving as _};
 use pass::type_checking::{self, TypeChecking as _};
 use tower_lsp::lsp_types::{
-    Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Url,
+    Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, Location, NumberOrString, Range,
+    Url,
 };
+
+// ============================================================================
+// Diagnostics
+// ============================================================================
 
 /// diagnostics of the document `url` whose text is `content`, and its
 /// hovers, from the last pass that works: `tir`, else `kir`
 pub fn diagnostics(url: &Url, content: String) -> (Vec<Diagnostic>, Document) {
     let mut memo = PositionMemo::new(content.clone());
-    let errors = |memo: &mut PositionMemo, errs: Vec<Error>| -> Vec<_> {
-        errs.iter().map(|err| error(memo, url, err)).collect()
-    };
-    let path = std::path::Path::new(url.path());
-    let kind = match common::kind_of(path) {
+    let kind = match common::kind_of(std::path::Path::new(url.path())) {
         Ok(kind) => kind,
         Err(err) => {
             let err = Error::from(common::Error::from(err));
             return (vec![error(&mut memo, url, &err)], Document::default());
         }
     };
-    // lexing
+    let (kir, mut errs) = front(url, &content, kind);
+    // type checking, if no pass before it failed
+    if errs.is_empty() {
+        match kir.type_check(&type_checking::Env::default()) {
+            Ok(tir) => return outputs(&tir, &mut memo),
+            Err(type_errs) => errs = type_errs.into_iter().map(Error::from).collect(),
+        }
+    }
+    let diagnostics = errs.iter().map(|err| error(&mut memo, url, err)).collect();
+    (diagnostics, Document::of_kir(&kir, &mut memo))
+}
+
+/// `content`, of the kind `kind`, up to the inference: its `kir`, even with
+/// errors, for the hovers; and the errors of the first pass that fails only: no
+/// cascade
+fn front(url: &Url, content: &str, kind: FileKind) -> (kir::Module, Vec<Error>) {
     let tokens = (content)
         .lex(SourceId::Url(url.to_string()), kind)
         .map_errors(Error::from);
-    // parsing
     let (pir, parsing): (_, Vec<_>) = tokens.and_then(|tokens| tokens.parse()).into();
-    // lowering: sir; kir even with errors, for the hovers
     let (sir, lowering): (_, Vec<_>) = pir.lower().map_errors(Error::from).into();
-    // resolution
     let (kir, resolving): (_, Vec<_>) = (sir.resolve(&resolution::Env::default()))
         .map_errors(Error::from)
         .into();
-    // inference
     let (kir, inferring): (_, Vec<_>) = (kir.infer(&Env::default())).map_errors(Error::from).into();
-    // the errors of the first pass that fails only: no cascade
     let errs = [parsing, lowering, resolving, inferring]
         .into_iter()
         .find(|errs| !errs.is_empty())
         .unwrap_or_default();
-    if !errs.is_empty() {
-        return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
-    }
-    // type checking
-    let tir = match kir.type_check(&type_checking::Env::default()) {
-        Ok(tir) => tir,
-        Err(errs) => {
-            let errs = errs.into_iter().map(Error::from).collect();
-            return (errors(&mut memo, errs), Document::of_kir(&kir, &mut memo));
-        }
-    };
-    let document = Document::of_tir(&tir, &mut memo);
-    // codegen
-    let lir = tir.generate();
-    // execution
-    let values = lir.execute(&mut Vm::default());
-    // what each command shows, at its place
+    (kir, errs)
+}
+
+/// the module `tir` run: what each command shows, at its place, and the
+/// hovers of its names
+fn outputs(tir: &tir::Module, memo: &mut PositionMemo) -> (Vec<Diagnostic>, Document) {
+    let document = Document::of_tir(tir, memo);
+    let values = tir.generate().execute(&mut Vm::default());
     let diagnostics = (tir.commands().iter())
         .filter_map(|cmd| match cmd {
             tir::Command::DefineExpr(_) | tir::Command::DefineType(_) => None,
-            tir::Command::Eval(id) => {
-                Some(info(&mut memo, tir[*id].body().span(), values.get(*id)))
-            }
-            tir::Command::TypeOf(id) => {
-                Some(info(&mut memo, tir[*id].body().span(), &tir[*id].ty()))
-            }
+            tir::Command::Eval(id) => Some(info(memo, tir[*id].body().span(), values.get(*id))),
+            tir::Command::TypeOf(id) => Some(info(memo, tir[*id].body().span(), &tir[*id].ty())),
             tir::Command::HelpExpr(var) => {
-                let help = ExprHelp::from_tir(&tir[var.value], &tir);
-                Some(info(&mut memo, var.span, &help))
+                let help = ExprHelp::from_tir(&tir[var.value], tir);
+                Some(info(memo, var.span, &help))
             }
             tir::Command::HelpType(var) => {
-                let help = TypeHelp::from_tir(&tir[var.value], &tir);
-                Some(info(&mut memo, var.span, &help))
+                let help = TypeHelp::from_tir(&tir[var.value], tir);
+                Some(info(memo, var.span, &help))
             }
         })
         .collect();
     (diagnostics, document)
+}
+
+// ============================================================================
+// One diagnostic
+// ============================================================================
+
+/// a diagnostic of the server, `message` at `range`
+fn diagnostic(range: Range, message: String, severity: DiagnosticSeverity) -> Diagnostic {
+    Diagnostic {
+        range,
+        message,
+        severity: Some(severity),
+        source: Some(Backend::name().to_string()),
+        ..Diagnostic::default()
+    }
 }
 
 /// information diagnostic: `doc` at `span`
@@ -99,15 +113,16 @@ fn info<P>(position_memo: &mut PositionMemo, span: Span, doc: &P) -> Diagnostic
 where
     P: Pretty<IrPlain>,
 {
-    Diagnostic {
-        range: position_memo.range(&span),
-        message: IR_PLAIN.string_of(doc),
-        severity: Some(DiagnosticSeverity::INFORMATION),
-        source: Some(Backend::name().to_string()),
-        ..Diagnostic::default()
-    }
+    let range = position_memo.range(&span);
+    diagnostic(
+        range,
+        IR_PLAIN.string_of(doc),
+        DiagnosticSeverity::INFORMATION,
+    )
 }
 
+/// error diagnostic: what `err` says under its span, the rest (expected,
+/// found, recovery, help) as related information at the same place
 fn error<D>(position_memo: &mut PositionMemo, url: &Url, err: &D) -> Diagnostic
 where
     D: diagnostic::Diagnostic,
@@ -115,10 +130,7 @@ where
     let printer = Plain::default();
     let range = position_memo.range(&err.span());
     let text = err.text();
-    let message = match text.is_nil() {
-        true => printer.message(&err.title(), Part::Text),
-        false => printer.message(&text, Part::Text),
-    };
+    let text = if text.is_nil() { err.title() } else { text };
     let named = [
         ("Expected", err.expected()),
         ("Found", err.found()),
@@ -129,7 +141,7 @@ where
     .map(|(name, message)| format!("{name}: {}", printer.message(&message, Part::Note)));
     let help = err.help();
     let help = (!help.is_nil()).then(|| printer.message(&help, Part::Note));
-    let related_information: Vec<_> = named
+    let related: Vec<_> = named
         .chain(help)
         .map(|message| DiagnosticRelatedInformation {
             location: Location {
@@ -139,14 +151,13 @@ where
             message,
         })
         .collect();
-    let related_information = (!related_information.is_empty()).then_some(related_information);
     Diagnostic {
-        range,
-        message,
-        related_information,
-        severity: Some(DiagnosticSeverity::ERROR),
+        related_information: (!related.is_empty()).then_some(related),
         code: Some(NumberOrString::String(err.name())),
-        source: Some(Backend::name().to_string()),
-        ..Diagnostic::default()
+        ..diagnostic(
+            range,
+            printer.message(&text, Part::Text),
+            DiagnosticSeverity::ERROR,
+        )
     }
 }

@@ -5,6 +5,10 @@ use diagnostic::Diagnostic;
 use location::Spanned;
 use pass::{common, inference, lexing, lowering, parsing, resolution, type_checking};
 
+// ============================================================================
+// Error
+// ============================================================================
+
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
@@ -18,6 +22,10 @@ pub enum Error {
     Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<common::Error> for Error {
     fn from(err: common::Error) -> Self {

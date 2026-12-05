@@ -1,6 +1,13 @@
+//! The positions of a text: a byte offset to a line and a column of the LSP.
+
 use ir::location::Span;
 use tower_lsp::lsp_types::{Position, Range};
 
+// ============================================================================
+// Position memo
+// ============================================================================
+
+/// the lines of a text, to turn a span into a range of the LSP
 #[derive(Debug)]
 pub struct PositionMemo {
     content: String,
@@ -86,7 +93,3 @@ impl PositionMemo {
         Range { start, end }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------

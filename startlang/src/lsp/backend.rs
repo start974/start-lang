@@ -1,3 +1,5 @@
+//! The language server: the documents it holds, and the requests it answers.
+
 use super::diagnostics::diagnostics;
 use super::document::Document;
 use std::collections::HashMap;
@@ -5,6 +7,11 @@ use std::sync::Mutex;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer};
 
+// ============================================================================
+// Backend
+// ============================================================================
+
+/// the language server: its client, and the hovers of each open document
 #[derive(Debug)]
 pub struct Backend {
     client: Client,
@@ -20,6 +27,10 @@ impl From<Client> for Backend {
         }
     }
 }
+// ============================================================================
+// Identity
+// ============================================================================
+
 impl Backend {
     /// get language server name
     pub fn name() -> &'static str {
@@ -31,6 +42,10 @@ impl Backend {
         env!("CARGO_PKG_VERSION")
     }
 }
+
+// ============================================================================
+// Changes
+// ============================================================================
 
 impl Backend {
     /// on_change is called when the document is opened or changed
@@ -52,6 +67,10 @@ impl Backend {
             .await;
     }
 }
+
+// ============================================================================
+// Language server
+// ============================================================================
 
 #[tower_lsp::async_trait]
 impl LanguageServer for Backend {
