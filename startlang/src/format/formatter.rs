@@ -1,3 +1,6 @@
+//! The formatter of one file: read, lexed, parsed, formatted, then written, printed
+//! or compared; the errors are reported on the way.
+
 use super::error::WriteFile;
 use super::{Error, Mode, diff::print_diff};
 use crate::printer::Printer;
@@ -15,6 +18,11 @@ use pass::parsing::Parsing as _;
 
 use std::path::{Path, PathBuf};
 
+// ============================================================================
+// Formatter
+// ============================================================================
+
+/// the formatter of a file, with the errors it reports
 pub struct Formatter {
     path: PathBuf,
     /// from the extension of `path`; `Sandbox` with an error (then the
@@ -50,7 +58,7 @@ impl Formatter {
         formatter
     }
 
-    /// content at offset
+    /// the id of the source of the file
     fn source_id(&self) -> SourceId {
         SourceId::File(self.path.clone())
     }

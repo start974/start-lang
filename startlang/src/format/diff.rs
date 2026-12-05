@@ -1,5 +1,11 @@
+//! The differences between a text and its formatting, in a unified format.
+
 use colored::Colorize as _;
 use similar::{ChangeTag, TextDiff};
+
+// ============================================================================
+// Diff
+// ============================================================================
 
 /// print_diff compares two strings and prints the differences in a unified format.
 /// and returns true if there are any differences.

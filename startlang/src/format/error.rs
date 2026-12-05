@@ -6,8 +6,16 @@ use location::{Span, Spanned};
 use pass::{common, lexing, parsing};
 use std::path::{Path, PathBuf};
 
+// ============================================================================
+// Tag
+// ============================================================================
+
 /// the tag of the errors of this tool
 const TAG: &str = "FMT";
+
+// ============================================================================
+// Write File
+// ============================================================================
 
 /// a file that cannot be written (FMT-002): at no place of a source, its
 /// header and its help only
@@ -20,6 +28,10 @@ impl WriteFile {
         Self(path.to_path_buf())
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for WriteFile {
     fn span(&self) -> Span {
@@ -52,6 +64,10 @@ impl Diagnostic for WriteFile {
     }
 }
 
+// ============================================================================
+// Error
+// ============================================================================
+
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
@@ -63,6 +79,10 @@ pub enum Error {
     Lexing(lexing::Error),
     Parsing(parsing::Error),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<WriteFile> for Error {
     fn from(err: WriteFile) -> Self {
