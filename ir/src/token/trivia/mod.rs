@@ -1,3 +1,5 @@
+//! The trivia: what can be written before a token (comments, blank lines).
+
 use crate::printer::{AnnotateComment, AnnotateDocumentation, DocBuilder, Pretty};
 use pretty::RcDoc;
 

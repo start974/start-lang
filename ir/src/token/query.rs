@@ -1,3 +1,9 @@
+//! The queries: what is written `#` then its name, in a sandbox.
+
+// ============================================================================
+// Query
+// ============================================================================
+
 /// what is written `#` then its name, one token, in a sandbox
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Query {

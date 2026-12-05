@@ -12,6 +12,7 @@ use pretty::RcDoc;
 mod around;
 mod keyword;
 mod kind;
+mod numeral;
 pub mod printer;
 mod query;
 mod symbol;
@@ -19,7 +20,8 @@ mod trivia;
 
 use around::Around;
 pub use keyword::Keyword;
-pub use kind::{Decimal, Number, Numeral, TokenKind};
+pub use kind::TokenKind;
+pub use numeral::{Decimal, Number, Numeral};
 pub use query::Query;
 pub use symbol::Symbol;
 pub use trivia::{Comment, DocComment, Trivia};

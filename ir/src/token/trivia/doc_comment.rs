@@ -1,3 +1,5 @@
+//! A documentation comment, `(** … *)`: its documentation.
+
 use crate::documentation::Documentation;
 use crate::printer::{AnnotateDocumentation, DocBuilder, Pretty};
 use pretty::RcDoc;

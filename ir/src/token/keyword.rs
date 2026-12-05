@@ -1,3 +1,9 @@
+//! The keywords: the reserved words, never a name.
+
+// ============================================================================
+// Keyword
+// ============================================================================
+
 /// a reserved word: never a name; only those the parser reads today, the
 /// others of `doc/design/syntax.md` come with their syntax
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

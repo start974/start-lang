@@ -1,4 +1,10 @@
+//! The trivia around a token: what is written before it, and the comments after it.
+
 use crate::token::Trivia;
+
+// ============================================================================
+// Around
+// ============================================================================
 
 /// the trivia around a token
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

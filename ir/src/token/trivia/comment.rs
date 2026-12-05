@@ -1,3 +1,5 @@
+//! A comment, `(* … *)`: its text as written between the delimiters.
+
 use crate::printer::{AnnotateComment, DocBuilder, Pretty};
 use pretty::RcDoc;
 

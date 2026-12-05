@@ -1,3 +1,9 @@
+//! The symbols: what is written in quotes and could not be a name.
+
+// ============================================================================
+// Symbol
+// ============================================================================
+
 /// what is written in quotes and could not be a name: `:=`, `:`, `(`, `)`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Symbol {
