@@ -5,6 +5,10 @@ use pretty::{Render, RenderAnnotated};
 use std::fmt;
 use std::marker::PhantomData;
 
+// ============================================================================
+// Stream
+// ============================================================================
+
 /// `out` as the `pretty` crate writes to it: a piece is written by the
 /// printer with its innermost annotation, as is without one
 pub(super) struct Stream<'p, T, Annot, W, Aux = ()> {

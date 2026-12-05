@@ -7,6 +7,10 @@ use num_bigint::BigInt;
 use pretty::RcDoc;
 use std::borrow::Cow;
 
+// ============================================================================
+// Builder
+// ============================================================================
+
 /// the annotated document of a part of an IR, built piece by piece. The
 /// annotations `Annot` are the ones of the IR, for the look of each piece.
 /// `Aux` is what the builder carries besides its settings: nothing (`()`) for
@@ -150,6 +154,10 @@ pub trait DocBuilder<Aux = ()> {
     }
 }
 
+// ============================================================================
+// Numbers
+// ============================================================================
+
 /// the floating-point number `n` as its shortest digits give it, for
 /// `DocBuilder::decimal`: `n` is finite
 pub fn shortest(n: impl std::fmt::LowerExp) -> BigDecimal {
@@ -175,7 +183,35 @@ fn grouped(digits: &str, size: usize) -> String {
 }
 
 // ============================================================================
-// A builder that carries something
+// Borrowed
+// ============================================================================
+
+/// a builder borrowed builds as the builder
+impl<T, Aux> DocBuilder<Aux> for &T
+where
+    T: DocBuilder<Aux>,
+{
+    type Annot = T::Annot;
+
+    fn aux(&self) -> &Aux {
+        (*self).aux()
+    }
+
+    fn grouping(&self) -> usize {
+        (*self).grouping()
+    }
+
+    fn positive_exponent(&self) -> usize {
+        (*self).positive_exponent()
+    }
+
+    fn negative_exponent(&self) -> usize {
+        (*self).negative_exponent()
+    }
+}
+
+// ============================================================================
+// Carrying something
 // ============================================================================
 
 /// `builder`, that carries `aux` (`DocBuilder::with_aux`): it builds as

@@ -6,6 +6,10 @@
 
 use pretty::RcDoc;
 
+// ============================================================================
+// Annotations
+// ============================================================================
+
 /// annotates a keyword: `def`, `type`, `eval`, …
 pub trait AnnotateKeyword<'a, A> {
     /// `self`, annotated as a keyword: `def`, `type`, `eval`, …
@@ -96,6 +100,10 @@ pub trait AnnotateIdentifier<'a, A> {
     /// `self`, annotated as the value of an identifier or a keyword
     fn annotate_identifier(self) -> RcDoc<'a, A>;
 }
+
+// ============================================================================
+// Implementation
+// ============================================================================
 
 /// `impl $trait for RcDoc<$ann>`: its function annotates the document with
 /// `$variant`

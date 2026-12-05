@@ -6,6 +6,10 @@ use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
 
+// ============================================================================
+// Booleans and characters
+// ============================================================================
+
 /// `true` or `false`
 impl<Builder, Aux> Pretty<Builder, Aux> for bool
 where
@@ -25,6 +29,10 @@ where
         Builder::character(*self)
     }
 }
+
+// ============================================================================
+// Integers
+// ============================================================================
 
 impl<Builder, Aux> Pretty<Builder, Aux> for i8
 where
@@ -134,6 +142,10 @@ where
     }
 }
 
+// ============================================================================
+// Floating-point numbers
+// ============================================================================
+
 /// its shortest digits
 impl<Builder, Aux> Pretty<Builder, Aux> for f32
 where
@@ -153,6 +165,10 @@ where
         b.decimal(&shortest(self))
     }
 }
+
+// ============================================================================
+// Numbers of any size
+// ============================================================================
 
 /// an integer of any size
 impl<Builder, Aux> Pretty<Builder, Aux> for BigInt

@@ -1,5 +1,11 @@
+//! `Pretty`: what a node implements to build its annotated document.
+
 use super::DocBuilder;
 use pretty::RcDoc;
+
+// ============================================================================
+// Pretty
+// ============================================================================
 
 /// builds the annotated document of a part of an IR, with the `DocBuilder` of
 /// the printer: the text, the spaces and the numbers, as the printer wants
