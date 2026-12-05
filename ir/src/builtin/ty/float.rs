@@ -1,3 +1,9 @@
+//! The floating-point types: `f32` and `f64`.
+
+// ============================================================================
+// Float
+// ============================================================================
+
 /// a floating-point type: the type a decimal number can be written in
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Float {

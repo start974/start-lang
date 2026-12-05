@@ -1,4 +1,10 @@
+//! The signed integer types: `i8` … `isize`.
+
 use num_bigint::BigInt;
+
+// ============================================================================
+// Signed
+// ============================================================================
 
 /// a signed integer type, a keyword: `i8` … `isize`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

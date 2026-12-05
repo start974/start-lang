@@ -1,4 +1,10 @@
+//! The unsigned integer types: `u8` … `usize`.
+
 use num_bigint::BigUint;
+
+// ============================================================================
+// Unsigned
+// ============================================================================
 
 /// an unsigned integer type, a keyword: `u8` … `usize`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

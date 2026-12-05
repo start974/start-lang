@@ -1,5 +1,11 @@
+//! The integer types, signed or not.
+
 use super::{Signed, Unsigned};
 use num_bigint::BigInt;
+
+// ============================================================================
+// Integer
+// ============================================================================
 
 /// an integer type, signed or not: the type a number can be written in
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

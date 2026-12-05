@@ -1,3 +1,5 @@
+//! The types known by the compiler: integers, floating-point numbers, booleans and characters.
+
 use crate::printer::{AnnotateTypeBuiltin, DocBuilder, Pretty};
 use pretty::RcDoc;
 
@@ -10,6 +12,10 @@ pub use float::Float;
 pub use integer::Integer;
 pub use signed::Signed;
 pub use unsigned::Unsigned;
+
+// ============================================================================
+// Type
+// ============================================================================
 
 /// type known by the compiler, a keyword: `i8` … `isize`, `u8` … `usize`,
 /// `f32`, `f64`, `bool`, `char`
@@ -60,6 +66,10 @@ impl From<Float> for Type {
         Type::Float(float)
     }
 }
+
+// ============================================================================
+// Printing
+// ============================================================================
 
 /// its name as written, annotated as a builtin type
 impl<Builder> Pretty<Builder> for Type
