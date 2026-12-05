@@ -42,7 +42,7 @@ The text cut into tokens.
 | Tag | Error | Why |
 |-----|-------|-----|
 | [LEX-002](./errors/LEX-002.md) | Unexpected character | A character that starts no token: neither a name, a number, a character literal, a symbol, a query nor a comment. |
-| [LEX-003](./errors/LEX-003.md) | Unknown command | A `#` followed by a name that is no command, or by no name at all. |
+| [LEX-003](./errors/LEX-003.md) | Unknown query | A `#` followed by a name that is no query (`#eval`, `#check`, `#help`), or by no name at all. |
 | [LEX-004](./errors/LEX-004.md) | Comment not closed | A `(*` without its `*)`: the comment runs to the end of the file. |
 | [LEX-005](./errors/LEX-005.md) | Number without digit | A base prefix (`0x`, `0o`, `0b`) with no digit after it. |
 | [LEX-006](./errors/LEX-006.md) | Invalid digit | A character in a number that is not a digit of its base, or a `_` that is not between two digits. |

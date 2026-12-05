@@ -31,7 +31,8 @@ The same colors for `pir`, `sir`, `kir`, `tir` and `lir` (`--debug parsing`,
 
 ## Tokens
 
-`--debug lexing`:
+`--debug lexing`: the same colors for what the tokens share with the code,
+and two of their own (the kind of the token, its identifier):
 
 | Piece | Color | Style |
 |-------|-------|-------|

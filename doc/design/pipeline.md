@@ -1,7 +1,7 @@
 # Compilation phases
 
 > **Status:** implemented (v0.2.0-beta.3), except the elaboration (v0.5) and
-> the Cranelift backend (v0.2.0-beta.5).
+> the Cranelift backend (v0.2.0-beta.4).
 
 [← Design](./README.md)
 
@@ -24,16 +24,17 @@ pir ─lowering─► sir ─resolution─► kir ─inference─► kir ─type
 Every representation is named `<letter>ir`, the letter saying the stage, and
 is a module of the single crate **`ir`**: `ir::token`, `ir::pir`, `ir::sir`,
 `ir::kir`, `ir::tir`, `ir::lir`; what several of them share is in
-`ir::builtin` (`BuiltinType`) and `ir::printer` (`Pretty`, `Printer`),
-re-exported by each that uses them; `Node` is in `ir::sir`, re-exported by
+`ir::builtin` (`BuiltinType`) and `ir::printer` (`Annotation`, the pieces
+every IR annotates when it prints, `Pretty`, `Printer`); `Node` is in `ir::sir`, re-exported by
 `kir`. `ir` also holds `ir::location`, the crate `location` (sources, spans)
 re-exported; diagnostics (`diagnostic`) are a separate crate: the passes build their diagnostics themselves
 (`pass::type_checking::error`, …), so `ir` does not depend on `diagnostic`. A client imports the modules it needs
 (`use ir::{pir, tir};`) and writes `pir::Expression`, `tir::Type`. The trees
-`pir`, `sir` and `tir` have the **same module layout** (`command`,
-`definition`, `expression`, `ty`, `pattern`, `literal`, …) and the **same type
-names**: `pir::Expression`, `sir::Expression`, `tir::Expression` are the same
-node at three stages, found at the same path in each module.
+`pir` and `sir` have the **same module layout** (`definition`, `expression`,
+`file`, `query`, `ty`) and `pir`, `sir` and `tir` the **same type names** where
+the node is the same: `pir::Expression`, `sir::Expression`, `tir::Expression`
+are the same node at three stages, found at the same path in each module
+(`expression`).
 
 | Name | Stands for | Is | Built by | Contains | Used by |
 |------|------------|----|----------|----------|---------|
@@ -42,7 +43,7 @@ node at three stages, found at the same path in each module.
 | `sir` | *surface IR* | AST, untyped | `lowering` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
 | `kir` | *kernel IR* | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.5, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, checking, proofs (v0.6), obligations (v0.7) |
 | `tir` | *typed IR* | typed AST | `type_checking` | the information of `kir`, checked; every expression has its type on its node; its own environments | codegen, LSP hover |
-| `lir` | *low IR* | backend IR | `codegen` | an executable part ([backend](./backend.md)): a global per definition (`#0.0`), loaded as is by the vm / the JIT, in the order of the ids; then an entry, either the `eval`s of a sandbox (`Entry::Evals`) or the `main` of a file of code (`Entry::Main`, not a global); no type, no span | VM, Cranelift (v0.2.0-beta.5), TUI, `run`, LSP |
+| `lir` | *low IR* | backend IR | `codegen` | an executable part ([backend](./backend.md)): a global per definition (`#0.0`), loaded as is by the vm / the JIT, in the order of the ids; then an entry, either the `eval`s of a sandbox (`Entry::Evals`) or the `main` of a file of code (`Entry::Main`, not a global); no type, no span | VM, Cranelift (v0.2.0-beta.4), TUI, `run`, LSP |
 
 Naming rule: a representation is a module `ir::<letter>ir`; a pass going
 from one to the next is a module of the crate **`pass`**, named after the
@@ -77,7 +78,7 @@ comes in v0.5, on `kir`, after the resolution.
 | 5 | Infer | `kir::Module` → `kir::Module` | a number out of the range of its type ([`INF-002`](../reference/errors/INF-002.md), [`INF-003`](../reference/errors/INF-003.md)); the types left out are filled | `inference` |
 | 6 | Type | `kir::Module` + env → `tir::Module` + env | all typing errors ([`TYP-002`](../reference/errors/TYP-002.md)), the type of `main` included (`u8`); a definition that fails is marked broken, and every definition or command that uses it is skipped silently: only the original error is shown | `type_checking` |
 | 7 | Codegen | `tir::Module` → `lir::Module`: the globals, and the entry: the `#eval`s of a sandbox, or the `main` of a file of code (not a global) | none | `codegen` |
-| 8 | Run | `lir::Module` + env → env (globals defined); the entry evaluated from them → the values; the exit code of a file of code is its `main` | none for now | `execution` (Cranelift in v0.2.0-beta.5) |
+| 8 | Run | `lir::Module` + env → env (globals defined); the entry evaluated from them → the values; the exit code of a file of code is its `main` | none for now | `execution` (Cranelift in v0.2.0-beta.4) |
 
 *Lower* drops the artefacts of `pir`, and *type* is split: `resolution` (`sir` → `kir`, names resolved, ids),
 `inference` (`kir` → `kir`, fills the optional types, shown by the LSP even

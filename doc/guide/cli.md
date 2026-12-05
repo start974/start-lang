@@ -24,6 +24,8 @@ startlang <COMMAND>
 | `--print` | Prints the formatted file |
 | `--diff` | Prints a diff with the formatted file; non-zero exit code if it differs |
 
+One option at most: `--print --diff` is refused by the command line (exit code 2).
+
 The formatter keeps the comments and changes only the layout and a few
 details: the parentheses that change nothing are removed, a number is
 grouped again in its base (`0XFF_FF` → `0xffff`, `1000000` → `1_000_000`),
