@@ -3,21 +3,21 @@
 ```
 $ startlang run no_space.snbx
 ? 3
-[LEX-003] Error: Unknown command
+[LEX-003] Error: Unknown query
    ╭─[ no_space.snbx:1:1 ]
    │
  1 │ #eval1
    │ ───┬──  
-   │    ╰──── unknown command.
+   │    ╰──── unknown query.
    │ 
-   │ Help: write one of the commands of the note
+   │ Help: write one of the queries of the note
    │ 
    │ Note: 
    │       Expected:
    │                 - "#eval"
    │                 - "#check"
    │                 - "#help"
-   │       Recovery: the command is skipped
+   │       Recovery: the query is skipped
 ───╯
 
 ```

@@ -46,7 +46,7 @@ uses in a file of code); a type definition has no value.
 ## Files
 
 A **sandbox** (`.snbx`) defines its definitions, then gives back the value of
-each `#eval`, in the order of the commands (`#check` and `#help` give a type
+each `#eval`, in the order of the queries (`#check` and `#help` give a type
 and a documentation, not a value). In the TUI, the definitions of an input
 stay for the next ones.
 

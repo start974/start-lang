@@ -129,13 +129,13 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
             "bool", "char", "true", "false"
         ]
     );
-    let commands = Symbol::COMMANDS.map(|c| c.to_string());
+    let commands = Symbol::QUERIES.map(|c| c.to_string());
     assert_eq!(commands, ["#eval", "#check", "#help"]);
     assert_eq!(
-        Symbol::COMMANDS.map(|c| Symbol::command(&c.text()[1..])),
-        Symbol::COMMANDS.map(Some)
+        Symbol::QUERIES.map(|c| Symbol::query(&c.text()[1..])),
+        Symbol::QUERIES.map(Some)
     );
-    assert_eq!(Symbol::command("evl"), None);
+    assert_eq!(Symbol::query("evl"), None);
     let operators =
         [Symbol::Colon, Symbol::EqDef, Symbol::LParen, Symbol::RParen].map(|op| op.to_string());
     assert_eq!(operators, [":", ":=", "(", ")"]);

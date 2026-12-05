@@ -36,7 +36,7 @@ $ startlang run command.snbx
    │ 
    │ Note: 
    │       Expected:
-   │                 - command
+   │                 - query
    │                 - definition
    │       Found:    NUMBER "3"
    │       Recovery: the command is skipped up to the next command
@@ -59,7 +59,7 @@ $ startlang run last_command.snbx
    │ Note: 
    │       Expected:
    │                 - ":"
-   │                 - command
+   │                 - query
    │                 - definition
    │       Found:    IDENTIFIER "a"
    │       Recovery: the command is skipped up to the next command

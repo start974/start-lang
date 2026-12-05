@@ -1,4 +1,4 @@
-use super::command::{command, definition, main, starts_command};
+use super::command::{definition, main, query, starts_command};
 use super::{Parse, Tokens};
 use chumsky::prelude::*;
 use ir::location::SourceId;
@@ -54,13 +54,13 @@ where
 
 /// parse a whole sandbox: its commands and its definitions, in any order
 /// ```ebnf
-/// file_sandbox := (command | definition)* EOI
+/// file_sandbox := (query | definition)* EOI
 /// ```
 pub fn file_sandbox<'tokens, I>(source: SourceId) -> impl Parse<'tokens, I, pir::File>
 where
     I: Tokens<'tokens>,
 {
-    let item = choice((command(), definition()));
+    let item = choice((query(), definition()));
     items(item).map(move |(commands, end)| {
         pir::file::Sandbox {
             source: source.clone(),

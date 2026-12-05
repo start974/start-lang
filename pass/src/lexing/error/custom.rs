@@ -24,8 +24,8 @@ pub(in crate::lexing) enum Custom {
     UnescapedCharacter,
     /// the character is replaced by `REPLACEMENT_CHARACTER`
     EmptyCharacter,
-    /// the command is skipped
-    UnknownCommand,
+    /// the query is skipped
+    UnknownQuery,
     /// the exponent of a decimal does not fit 64 bits: the number is read as 0
     ExponentTooLarge,
 }
@@ -43,7 +43,7 @@ impl Custom {
         Custom::InvalidDigit(Base::Dec),
         Custom::UnescapedCharacter,
         Custom::EmptyCharacter,
-        Custom::UnknownCommand,
+        Custom::UnknownQuery,
         Custom::ExponentTooLarge,
     ];
 
@@ -51,7 +51,7 @@ impl Custom {
     /// character that starts no token, is not a `Custom`)
     fn code(self) -> u8 {
         match self {
-            Custom::UnknownCommand => 3,
+            Custom::UnknownQuery => 3,
             Custom::CommentNotClosed => 4,
             Custom::WithoutDigit(_) => 5,
             Custom::InvalidDigit(_) => 6,
@@ -65,7 +65,7 @@ impl Custom {
     /// its title, the header of the error
     fn title(self) -> &'static str {
         match self {
-            Custom::UnknownCommand => "Unknown command",
+            Custom::UnknownQuery => "Unknown query",
             Custom::CommentNotClosed => "Comment not closed",
             Custom::WithoutDigit(_) => "Number without digit",
             Custom::InvalidDigit(_) => "Invalid digit",
@@ -84,7 +84,7 @@ impl Custom {
             Custom::InvalidDigit(base) => format!("invalid {} digit", base.name()),
             Custom::UnescapedCharacter => "unescaped character".into(),
             Custom::EmptyCharacter => "empty character".into(),
-            Custom::UnknownCommand => "unknown command".into(),
+            Custom::UnknownQuery => "unknown query".into(),
             Custom::ExponentTooLarge => "exponent too large".into(),
         }
     }
@@ -97,7 +97,7 @@ impl Custom {
             Custom::InvalidDigit(_) => "the number is read up to it",
             Custom::UnescapedCharacter => "the character is kept",
             Custom::EmptyCharacter => "the character is replaced by '\u{FFFD}'",
-            Custom::UnknownCommand => "the command is skipped",
+            Custom::UnknownQuery => "the query is skipped",
             Custom::ExponentTooLarge => "the number is read as 0",
         }
     }
@@ -116,7 +116,7 @@ impl Custom {
                 Message::text("write it as one of the escapes of the note")
             }
             Custom::EmptyCharacter => Message::text("write a character between the quotes"),
-            Custom::UnknownCommand => Message::text("write one of the commands of the note"),
+            Custom::UnknownQuery => Message::text("write one of the queries of the note"),
             Custom::ExponentTooLarge => {
                 Message::text("write an exponent below 9 223 372 036 854 775 808")
             }
@@ -142,10 +142,8 @@ impl Custom {
             Custom::CommentNotClosed => &[r#""*)""#],
             Custom::WithoutDigit(base) | Custom::InvalidDigit(base) => base.digits(),
             Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
-            Custom::UnknownCommand => {
-                return Message::items(
-                    token::Symbol::COMMANDS.map(|command| format!("\"{command}\"")),
-                );
+            Custom::UnknownQuery => {
+                return Message::items(token::Symbol::QUERIES.map(|query| format!("\"{query}\"")));
             }
             Custom::EmptyCharacter | Custom::ExponentTooLarge => return Message::nil(),
         };
@@ -162,7 +160,7 @@ impl Custom {
             | Custom::WithoutDigit(_)
             | Custom::UnescapedCharacter
             | Custom::EmptyCharacter
-            | Custom::UnknownCommand
+            | Custom::UnknownQuery
             | Custom::ExponentTooLarge => Message::nil(),
         }
     }

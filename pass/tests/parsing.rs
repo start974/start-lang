@@ -124,7 +124,7 @@ fn error_says_what_is_wrong_and_notes_expected_and_found() {
         only_error("#eval 1 2"),
         [
             Some("unexpected token.".into()),
-            Some("- \":\"\n- command\n- definition".into()),
+            Some("- \":\"\n- query\n- definition".into()),
             Some("NUMBER \"2\"".into()),
         ]
     );

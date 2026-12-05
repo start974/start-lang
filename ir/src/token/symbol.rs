@@ -12,8 +12,8 @@ pub enum Symbol {
 }
 
 impl Symbol {
-    /// the commands, in the order of the grammar
-    pub const COMMANDS: [Symbol; 3] = [Symbol::Eval, Symbol::Check, Symbol::Help];
+    /// the queries, in the order of the grammar
+    pub const QUERIES: [Symbol; 3] = [Symbol::Eval, Symbol::Check, Symbol::Help];
 
     /// its text
     pub fn text(self) -> &'static str {
@@ -28,11 +28,11 @@ impl Symbol {
         }
     }
 
-    /// the command named `name`, without the `#`
-    pub fn command(name: &str) -> Option<Self> {
-        Self::COMMANDS
+    /// the query named `name`, without the `#`
+    pub fn query(name: &str) -> Option<Self> {
+        Self::QUERIES
             .into_iter()
-            .find(|command| command.text()[1..] == *name)
+            .find(|query| query.text()[1..] == *name)
     }
 }
 

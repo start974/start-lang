@@ -42,12 +42,12 @@ file or a URL is of the kind of its extension, `None` for another extension.
   ([`PAR-002`](../reference/errors/PAR-002.md)); a second `main` is left out ([`LOW-004`](../reference/errors/LOW-004.md)); `run` on a file
   without one is [`RUN-002`](../reference/errors/RUN-002.md). It is a definition named `main` of its module,
   but not a name the file can use.
-- No command: `#eval`, `#check` and `#help` are [`PAR-002`](../reference/errors/PAR-002.md) (see the sandbox).
+- No query: `#eval`, `#check` and `#help` are [`PAR-002`](../reference/errors/PAR-002.md) (see the sandbox).
 
 ## Sandbox `.snbx`
 
 - Can import everything except proofs; never importable.
-- The only place (with the REPL) where commands (`#eval`, `#check`, `#help`)
+- The only place (with the REPL) where queries (`#eval`, `#check`, `#help`)
   are allowed.
 - Holds unit tests (see [tooling](./tooling.md)).
 - Relaxed rules: `admit` and holes allowed (warnings in `check`).

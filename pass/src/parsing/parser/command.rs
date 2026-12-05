@@ -138,14 +138,14 @@ where
     .labelled("definition")
 }
 
-/// parse a command of a sandbox, ended by the next command or the end of input
+/// parse a query of a sandbox, ended by the next command or the end of input
 /// ```ebnf
-/// command :=
+/// query :=
 ///   "#eval" expr
 /// | "#check" expr
 /// | "#help" expression_variable
 /// ```
-pub fn command<'tokens, I>() -> impl Parse<'tokens, I, pir::Command>
+pub fn query<'tokens, I>() -> impl Parse<'tokens, I, pir::Command>
 where
     I: Tokens<'tokens>,
 {
@@ -162,7 +162,7 @@ where
             .then(help_var().map(Box::new))
             .map(|(keyword, var)| Help { keyword, var }.into()),
     ))
-    .labelled("command")
+    .labelled("query")
 }
 
 /// the keyword that starts a command, of a sandbox or of a file of code

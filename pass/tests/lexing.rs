@@ -315,7 +315,7 @@ fn character_errors_are_one_error_and_keep_the_token() {
 fn each_lexing_error_its_code_and_title() {
     for (text, code, title) in [
         ("~", 2, "Unexpected character"),
-        ("#evl", 3, "Unknown command"),
+        ("#evl", 3, "Unknown query"),
         ("(* a", 4, "Comment not closed"),
         ("0x", 5, "Number without digit"),
         ("0b12", 6, "Invalid digit"),
@@ -332,7 +332,7 @@ fn each_lexing_error_its_code_and_title() {
 }
 
 #[test]
-fn a_command_is_one_token() {
+fn a_query_is_one_token() {
     use ir::token::Symbol;
     assert_eq!(
         tokens("#eval eval"),
@@ -346,17 +346,17 @@ fn a_command_is_one_token() {
 }
 
 #[test]
-fn an_unknown_command_is_one_error_and_skipped() {
+fn an_unknown_query_is_one_error_and_skipped() {
     let (messages, tokens) = only_error("(* c *) #evl 1");
     assert_eq!(
         messages,
         [
-            Some("unknown command.".into()),
-            Some("the command is skipped".into()),
-            Some("write one of the commands of the note".into()),
+            Some("unknown query.".into()),
+            Some("the query is skipped".into()),
+            Some("write one of the queries of the note".into()),
         ]
     );
-    // the commands available, in the note
+    // the queries available, in the note
     let [_, expected, _] = text_and_found("#evl 1");
     assert_eq!(
         expected.as_deref(),
@@ -379,10 +379,10 @@ fn a_dollar_is_an_unexpected_character() {
 }
 
 #[test]
-fn a_hash_without_its_name_is_an_unknown_command() {
+fn a_hash_without_its_name_is_an_unknown_query() {
     // the space ends the token: `eval` alone is a name
     let (messages, tokens) = only_error("# eval");
-    assert_eq!(messages[0], Some("unknown command.".into()));
+    assert_eq!(messages[0], Some("unknown query.".into()));
     assert_eq!(tokens[0].value, TokenKind::Identifier("eval".into()));
 }
 

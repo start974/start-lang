@@ -99,7 +99,7 @@ A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
 - `KEYWORD`: a reserved word, one that could be a name, matched whole (never
   the start of a name: `types`, `def'`)
 - `SYMBOL`: what is written in quotes and could not be a name: an operator,
-  or a command of a sandbox, `#` and its name in one token; another name is
+  or a query of a sandbox, `#` and its name in one token; another name is
   an error ([`LEX-003`](./errors/LEX-003.md))
 
 The parser never uses `KEYWORD` or `SYMBOL`: it writes the text itself in
@@ -261,7 +261,7 @@ expression_definition := expression_variable (":" type)? ":=" expression
 
 ### Code
 
-A file of code (`.scod`) holds definitions and a `main`; no command.
+A file of code (`.scod`) holds definitions and a `main`; no query.
 
 - `definition`: the definition of an expression or of a type
 - `main`: the entry point; its value is the exit code of the program
@@ -282,27 +282,27 @@ file_code := (definition | main)* EOI
 
 ### Sandbox
 
-A sandbox (`.snbx`, the TUI) holds commands and definitions; no `main`. A
-command has no end mark: it ends where the next one starts, or at the end of
-the source.
+A sandbox (`.snbx`, the TUI) holds definitions and queries; no `main`. A
+command (a definition, a query) has no end mark: it ends where the next one
+starts, or at the end of the source.
 
-- `command`: `#eval`, `#check` or `#help`
-- `file_sandbox`: the commands and the definitions (as in a file of code), in
+- `query`: `#eval`, `#check` or `#help`
+- `file_sandbox`: the queries and the definitions (as in a file of code), in
   any order, up to its end; a `main` is an error
 
 ```ebnf
-command :=
+query :=
   "#eval" expression
 | "#check" expression
 | "#help" expression_variable
 
-file_sandbox := (command | definition)* EOI
+file_sandbox := (query | definition)* EOI
 ```
 
 ### Errors
 
-A command or a definition in error is skipped, from its first token up to the
+A command in error is skipped, from its first token up to the
 next keyword of a command (`def`, `main`, `type`, `#eval`, `#check`, `#help`)
-or the end of the source, and the parsing goes on there. So a command in a
+or the end of the source, and the parsing goes on there. So a query in a
 file of code, and a `main` in a sandbox, are unexpected tokens. A `.` is no
 token: it is an unexpected character.

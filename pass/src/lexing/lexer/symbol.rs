@@ -17,22 +17,22 @@ fn operator<'src>() -> impl Lex<'src, Symbol> {
     ))
 }
 
-/// lex a command of a sandbox, `#` then its name, one token; another name, or
-/// none, is an error (`Custom::UnknownCommand`), the token skipped (`None`)
-fn command<'src>() -> impl Lex<'src, Option<Symbol>> {
+/// lex a query of a sandbox, `#` then its name, one token; another name, or
+/// none, is an error (`Custom::UnknownQuery`), the token skipped (`None`)
+fn query<'src>() -> impl Lex<'src, Option<Symbol>> {
     just('#')
         .ignore_then(identifier().or_not())
         .validate(|name, e, emitter| {
-            let command = name.as_deref().and_then(Symbol::command);
-            if command.is_none() {
-                report(emitter, e.span(), Custom::UnknownCommand);
+            let query = name.as_deref().and_then(Symbol::query);
+            if query.is_none() {
+                report(emitter, e.span(), Custom::UnknownQuery);
             }
-            command
+            query
         })
 }
 
-/// lex a symbol: an operator, or a command (`#` and its name), `None` for an
-/// unknown command
+/// lex a symbol: an operator, or a query (`#` and its name), `None` for an
+/// unknown query
 pub fn symbol<'src>() -> impl Lex<'src, Option<Symbol>> {
-    operator().map(Some).or(command()).labelled("SYMBOL")
+    operator().map(Some).or(query()).labelled("SYMBOL")
 }
