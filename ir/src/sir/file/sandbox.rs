@@ -1,11 +1,6 @@
 //! A sandbox: its commands (a definition, `#eval`, `#check`, `#help`) in source order.
 
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::sir::{Definition, Query};
 use pretty::RcDoc;
 
@@ -51,19 +46,8 @@ pub struct Sandbox {
 impl<Builder> Pretty<Builder> for Command
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Command::Query(query) => query.pretty(b),
             Command::Definition(def) => def.pretty(b),
@@ -75,19 +59,8 @@ where
 impl<Builder> Pretty<Builder> for Sandbox
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::intersperse(
             self.commands.iter().map(|cmd| cmd.pretty(b)),
             Builder::hardline(),

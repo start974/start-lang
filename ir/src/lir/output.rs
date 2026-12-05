@@ -1,11 +1,7 @@
 //! An output: a value an entry gives back, and the expression that makes it.
 
-use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Expression};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber, AnnotateSymbol, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -28,25 +24,17 @@ pub struct Output {
 impl<Builder> Pretty<Builder> for Output
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let name = format!("#{}", self.id);
         let expr = Builder::line().append(self.expr.pretty(b)).nest(2);
         let content = RcDoc::text(name)
-            .annotate_definition_variable()
+            .annotate(Annotation::DefinitionVariable)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(expr);
         RcDoc::text("eval")
-            .annotate_keyword()
+            .annotate(Annotation::Keyword)
             .append(Builder::space())
             .append(content)
             .group()

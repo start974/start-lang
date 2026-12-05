@@ -3,8 +3,8 @@
 use ir::builtin::{Integer, Unsigned};
 use ir::documentation::Documentation;
 use ir::location::{SourceId, Span, Spanned as _};
+use ir::printer::{PLAIN, Printer as _};
 use ir::sir::definition;
-use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
     Code, Command, Content, Definition, Expression, File, Literal, Node, Pattern, Query, Sandbox,

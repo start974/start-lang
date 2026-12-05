@@ -1,7 +1,7 @@
 //! `documentation`: written back as markdown, read from its text
 
 use ir::documentation::{Block, Documentation, Inline};
-use ir::sir::printer::{PLAIN, Printer as _};
+use ir::printer::{PLAIN, Printer as _};
 
 #[test]
 fn documentation_display() {

@@ -1,12 +1,9 @@
 //! The definition of a type: its name, its documentation and the type it stands for.
 
+use crate::kir::doc_of;
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::printer::{
-    AnnotateDocumentation, AnnotateKeyword, AnnotateSymbol, AnnotateTypeBuiltin,
-    AnnotateTypeVariable, DocBuilder,
-};
-use crate::tir::printer::{Pretty, doc_of};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::tir::{Documentation, Documented, Name, Named, Names, TypeAnnotation, TypeId};
 use pretty::RcDoc;
 
@@ -79,13 +76,8 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeDef
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let name = reference(*b.aux(), self.id());
         let doc = doc_of(b, self)
             .map(|doc| doc.append(Builder::hardline()))
@@ -94,12 +86,12 @@ where
             .append(self.ty().pretty(b).group())
             .nest(2);
         let content = RcDoc::text(name)
-            .annotate_type_variable()
+            .annotate(Annotation::TypeVariable)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(ty);
         let definition = RcDoc::text("type")
-            .annotate_keyword()
+            .annotate(Annotation::Keyword)
             .append(Builder::space())
             .append(content)
             .group();

@@ -2,13 +2,8 @@
 //! keyword and its content.
 
 use crate::location::{Span, Spanned};
-use crate::pir::printer::{Pretty, keyworded};
 use crate::pir::{Expression, ExpressionName};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty, keyworded};
 use crate::token::{Token, Trivia};
 use pretty::RcDoc;
 
@@ -68,19 +63,8 @@ impl Query {
 impl<Builder> Pretty<Builder> for Query
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Query::Eval { keyword, expr } => keyworded(keyword, expr.pretty(b), b),
             Query::Check { keyword, expr } => keyworded(keyword, expr.pretty(b), b),

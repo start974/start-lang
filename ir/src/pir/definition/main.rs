@@ -6,12 +6,7 @@ use crate::location::{Span, Spanned};
 use crate::pir;
 use crate::pir::definition::EqDef;
 use crate::pir::expression::Colon;
-use crate::pir::printer::Pretty;
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -67,17 +62,8 @@ impl Spanned for Main {
 impl<Builder> Pretty<Builder> for MainDefinition
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         self.colon
             .pretty(b)
             .append(Builder::softline())
@@ -91,29 +77,17 @@ where
 impl<Builder> Pretty<Builder> for Keyword
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text("main").annotate_keyword()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text("main").annotate(Annotation::Keyword)
     }
 }
 
 impl<Builder> Pretty<Builder> for Main
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         // the comments before the keyword are out of the group: the break after them is a line break
         self.keyword.pretty_leading(b).append(
             self.keyword

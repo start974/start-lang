@@ -2,11 +2,11 @@
 
 use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
-use ir::kir::printer::{PLAIN, Printer as _};
 use ir::kir::{
     Dependencies, ExprStore as _, Expression, Literal, Module, ModuleId, Node, Type, TypeStore as _,
 };
 use ir::location::{SourceId, Span};
+use ir::printer::{PLAIN, Printer as _};
 
 fn node<T>(value: T) -> Node<T> {
     Node {

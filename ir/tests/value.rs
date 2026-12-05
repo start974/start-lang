@@ -4,7 +4,7 @@ use ir::kir::{self, ExprStore as _};
 use ir::lir::Literal;
 use ir::location::SourceId;
 use ir::printer::DocBuilder;
-use ir::value::printer::{Ann, Printer};
+use ir::printer::{Annotation, Printer};
 use ir::value::{Value, Values};
 use std::fmt;
 
@@ -16,14 +16,12 @@ impl Printer for Grouped {
         80
     }
 
-    fn write(&self, _: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    fn write(&self, _: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         out.write_str(text)
     }
 }
 
 impl DocBuilder for Grouped {
-    type Annot = Ann;
-
     fn aux(&self) -> &() {
         &()
     }

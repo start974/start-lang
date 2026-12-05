@@ -1,14 +1,10 @@
-//! The look of each IR on a terminal: a theme per IR, made of `Style`s.
+//! The look on a terminal: a theme for the IRs (one for every IR: its pieces are
+//! the same `Annotation`) and one for the errors, made of `Style`s.
 
 use colored::{Color, ColoredString, Colorize as _};
 
 pub mod error;
-pub mod kir;
-pub mod lir;
-pub mod pir;
-pub mod sir;
-pub mod tir;
-pub mod token;
+pub mod ir;
 
 // ============================================================================
 // Style

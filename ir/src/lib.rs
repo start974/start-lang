@@ -11,8 +11,8 @@
 //!
 //! Shared by every IR: `documentation` (the markdown of a `(** … *)`),
 //! `builtin` (the types known by the compiler, and the numbers stored in their
-//! smallest type) and `printer` (`Pretty`, `Printer`), re-exported by each IR
-//! that uses them.
+//! smallest type) and `printer` (`Annotation`, the annotations of every IR, `Pretty`,
+//! `Printer`).
 //!
 //! See `doc/design/pipeline.md`.
 

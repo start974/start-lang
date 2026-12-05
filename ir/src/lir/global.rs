@@ -1,12 +1,7 @@
 //! A global: a definition of a module, named by the id of its definition in `tir`.
 
-use crate::lir::printer::Pretty;
 use crate::lir::{ExprId, Expression};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
-    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -31,29 +26,20 @@ pub struct Global {
 impl<Builder> Pretty<Builder> for Global
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let name = format!("#{}", self.id);
         let symbol = format!("(* {} *)", self.symbol);
         let init = Builder::line().append(self.init.pretty(b)).nest(2);
         let content = RcDoc::text(name)
-            .annotate_definition_variable()
+            .annotate(Annotation::DefinitionVariable)
             .append(Builder::space())
-            .append(RcDoc::text(symbol).annotate_comment())
+            .append(RcDoc::text(symbol).annotate(Annotation::Comment))
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(init);
         RcDoc::text("global")
-            .annotate_keyword()
+            .annotate(Annotation::Keyword)
             .append(Builder::space())
             .append(content)
             .group()

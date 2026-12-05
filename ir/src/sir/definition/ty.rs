@@ -1,7 +1,6 @@
 //! The definition of a type: its documentation, its name and its type.
 
-use crate::printer::{AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::sir::{Documentation, Node, ty};
 use pretty::RcDoc;
 
@@ -25,15 +24,12 @@ pub struct Type {
 impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::text(self.name.value.as_str())
-            .annotate_type_variable()
+            .annotate(Annotation::TypeVariable)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(
                 Builder::softline()
                     .append(self.ty.pretty(b).group())

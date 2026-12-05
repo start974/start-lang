@@ -6,10 +6,7 @@
 use crate::builtin::Type as BuiltinType;
 use crate::kir;
 use crate::kir::{Documentation, Documented, Named, NamedStore, Names, TypeId};
-use crate::printer::{
-    AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateSymbol, AnnotateTypeBuiltin,
-    AnnotateTypeVariable, DocBuilder, Pretty,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::tir;
 use pretty::RcDoc;
 
@@ -59,15 +56,15 @@ impl HelpType {
 impl<Builder, Aux> Pretty<Builder, Aux> for HelpType
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>:
-        AnnotateTypeBuiltin<'x, Builder::Annot> + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             HelpType::Builtin(builtin) => {
-                RcDoc::text(builtin.source_name()).annotate_type_builtin()
+                RcDoc::text(builtin.source_name()).annotate(Annotation::TypeBuiltin)
             }
-            HelpType::Variable(name) => RcDoc::text(name.as_str()).annotate_type_variable(),
+            HelpType::Variable(name) => {
+                RcDoc::text(name.as_str()).annotate(Annotation::TypeVariable)
+            }
             HelpType::Error => RcDoc::text("<error>"),
         }
     }
@@ -115,17 +112,12 @@ impl TypeHelp {
 impl<Builder, Aux> Pretty<Builder, Aux> for TypeHelp
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::text(self.name.as_str())
-            .annotate_definition_variable()
+            .annotate(Annotation::DefinitionVariable)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(Builder::softline())
             .append(self.ty.pretty(b).group())
             .append(help_doc(&self.doc))
@@ -175,17 +167,12 @@ impl ExprHelp {
 impl<Builder, Aux> Pretty<Builder, Aux> for ExprHelp
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::text(self.name.as_str())
-            .annotate_definition_variable()
+            .annotate(Annotation::DefinitionVariable)
             .append(Builder::space())
-            .append(RcDoc::text(":").annotate_symbol())
+            .append(RcDoc::text(":").annotate(Annotation::Symbol))
             .append(Builder::softline())
             .append(
                 self.ty
@@ -201,18 +188,14 @@ where
 // ============================================================================
 
 /// the documentation of a definition under the answer of a `Help`
-fn help_doc<A>(doc: &Documentation) -> RcDoc<'_, A>
-where
-    A: Clone,
-    for<'x> RcDoc<'x, A>: AnnotateDocumentation<'x, A>,
-{
+fn help_doc(doc: &Documentation) -> RcDoc<'_, Annotation> {
     if doc.is_empty() {
         return RcDoc::nil();
     }
     let lines = doc
         .lines()
         .into_iter()
-        .map(|line| RcDoc::text(line).annotate_documentation());
+        .map(|line| RcDoc::text(line).annotate(Annotation::Documentation));
     RcDoc::hardline()
         .append(RcDoc::intersperse(lines, RcDoc::hardline()).group())
         .nest(2)

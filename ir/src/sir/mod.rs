@@ -13,7 +13,6 @@ pub mod definition;
 pub mod expression;
 pub mod file;
 mod node;
-pub mod printer;
 mod query;
 pub mod ty;
 

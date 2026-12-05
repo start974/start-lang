@@ -7,13 +7,13 @@ use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
 use ir::pir::file::EndOfInput;
-use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{
     Command, Definition, DefinitionName, Expression, ExpressionDefinition, ExpressionName,
     FileCode, FileSandbox, Literal, Main, MainDefinition, Pattern, Query, Type, TypeDefinition,
     TypeName,
 };
+use ir::printer::{PLAIN, Printer as _};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
 /// `value` from `start` to `end`, without comment

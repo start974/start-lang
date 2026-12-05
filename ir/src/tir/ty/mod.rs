@@ -1,7 +1,6 @@
 //! The types of `tir`: a type unfolded, and what is needed to unfold and compare them.
 
-use crate::printer::{AnnotateTypeBuiltin, DocBuilder};
-use crate::tir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod annotation;
@@ -42,11 +41,12 @@ pub trait Typed {
 impl<Builder, Aux> Pretty<Builder, Aux> for Type
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Type::Builtin(builtin) => RcDoc::text(builtin.source_name()).annotate_type_builtin(),
+            Type::Builtin(builtin) => {
+                RcDoc::text(builtin.source_name()).annotate(Annotation::TypeBuiltin)
+            }
         }
     }
 }

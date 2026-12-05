@@ -3,13 +3,13 @@
 use crate::AnyScope;
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::NameKind;
-use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{
     Command, Documentation, Documented as _, DocumentedStore, ExprStore, Expression, Literal,
     Module, ModuleId, Named as _, Node, Type,
 };
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::printer::DocBuilder as _;
+use ir::printer::{PLAIN, Printer};
 use ir::value::ExprHelp;
 use num_bigint::BigInt;
 

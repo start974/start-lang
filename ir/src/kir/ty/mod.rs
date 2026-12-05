@@ -1,9 +1,8 @@
 //! The types of `kir`: a builtin type or a use of a type definition.
 
-use crate::kir::printer::Pretty;
 use crate::kir::{Names, Node, Scope, TypeId, reference};
 use crate::location::{Span, Spanned};
-use crate::printer::{AnnotateError, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
+use crate::printer::{Annotation, DocBuilder, Pretty, Special};
 use pretty::RcDoc;
 
 pub mod definition;
@@ -71,20 +70,17 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Type
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateError<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let names = *b.aux();
         match self {
             Type::Builtin(builtin) => {
-                RcDoc::text(builtin.value.source_name()).annotate_type_builtin()
+                RcDoc::text(builtin.value.source_name()).annotate(Annotation::TypeBuiltin)
             }
             Type::Variable(var) => {
-                RcDoc::text(reference(names, var.value)).annotate_type_variable()
+                RcDoc::text(reference(names, var.value)).annotate(Annotation::TypeVariable)
             }
-            Type::Error(_) => RcDoc::text("<error>").annotate_error(),
+            Type::Error(_) => RcDoc::text("<error>").annotate(Annotation::Special(Special::Error)),
         }
     }
 }

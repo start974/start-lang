@@ -1,11 +1,7 @@
 //! The expressions of `sir`: a literal, a use of a name, an expression with its type.
 
 use crate::location::{Span, Spanned};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
-    AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::sir::{Literal, Node, Type};
 use pretty::RcDoc;
 
@@ -49,29 +45,21 @@ impl Spanned for Expression {
 impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Expression::Variable(var) => {
-                RcDoc::text(var.value.as_str()).annotate_expression_variable()
+                RcDoc::text(var.value.as_str()).annotate(Annotation::ExpressionVariable)
             }
             Expression::Literal(c) => c.value.pretty(b),
             Expression::Typed { expr, ty } => RcDoc::text("(")
-                .annotate_symbol()
+                .annotate(Annotation::Symbol)
                 .append(expr.pretty(b))
                 .append(Builder::space())
-                .append(RcDoc::text(":").annotate_symbol())
+                .append(RcDoc::text(":").annotate(Annotation::Symbol))
                 .append(Builder::space())
                 .append(ty.pretty(b))
-                .append(RcDoc::text(")").annotate_symbol()),
+                .append(RcDoc::text(")").annotate(Annotation::Symbol)),
         }
     }
 }

@@ -1,13 +1,8 @@
 //! The commands of a module, as written in the source: what they check, evaluate or ask.
 
-use crate::kir::printer::Pretty;
 use crate::kir::{ExprId, Names, Node, Scope, TypeId, reference};
-use crate::printer::{
-    AnnotateComment, AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword,
-    AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, PLAIN as SIR_PLAIN, Pretty, Printer as _};
 use crate::sir;
-use crate::sir::printer::{PLAIN as SIR_PLAIN, Printer as _};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -127,67 +122,62 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Command
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let names = *b.aux();
         match self.kind() {
             CommandKind::DefineType(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("define")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_type_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
                     .group()
             }
             CommandKind::DefineExpr(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("define")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_definition_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::DefinitionVariable))
                     .group()
             }
             CommandKind::Eval(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("eval")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
             CommandKind::TypeOf(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("typeof")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
             CommandKind::HelpType(var) => {
                 let name = reference(names, var.value);
                 RcDoc::text("help type")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_type_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
                     .group()
             }
             CommandKind::HelpExpr(var) => {
                 let name = reference(names, var.value);
                 RcDoc::text("help expr")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
             // shortcut: its `sir` without look, a document of another IR;
             // annotated as a whole once a theme can render both
             CommandKind::LeftOut(cmd) => RcDoc::text("(* left out *)")
-                .annotate_comment()
+                .annotate(Annotation::Comment)
                 .append(Builder::space())
                 .append(RcDoc::text(SIR_PLAIN.string_of(cmd.as_ref()))),
         }

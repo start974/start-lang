@@ -1,14 +1,14 @@
-//! The look of `kir` (`--debug resolution`, `--debug inference`).
+//! The look of the IRs (`--debug`, the TUI): one theme, for every `Annotation`.
 
 use super::Style;
-use ir::kir::printer::Ann;
+use ir::printer::{Annotation, Special};
 use std::fmt;
 
 // ============================================================================
 // Theme
 // ============================================================================
 
-/// the look of each piece of `kir`; `Theme::default()` has no color
+/// the look of each piece of an IR; `Theme::default()` has no color
 #[derive(Debug, Clone, Default)]
 pub struct Theme {
     keyword: Style,
@@ -24,10 +24,12 @@ pub struct Theme {
     documentation: Style,
     comment: Style,
     error: Style,
+    token_kind: Style,
+    token_identifier: Style,
 }
 
 impl Theme {
-    /// with colors, for a terminal: molokai-like, as the tokens
+    /// with colors, for a terminal: molokai-like
     pub fn colored() -> Self {
         Self {
             keyword: Style::rgb(0xf9, 0x26, 0x72),
@@ -43,25 +45,29 @@ impl Theme {
             documentation: Style::rgb(0xfd, 0x97, 0x1f).italic(),
             comment: Style::rgb(0x75, 0x71, 0x5e).italic(),
             error: Style::rgb(0xf9, 0x26, 0x72).bold(),
+            token_kind: Style::rgb(0x66, 0xd9, 0xef),
+            token_identifier: Style::rgb(0xa6, 0xe2, 0x2e),
         }
     }
 
     /// write `text` with the look of `ann`
-    pub fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    pub fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         let style = match ann {
-            Ann::Keyword => self.keyword,
-            Ann::Symbol => self.symbol,
-            Ann::DefinitionVariable => self.definition_variable,
-            Ann::ExpressionVariable => self.expression_variable,
-            Ann::TypeVariable => self.type_variable,
-            Ann::TypeBuiltin => self.type_builtin,
-            Ann::Number => self.number,
-            Ann::Decimal => self.decimal,
-            Ann::Character => self.character,
-            Ann::Boolean => self.boolean,
-            Ann::Documentation => self.documentation,
-            Ann::Comment => self.comment,
-            Ann::Error => self.error,
+            Annotation::Keyword => self.keyword,
+            Annotation::Symbol => self.symbol,
+            Annotation::DefinitionVariable => self.definition_variable,
+            Annotation::ExpressionVariable => self.expression_variable,
+            Annotation::TypeVariable => self.type_variable,
+            Annotation::TypeBuiltin => self.type_builtin,
+            Annotation::Number => self.number,
+            Annotation::Decimal => self.decimal,
+            Annotation::Character => self.character,
+            Annotation::Boolean => self.boolean,
+            Annotation::Documentation => self.documentation,
+            Annotation::Comment => self.comment,
+            Annotation::Special(Special::Error) => self.error,
+            Annotation::Special(Special::TokenKind) => self.token_kind,
+            Annotation::Special(Special::TokenIdentifier) => self.token_identifier,
         };
         write!(out, "{}", style.paint(text))
     }

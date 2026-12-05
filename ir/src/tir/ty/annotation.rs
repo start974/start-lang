@@ -3,8 +3,7 @@
 use super::{BuiltinType, Type};
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
-use crate::printer::{AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
-use crate::tir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::tir::{Names, Node, TypeId};
 use pretty::RcDoc;
 
@@ -50,17 +49,15 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for TypeAnnotation
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>:
-        AnnotateTypeBuiltin<'x, Builder::Annot> + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let names = *b.aux();
         match self {
             TypeAnnotation::Builtin(builtin) => {
-                RcDoc::text(builtin.value.source_name()).annotate_type_builtin()
+                RcDoc::text(builtin.value.source_name()).annotate(Annotation::TypeBuiltin)
             }
             TypeAnnotation::Variable(var) => {
-                RcDoc::text(reference(names, var.value)).annotate_type_variable()
+                RcDoc::text(reference(names, var.value)).annotate(Annotation::TypeVariable)
             }
         }
     }

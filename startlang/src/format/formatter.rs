@@ -7,10 +7,8 @@ use crate::printer::Printer;
 use diagnostic::Diagnostic as _;
 use diagnostic::printer::ErrorPrinter as _;
 use ir::location::{FileKind, SourceId};
-use ir::pir::{
-    self,
-    printer::{PLAIN, Printer as _},
-};
+use ir::pir;
+use ir::printer::{PLAIN, Printer as _};
 use pass::common;
 use pass::formatting::Formatting as _;
 use pass::lexing::Lexing as _;

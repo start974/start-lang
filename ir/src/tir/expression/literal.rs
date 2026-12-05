@@ -1,9 +1,7 @@
 //! The literals of `tir`: a boolean, a character, a number, a number with a point.
 
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder, Pretty,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use num_bigint::BigInt;
 use pretty::RcDoc;
 
@@ -112,29 +110,25 @@ impl Literal {
 impl<B, Aux> Pretty<B, Aux> for Literal
 where
     B: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateBoolean<'x, B::Annot>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateNumber<'x, B::Annot>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateDecimal<'x, B::Annot>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateCharacter<'x, B::Annot>,
 {
-    fn pretty(&self, b: &B) -> RcDoc<'_, B::Annot> {
+    fn pretty(&self, b: &B) -> RcDoc<'_, Annotation> {
         match self {
-            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
-            Literal::I8(n) => n.pretty(b).annotate_number(),
-            Literal::I16(n) => n.pretty(b).annotate_number(),
-            Literal::I32(n) => n.pretty(b).annotate_number(),
-            Literal::I64(n) => n.pretty(b).annotate_number(),
-            Literal::I128(n) => n.pretty(b).annotate_number(),
-            Literal::Isize(n) => n.pretty(b).annotate_number(),
-            Literal::U8(n) => n.pretty(b).annotate_number(),
-            Literal::U16(n) => n.pretty(b).annotate_number(),
-            Literal::U32(n) => n.pretty(b).annotate_number(),
-            Literal::U64(n) => n.pretty(b).annotate_number(),
-            Literal::U128(n) => n.pretty(b).annotate_number(),
-            Literal::Usize(n) => n.pretty(b).annotate_number(),
-            Literal::F32(n) => n.pretty(b).annotate_decimal(),
-            Literal::F64(n) => n.pretty(b).annotate_decimal(),
-            Literal::Character(c) => c.pretty(b).annotate_character(),
+            Literal::Bool(v) => v.pretty(b).annotate(Annotation::Boolean),
+            Literal::I8(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::I16(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::I32(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::I64(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::I128(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::Isize(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::U8(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::U16(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::U32(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::U64(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::U128(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::Usize(n) => n.pretty(b).annotate(Annotation::Number),
+            Literal::F32(n) => n.pretty(b).annotate(Annotation::Decimal),
+            Literal::F64(n) => n.pretty(b).annotate(Annotation::Decimal),
+            Literal::Character(c) => c.pretty(b).annotate(Annotation::Character),
         }
     }
 }

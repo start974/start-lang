@@ -1,6 +1,6 @@
 //! `Stream`: how a document is written by a `Printer`, piece by piece.
 
-use super::Printer;
+use super::{Annotation, Printer};
 use pretty::{Render, RenderAnnotated};
 use std::fmt;
 use std::marker::PhantomData;
@@ -11,18 +11,17 @@ use std::marker::PhantomData;
 
 /// `out` as the `pretty` crate writes to it: a piece is written by the
 /// printer with its innermost annotation, as is without one
-pub(super) struct Stream<'p, T, Annot, W, Aux = ()> {
+pub(super) struct Stream<'p, T, W, Aux = ()> {
     pub(super) printer: &'p T,
     pub(super) out: &'p mut W,
     /// the annotations open, the innermost last
-    pub(super) anns: Vec<Annot>,
+    pub(super) anns: Vec<Annotation>,
     pub(super) aux: PhantomData<fn(Aux)>,
 }
 
-impl<T, Annot, W, Aux> Render for Stream<'_, T, Annot, W, Aux>
+impl<T, W, Aux> Render for Stream<'_, T, W, Aux>
 where
-    T: Printer<Aux, Annot = Annot>,
-    Annot: Copy + 'static,
+    T: Printer<Aux>,
     W: fmt::Write,
 {
     type Error = fmt::Error;
@@ -43,13 +42,12 @@ where
     }
 }
 
-impl<T, Annot, W, Aux> RenderAnnotated<'_, Annot> for Stream<'_, T, Annot, W, Aux>
+impl<T, W, Aux> RenderAnnotated<'_, Annotation> for Stream<'_, T, W, Aux>
 where
-    T: Printer<Aux, Annot = Annot>,
-    Annot: Copy + 'static,
+    T: Printer<Aux>,
     W: fmt::Write,
 {
-    fn push_annotation(&mut self, ann: &Annot) -> Result<(), Self::Error> {
+    fn push_annotation(&mut self, ann: &Annotation) -> Result<(), Self::Error> {
         self.anns.push(*ann);
         Ok(())
     }

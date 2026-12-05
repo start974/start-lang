@@ -4,7 +4,7 @@ use crate::formatting::Formatting;
 use crate::lexing::Lexing as _;
 use crate::parsing::Parsing as _;
 use ir::location::{FileKind, SourceId};
-use ir::pir::printer::{PLAIN, Printer as _};
+use ir::printer::{PLAIN, Printer as _};
 use ir::sir::{Block, Documentation};
 
 // ============================================================================

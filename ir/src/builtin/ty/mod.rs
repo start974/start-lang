@@ -1,6 +1,6 @@
 //! The types known by the compiler: integers, floating-point numbers, booleans and characters.
 
-use crate::printer::{AnnotateTypeBuiltin, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod float;
@@ -75,9 +75,8 @@ impl From<Float> for Type {
 impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(self.source_name()).annotate_type_builtin()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(self.source_name()).annotate(Annotation::TypeBuiltin)
     }
 }

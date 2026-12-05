@@ -1,10 +1,7 @@
 //! The kind of a token: what the lexer read.
 
 use super::{Decimal, Keyword, Number, Query, Symbol};
-use crate::printer::{
-    AnnotateCharacter, AnnotateIdentifier, AnnotateKeyword, AnnotateKind, AnnotateNumber,
-    AnnotateSymbol, DocBuilder, Pretty,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty, Special};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -46,33 +43,36 @@ impl std::fmt::Display for TokenKind {
 impl<Builder> Pretty<Builder> for TokenKind
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKind<'x, Builder::Annot>
-        + AnnotateIdentifier<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let (name, value) = match self {
-            TokenKind::Identifier(s) => {
-                ("IDENTIFIER", RcDoc::text(s.as_str()).annotate_identifier())
-            }
-            TokenKind::Keyword(keyword) => {
-                ("KEYWORD", RcDoc::text(keyword.name()).annotate_identifier())
-            }
+            TokenKind::Identifier(s) => (
+                "IDENTIFIER",
+                RcDoc::text(s.as_str()).annotate(Annotation::Special(Special::TokenIdentifier)),
+            ),
+            TokenKind::Keyword(keyword) => (
+                "KEYWORD",
+                RcDoc::text(keyword.name()).annotate(Annotation::Special(Special::TokenIdentifier)),
+            ),
             TokenKind::Number(n) => ("NUMBER", n.pretty(b)),
             TokenKind::Decimal(d) => ("FLOAT", d.pretty(b)),
-            TokenKind::Character(c) => ("CHAR", c.pretty(b).annotate_character()),
-            TokenKind::Symbol(_) => return RcDoc::text(format!("\"{self}\"")).annotate_symbol(),
-            TokenKind::Query(_) => return RcDoc::text(format!("\"{self}\"")).annotate_keyword(),
-            TokenKind::EndOfInput => return RcDoc::text("END_OF_INPUT").annotate_kind(),
+            TokenKind::Character(c) => ("CHAR", c.pretty(b).annotate(Annotation::Character)),
+            TokenKind::Symbol(_) => {
+                return RcDoc::text(format!("\"{self}\"")).annotate(Annotation::Symbol);
+            }
+            TokenKind::Query(_) => {
+                return RcDoc::text(format!("\"{self}\"")).annotate(Annotation::Keyword);
+            }
+            TokenKind::EndOfInput => {
+                return RcDoc::text("END_OF_INPUT")
+                    .annotate(Annotation::Special(Special::TokenKind));
+            }
         };
         RcDoc::text(name)
-            .annotate_kind()
-            .append(RcDoc::text("(").annotate_kind())
+            .annotate(Annotation::Special(Special::TokenKind))
+            .append(RcDoc::text("(").annotate(Annotation::Special(Special::TokenKind)))
             .append(value)
-            .append(RcDoc::text(")").annotate_kind())
+            .append(RcDoc::text(")").annotate(Annotation::Special(Special::TokenKind)))
             .group()
     }
 }

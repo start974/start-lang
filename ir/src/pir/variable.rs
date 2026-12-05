@@ -1,9 +1,6 @@
 //! The names of `pir`: of a definition, of an expression, of a type.
 
-use crate::pir::printer::Pretty;
-use crate::printer::{
-    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 use std::borrow::Cow;
 use std::ops::Deref;
@@ -97,29 +94,26 @@ impl Deref for TypeName {
 impl<Builder> Pretty<Builder> for DefinitionName
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(self).annotate_definition_variable()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(self).annotate(Annotation::DefinitionVariable)
     }
 }
 
 impl<Builder> Pretty<Builder> for ExpressionName
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(self).annotate_expression_variable()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(self).annotate(Annotation::ExpressionVariable)
     }
 }
 
 impl<Builder> Pretty<Builder> for TypeName
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(self).annotate_type_variable()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(self).annotate(Annotation::TypeVariable)
     }
 }

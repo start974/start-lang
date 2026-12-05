@@ -56,19 +56,19 @@ impl ErrorPrinter for Printer {
         text: &str,
         out: &mut impl fmt::Write,
     ) -> fmt::Result {
-        self.error_theme.write(ann, text, out)
+        self.theme_error.write(ann, text, out)
     }
 
     fn label(&self) -> ariadne::Color {
-        self.error_theme.label()
+        self.theme_error.label()
     }
 
     fn colored(&self) -> bool {
-        self.error_theme.is_colored()
+        self.theme_error.is_colored()
     }
 
     fn bullets(&self) -> &[char] {
-        self.error_theme.bullets()
+        self.theme_error.bullets()
     }
 
     fn cache(&self) -> impl Cache<SourceId> + '_ {

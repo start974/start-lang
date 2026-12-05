@@ -1,12 +1,7 @@
 //! A module of `lir`: its globals and its entry.
 
-use crate::lir::printer::Pretty;
 use crate::lir::{Global, Output};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
-    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -52,19 +47,10 @@ impl Entry {
 impl<Builder> Pretty<Builder> for Module
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let definitions = self.globals.iter().map(|global| global.pretty(b)).fold(
-            RcDoc::text("(* --- definitions --- *)").annotate_comment(),
+            RcDoc::text("(* --- definitions --- *)").annotate(Annotation::Comment),
             |doc, item| doc.append(Builder::hardline()).append(item),
         );
         let section = match self.entry {
@@ -76,9 +62,10 @@ where
             .outputs()
             .iter()
             .map(|output| output.pretty(b))
-            .fold(RcDoc::text(section).annotate_comment(), |doc, item| {
-                doc.append(Builder::hardline()).append(item)
-            });
+            .fold(
+                RcDoc::text(section).annotate(Annotation::Comment),
+                |doc, item| doc.append(Builder::hardline()).append(item),
+            );
         definitions
             .append(Builder::hardline())
             .append(Builder::hardline())

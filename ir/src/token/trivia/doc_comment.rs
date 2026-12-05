@@ -1,7 +1,7 @@
 //! A documentation comment, `(** … *)`: its documentation.
 
 use crate::documentation::Documentation;
-use crate::printer::{AnnotateDocumentation, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -31,9 +31,8 @@ impl From<&str> for DocComment {
 impl<Builder, Aux> Pretty<Builder, Aux> for DocComment
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             DocComment::Raw(content) => RcDoc::text("(**")
                 .append(RcDoc::intersperse(
@@ -41,9 +40,9 @@ where
                     RcDoc::hardline(),
                 ))
                 .append(RcDoc::text("*)"))
-                .annotate_documentation(),
+                .annotate(Annotation::Documentation),
             DocComment::Markdown(md) if md.is_empty() => {
-                RcDoc::text("(***)").annotate_documentation()
+                RcDoc::text("(***)").annotate(Annotation::Documentation)
             }
             DocComment::Markdown(md) => RcDoc::text("(** ")
                 .append(RcDoc::intersperse(
@@ -51,7 +50,7 @@ where
                     RcDoc::hardline(),
                 ))
                 .append(RcDoc::text(" *)"))
-                .annotate_documentation(),
+                .annotate(Annotation::Documentation),
         }
     }
 }

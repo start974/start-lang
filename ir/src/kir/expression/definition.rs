@@ -1,15 +1,11 @@
 //! The definition of an expression: its identifier, its definition and the store of them.
 
-use crate::kir::printer::{Pretty, doc_of};
+use crate::kir::doc_of;
 use crate::kir::{
     Documentation, Documented, Expression, ModuleId, Name, Named, Names, State, Type, reference,
 };
 use crate::location::{Span, Spanned};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable, AnnotateKeyword,
-    AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 use std::fmt;
 
@@ -155,27 +151,15 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for ExprDef
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateError<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let name = reference(*b.aux(), self.id());
         let doc = doc_of(b, self)
             .map(|doc| doc.append(Builder::hardline()))
             .unwrap_or_else(Builder::nil);
         let ty = match self.ty() {
             Some(ty) => Builder::line()
-                .append(RcDoc::text(":").annotate_symbol())
+                .append(RcDoc::text(":").annotate(Annotation::Symbol))
                 .append(Builder::space())
                 .append(ty.pretty(b))
                 .nest(4)
@@ -186,13 +170,13 @@ where
             .append(self.body().pretty(b).group())
             .nest(2);
         let content = RcDoc::text(name)
-            .annotate_definition_variable()
+            .annotate(Annotation::DefinitionVariable)
             .append(ty)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_symbol())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
             .append(body);
         let definition = RcDoc::text("def")
-            .annotate_keyword()
+            .annotate(Annotation::Keyword)
             .append(Builder::space())
             .append(content)
             .group();

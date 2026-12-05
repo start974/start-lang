@@ -4,7 +4,7 @@ use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
 use ir::kir::{self, ExprStore as _, TypeStore as _};
 use ir::location::{SourceId, Span, Spanned as _, SpannedSet as _};
 use ir::printer::DocBuilder as _;
-use ir::tir::printer::{PLAIN, Printer};
+use ir::printer::{PLAIN, Printer};
 use ir::tir::{
     Command, Documentation, Documented as _, ExprDef, Expression, Literal, Mismatch, Module,
     ModuleId, Name, NamedStore as _, Node, Type, TypeAnnotation, TypeDef, TypeEnv, TypeId,

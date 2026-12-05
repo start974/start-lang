@@ -1,16 +1,8 @@
 //! `Printer`, `Pretty`, `item`, `section`: shared by every IR
 
-use ir::printer::DocBuilder;
-use ir::printer::{Pretty, Printer};
+use ir::printer::{Annotation, DocBuilder, Pretty, Printer};
 use pretty::RcDoc;
 use std::fmt;
-
-/// annotations of a test IR
-#[derive(Clone, Copy)]
-enum Ann {
-    Keyword,
-    Name,
-}
 
 /// writes each piece as `[ann|text]`, at its width
 struct Brackets(usize);
@@ -20,18 +12,17 @@ impl Printer for Brackets {
         self.0
     }
 
-    fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
-        let ann = match ann {
-            Ann::Keyword => "kw",
-            Ann::Name => "name",
+    fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        let ann = if *ann == Annotation::Keyword {
+            "kw"
+        } else {
+            "name"
         };
         write!(out, "[{ann}|{text}]")
     }
 }
 
 impl DocBuilder for Brackets {
-    type Annot = Ann;
-
     fn aux(&self) -> &() {
         &()
     }
@@ -54,14 +45,15 @@ struct Eval;
 
 impl<Builder> Pretty<Builder> for Eval
 where
-    Builder: DocBuilder<Annot = Ann>,
+    Builder: DocBuilder,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Ann> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         let eval = Numbers::text("Eval")
-            .annotate(Ann::Keyword)
-            .append(Numbers::text(" ").annotate(Ann::Keyword))
-            .append(Numbers::text("x").annotate(Ann::Name));
-        eval.annotate(Ann::Keyword).append(Numbers::text("."))
+            .annotate(Annotation::Keyword)
+            .append(Numbers::text(" ").annotate(Annotation::Keyword))
+            .append(Numbers::text("x").annotate(Annotation::DefinitionVariable));
+        eval.annotate(Annotation::Keyword)
+            .append(Numbers::text("."))
     }
 }
 
@@ -76,7 +68,7 @@ fn pieces_written_by_the_theme() {
 
 #[test]
 fn laid_out_at_the_width() {
-    let doc: RcDoc<'_, Ann> = RcDoc::text("a")
+    let doc: RcDoc<'_, Annotation> = RcDoc::text("a")
         .append(RcDoc::line())
         .append(RcDoc::text("b"))
         .group();
@@ -94,7 +86,7 @@ fn a_printer_borrowed_prints_as_the_printer() {
     /// `Eval` printed by any printer, taken by value
     fn printed<P>(printer: P) -> String
     where
-        P: Printer<Annot = Ann>,
+        P: Printer,
     {
         printer.string_of(&Eval)
     }
@@ -119,8 +111,6 @@ fn a_printer_borrowed_prints_as_the_printer() {
 struct Numbers(usize, usize, usize);
 
 impl DocBuilder for Numbers {
-    type Annot = Ann;
-
     fn aux(&self) -> &() {
         &()
     }
@@ -145,7 +135,7 @@ const NEVER: usize = usize::MAX;
 const RUST: Numbers = Numbers(0, 16, 3);
 
 /// `doc` written at width 80, without its annotations
-fn written(doc: RcDoc<'_, Ann>) -> String {
+fn written(doc: RcDoc<'_, Annotation>) -> String {
     let mut text = String::new();
     doc.render_fmt(80, &mut text).expect("writing to a String");
     text
@@ -154,22 +144,22 @@ fn written(doc: RcDoc<'_, Ann>) -> String {
 #[test]
 fn text_and_layout_built_by_the_builder() {
     let doc = Numbers::text("def")
-        .annotate(Ann::Keyword)
+        .annotate(Annotation::Keyword)
         .append(Numbers::space())
-        .append(Numbers::text("a").annotate(Ann::Name));
+        .append(Numbers::text("a").annotate(Annotation::DefinitionVariable));
     assert_eq!(written(doc), "def a");
     assert_eq!(written(Numbers::nil()), "");
     // a group that fits is on one line, a hard line is a line break
     let line = Numbers::text("a")
-        .annotate(Ann::Name)
+        .annotate(Annotation::DefinitionVariable)
         .append(Numbers::line())
-        .append(Numbers::text("b").annotate(Ann::Name))
+        .append(Numbers::text("b").annotate(Annotation::DefinitionVariable))
         .group();
     assert_eq!(written(line), "a b");
     let hard = Numbers::text("a")
-        .annotate(Ann::Name)
+        .annotate(Annotation::DefinitionVariable)
         .append(Numbers::hardline())
-        .append(Numbers::text("b").annotate(Ann::Name));
+        .append(Numbers::text("b").annotate(Annotation::DefinitionVariable));
     assert_eq!(written(hard.nest(2)), "a\n  b");
 }
 
@@ -179,7 +169,7 @@ fn an_integer_by_groups_with_its_sign_and_suffix() {
         written(
             Numbers(size, NEVER, NEVER)
                 .integer(&digits.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(by(3, "1234567"), "1_234_567");
@@ -194,7 +184,7 @@ fn an_integer_by_groups_with_its_sign_and_suffix() {
 fn rust(scientific: &str) -> String {
     written(
         RUST.decimal(&scientific.parse().unwrap())
-            .annotate(Ann::Name),
+            .annotate(Annotation::DefinitionVariable),
     )
 }
 
@@ -219,7 +209,7 @@ fn a_decimal_has_an_exponent_above_some_digits_before_the_point() {
         written(
             Numbers(0, 3, NEVER)
                 .decimal(&scientific.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(positive("9.99e2"), "999.0");
@@ -228,7 +218,7 @@ fn a_decimal_has_an_exponent_above_some_digits_before_the_point() {
         written(
             Numbers(0, NEVER, NEVER)
                 .decimal(&scientific.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(never("1e20"), "100000000000000000000.0");
@@ -242,7 +232,7 @@ fn a_decimal_has_an_exponent_above_some_zeros_after_the_point() {
         written(
             Numbers(0, NEVER, 1)
                 .decimal(&scientific.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(negative("1.5e-2"), "0.015");
@@ -252,7 +242,7 @@ fn a_decimal_has_an_exponent_above_some_zeros_after_the_point() {
         written(
             Numbers(0, 2, NEVER)
                 .decimal(&scientific.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(large("1.5e-7"), "0.00000015");
@@ -265,7 +255,7 @@ fn the_integer_part_of_a_decimal_by_groups() {
         written(
             Numbers(3, 16, 3)
                 .decimal(&scientific.parse().unwrap())
-                .annotate(Ann::Name),
+                .annotate(Annotation::DefinitionVariable),
         )
     };
     assert_eq!(grouped("1.2345678e6"), "1_234_567.8");
@@ -284,14 +274,23 @@ fn a_builder_that_carries_something_builds_as_the_builder_does() {
     assert_eq!(*DocBuilder::<()>::aux(&base), ());
     // the settings of the builder it holds
     assert_eq!(
-        written(with.integer(&1_234_567.into()).annotate(Ann::Name)),
+        written(
+            with.integer(&1_234_567.into())
+                .annotate(Annotation::DefinitionVariable)
+        ),
         "1_234_567"
     );
     assert_eq!(
-        written(with.decimal(&"1e16".parse().unwrap()).annotate(Ann::Name)),
+        written(
+            with.decimal(&"1e16".parse().unwrap())
+                .annotate(Annotation::DefinitionVariable)
+        ),
         "1.0e16"
     );
-    assert_eq!(written(RcDoc::text("a").annotate(Ann::Name)), "a");
+    assert_eq!(
+        written(RcDoc::text("a").annotate(Annotation::DefinitionVariable)),
+        "a"
+    );
 }
 
 #[test]

@@ -1,9 +1,8 @@
 //! The patterns of `sir`: what a definition binds.
 
 use crate::location::Spanned;
-use crate::printer::{AnnotateDefinitionVariable, DocBuilder};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::sir::Node;
-use crate::sir::printer::Pretty;
 use pretty::RcDoc;
 
 // ============================================================================
@@ -22,12 +21,11 @@ pub enum Pattern {
 impl<Builder> Pretty<Builder> for Pattern
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Pattern::Variable(var) => {
-                RcDoc::text(var.value.as_str()).annotate_definition_variable()
+                RcDoc::text(var.value.as_str()).annotate(Annotation::DefinitionVariable)
             }
         }
     }

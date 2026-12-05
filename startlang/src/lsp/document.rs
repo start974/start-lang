@@ -5,7 +5,7 @@
 use super::position_memo::PositionMemo;
 use ir::location::{Span, Spanned as _};
 use ir::printer::Plain;
-use ir::tir::printer::{Pretty, Printer as _};
+use ir::printer::{Pretty, Printer as _};
 use ir::value::{ExprHelp, TypeHelp};
 use ir::{kir, tir};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
@@ -26,8 +26,8 @@ impl Document {
     pub fn of_tir(tir: &tir::Module, memo: &mut PositionMemo) -> Self {
         Self::new(
             tir_names(tir),
-            |id| help::<tir::printer::Ann, _>(&ExprHelp::from_tir(&tir[id], tir)),
-            |id| help::<tir::printer::Ann, _>(&TypeHelp::from_tir(&tir[id], tir)),
+            |id| help(&ExprHelp::from_tir(&tir[id], tir)),
+            |id| help(&TypeHelp::from_tir(&tir[id], tir)),
             memo,
         )
     }
@@ -36,8 +36,8 @@ impl Document {
     pub fn of_kir(kir: &kir::Module, memo: &mut PositionMemo) -> Self {
         Self::new(
             kir_names(kir),
-            |id| help::<kir::printer::Ann, _>(&ExprHelp::from_kir(&kir[id], kir)),
-            |id| help::<kir::printer::Ann, _>(&TypeHelp::from_kir(&kir[id], kir)),
+            |id| help(&ExprHelp::from_kir(&kir[id], kir)),
+            |id| help(&TypeHelp::from_kir(&kir[id], kir)),
             memo,
         )
     }
@@ -174,10 +174,9 @@ fn expr_names(expr: &kir::Expression, names: &mut Vec<(Span, kir::DefId)>) {
 // ============================================================================
 
 /// the text of a help, without color
-fn help<A, P>(help: &P) -> String
+fn help<P>(help: &P) -> String
 where
-    A: Copy + 'static,
-    P: Pretty<Plain<A>>,
+    P: Pretty<Plain>,
 {
     Plain::new().string_of(help)
 }

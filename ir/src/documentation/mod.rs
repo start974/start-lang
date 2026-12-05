@@ -5,7 +5,7 @@
 //! `Documentation` is the blocks in order (`block`), a paragraph being
 //! inlines (`inline`); `read` builds it from the text (`Documentation::read`).
 
-use crate::printer::{AnnotateDocumentation, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod block;
@@ -90,22 +90,21 @@ impl std::fmt::Display for Documentation {
 impl<Builder, Aux> Pretty<Builder, Aux> for Documentation
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         if self.is_empty() {
-            RcDoc::text("(***)").annotate_documentation()
+            RcDoc::text("(***)").annotate(Annotation::Documentation)
         } else {
             RcDoc::text("(** ")
-                .annotate_documentation()
+                .annotate(Annotation::Documentation)
                 .append(RcDoc::intersperse(
                     self.lines()
                         .into_iter()
-                        .map(|line| RcDoc::text(line).annotate_documentation()),
+                        .map(|line| RcDoc::text(line).annotate(Annotation::Documentation)),
                     RcDoc::hardline(),
                 ))
-                .append(RcDoc::text(" *)").annotate_documentation())
-                .annotate_documentation()
+                .append(RcDoc::text(" *)").annotate(Annotation::Documentation))
+                .annotate(Annotation::Documentation)
         }
     }
 }

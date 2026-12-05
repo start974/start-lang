@@ -1,9 +1,9 @@
 //! `lir`: the printing of a module, its literals
 
 use ir::kir::{self, ExprStore as _, ModuleId, Name};
-use ir::lir::printer::{PLAIN, Plain, Pretty, Printer as _};
 use ir::lir::{Entry, Expression, Global, Literal, Module, Output};
 use ir::location::SourceId;
+use ir::printer::{PLAIN, Plain, Pretty, Printer as _};
 
 fn printed<P>(x: &P) -> String
 where

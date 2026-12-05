@@ -3,7 +3,7 @@
 use bigdecimal::BigDecimal;
 use ir::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
 use ir::kir::Literal;
-use ir::kir::printer::{PLAIN, Printer as _};
+use ir::printer::{PLAIN, Printer as _};
 use num_bigint::BigInt;
 
 #[test]

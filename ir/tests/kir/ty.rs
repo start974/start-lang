@@ -1,10 +1,10 @@
 //! `Type`: each kind, built in its scope
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{Module, ModuleId, Node, Scope, Type, TypeId, TypeStore};
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::printer::DocBuilder as _;
+use ir::printer::{PLAIN, Printer};
 
 /// a scope of one type definition
 struct Only(TypeId);

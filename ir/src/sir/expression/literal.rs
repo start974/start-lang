@@ -1,10 +1,7 @@
 //! The literals of `sir`: a boolean, a character, a number, a number with a point.
 
 use crate::builtin::{Float, Integer};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder,
-};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token;
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
@@ -102,23 +99,19 @@ impl From<char> for Literal {
 impl<Builder> Pretty<Builder> for Literal
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
+            Literal::Bool(v) => v.pretty(b).annotate(Annotation::Boolean),
             Literal::Number(Number { value, suffix }) => value
                 .pretty(b)
                 .append(RcDoc::text(suffix.map_or("", Integer::source_name)))
-                .annotate_number(),
+                .annotate(Annotation::Number),
             Literal::Decimal(Decimal { value, suffix }) => value
                 .pretty(b)
                 .append(RcDoc::text(suffix.map_or("", Float::source_name)))
-                .annotate_decimal(),
-            Literal::Character(c) => c.pretty(b).annotate_character(),
+                .annotate(Annotation::Decimal),
+            Literal::Character(c) => c.pretty(b).annotate(Annotation::Character),
         }
     }
 }

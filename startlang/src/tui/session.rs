@@ -8,9 +8,9 @@ use crate::printer::Printer;
 use diagnostic::ResultErrors as _;
 use ir::location::FileKind;
 use ir::location::{SourceId, Spanned as _};
-use ir::pir::printer::Printer as _;
 use ir::printer::DocBuilder;
-use ir::tir::printer::{Ann, Doc, Pretty as _};
+use ir::printer::Printer as _;
+use ir::printer::{Annotation, Doc, Pretty as _};
 use ir::tir::{Named as _, Typed as _};
 use ir::value::{ExprHelp, TypeHelp, Values};
 use ir::{pir, tir};
@@ -123,7 +123,7 @@ impl Session {
             .scan(0, |first, command| {
                 let code = Part::Code {
                     first: *first,
-                    text: styled(&self.printer.string_of_pir(&command)),
+                    text: styled(&self.printer.string_of(&command)),
                 };
                 *first += code.height() as usize;
                 let summary = typed
@@ -140,39 +140,38 @@ impl Session {
     /// definition of any input); none for a type definition
     fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
         let resolver = &self.passes.resolver;
-        let look = self.printer.look::<Ann>();
+        let look = &self.printer;
         let kept = "a definition of a kept input";
         let text = match command {
             tir::Command::DefineType(_) => return None,
             tir::Command::DefineExpr(id) => {
                 let def = &tir[*id];
-                let name = Doc::text(def.name()).annotate(Ann::DefinitionVariable);
-                self.render(typed(&look, name, &def.ty()))
+                let name = Doc::text(def.name()).annotate(Annotation::DefinitionVariable);
+                self.render(typed(look, name, &def.ty()))
             }
             tir::Command::Eval(id) => {
-                let value = values.get(*id).pretty(&look);
-                self.render(typed(&look, value, &tir[*id].ty()))
+                let value = values.get(*id).pretty(look);
+                self.render(typed(look, value, &tir[*id].ty()))
             }
-            tir::Command::TypeOf(id) => self.printer.string_of_tir(&tir[*id].ty()),
+            tir::Command::TypeOf(id) => self.printer.string_of(&tir[*id].ty()),
             tir::Command::HelpExpr(var) => {
                 let def = resolver.def_expr(var.value).expect(kept);
                 let help = ExprHelp::from_kir(def, resolver);
-                self.printer.string_of_kir(&help)
+                self.printer.string_of(&help)
             }
             tir::Command::HelpType(var) => {
                 let def = resolver.def_type(var.value).expect(kept);
                 let help = TypeHelp::from_kir(def, resolver);
-                self.printer.string_of_kir(&help)
+                self.printer.string_of(&help)
             }
         };
         Some(Part::Summary(styled(&text)))
     }
 
-    /// the text of `doc`, in the look of `tir`
+    /// the text of `doc`, in the look of the printer
     fn render(&self, doc: Doc<'_>) -> String {
         let mut text = String::new();
         self.printer
-            .look::<Ann>()
             .render(&doc, &mut text)
             .expect("writing to a String cannot fail");
         text
@@ -201,10 +200,10 @@ impl Session {
 /// `doc : ty`
 fn typed<'a, B>(b: &B, doc: Doc<'a>, ty: &'a tir::Type) -> Doc<'a>
 where
-    B: DocBuilder<Annot = Ann>,
+    B: DocBuilder,
 {
     doc.append(Doc::space())
-        .append(Doc::text(":").annotate(Ann::Symbol))
+        .append(Doc::text(":").annotate(Annotation::Symbol))
         .append(Doc::space())
         .append(ty.pretty(b))
 }

@@ -3,12 +3,8 @@
 
 use crate::location::{Span, Spanned};
 use crate::pir::definition::EqDef;
-use crate::pir::printer::Pretty;
 use crate::pir::{TypeName, ty};
-use crate::printer::{
-    AnnotateComment, AnnotateDocumentation, AnnotateKeyword, AnnotateSymbol, AnnotateTypeBuiltin,
-    AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -44,13 +40,8 @@ pub struct Keyword;
 impl<Builder> Pretty<Builder> for TypeDefinition
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         self.name
             .pretty(b)
             .append(Builder::space())
@@ -66,9 +57,8 @@ where
 impl<Builder> Pretty<Builder> for Keyword
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text("type").annotate_keyword()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text("type").annotate(Annotation::Keyword)
     }
 }

@@ -1,10 +1,7 @@
 //! The literals: a boolean, a character, a number, a number with a point.
 
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
-use crate::kir::printer::Pretty;
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use bigdecimal::BigDecimal;
 use num_bigint::{BigInt, BigUint};
 use pretty::RcDoc;
@@ -190,45 +187,39 @@ impl From<BigDecimal> for Literal {
 
 /// an integer, its digits as the builder `b` wants them, then the type it is
 /// written in (`i8`), annotated as a whole
-fn number<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, B::Annot>
+fn number<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, Annotation>
 where
     B: DocBuilder<Aux>,
     V: Pretty<B, Aux>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateNumber<'x, B::Annot>,
 {
     value
         .pretty(b)
         .append(RcDoc::text(suffix))
-        .annotate_number()
+        .annotate(Annotation::Number)
 }
 
 /// a floating-point number, its digits as the builder `b` wants them, then
 /// the type it is written in (`f32`), annotated as a whole
-fn decimal<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, B::Annot>
+fn decimal<'a, B, Aux, V>(b: &B, value: &'a V, suffix: &'static str) -> RcDoc<'a, Annotation>
 where
     B: DocBuilder<Aux>,
     V: Pretty<B, Aux>,
-    for<'x> RcDoc<'x, B::Annot>: AnnotateDecimal<'x, B::Annot>,
 {
     value
         .pretty(b)
         .append(RcDoc::text(suffix))
-        .annotate_decimal()
+        .annotate(Annotation::Decimal)
 }
 
 impl<Builder, Aux> Pretty<Builder, Aux> for Literal
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
-            Literal::Character(c) => c.pretty(b).annotate_character(),
-            Literal::Number(n) => n.pretty(b).annotate_number(),
+            Literal::Bool(v) => v.pretty(b).annotate(Annotation::Boolean),
+            Literal::Character(c) => c.pretty(b).annotate(Annotation::Character),
+            Literal::Number(n) => n.pretty(b).annotate(Annotation::Number),
             Literal::I8(n) => number(b, n, "i8"),
             Literal::I16(n) => number(b, n, "i16"),
             Literal::I32(n) => number(b, n, "i32"),
@@ -241,7 +232,7 @@ where
             Literal::U64(n) => number(b, n, "u64"),
             Literal::U128(n) => number(b, n.as_ref(), "u128"),
             Literal::Usize(n) => number(b, n, "usize"),
-            Literal::Decimal(d) => d.pretty(b).annotate_decimal(),
+            Literal::Decimal(d) => d.pretty(b).annotate(Annotation::Decimal),
             Literal::F32(n) => decimal(b, n, "f32"),
             Literal::F64(n) => decimal(b, n, "f64"),
         }

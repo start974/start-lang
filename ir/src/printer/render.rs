@@ -1,6 +1,7 @@
 //! The `Printer`: it lays out a document and writes each annotated piece with
 //! its look.
 
+use super::Annotation;
 use super::display::Display;
 use super::stream::Stream;
 use super::{DocBuilder, Pretty, WithAux};
@@ -21,10 +22,10 @@ pub trait Printer<Aux = ()>: DocBuilder<Aux> + Sized {
     fn width(&self) -> usize;
 
     /// write `text` with the look of `ann`
-    fn write(&self, ann: &Self::Annot, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
+    fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result;
 
     /// write `doc` to `out`
-    fn render(&self, doc: &RcDoc<'_, Self::Annot>, out: &mut impl fmt::Write) -> fmt::Result {
+    fn render(&self, doc: &RcDoc<'_, Annotation>, out: &mut impl fmt::Write) -> fmt::Result {
         doc.render_raw(
             self.width(),
             &mut Stream {
@@ -86,7 +87,7 @@ where
         (*self).width()
     }
 
-    fn write(&self, ann: &Self::Annot, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         (*self).write(ann, text, out)
     }
 }
@@ -104,7 +105,7 @@ where
         self.builder.width()
     }
 
-    fn write(&self, ann: &Self::Annot, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         self.builder.write(ann, text, out)
     }
 }

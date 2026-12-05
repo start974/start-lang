@@ -8,12 +8,7 @@ pub use code::FileCode;
 pub use sandbox::{Command, FileSandbox};
 
 use crate::location::{FileKind, SourceId};
-use crate::pir::printer::Pretty;
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -28,7 +23,7 @@ impl<Builder> Pretty<Builder> for EndOfInput
 where
     Builder: DocBuilder,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::nil()
     }
 }
@@ -39,11 +34,9 @@ fn end_pretty<'a, Builder>(
     end: &'a Option<Token<EndOfInput>>,
     has_content: bool,
     b: &Builder,
-) -> RcDoc<'a, Builder::Annot>
+) -> RcDoc<'a, Annotation>
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>:
-        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
     match end {
         Some(end) if end.has_comment() && has_content => Builder::line().append(end.pretty(b)),
@@ -108,19 +101,8 @@ impl From<FileSandbox> for File {
 impl<Builder> Pretty<Builder> for File
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             File::Code(file) => file.pretty(b),
             File::Sandbox(file) => file.pretty(b),

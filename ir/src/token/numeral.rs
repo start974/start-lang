@@ -1,7 +1,7 @@
 //! A number as written: its value, its suffix and its text (`Number`, `Decimal`).
 
 use crate::builtin::{Float, Integer};
-use crate::printer::{AnnotateNumber, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use bigdecimal::BigDecimal;
 use num_bigint::BigUint;
 use pretty::RcDoc;
@@ -44,9 +44,8 @@ pub type Decimal = Numeral<BigDecimal, Float>;
 impl<V, T, Builder> Pretty<Builder> for Numeral<V, T>
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(self.text.as_str()).annotate_number()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(self.text.as_str()).annotate(Annotation::Number)
     }
 }

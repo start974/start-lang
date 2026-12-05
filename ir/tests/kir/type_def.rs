@@ -1,7 +1,6 @@
 //! `TypeDef`: a type declared, then defined
 
 use ir::builtin::{Integer, Type as BuiltinType, Unsigned};
-use ir::kir::printer::{PLAIN, Printer};
 use ir::kir::{
     Command, Documentation, Documented as _, DocumentedStore, Module, ModuleId, Name, Named as _,
     Node, Type, TypeStore,
@@ -9,6 +8,7 @@ use ir::kir::{
 use ir::location::SpannedSet as _;
 use ir::location::{SourceId, Span, Spanned as _};
 use ir::printer::DocBuilder as _;
+use ir::printer::{PLAIN, Printer};
 use ir::value::TypeHelp;
 
 fn node<T>(value: T, start: u32, end: u32) -> Node<T> {

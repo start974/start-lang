@@ -1,13 +1,8 @@
 //! The expressions of `pir`: a variable, a literal, a parenthesis, and its `:` type.
 
 use crate::location::{Span, Spanned};
-use crate::pir::printer::Pretty;
 use crate::pir::{ExpressionName, Literal, Type};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDocumentation,
-    AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin,
-    AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use parenthesis::Paren;
 use pretty::RcDoc;
@@ -65,27 +60,17 @@ impl Spanned for Expression {
 impl<Builder> Pretty<Builder> for Colon
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(":").annotate_symbol()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(":").annotate(Annotation::Symbol)
     }
 }
 
 impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Expression::Variable(var) => var.pretty(b),
             Expression::Literal(literal) => literal.pretty(b),

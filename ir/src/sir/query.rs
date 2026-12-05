@@ -1,11 +1,6 @@
 //! The queries of `sir`: `eval`, `typeof` and `help`, in a sandbox.
 
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::sir::{Expression, Node};
 use pretty::RcDoc;
 
@@ -30,34 +25,23 @@ pub enum Query {
 impl<Builder> Pretty<Builder> for Query
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Query::Eval(expr) => RcDoc::text("eval")
-                .annotate_keyword()
+                .annotate(Annotation::Keyword)
                 .append(Builder::space())
                 .append(expr.pretty(b))
                 .group(),
             Query::TypeOf(expr) => RcDoc::text("typeof")
-                .annotate_keyword()
+                .annotate(Annotation::Keyword)
                 .append(Builder::space())
                 .append(expr.pretty(b))
                 .group(),
             Query::Help(var) => RcDoc::text("help")
-                .annotate_keyword()
+                .annotate(Annotation::Keyword)
                 .append(Builder::space())
-                .append(RcDoc::text(var.value.as_str()).annotate_expression_variable())
+                .append(RcDoc::text(var.value.as_str()).annotate(Annotation::ExpressionVariable))
                 .group(),
         }
     }

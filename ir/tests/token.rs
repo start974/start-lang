@@ -2,7 +2,7 @@
 
 use ir::documentation::Documentation;
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
-use ir::token::printer::{PLAIN, Printer as _};
+use ir::printer::{PLAIN, Printer as _};
 use ir::token::{
     Comment, DocComment, Keyword, Number, Query, Symbol, Token, TokenKind, TokenStream, Trivia,
 };

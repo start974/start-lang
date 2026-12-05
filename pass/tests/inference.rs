@@ -2,10 +2,10 @@
 
 use diagnostic::Diagnostic as _;
 use ir::kir;
-use ir::kir::printer::{PLAIN, Printer};
 use ir::location::FileKind;
 use ir::location::SourceId;
 use ir::printer::DocBuilder as _;
+use ir::printer::{PLAIN, Printer};
 use pass::inference::{Env, Infer};
 use pass::lexing::Lexing as _;
 use pass::lowering::Lowering as _;

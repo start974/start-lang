@@ -6,7 +6,7 @@ use diagnostic::Partial;
 use diagnostic::printer::{ErrorPrinter as _, Part};
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
-use ir::sir::printer::{PLAIN, Printer};
+use ir::printer::{PLAIN, Printer};
 use ir::token::DocComment;
 use ir::{pir, sir};
 use num_bigint::BigUint;

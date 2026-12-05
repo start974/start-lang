@@ -1,17 +1,12 @@
 //! A module: the definitions and the commands of a file, resolved.
 
-use crate::kir::printer::{Pretty, doc_of};
+use crate::kir::doc_of;
 use crate::kir::{
     Command, DefId, Documentation, Documented, DocumentedStore, ExprDef, ExprId, ExprStore,
     Expression, Name, Named, NamedStore, Names, Scope, Type, TypeDef, TypeId, TypeStore,
 };
 use crate::location::SourceId;
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
-    AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable,
-    AnnotateKeyword, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable,
-    DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 use std::fmt;
 use std::ops::Index;
@@ -331,27 +326,14 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Module
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateError<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let header = RcDoc::text("module")
-            .annotate_keyword()
+            .annotate(Annotation::Keyword)
             .append(Builder::space())
             .append(
                 RcDoc::text(format!("{}@{}", self.name(), self.id()))
-                    .annotate_definition_variable(),
+                    .annotate(Annotation::DefinitionVariable),
             );
         let header = match doc_of(b, self) {
             Some(doc) => header.append(Builder::hardline()).append(doc),
@@ -359,15 +341,15 @@ where
         };
         let sections = [
             self.types().iter().map(|def| def.pretty(b)).fold(
-                RcDoc::text("(* --- types --- *)").annotate_comment(),
+                RcDoc::text("(* --- types --- *)").annotate(Annotation::Comment),
                 |doc, item| doc.append(Builder::hardline()).append(item),
             ),
             self.exprs().iter().map(|def| def.pretty(b)).fold(
-                RcDoc::text("(* --- expressions --- *)").annotate_comment(),
+                RcDoc::text("(* --- expressions --- *)").annotate(Annotation::Comment),
                 |doc, item| doc.append(Builder::hardline()).append(item),
             ),
             self.commands().iter().map(|cmd| cmd.pretty(b)).fold(
-                RcDoc::text("(* --- commands --- *)").annotate_comment(),
+                RcDoc::text("(* --- commands --- *)").annotate(Annotation::Comment),
                 |doc, item| doc.append(Builder::hardline()).append(item),
             ),
         ];

@@ -1,6 +1,6 @@
 //! The trivia: what can be written before a token (comments, blank lines).
 
-use crate::printer::{AnnotateComment, AnnotateDocumentation, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod comment;
@@ -43,10 +43,8 @@ impl From<DocComment> for Trivia {
 impl<Builder> Pretty<Builder> for Trivia
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>:
-        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Trivia::Comment(comment) => comment.pretty(b),
             Trivia::DocComment(documentation) => documentation.pretty(b),

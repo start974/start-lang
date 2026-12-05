@@ -2,7 +2,6 @@
 
 use crate::AnyScope;
 use ir::builtin::Type as BuiltinType;
-use ir::kir::printer::{Ann, Printer};
 use ir::kir::{
     Command, CommandKind, DefId, Documentation, Documented as _, DocumentedStore as _, ExprDef,
     ExprId, ExprStore as _, Expression, Literal, Module, ModuleId, Named as _, NamedStore as _,
@@ -10,6 +9,7 @@ use ir::kir::{
 };
 use ir::location::{SourceId, Span};
 use ir::printer::DocBuilder;
+use ir::printer::{Annotation, Printer, Special};
 
 fn node<T>(value: T) -> Node<T> {
     Node {
@@ -86,28 +86,33 @@ fn help_on_a_type_shows_a_type() {
             80
         }
 
-        fn write(&self, ann: &Ann, text: &str, out: &mut impl std::fmt::Write) -> std::fmt::Result {
+        fn write(
+            &self,
+            ann: &Annotation,
+            text: &str,
+            out: &mut impl std::fmt::Write,
+        ) -> std::fmt::Result {
             match ann {
-                Ann::TypeVariable => write!(out, "[{text}]"),
-                Ann::Keyword
-                | Ann::Symbol
-                | Ann::DefinitionVariable
-                | Ann::ExpressionVariable
-                | Ann::TypeBuiltin
-                | Ann::Number
-                | Ann::Decimal
-                | Ann::Character
-                | Ann::Boolean
-                | Ann::Documentation
-                | Ann::Comment
-                | Ann::Error => out.write_str(text),
+                Annotation::TypeVariable => write!(out, "[{text}]"),
+                Annotation::Keyword
+                | Annotation::Symbol
+                | Annotation::DefinitionVariable
+                | Annotation::ExpressionVariable
+                | Annotation::TypeBuiltin
+                | Annotation::Number
+                | Annotation::Decimal
+                | Annotation::Character
+                | Annotation::Boolean
+                | Annotation::Documentation
+                | Annotation::Comment
+                | Annotation::Special(Special::Error)
+                | Annotation::Special(Special::TokenKind)
+                | Annotation::Special(Special::TokenIdentifier) => out.write_str(text),
             }
         }
     }
 
     impl DocBuilder for Types {
-        type Annot = Ann;
-
         fn aux(&self) -> &() {
             &()
         }
@@ -275,7 +280,7 @@ fn each_command_printed_with_its_names() {
         m.command(cmd);
     }
     m.define();
-    let shown = ir::kir::printer::PLAIN.with_aux(&m).string_of(&m);
+    let shown = ir::printer::PLAIN.with_aux(&m).string_of(&m);
     let commands = shown.split("(* --- commands --- *)\n").nth(1);
     assert_eq!(
         commands,

@@ -6,7 +6,7 @@ use super::{Error, backend::Backend, document::Document, position_memo::Position
 use diagnostic::printer::{ErrorPrinter as _, Part, Plain};
 use ir::kir;
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
-use ir::tir::printer::{PLAIN as IR_PLAIN, Plain as IrPlain, Pretty, Printer as _};
+use ir::printer::{PLAIN as IR_PLAIN, Plain as IrPlain, Pretty, Printer as _};
 use ir::tir::{self, Typed as _};
 use ir::value::{ExprHelp, TypeHelp};
 use pass::codegen::Generating as _;

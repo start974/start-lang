@@ -4,7 +4,6 @@
 pub mod definition;
 pub mod expression;
 pub mod file;
-pub mod printer;
 pub mod query;
 pub mod ty;
 pub mod variable;

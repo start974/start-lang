@@ -1,8 +1,8 @@
 //! `Formatting`: a `pir::File` as the formatter writes it
 
 use ir::location::{FileKind, SourceId};
-use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{self, Command, Expression, Query};
+use ir::printer::{PLAIN, Printer as _};
 use pass::formatting::Formatting;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;

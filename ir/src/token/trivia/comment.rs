@@ -1,6 +1,6 @@
 //! A comment, `(* … *)`: its text as written between the delimiters.
 
-use crate::printer::{AnnotateComment, DocBuilder, Pretty};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -36,15 +36,14 @@ impl Comment {
 impl<Builder, Aux> Pretty<Builder, Aux> for Comment
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateComment<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::text("(*")
             .append(RcDoc::intersperse(
                 self.0.split('\n').map(RcDoc::text),
                 RcDoc::hardline(),
             ))
             .append(RcDoc::text("*)"))
-            .annotate_comment()
+            .annotate(Annotation::Comment)
     }
 }

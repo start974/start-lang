@@ -12,7 +12,6 @@ pub mod expr;
 pub mod global;
 pub mod module;
 pub mod output;
-pub mod printer;
 
 pub use crate::kir::ExprId;
 pub use crate::tir::Literal;

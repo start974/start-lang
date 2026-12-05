@@ -2,10 +2,7 @@
 
 use crate::location::Spanned;
 use crate::pir::TypeName;
-use crate::pir::printer::Pretty;
-use crate::printer::{
-    AnnotateComment, AnnotateDocumentation, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -32,12 +29,8 @@ pub enum Type {
 impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Type::Variable(var) => var.pretty(b),
             Type::Builtin(builtin) => builtin.pretty(b),

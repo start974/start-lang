@@ -1,7 +1,6 @@
 //! The literals of `pir`: a boolean, a character, a number, a number with a point.
 
-use crate::pir::printer::Pretty;
-use crate::printer::{AnnotateBoolean, AnnotateCharacter, AnnotateNumber, DocBuilder};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::{Decimal, Number};
 use pretty::RcDoc;
 
@@ -53,16 +52,13 @@ impl From<char> for Literal {
 impl<Builder> Pretty<Builder> for Literal
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Literal::Number(n) => n.pretty(b),
             Literal::Decimal(d) => d.pretty(b),
-            Literal::Character(c) => c.pretty(b).annotate_character(),
-            Literal::Bool(v) => v.pretty(b).annotate_boolean(),
+            Literal::Character(c) => c.pretty(b).annotate(Annotation::Character),
+            Literal::Bool(v) => v.pretty(b).annotate(Annotation::Boolean),
         }
     }
 }

@@ -2,6 +2,7 @@
 //! builder, it says how it wants the numbers written; a node writes text,
 //! spaces and numbers through it, each annotated for its look only.
 
+use super::Annotation;
 use bigdecimal::BigDecimal;
 use num_bigint::BigInt;
 use pretty::RcDoc;
@@ -11,16 +12,11 @@ use std::borrow::Cow;
 // Builder
 // ============================================================================
 
-/// the annotated document of a part of an IR, built piece by piece. The
-/// annotations `Annot` are the ones of the IR, for the look of each piece.
-/// `Aux` is what the builder carries besides its settings: nothing (`()`) for
+/// the annotated document of a part of an IR, built piece by piece, its pieces
+/// annotated with `Annotation` for their look. `Aux` is what the builder carries besides its settings: nothing (`()`) for
 /// a builder that carries nothing, the names of the program for the one of
 /// `Printer` of a builder with its names (`with_aux`)
 pub trait DocBuilder<Aux = ()> {
-    /// the annotations of the IR: small tags, copied by the printer while it
-    /// writes them, for the look of each piece only
-    type Annot: Copy + 'static;
-
     /// what the builder carries
     fn aux(&self) -> &Aux;
 
@@ -49,42 +45,42 @@ pub trait DocBuilder<Aux = ()> {
     // ============================================================================
 
     /// nothing
-    fn nil<'a>() -> RcDoc<'a, Self::Annot> {
+    fn nil<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::nil()
     }
 
     /// `text`, as it is: annotate it for its look (`.annotate(ann)`)
-    fn text<'a>(text: impl Into<Cow<'a, str>>) -> RcDoc<'a, Self::Annot> {
+    fn text<'a>(text: impl Into<Cow<'a, str>>) -> RcDoc<'a, Annotation> {
         RcDoc::text(text)
     }
 
     /// a space
-    fn space<'a>() -> RcDoc<'a, Self::Annot> {
+    fn space<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::space()
     }
 
     /// a space, or a line break if the group does not fit its width
-    fn line<'a>() -> RcDoc<'a, Self::Annot> {
+    fn line<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::line()
     }
 
     /// nothing, or a line break if the group does not fit its width
-    fn line_<'a>() -> RcDoc<'a, Self::Annot> {
+    fn line_<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::line_()
     }
 
     /// a space, or a line break if the line is too long
-    fn softline<'a>() -> RcDoc<'a, Self::Annot> {
+    fn softline<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::softline()
     }
 
     /// a line break, always
-    fn hardline<'a>() -> RcDoc<'a, Self::Annot> {
+    fn hardline<'a>() -> RcDoc<'a, Annotation> {
         RcDoc::hardline()
     }
 
     /// `c` between quotes, escaped (`'a'`, `'\\n'`)
-    fn character<'a>(c: char) -> RcDoc<'a, Self::Annot> {
+    fn character<'a>(c: char) -> RcDoc<'a, Annotation> {
         Self::text(match c {
             '\'' => "'\\''".to_string(),
             '\\' => "'\\\\'".to_string(),
@@ -101,7 +97,7 @@ pub trait DocBuilder<Aux = ()> {
 
     /// the integer `value` (`-1000`: its sign if it has one, its digits) with
     /// its digits by groups of `grouping`
-    fn integer<'a>(&self, value: &BigInt) -> RcDoc<'a, Self::Annot> {
+    fn integer<'a>(&self, value: &BigInt) -> RcDoc<'a, Annotation> {
         let written = value.to_string();
         let (sign, digits) = match written.strip_prefix('-') {
             Some(rest) => ("-", rest),
@@ -116,7 +112,7 @@ pub trait DocBuilder<Aux = ()> {
     /// `positive_exponent` digits before the point or `negative_exponent`
     /// zeros after it: `1.5`, `1_000.0`, `1.0e16`, `9.0e-5`; always with a
     /// point
-    fn decimal<'a>(&self, value: &BigDecimal) -> RcDoc<'a, Self::Annot> {
+    fn decimal<'a>(&self, value: &BigDecimal) -> RcDoc<'a, Annotation> {
         let written = value.to_scientific_notation();
         let (number, power) = written.split_once('e').unwrap_or((&written, "0"));
         let power: i64 = power.parse().unwrap_or(0);
@@ -191,8 +187,6 @@ impl<T, Aux> DocBuilder<Aux> for &T
 where
     T: DocBuilder<Aux>,
 {
-    type Annot = T::Annot;
-
     fn aux(&self) -> &Aux {
         (*self).aux()
     }
@@ -225,8 +219,6 @@ impl<B, V> DocBuilder<V> for WithAux<B, V>
 where
     B: DocBuilder,
 {
-    type Annot = <B as DocBuilder>::Annot;
-
     fn aux(&self) -> &V {
         &self.aux
     }

@@ -1,7 +1,6 @@
 //! The `#eval` query: its keyword and its expression.
 
-use crate::pir::printer::Pretty;
-use crate::printer::{AnnotateKeyword, DocBuilder};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Query;
 use pretty::RcDoc;
 
@@ -20,9 +19,8 @@ pub struct Keyword;
 impl<Builder> Pretty<Builder> for Keyword
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(Query::Eval.to_string()).annotate_keyword()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(Query::Eval.to_string()).annotate(Annotation::Keyword)
     }
 }

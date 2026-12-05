@@ -2,7 +2,7 @@
 //! each piece is (`Pretty`, in `pretty.rs`, with the `DocBuilder` of
 //! `builder.rs`), a `Printer` lays it out and writes each annotated piece with
 //! its look (`render.rs`, `stream.rs`; `Plain` and `Display` in `plain.rs` and
-//! `display.rs`). Each IR has its own annotations (`annotation.rs`).
+//! `display.rs`). One `Annotation` for every IR (`annotation.rs`).
 
 mod annotation;
 mod builder;
@@ -13,15 +13,10 @@ mod primitives;
 mod render;
 mod stream;
 
-pub(crate) use annotation::impl_annotate;
-pub use annotation::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
-    AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable,
-    AnnotateIdentifier, AnnotateKeyword, AnnotateKind, AnnotateNumber, AnnotateSymbol,
-    AnnotateTypeBuiltin, AnnotateTypeVariable,
-};
+pub use annotation::{Annotation, Doc, Special};
 pub use builder::{DocBuilder, WithAux, shortest};
 pub use display::Display;
-pub use plain::Plain;
+pub use plain::{PLAIN, Plain};
 pub use pretty::Pretty;
+pub(crate) use pretty::keyworded;
 pub use render::Printer;

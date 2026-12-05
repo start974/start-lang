@@ -8,12 +8,7 @@ pub use expression::Expression;
 pub use main::Main;
 pub use ty::Type;
 
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
-};
-use crate::sir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -47,19 +42,8 @@ impl From<Type> for Definition {
 impl<Builder> Pretty<Builder> for Definition
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>
-        + AnnotateTypeBuiltin<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Definition::Expression(def) => def
                 .doc
@@ -68,7 +52,7 @@ where
                 .unwrap_or_else(Builder::nil)
                 .append(
                     RcDoc::text("def")
-                        .annotate_keyword()
+                        .annotate(Annotation::Keyword)
                         .append(Builder::space())
                         .append(def.pretty(b))
                         .group(),
@@ -80,7 +64,7 @@ where
                 .unwrap_or_else(Builder::nil)
                 .append(
                     RcDoc::text("type")
-                        .annotate_keyword()
+                        .annotate(Annotation::Keyword)
                         .append(Builder::space())
                         .append(def.pretty(b))
                         .group(),

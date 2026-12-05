@@ -4,12 +4,9 @@
 //! too (`help`).
 
 pub mod help;
-pub mod printer;
 
 use crate::lir::{self, ExprId};
-use crate::printer::{
-    AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder, Pretty,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 use std::collections::HashMap;
 
@@ -97,29 +94,25 @@ impl From<&lir::Literal> for Value {
 impl<Builder, Aux> Pretty<Builder, Aux> for Value
 where
     Builder: DocBuilder<Aux>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateNumber<'x, Builder::Annot>
-        + AnnotateDecimal<'x, Builder::Annot>
-        + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Self::I8(n) => n.pretty(b).annotate_number(),
-            Self::I16(n) => n.pretty(b).annotate_number(),
-            Self::I32(n) => n.pretty(b).annotate_number(),
-            Self::I64(n) => n.pretty(b).annotate_number(),
-            Self::I128(n) => n.pretty(b).annotate_number(),
-            Self::Isize(n) => n.pretty(b).annotate_number(),
-            Self::U8(n) => n.pretty(b).annotate_number(),
-            Self::U16(n) => n.pretty(b).annotate_number(),
-            Self::U32(n) => n.pretty(b).annotate_number(),
-            Self::U64(n) => n.pretty(b).annotate_number(),
-            Self::U128(n) => n.pretty(b).annotate_number(),
-            Self::Usize(n) => n.pretty(b).annotate_number(),
-            Self::F32(n) => n.pretty(b).annotate_decimal(),
-            Self::F64(n) => n.pretty(b).annotate_decimal(),
-            Self::Bool(v) => v.pretty(b).annotate_boolean(),
-            Self::Char(c) => c.pretty(b).annotate_character(),
+            Self::I8(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::I16(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::I32(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::I64(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::I128(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::Isize(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::U8(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::U16(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::U32(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::U64(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::U128(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::Usize(n) => n.pretty(b).annotate(Annotation::Number),
+            Self::F32(n) => n.pretty(b).annotate(Annotation::Decimal),
+            Self::F64(n) => n.pretty(b).annotate(Annotation::Decimal),
+            Self::Bool(v) => v.pretty(b).annotate(Annotation::Boolean),
+            Self::Char(c) => c.pretty(b).annotate(Annotation::Character),
         }
     }
 }

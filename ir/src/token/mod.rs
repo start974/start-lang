@@ -3,17 +3,13 @@
 //! `Token<…>` for every part of the source (keywords, symbols, queries, names).
 
 use crate::location::{FileKind, SourceId, Span, Spanned};
-use crate::printer::{
-    AnnotateCharacter, AnnotateComment, AnnotateDocumentation, AnnotateIdentifier, AnnotateKeyword,
-    AnnotateKind, AnnotateNumber, AnnotateSymbol, DocBuilder, Pretty,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use pretty::RcDoc;
 
 mod around;
 mod keyword;
 mod kind;
 mod numeral;
-pub mod printer;
 mod query;
 mod symbol;
 mod trivia;
@@ -248,11 +244,9 @@ impl Spanned for TokenStream {
 
 impl<T> Token<T> {
     /// the comments and blank lines before it, and the break that ends them
-    pub fn pretty_leading<Builder>(&self, b: &Builder) -> RcDoc<'_, Builder::Annot>
+    pub fn pretty_leading<Builder>(&self, b: &Builder) -> RcDoc<'_, Annotation>
     where
         Builder: DocBuilder,
-        for<'x> RcDoc<'x, Builder::Annot>:
-            AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
     {
         let mut last_is_comment = false;
         let mut doc = Builder::nil();
@@ -279,11 +273,9 @@ impl<T> Token<T> {
     }
 
     /// the comments after it, each after a space
-    pub fn pretty_trailing<Builder>(&self, b: &Builder) -> RcDoc<'_, Builder::Annot>
+    pub fn pretty_trailing<Builder>(&self, b: &Builder) -> RcDoc<'_, Annotation>
     where
         Builder: DocBuilder,
-        for<'x> RcDoc<'x, Builder::Annot>:
-            AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
     {
         self.trailing().iter().fold(Builder::nil(), |doc, item| {
             doc.append(Builder::space()).append(item.pretty(b))
@@ -296,10 +288,8 @@ impl<T, Builder> Pretty<Builder> for Token<T>
 where
     T: Pretty<Builder>,
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>:
-        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         self.pretty_leading(b)
             .append(self.value.pretty(b))
             .append(self.pretty_trailing(b))
@@ -310,16 +300,8 @@ where
 impl<Builder> Pretty<Builder> for TokenStream
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateKind<'x, Builder::Annot>
-        + AnnotateIdentifier<'x, Builder::Annot>
-        + AnnotateNumber<'x, Builder::Annot>
-        + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateSymbol<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         RcDoc::intersperse(
             self.iter().map(|token| token.pretty(b)),
             Builder::hardline(),

@@ -1,8 +1,7 @@
 //! An expression between parentheses, each one a token with its comments.
 
 use crate::location::{Span, Spanned};
-use crate::pir::printer::Pretty;
-use crate::printer::{AnnotateSymbol, DocBuilder};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -41,19 +40,17 @@ impl<T> Spanned for Paren<T> {
 impl<Builder> Pretty<Builder> for LParen
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text("(").annotate_symbol()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text("(").annotate(Annotation::Symbol)
     }
 }
 
 impl<Builder> Pretty<Builder> for RParen
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>,
 {
-    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(")").annotate_symbol()
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(")").annotate(Annotation::Symbol)
     }
 }

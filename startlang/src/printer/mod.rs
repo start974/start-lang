@@ -4,13 +4,11 @@
 
 mod debug;
 mod errors;
-mod look;
-mod strings;
 pub mod theme;
 
 use diagnostic::printer::Sources;
-
-pub use look::{Look, Themed};
+use ir::printer::{Annotation, DocBuilder, Printer as IrPrinter};
+use std::fmt;
 
 // ============================================================================
 // Printer
@@ -26,20 +24,10 @@ pub struct Printer {
     /// full, the most zeros after it
     positive_exponent: usize,
     negative_exponent: usize,
-    /// look of the tokens
-    token_theme: theme::token::Theme,
-    /// look of `pir`
-    pir_theme: theme::pir::Theme,
-    /// look of `sir`
-    sir_theme: theme::sir::Theme,
-    /// look of `kir`
-    kir_theme: theme::kir::Theme,
-    /// look of `tir`
-    tir_theme: theme::tir::Theme,
-    /// look of `lir`
-    lir_theme: theme::lir::Theme,
+    /// look of the IRs
+    theme_ir: theme::ir::Theme,
     /// look of the errors
-    error_theme: theme::error::Theme,
+    theme_error: theme::error::Theme,
     /// exit code so far: the code of the only error, `1` for several
     code: i32,
     /// the sources of the errors
@@ -61,24 +49,11 @@ impl Printer {
             // `9.0e-5`
             positive_exponent: 16,
             negative_exponent: 3,
-            token_theme: theme::token::Theme::colored(),
-            pir_theme: theme::pir::Theme::colored(),
-            sir_theme: theme::sir::Theme::colored(),
-            kir_theme: theme::kir::Theme::colored(),
-            tir_theme: theme::tir::Theme::colored(),
-            lir_theme: theme::lir::Theme::colored(),
-            error_theme: theme::error::Theme::colored(),
+            theme_ir: theme::ir::Theme::colored(),
+            theme_error: theme::error::Theme::colored(),
             code: 0,
             sources: Sources::default(),
         }
-    }
-
-    /// the printer for the IR of the annotations `A`
-    pub fn look<A>(&self) -> Look<'_, A>
-    where
-        A: Themed,
-    {
-        Look::new(self)
     }
 
     /// exit code so far
@@ -89,5 +64,37 @@ impl Printer {
     /// the exit code of a program that ran without error: its own
     pub fn exit_with(&mut self, code: u8) {
         self.code = code.into();
+    }
+}
+
+// ============================================================================
+// Look
+// ============================================================================
+
+impl DocBuilder for Printer {
+    fn aux(&self) -> &() {
+        &()
+    }
+
+    fn grouping(&self) -> usize {
+        self.grouping
+    }
+
+    fn positive_exponent(&self) -> usize {
+        self.positive_exponent
+    }
+
+    fn negative_exponent(&self) -> usize {
+        self.negative_exponent
+    }
+}
+
+impl IrPrinter for Printer {
+    fn width(&self) -> usize {
+        self.width
+    }
+
+    fn write(&self, ann: &Annotation, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+        self.theme_ir.write(ann, text, out)
     }
 }

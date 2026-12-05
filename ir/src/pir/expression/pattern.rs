@@ -2,10 +2,7 @@
 
 use crate::location::Spanned;
 use crate::pir::DefinitionName;
-use crate::pir::printer::Pretty;
-use crate::printer::{
-    AnnotateComment, AnnotateDefinitionVariable, AnnotateDocumentation, DocBuilder,
-};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use pretty::RcDoc;
 
@@ -31,11 +28,8 @@ impl From<Token<DefinitionName>> for Pattern {
 impl<Builder> Pretty<Builder> for Pattern
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateComment<'x, Builder::Annot>
-        + AnnotateDocumentation<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
             Pattern::Variable(var) => var.pretty(b),
         }

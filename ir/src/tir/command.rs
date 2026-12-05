@@ -1,11 +1,7 @@
 //! The commands of `tir`, as in `kir`: every one checked.
 
 use crate::kir::reference;
-use crate::printer::{
-    AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateTypeVariable,
-    DocBuilder,
-};
-use crate::tir::printer::Pretty;
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::tir::{ExprId, Names, Node, TypeId};
 use pretty::RcDoc;
 
@@ -43,60 +39,56 @@ impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Command
 where
     Program: Names + ?Sized + 'n,
     Builder: DocBuilder<&'n Program>,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateExpressionVariable<'x, Builder::Annot>,
 {
-    fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         let names = *b.aux();
         match self {
             Command::DefineType(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("define")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_type_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
                     .group()
             }
             Command::DefineExpr(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("define")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_definition_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::DefinitionVariable))
                     .group()
             }
             Command::Eval(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("eval")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
             Command::TypeOf(id) => {
                 let name = reference(names, *id);
                 RcDoc::text("typeof")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
             Command::HelpType(var) => {
                 let name = reference(names, var.value);
                 RcDoc::text("help type")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_type_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
                     .group()
             }
             Command::HelpExpr(var) => {
                 let name = reference(names, var.value);
                 RcDoc::text("help expr")
-                    .annotate_keyword()
+                    .annotate(Annotation::Keyword)
                     .append(Builder::space())
-                    .append(RcDoc::text(name).annotate_expression_variable())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
                     .group()
             }
         }
