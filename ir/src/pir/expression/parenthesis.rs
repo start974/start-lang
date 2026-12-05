@@ -1,3 +1,5 @@
+//! An expression between parentheses, each one a token with its comments.
+
 use crate::location::{Span, Spanned};
 use crate::pir::printer::Pretty;
 use crate::printer::{AnnotateSymbol, DocBuilder};

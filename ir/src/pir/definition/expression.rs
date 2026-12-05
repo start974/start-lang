@@ -1,11 +1,15 @@
+//! The definitions of an expression (`expression_definition`): its name, its optional type,
+//! `:=` and its body; and the `def` that gives it (`Def`).
+
 use crate::location::{Span, Spanned};
+use crate::pir;
+use crate::pir::Pattern;
 use crate::pir::expression::Colon;
 use crate::pir::printer::Pretty;
-use crate::pir::{self, Pattern};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol,
-    AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
+    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::Token;
 use pretty::RcDoc;
@@ -29,18 +33,26 @@ pub struct TypedBy {
 // Expression Definition
 // ============================================================================
 #[derive(Debug)]
-pub struct Expression {
+pub struct ExpressionDefinition {
     pub pattern: Pattern,
     pub typed_by: Option<TypedBy>,
     pub eq_def: Token<EqDef>,
     pub body: pir::Expression,
 }
 
-impl Spanned for Expression {
+impl Spanned for ExpressionDefinition {
     fn span(&self) -> Span {
         self.pattern.span() + self.body.span()
     }
 }
+
+// ============================================================================
+// Keyword
+// ============================================================================
+
+/// the keyword `def`
+#[derive(Debug)]
+pub struct Keyword;
 
 // ============================================================================
 // Printing
@@ -73,7 +85,7 @@ where
     }
 }
 
-impl<Builder> Pretty<Builder> for Expression
+impl<Builder> Pretty<Builder> for ExpressionDefinition
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
@@ -101,5 +113,15 @@ where
             .append(Builder::space())
             .append(self.eq_def.pretty(b))
             .append(Builder::softline().append(self.body.pretty(b).group()))
+    }
+}
+
+impl<Builder> Pretty<Builder> for Keyword
+where
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
+        RcDoc::text("def").annotate_keyword()
     }
 }

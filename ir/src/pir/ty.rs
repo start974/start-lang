@@ -1,3 +1,5 @@
+//! The types of `pir`: a builtin type or a use of a type name.
+
 use crate::location::Spanned;
 use crate::pir::TypeName;
 use crate::pir::printer::Pretty;

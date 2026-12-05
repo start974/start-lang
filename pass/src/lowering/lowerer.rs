@@ -26,7 +26,7 @@ impl Lowering for pir::File {
 
 /// its documentation, its definitions and its `main`; a `main` after the first one is an
 /// error (004), left out
-impl Lowering for pir::file::Code {
+impl Lowering for pir::FileCode {
     type Output = sir::File;
 
     fn lower(&self) -> Partial<sir::File, Error> {
@@ -38,12 +38,7 @@ impl Lowering for pir::file::Code {
         let mut code = sir::Code::default();
         let mut errors = Vec::new();
         self.commands.iter().for_each(|cmd| match cmd {
-            pir::file::code::Command::ExpressionDefinition(def) => {
-                let (lowered, errs): (_, Vec<_>) = def.lower().into();
-                code.definitions.push(lowered);
-                errors.extend(errs);
-            }
-            pir::file::code::Command::TypeDefinition(def) => {
+            pir::file::code::Command::Definition(def) => {
                 let (lowered, errs): (_, Vec<_>) = def.lower().into();
                 code.definitions.push(lowered);
                 errors.extend(errs);
@@ -69,7 +64,7 @@ impl Lowering for pir::file::Code {
 }
 
 /// its documentation and its commands, in source order
-impl Lowering for pir::file::Sandbox {
+impl Lowering for pir::FileSandbox {
     type Output = sir::File;
 
     fn lower(&self) -> Partial<sir::File, Error> {
@@ -119,12 +114,26 @@ impl Lowering for pir::Command {
 
     fn lower(&self) -> Partial<sir::Command, Error> {
         match self {
-            pir::Command::ExpressionDefinition(def) => def.lower().map(sir::Command::from),
-            pir::Command::TypeDefinition(def) => def.lower().map(sir::Command::from),
-            pir::Command::Eval(eval) => eval.expr.lower().map(sir::Command::Eval),
-            pir::Command::TypeOf(check) => check.expr.lower().map(sir::Command::TypeOf),
-            pir::Command::Help(help) => {
-                let name = Node::from(help.var.as_ref()).map(String::from);
+            pir::Command::Query(query) => query.lower(),
+            pir::Command::Definition(def) => def.lower().map(sir::Command::from),
+        }
+    }
+}
+
+// ===========================================================================
+// Query
+// ===========================================================================
+
+/// the keyword dropped, its expression or its name kept
+impl Lowering for pir::Query {
+    type Output = sir::Command;
+
+    fn lower(&self) -> Partial<sir::Command, Error> {
+        match self {
+            pir::Query::Eval { expr, .. } => expr.lower().map(sir::Command::Eval),
+            pir::Query::Check { expr, .. } => expr.lower().map(sir::Command::TypeOf),
+            pir::Query::Help { var, .. } => {
+                let name = Node::from(var.as_ref()).map(String::from);
                 Partial::ok(sir::Command::Help(name))
             }
         }
@@ -137,7 +146,7 @@ impl Lowering for pir::Command {
 
 /// `main : u8 := e`: its keyword's span, its type and its body, with the documentation
 /// before the keyword; the parser only gives `u8`, the type checking will check it
-impl Lowering for pir::command::Main {
+impl Lowering for pir::Main {
     type Output = sir::definition::Main;
 
     fn lower(&self) -> Partial<sir::definition::Main, Error> {
@@ -157,39 +166,39 @@ impl Lowering for pir::command::Main {
 // Definition
 // ===========================================================================
 
-/// `def` and its documentation, the one before its keyword
-impl Lowering for pir::command::Definition {
+/// a `def` or a `type`, its documentation the one before its keyword
+impl Lowering for pir::Definition {
     type Output = sir::Definition;
 
     fn lower(&self) -> Partial<sir::Definition, Error> {
-        let doc = documentation(&self.keyword);
-        let pattern = pattern(&self.def.pattern);
-        let ty = (self.def.typed_by.as_ref()).map(|typed_by| ty(&typed_by.ty));
-        self.def.body.lower().map(|body| {
-            sir::definition::Expression {
-                doc,
-                pattern,
-                ty,
-                body,
+        match self {
+            pir::Definition::Expression {
+                keyword,
+                definition,
+            } => {
+                let doc = documentation(keyword);
+                let pattern = pattern(&definition.pattern);
+                let ty = (definition.typed_by.as_ref()).map(|typed_by| ty(&typed_by.ty));
+                definition.body.lower().map(|body| {
+                    sir::definition::Expression {
+                        doc,
+                        pattern,
+                        ty,
+                        body,
+                    }
+                    .into()
+                })
             }
-            .into()
-        })
-    }
-}
-
-// ===========================================================================
-// Type definition
-// ===========================================================================
-
-/// `type` and its documentation, the one before its keyword
-impl Lowering for pir::command::Type {
-    type Output = sir::Definition;
-
-    fn lower(&self) -> Partial<sir::Definition, Error> {
-        let doc = documentation(&self.keyword);
-        let name = Node::from(&self.def.name).map(String::from);
-        let ty = ty(&self.def.ty);
-        Partial::ok(sir::definition::Type { doc, name, ty }.into())
+            pir::Definition::Type {
+                keyword,
+                definition,
+            } => {
+                let doc = documentation(keyword);
+                let name = Node::from(&definition.name).map(String::from);
+                let ty = ty(&definition.ty);
+                Partial::ok(sir::definition::Type { doc, name, ty }.into())
+            }
+        }
     }
 }
 

@@ -3,7 +3,9 @@
 //! annotated with what each piece is (`Ann`); a `Printer` lays it out and
 //! gives each annotation its look.
 
-use crate::printer::impl_annotate;
+use crate::printer::{AnnotateComment, AnnotateDocumentation, DocBuilder, impl_annotate};
+use crate::token::Token;
+use pretty::RcDoc;
 
 pub use crate::printer::{Pretty, Printer};
 
@@ -61,3 +63,27 @@ pub type Plain = crate::printer::Plain<Ann>;
 
 /// the `Plain` printer of `pir`
 pub const PLAIN: Plain = crate::printer::Plain::new();
+
+/// a keyword and what follows it, as one group: the comments before the
+/// keyword are out of the group, the break after them is a line break
+pub(crate) fn keyworded<'a, K, Builder>(
+    keyword: &'a Token<K>,
+    content: RcDoc<'a, Builder::Annot>,
+    b: &Builder,
+) -> RcDoc<'a, Builder::Annot>
+where
+    K: Pretty<Builder>,
+    Builder: DocBuilder,
+    for<'x> RcDoc<'x, Builder::Annot>:
+        AnnotateComment<'x, Builder::Annot> + AnnotateDocumentation<'x, Builder::Annot>,
+{
+    keyword.pretty_leading(b).append(
+        keyword
+            .value
+            .pretty(b)
+            .append(keyword.pretty_trailing(b))
+            .append(Builder::softline())
+            .append(content.nest(2))
+            .group(),
+    )
+}

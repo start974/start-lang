@@ -60,9 +60,12 @@ pub fn file_sandbox<'tokens, I>(source: SourceId) -> impl Parse<'tokens, I, pir:
 where
     I: Tokens<'tokens>,
 {
-    let item = choice((query(), definition()));
+    let item = choice((
+        query().map(pir::Command::from),
+        definition().map(pir::Command::from),
+    ));
     items(item).map(move |(commands, end)| {
-        pir::file::Sandbox {
+        pir::FileSandbox {
             source: source.clone(),
             commands,
             end: Some(end),
@@ -80,9 +83,12 @@ pub fn file_code<'tokens, I>(source: SourceId) -> impl Parse<'tokens, I, pir::Fi
 where
     I: Tokens<'tokens>,
 {
-    let item = choice((main().map(Into::into), definition()));
+    let item = choice((
+        main().map(pir::file::code::Command::from),
+        definition().map(pir::file::code::Command::from),
+    ));
     items(item).map(move |(commands, end)| {
-        pir::file::Code {
+        pir::FileCode {
             source: source.clone(),
             commands,
             end: Some(end),

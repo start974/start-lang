@@ -1,7 +1,9 @@
+//! A sandbox (`file_sandbox`): its commands (a query or a definition) and its end.
+
 use super::{EndOfInput, end_pretty};
 use crate::location::{SourceId, Span, Spanned};
-use crate::pir::command;
 use crate::pir::printer::Pretty;
+use crate::pir::{Definition, Query};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
@@ -14,55 +16,31 @@ use pretty::RcDoc;
 // Command
 // ============================================================================
 
-/// what a sandbox holds: the definition of an expression (`def`) or of a type
-/// (`type`), `#eval`, `#check` or `#help`; no `main`
+/// what a sandbox holds: a query (`#eval`, `#check`, `#help`) or a definition (`def`, `type`);
+/// no `main`
 #[derive(Debug)]
 pub enum Command {
-    ExpressionDefinition(command::Definition),
-    TypeDefinition(command::Type),
-    Eval(command::Eval),
-    TypeOf(command::Check),
-    Help(command::Help),
+    Query(Query),
+    Definition(Definition),
 }
 
-impl From<command::Definition> for Command {
-    fn from(command: command::Definition) -> Command {
-        Command::ExpressionDefinition(command)
+impl From<Query> for Command {
+    fn from(query: Query) -> Command {
+        Command::Query(query)
     }
 }
 
-impl From<command::Type> for Command {
-    fn from(command: command::Type) -> Command {
-        Command::TypeDefinition(command)
-    }
-}
-
-impl From<command::Eval> for Command {
-    fn from(command: command::Eval) -> Command {
-        Command::Eval(command)
-    }
-}
-
-impl From<command::Check> for Command {
-    fn from(command: command::Check) -> Command {
-        Command::TypeOf(command)
-    }
-}
-
-impl From<command::Help> for Command {
-    fn from(command: command::Help) -> Command {
-        Command::Help(command)
+impl From<Definition> for Command {
+    fn from(definition: Definition) -> Command {
+        Command::Definition(definition)
     }
 }
 
 impl Spanned for Command {
     fn span(&self) -> Span {
         match self {
-            Command::ExpressionDefinition(command) => command.span(),
-            Command::TypeDefinition(command) => command.span(),
-            Command::Eval(command) => command.span(),
-            Command::TypeOf(command) => command.span(),
-            Command::Help(command) => command.span(),
+            Command::Query(inner) => inner.span(),
+            Command::Definition(inner) => inner.span(),
         }
     }
 }
@@ -71,23 +49,20 @@ impl Command {
     /// the trivia before its keyword
     pub fn leading(&self) -> &[Trivia] {
         match self {
-            Command::ExpressionDefinition(command) => command.keyword.leading(),
-            Command::TypeDefinition(command) => command.keyword.leading(),
-            Command::Eval(command) => command.keyword.leading(),
-            Command::TypeOf(command) => command.keyword.leading(),
-            Command::Help(command) => command.keyword.leading(),
+            Command::Query(inner) => inner.leading(),
+            Command::Definition(inner) => inner.leading(),
         }
     }
 }
 
 // ============================================================================
-// Sandbox
+// File Sandbox
 // ============================================================================
 
 /// a sandbox (`.snbx`, the TUI): its commands, and the comments before its
 /// end
 #[derive(Debug)]
-pub struct Sandbox {
+pub struct FileSandbox {
     /// where the file comes from
     pub source: SourceId,
     pub commands: Vec<Command>,
@@ -116,16 +91,13 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Command::ExpressionDefinition(command) => command.pretty(b),
-            Command::TypeDefinition(command) => command.pretty(b),
-            Command::Eval(command) => command.pretty(b),
-            Command::TypeOf(command) => command.pretty(b),
-            Command::Help(command) => command.pretty(b),
+            Command::Query(inner) => inner.pretty(b),
+            Command::Definition(inner) => inner.pretty(b),
         }
     }
 }
 
-impl<Builder> Pretty<Builder> for Sandbox
+impl<Builder> Pretty<Builder> for FileSandbox
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>

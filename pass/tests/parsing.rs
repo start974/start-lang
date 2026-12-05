@@ -26,7 +26,7 @@ fn parse_code(text: &str) -> Partial<pir::File, Error> {
 }
 
 /// the sandbox of `file`
-fn sandbox(file: pir::File) -> pir::file::Sandbox {
+fn sandbox(file: pir::File) -> pir::FileSandbox {
     match file {
         pir::File::Sandbox(file) => file,
         pir::File::Code(_) => panic!("a sandbox"),
@@ -34,7 +34,7 @@ fn sandbox(file: pir::File) -> pir::file::Sandbox {
 }
 
 /// the file of code of `file`
-fn code(file: pir::File) -> pir::file::Code {
+fn code(file: pir::File) -> pir::FileCode {
     match file {
         pir::File::Code(file) => file,
         pir::File::Sandbox(_) => panic!("a file of code"),
@@ -148,25 +148,25 @@ fn commands(text: &str) -> Vec<pir::Command> {
 /// the expression of the only command of `text`, an `Eval`
 fn eval(text: &str) -> pir::Expression {
     match commands(text).pop() {
-        Some(pir::Command::Eval(eval)) => *eval.expr,
+        Some(pir::Command::Query(pir::Query::Eval { expr, .. })) => *expr,
         kind => panic!("not an Eval: {kind:?}"),
     }
 }
 
 #[test]
 fn every_command_with_each_keyword() {
-    use pir::Command;
+    use pir::{Command, Definition, Query};
     let keywords: Vec<_> = commands(
         "def a := 1 type T := u8
          #eval a #check a #help a",
     )
     .into_iter()
     .map(|kind| match kind {
-        Command::ExpressionDefinition(_) => "Definition".to_string(),
-        Command::TypeDefinition(_) => "Type".to_string(),
-        Command::Eval(_) => "Eval".to_string(),
-        Command::TypeOf(_) => "Check".to_string(),
-        Command::Help(help) => format!("Help {}", &*help.var.value),
+        Command::Definition(Definition::Expression { .. }) => "Definition".to_string(),
+        Command::Definition(Definition::Type { .. }) => "Type".to_string(),
+        Command::Query(Query::Eval { .. }) => "Eval".to_string(),
+        Command::Query(Query::Check { .. }) => "Check".to_string(),
+        Command::Query(Query::Help { var, .. }) => format!("Help {}", &*var.value),
     })
     .collect();
     assert_eq!(keywords, ["Definition", "Type", "Eval", "Check", "Help a"]);
@@ -182,14 +182,15 @@ fn main_is_u8_only() {
 
 #[test]
 fn a_file_of_code_has_its_definitions_and_its_mains() {
+    use pir::Definition;
     use pir::file::code::Command;
     // the mains are commands as the others: a second one is for the lowering
     let parsed = parse_code("def a := 1\nmain : u8 := a\ntype T := u8\nmain : u8 := 2");
     assert!(parsed.is_ok());
     let kinds: Vec<_> = (code(parsed.get()).commands.iter())
         .map(|command| match command {
-            Command::ExpressionDefinition(_) => "def",
-            Command::TypeDefinition(_) => "type",
+            Command::Definition(Definition::Expression { .. }) => "def",
+            Command::Definition(Definition::Type { .. }) => "type",
             Command::Main(_) => "main",
         })
         .collect();
@@ -250,18 +251,18 @@ fn typed_expression_in_parentheses() {
 
 #[test]
 fn definitions_with_their_types() {
-    use pir::{Command, Type};
+    use pir::{Command, Definition, Type};
     let mut kinds = commands("def a : bool := true type T := char").into_iter();
-    let Some(Command::ExpressionDefinition(def)) = kinds.next() else {
+    let Some(Command::Definition(Definition::Expression { definition, .. })) = kinds.next() else {
         panic!("not an expression definition")
     };
-    let typed_by = def.def.typed_by.expect("typed");
+    let typed_by = definition.typed_by.expect("typed");
     assert!(matches!(typed_by.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Bool));
-    let Some(Command::TypeDefinition(def)) = kinds.next() else {
+    let Some(Command::Definition(Definition::Type { definition, .. })) = kinds.next() else {
         panic!("not a type definition")
     };
-    assert_eq!(&*def.def.name.value, "T");
-    assert!(matches!(def.def.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
+    assert_eq!(&*definition.name.value, "T");
+    assert!(matches!(definition.ty, Type::Builtin(b) if b.value == pir::ty::BuiltinType::Char));
 }
 
 #[test]

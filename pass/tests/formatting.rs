@@ -2,7 +2,7 @@
 
 use ir::location::{FileKind, SourceId};
 use ir::pir::printer::{PLAIN, Printer as _};
-use ir::pir::{self, Command, Expression};
+use ir::pir::{self, Command, Expression, Query};
 use pass::formatting::Formatting;
 use pass::lexing::Lexing as _;
 use pass::parsing::Parsing as _;
@@ -40,10 +40,10 @@ fn parentheses_with_a_comment_kept() {
     let pir::File::Sandbox(mut file) = file else {
         panic!("not a sandbox")
     };
-    let Some(Command::Eval(eval)) = file.commands.pop() else {
+    let Some(Command::Query(Query::Eval { expr, .. })) = file.commands.pop() else {
         panic!("not an eval")
     };
-    assert!(matches!(*eval.expr, Expression::Paren(_)));
+    assert!(matches!(*expr, Expression::Paren(_)));
 }
 
 #[test]

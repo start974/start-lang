@@ -1,3 +1,5 @@
+//! The names of `pir`: of a definition, of an expression, of a type.
+
 use crate::pir::printer::Pretty;
 use crate::printer::{
     AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateTypeVariable, DocBuilder,

@@ -1,3 +1,5 @@
+//! The patterns of `pir`: what a definition binds.
+
 use crate::location::Spanned;
 use crate::pir::DefinitionName;
 use crate::pir::printer::Pretty;

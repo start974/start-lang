@@ -8,15 +8,16 @@ use crate::parsing::Parsing as _;
 use ir::builtin::Integer;
 use ir::builtin::Type as BuiltinType;
 use ir::location::{FileKind, SourceId};
-use ir::pir::command;
-use ir::pir::definition;
 use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
-use ir::pir::file::{self, EndOfInput};
+use ir::pir::file;
+use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::{
-    self, Command, DefinitionName, Expression, ExpressionName, Literal, Pattern, Type, TypeName,
+    self, Command, Definition, DefinitionName, Expression, ExpressionDefinition, ExpressionName,
+    FileCode, FileSandbox, Literal, Main, MainDefinition, Pattern, Query, Type, TypeDefinition,
+    TypeName,
 };
 use ir::sir::{Block, Documentation};
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
@@ -34,9 +35,9 @@ impl Formatting for pir::File {
     }
 }
 
-impl Formatting for file::Code {
+impl Formatting for FileCode {
     fn format(self) -> Self {
-        file::Code {
+        FileCode {
             commands: self.commands.into_iter().map(Formatting::format).collect(),
             end: self.end.map(Formatting::format),
             ..self
@@ -47,16 +48,15 @@ impl Formatting for file::Code {
 impl Formatting for file::code::Command {
     fn format(self) -> Self {
         match self {
-            file::code::Command::ExpressionDefinition(command) => command.format().into(),
-            file::code::Command::TypeDefinition(command) => command.format().into(),
-            file::code::Command::Main(command) => command.format().into(),
+            file::code::Command::Definition(definition) => definition.format().into(),
+            file::code::Command::Main(main) => main.format().into(),
         }
     }
 }
 
-impl Formatting for file::Sandbox {
+impl Formatting for FileSandbox {
     fn format(self) -> Self {
-        file::Sandbox {
+        FileSandbox {
             commands: self.commands.into_iter().map(Formatting::format).collect(),
             end: self.end.map(Formatting::format),
             ..self
@@ -64,18 +64,11 @@ impl Formatting for file::Sandbox {
     }
 }
 
-// ===========================================================================
-// Command
-// ===========================================================================
-
 impl Formatting for Command {
     fn format(self) -> Self {
         match self {
-            Command::ExpressionDefinition(command) => command.format().into(),
-            Command::TypeDefinition(command) => command.format().into(),
-            Command::Eval(command) => command.format().into(),
-            Command::TypeOf(command) => command.format().into(),
-            Command::Help(command) => command.format().into(),
+            Command::Query(query) => query.format().into(),
+            Command::Definition(definition) => definition.format().into(),
         }
     }
 }
@@ -84,18 +77,18 @@ impl Formatting for Command {
 // Main
 // ===========================================================================
 
-impl Formatting for command::Main {
+impl Formatting for Main {
     fn format(self) -> Self {
-        command::Main {
+        Main {
             keyword: command_keyword(self.keyword),
             def: Box::new(self.def.format()),
         }
     }
 }
 
-impl Formatting for definition::Main {
+impl Formatting for MainDefinition {
     fn format(self) -> Self {
-        definition::Main {
+        MainDefinition {
             colon: self.colon.format(),
             ty: self.ty.format(),
             eq_def: self.eq_def.format(),
@@ -108,63 +101,46 @@ impl Formatting for definition::Main {
 // Definition
 // ===========================================================================
 
-impl Formatting for command::Definition {
+impl Formatting for Definition {
     fn format(self) -> Self {
-        command::Definition {
-            keyword: command_keyword(self.keyword),
-            def: Box::new(self.def.format()),
+        match self {
+            Definition::Expression {
+                keyword,
+                definition,
+            } => Definition::Expression {
+                keyword: command_keyword(keyword),
+                definition: Box::new(definition.format()),
+            },
+            Definition::Type {
+                keyword,
+                definition,
+            } => Definition::Type {
+                keyword: command_keyword(keyword),
+                definition: Box::new(definition.format()),
+            },
         }
     }
 }
 
 // ===========================================================================
-// Type
+// Query
 // ===========================================================================
 
-impl Formatting for command::Type {
+impl Formatting for Query {
     fn format(self) -> Self {
-        command::Type {
-            keyword: command_keyword(self.keyword),
-            def: Box::new(self.def.format()),
-        }
-    }
-}
-
-// ===========================================================================
-// Eval
-// ===========================================================================
-
-impl Formatting for command::Eval {
-    fn format(self) -> Self {
-        command::Eval {
-            keyword: command_keyword(self.keyword),
-            expr: Box::new(self.expr.format()),
-        }
-    }
-}
-
-// ===========================================================================
-// Check
-// ===========================================================================
-
-impl Formatting for command::Check {
-    fn format(self) -> Self {
-        command::Check {
-            keyword: command_keyword(self.keyword),
-            expr: Box::new(self.expr.format()),
-        }
-    }
-}
-
-// ===========================================================================
-// Help
-// ===========================================================================
-
-impl Formatting for command::Help {
-    fn format(self) -> Self {
-        command::Help {
-            keyword: command_keyword(self.keyword),
-            var: Box::new(self.var.format()),
+        match self {
+            Query::Eval { keyword, expr } => Query::Eval {
+                keyword: command_keyword(keyword),
+                expr: Box::new(expr.format()),
+            },
+            Query::Check { keyword, expr } => Query::Check {
+                keyword: command_keyword(keyword),
+                expr: Box::new(expr.format()),
+            },
+            Query::Help { keyword, var } => Query::Help {
+                keyword: command_keyword(keyword),
+                var: Box::new(var.format()),
+            },
         }
     }
 }
@@ -173,9 +149,9 @@ impl Formatting for command::Help {
 // Expression definition
 // ===========================================================================
 
-impl Formatting for definition::Expression {
+impl Formatting for ExpressionDefinition {
     fn format(self) -> Self {
-        definition::Expression {
+        ExpressionDefinition {
             pattern: self.pattern.format(),
             typed_by: self.typed_by.map(Formatting::format),
             eq_def: self.eq_def.format(),
@@ -197,9 +173,9 @@ impl Formatting for TypedBy {
 // Type definition
 // ===========================================================================
 
-impl Formatting for definition::Type {
+impl Formatting for TypeDefinition {
     fn format(self) -> Self {
-        definition::Type {
+        TypeDefinition {
             name: self.name.format(),
             eq_def: self.eq_def.format(),
             ty: self.ty.format(),
@@ -340,12 +316,12 @@ macro_rules! unchanged {
 }
 
 unchanged!(
-    command::definition::Keyword,
-    command::ty::Keyword,
-    command::main::Keyword,
-    command::eval::Keyword,
-    command::check::Keyword,
-    command::help::Keyword,
+    pir::definition::expression::Keyword,
+    pir::definition::ty::Keyword,
+    pir::definition::main::Keyword,
+    pir::query::eval::Keyword,
+    pir::query::check::Keyword,
+    pir::query::help::Keyword,
     Colon,
     EqDef,
     LParen,

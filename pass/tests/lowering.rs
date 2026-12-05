@@ -272,7 +272,7 @@ fn documentation_of_the_module_or_of_the_definition() {
 fn empty_file() {
     // parsed up to its end, or not (no `end`)
     let parsed = lower("");
-    let unparsed = pir::File::from(pir::file::Code {
+    let unparsed = pir::File::from(pir::FileCode {
         source: SourceId::File("test.scod".into()),
         commands: Vec::new(),
         end: None,

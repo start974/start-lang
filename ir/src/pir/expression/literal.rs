@@ -1,3 +1,5 @@
+//! The literals of `pir`: a boolean, a character, a number, a number with a point.
+
 use crate::pir::printer::Pretty;
 use crate::printer::{AnnotateBoolean, AnnotateCharacter, AnnotateNumber, DocBuilder};
 use crate::token::{Decimal, Number};

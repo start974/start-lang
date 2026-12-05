@@ -3,16 +3,16 @@
 
 use ir::builtin::{Integer, Unsigned};
 use ir::location::{SourceId, Span, Spanned as _};
-use ir::pir::command;
-use ir::pir::definition;
 use ir::pir::definition::{EqDef, TypedBy};
 use ir::pir::expression::Colon;
 use ir::pir::expression::parenthesis::{LParen, Paren, RParen};
-use ir::pir::file::{EndOfInput, Sandbox};
+use ir::pir::file::EndOfInput;
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::pir::ty::BuiltinType;
 use ir::pir::{
-    Command, DefinitionName, Expression, ExpressionName, Literal, Pattern, Type, TypeName,
+    Command, Definition, DefinitionName, Expression, ExpressionDefinition, ExpressionName,
+    FileCode, FileSandbox, Literal, Main, MainDefinition, Pattern, Query, Type, TypeDefinition,
+    TypeName,
 };
 use ir::token::{Comment, DocComment, Number, Token, Trivia};
 
@@ -46,12 +46,12 @@ fn def_a() -> Command {
         }),
         r_paren: tok(RParen, 25, 26),
     });
-    let keyword = Token::builder(command::definition::Keyword, Span::new(0, 3))
+    let keyword = Token::builder(ir::pir::definition::expression::Keyword, Span::new(0, 3))
         .item(DocComment::from(" a doc ").into())
         .build();
-    command::Definition {
+    Definition::Expression {
         keyword,
-        def: Box::new(definition::Expression {
+        definition: Box::new(ExpressionDefinition {
             pattern: name("a", 4, DefinitionName).into(),
             typed_by: Some(TypedBy {
                 colon: tok(Colon, 6, 7),
@@ -70,12 +70,12 @@ fn def_a() -> Command {
 
 /// `type T := bool`, after a comment
 fn type_t() -> Command {
-    let keyword = Token::builder(command::ty::Keyword, Span::new(29, 33))
+    let keyword = Token::builder(ir::pir::definition::ty::Keyword, Span::new(29, 33))
         .item(comment(" T "))
         .build();
-    command::Type {
+    Definition::Type {
         keyword,
-        def: Box::new(definition::Type {
+        definition: Box::new(TypeDefinition {
             name: name("T", 34, TypeName),
             eq_def: tok(EqDef, 36, 38),
             ty: Type::Builtin(tok(BuiltinType::Bool, 39, 43)),
@@ -86,15 +86,15 @@ fn type_t() -> Command {
 
 /// `#eval 'c'` after a blank line, `#check true (* c *)`, `#help a`
 fn others() -> [Command; 3] {
-    let eval: Command = command::Eval {
-        keyword: Token::builder(command::eval::Keyword, Span::new(45, 50))
+    let eval: Command = Query::Eval {
+        keyword: Token::builder(ir::pir::query::eval::Keyword, Span::new(45, 50))
             .item(Trivia::BlankLines(1))
             .build(),
         expr: Box::new(Expression::Literal(tok(Literal::from('c'), 51, 54))),
     }
     .into();
-    let check: Command = command::Check {
-        keyword: tok(command::check::Keyword, 56, 62),
+    let check: Command = Query::Check {
+        keyword: tok(ir::pir::query::check::Keyword, 56, 62),
         expr: Box::new(Expression::Literal(
             Token::builder(Literal::from(true), Span::new(63, 67))
                 .trailing(vec![comment(" c ")])
@@ -102,8 +102,8 @@ fn others() -> [Command; 3] {
         )),
     }
     .into();
-    let help: Command = command::Help {
-        keyword: tok(command::help::Keyword, 78, 83),
+    let help: Command = Query::Help {
+        keyword: tok(ir::pir::query::help::Keyword, 78, 83),
         var: Box::new(name("a", 84, ExpressionName)),
     }
     .into();
@@ -111,10 +111,10 @@ fn others() -> [Command; 3] {
 }
 
 /// the commands, then the end
-fn file() -> Sandbox {
+fn file() -> FileSandbox {
     let mut commands = vec![def_a(), type_t()];
     commands.extend(others());
-    Sandbox {
+    FileSandbox {
         source: SourceId::Unknown,
         commands,
         end: Some(tok(EndOfInput, 87, 87)),
@@ -146,7 +146,7 @@ fn a_trailing_comment_after_its_token() {
 
 #[test]
 fn without_end_nothing_after_the_commands() {
-    let file = Sandbox {
+    let file = FileSandbox {
         end: None,
         ..file()
     };
@@ -158,13 +158,20 @@ fn each_node_from_its_first_token_to_its_last() {
     let [eval, check, help] = others();
     let def = def_a();
     assert_eq!(def.span(), Span::new(0, 26));
-    let Command::ExpressionDefinition(command::Definition { def: expr_def, .. }) = &def else {
+    let Command::Definition(Definition::Expression {
+        definition: expr_def,
+        ..
+    }) = &def
+    else {
         unreachable!()
     };
     assert_eq!(expr_def.span(), Span::new(4, 26));
     assert_eq!(expr_def.body.span(), Span::new(15, 26));
     let ty = type_t();
-    let Command::TypeDefinition(command::Type { def: ty_def, .. }) = &ty else {
+    let Command::Definition(Definition::Type {
+        definition: ty_def, ..
+    }) = &ty
+    else {
         unreachable!()
     };
     assert_eq!(
@@ -187,13 +194,13 @@ fn the_comments_before_the_end_on_their_own_line() {
     let end = Token::builder(EndOfInput, Span::new(87, 87))
         .item(comment(" end "))
         .build();
-    let file = Sandbox {
+    let file = FileSandbox {
         end: Some(end),
         ..file()
     };
     assert!(PLAIN.string_of(&file).ends_with("#help a\n(* end *)\n"));
     // alone in the file: nothing before them
-    let alone = Sandbox {
+    let alone = FileSandbox {
         commands: Vec::new(),
         ..file
     };
@@ -201,16 +208,16 @@ fn the_comments_before_the_end_on_their_own_line() {
 }
 
 /// `(* m *) main : u8 := 3`, after `def a : u8 := 1` on its own line
-fn code() -> ir::pir::file::Code {
+fn code() -> FileCode {
     use ir::pir::file::code;
     let number = |n: u32, text: &str| Number {
         value: n.into(),
         suffix: None,
         text: text.to_string(),
     };
-    let def: command::Definition = command::Definition {
-        keyword: tok(command::definition::Keyword, 0, 3),
-        def: Box::new(definition::Expression {
+    let def = Definition::Expression {
+        keyword: tok(ir::pir::definition::expression::Keyword, 0, 3),
+        definition: Box::new(ExpressionDefinition {
             pattern: name("a", 4, DefinitionName).into(),
             typed_by: Some(TypedBy {
                 colon: tok(Colon, 6, 7),
@@ -224,11 +231,11 @@ fn code() -> ir::pir::file::Code {
             body: Expression::Literal(tok(Literal::from(number(1, "1")), 14, 15)),
         }),
     };
-    let main = command::Main {
-        keyword: Token::builder(command::main::Keyword, Span::new(25, 29))
+    let main = Main {
+        keyword: Token::builder(ir::pir::definition::main::Keyword, Span::new(25, 29))
             .item(comment(" m "))
             .build(),
-        def: Box::new(definition::Main {
+        def: Box::new(MainDefinition {
             colon: tok(Colon, 30, 31),
             ty: tok(
                 BuiltinType::Integer(Integer::Unsigned(Unsigned::U8)),
@@ -239,7 +246,7 @@ fn code() -> ir::pir::file::Code {
             body: Expression::Literal(tok(Literal::from(number(3, "3")), 38, 39)),
         }),
     };
-    ir::pir::file::Code {
+    FileCode {
         source: SourceId::Unknown,
         commands: vec![code::Command::from(def), code::Command::from(main)],
         end: Some(tok(EndOfInput, 39, 39)),
@@ -271,7 +278,7 @@ fn the_main_of_a_file_of_code_from_its_keyword_to_its_body() {
 
 #[test]
 fn a_file_of_code_without_command() {
-    let empty = ir::pir::file::Code {
+    let empty = FileCode {
         commands: Vec::new(),
         ..code()
     };

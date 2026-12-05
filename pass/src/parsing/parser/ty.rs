@@ -85,7 +85,7 @@ where
 /// ```ebnf
 /// type_definition := type_variable ":=" type
 /// ```
-pub fn type_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::definition::Type>
+pub fn type_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::TypeDefinition>
 where
     I: Tokens<'tokens>,
 {
@@ -93,5 +93,5 @@ where
     ty_var()
         .then(eq_def)
         .then(ty())
-        .map(|((name, eq_def), ty)| pir::definition::Type { name, eq_def, ty })
+        .map(|((name, eq_def), ty)| pir::TypeDefinition { name, eq_def, ty })
 }

@@ -4,8 +4,8 @@
 pub mod code;
 pub mod sandbox;
 
-pub use code::Code;
-pub use sandbox::{Command, Sandbox};
+pub use code::FileCode;
+pub use sandbox::{Command, FileSandbox};
 
 use crate::location::{FileKind, SourceId};
 use crate::pir::printer::Pretty;
@@ -59,8 +59,8 @@ where
 /// a file: of code or a sandbox, by its kind
 #[derive(Debug)]
 pub enum File {
-    Code(Code),
-    Sandbox(Sandbox),
+    Code(FileCode),
+    Sandbox(FileSandbox),
 }
 
 impl File {
@@ -89,14 +89,14 @@ impl File {
     }
 }
 
-impl From<Code> for File {
-    fn from(file: Code) -> File {
+impl From<FileCode> for File {
+    fn from(file: FileCode) -> File {
         File::Code(file)
     }
 }
 
-impl From<Sandbox> for File {
-    fn from(file: Sandbox) -> File {
+impl From<FileSandbox> for File {
+    fn from(file: FileSandbox) -> File {
         File::Sandbox(file)
     }
 }

@@ -106,11 +106,12 @@ where
 /// ```ebnf
 /// expression_definition := expression_variable (":" type)? ":=" expression
 /// ```
-pub fn expression_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::definition::Expression>
+pub fn expression_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::ExpressionDefinition>
 where
     I: Tokens<'tokens>,
 {
-    use pir::definition::{Expression, TypedBy};
+    use pir::ExpressionDefinition;
+    use pir::definition::TypedBy;
 
     let typed_by = {
         let colon = symbol(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
@@ -121,10 +122,12 @@ where
         .then(typed_by.or_not())
         .then(eq_def)
         .then(expression())
-        .map(|(((pattern, typed_by), eq_def), body)| Expression {
-            pattern,
-            typed_by,
-            eq_def,
-            body,
-        })
+        .map(
+            |(((pattern, typed_by), eq_def), body)| ExpressionDefinition {
+                pattern,
+                typed_by,
+                eq_def,
+                body,
+            },
+        )
 }

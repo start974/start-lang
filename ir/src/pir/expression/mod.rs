@@ -1,3 +1,5 @@
+//! The expressions of `pir`: a variable, a literal, a parenthesis, and its `:` type.
+
 use crate::location::{Span, Spanned};
 use crate::pir::printer::Pretty;
 use crate::pir::{ExpressionName, Literal, Type};

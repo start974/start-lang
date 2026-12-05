@@ -1,7 +1,9 @@
+//! A file of code (`file_code`): its commands (a definition or the `main`) and its end.
+
 use super::{EndOfInput, end_pretty};
 use crate::location::{SourceId, Span, Spanned};
-use crate::pir::command;
 use crate::pir::printer::Pretty;
+use crate::pir::{Definition, Main};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
@@ -14,39 +16,30 @@ use pretty::RcDoc;
 // Command
 // ============================================================================
 
-/// what a file of code holds: the definition of an expression (`def`) or of
-/// a type (`type`), or a `main`; no `#eval`, `#check` nor `#help`
+/// what a file of code holds: a definition (`def`, `type`) or a `main`; no query
 #[derive(Debug)]
 pub enum Command {
-    ExpressionDefinition(command::Definition),
-    TypeDefinition(command::Type),
-    Main(command::Main),
+    Definition(Definition),
+    Main(Main),
 }
 
-impl From<command::Definition> for Command {
-    fn from(command: command::Definition) -> Command {
-        Command::ExpressionDefinition(command)
+impl From<Definition> for Command {
+    fn from(definition: Definition) -> Command {
+        Command::Definition(definition)
     }
 }
 
-impl From<command::Type> for Command {
-    fn from(command: command::Type) -> Command {
-        Command::TypeDefinition(command)
-    }
-}
-
-impl From<command::Main> for Command {
-    fn from(command: command::Main) -> Command {
-        Command::Main(command)
+impl From<Main> for Command {
+    fn from(main: Main) -> Command {
+        Command::Main(main)
     }
 }
 
 impl Spanned for Command {
     fn span(&self) -> Span {
         match self {
-            Command::ExpressionDefinition(command) => command.span(),
-            Command::TypeDefinition(command) => command.span(),
-            Command::Main(command) => command.span(),
+            Command::Definition(inner) => inner.span(),
+            Command::Main(inner) => inner.span(),
         }
     }
 }
@@ -55,21 +48,20 @@ impl Command {
     /// the trivia before its keyword
     pub fn leading(&self) -> &[Trivia] {
         match self {
-            Command::ExpressionDefinition(command) => command.keyword.leading(),
-            Command::TypeDefinition(command) => command.keyword.leading(),
-            Command::Main(command) => command.keyword.leading(),
+            Command::Definition(inner) => inner.leading(),
+            Command::Main(inner) => inner.keyword.leading(),
         }
     }
 }
 
 // ============================================================================
-// Code
+// File Code
 // ============================================================================
 
 /// a file of code (`.scod`): its commands (a file has one `main`, a second
 /// one is an error of the lowering), and the comments before its end
 #[derive(Debug)]
-pub struct Code {
+pub struct FileCode {
     /// where the file comes from
     pub source: SourceId,
     pub commands: Vec<Command>,
@@ -98,14 +90,13 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
-            Command::ExpressionDefinition(command) => command.pretty(b),
-            Command::TypeDefinition(command) => command.pretty(b),
-            Command::Main(command) => command.pretty(b),
+            Command::Definition(inner) => inner.pretty(b),
+            Command::Main(inner) => inner.pretty(b),
         }
     }
 }
 
-impl<Builder> Pretty<Builder> for Code
+impl<Builder> Pretty<Builder> for FileCode
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>

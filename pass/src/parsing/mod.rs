@@ -46,13 +46,13 @@ impl Parsing for TokenStream {
         .into_output_errors();
         // chumsky gives no file only with an error
         let file = file.unwrap_or_else(|| match self.kind() {
-            FileKind::Code => pir::file::Code {
+            FileKind::Code => pir::FileCode {
                 source: self.source().clone(),
                 commands: Vec::new(),
                 end: None,
             }
             .into(),
-            FileKind::Sandbox => pir::file::Sandbox {
+            FileKind::Sandbox => pir::FileSandbox {
                 source: self.source().clone(),
                 commands: Vec::new(),
                 end: None,

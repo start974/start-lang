@@ -26,49 +26,47 @@ where
 // Keywords
 // ===========================================================================
 
-fn kw_main<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::main::Keyword>>
+fn kw_main<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::definition::main::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    keyword(Keyword::Main, ()).map(|token| token.with_value(pir::command::main::Keyword))
+    keyword(Keyword::Main, ()).map(|token| token.with_value(pir::definition::main::Keyword))
 }
 
-fn kw_def<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::definition::Keyword>>
+fn kw_def<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::definition::expression::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    keyword(Keyword::Def, ()).map(|token| token.with_value(pir::command::definition::Keyword))
+    keyword(Keyword::Def, ()).map(|token| token.with_value(pir::definition::expression::Keyword))
 }
 
-fn kw_eval<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::eval::Keyword>>
+fn kw_eval<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::query::eval::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    kind(TokenKind::Query(Query::Eval), ())
-        .map(|token| token.with_value(pir::command::eval::Keyword))
+    kind(TokenKind::Query(Query::Eval), ()).map(|token| token.with_value(pir::query::eval::Keyword))
 }
 
-fn kw_typeof<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::check::Keyword>>
+fn kw_typeof<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::query::check::Keyword>>
 where
     I: Tokens<'tokens>,
 {
     kind(TokenKind::Query(Query::Check), ())
-        .map(|token| token.with_value(pir::command::check::Keyword))
+        .map(|token| token.with_value(pir::query::check::Keyword))
 }
 
-fn kw_help<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::help::Keyword>>
+fn kw_help<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::query::help::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    kind(TokenKind::Query(Query::Help), ())
-        .map(|token| token.with_value(pir::command::help::Keyword))
+    kind(TokenKind::Query(Query::Help), ()).map(|token| token.with_value(pir::query::help::Keyword))
 }
 
-fn kw_type<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::ty::Keyword>>
+fn kw_type<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::definition::ty::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    keyword(Keyword::Type, ()).map(|token| token.with_value(pir::command::ty::Keyword))
+    keyword(Keyword::Type, ()).map(|token| token.with_value(pir::definition::ty::Keyword))
 }
 
 // ===========================================================================
@@ -79,7 +77,7 @@ where
 /// ```ebnf
 /// main_definition := ":" "u8" ":=" expression
 /// ```
-pub fn main_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::definition::Main>
+pub fn main_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::MainDefinition>
 where
     I: Tokens<'tokens>,
 {
@@ -94,7 +92,7 @@ where
         .then(u8)
         .then(eq_def)
         .then(expression())
-        .map(|(((colon, ty), eq_def), body)| pir::definition::Main {
+        .map(|(((colon, ty), eq_def), body)| pir::MainDefinition {
             colon,
             ty,
             eq_def,
@@ -106,37 +104,41 @@ where
 /// ```ebnf
 /// main := "main" main_definition
 /// ```
-pub fn main<'tokens, I>() -> impl Parse<'tokens, I, pir::command::Main>
+pub fn main<'tokens, I>() -> impl Parse<'tokens, I, pir::Main>
 where
     I: Tokens<'tokens>,
 {
     kw_main()
         .then(main_definition().map(Box::new))
-        .map(|(keyword, def)| pir::command::Main { keyword, def })
+        .map(|(keyword, def)| pir::Main { keyword, def })
         .labelled("main")
 }
 
-/// parse a definition, ended by the next command or the end of input; `T` is
-/// what holds it, a command of a sandbox or of a file of code
+/// parse a definition, ended by the next command or the end of input
 /// ```ebnf
 /// definition :=
 ///   "def" expression_definition
 /// | "type" type_definition
 /// ```
-pub fn definition<'tokens, I, T>() -> impl Parse<'tokens, I, T>
+pub fn definition<'tokens, I>() -> impl Parse<'tokens, I, pir::Definition>
 where
     I: Tokens<'tokens>,
-    T: From<pir::command::Definition> + From<pir::command::Type>,
 {
-    use pir::command::{Definition, Type};
+    use pir::Definition;
 
     choice((
         kw_def()
             .then(expression_definition().map(Box::new))
-            .map(|(keyword, def)| Definition { keyword, def }.into()),
+            .map(|(keyword, definition)| Definition::Expression {
+                keyword,
+                definition,
+            }),
         kw_type()
             .then(type_definition().map(Box::new))
-            .map(|(keyword, def)| Type { keyword, def }.into()),
+            .map(|(keyword, definition)| Definition::Type {
+                keyword,
+                definition,
+            }),
     ))
     .labelled("definition")
 }
@@ -148,22 +150,22 @@ where
 /// | "#check" expr
 /// | "#help" expression_variable
 /// ```
-pub fn query<'tokens, I>() -> impl Parse<'tokens, I, pir::Command>
+pub fn query<'tokens, I>() -> impl Parse<'tokens, I, pir::Query>
 where
     I: Tokens<'tokens>,
 {
-    use pir::command::{Check, Eval, Help};
+    use pir::Query;
 
     choice((
         kw_eval()
             .then(expression().map(Box::new))
-            .map(|(keyword, expr)| Eval { keyword, expr }.into()),
+            .map(|(keyword, expr)| Query::Eval { keyword, expr }),
         kw_typeof()
             .then(expression().map(Box::new))
-            .map(|(keyword, expr)| Check { keyword, expr }.into()),
+            .map(|(keyword, expr)| Query::Check { keyword, expr }),
         kw_help()
             .then(help_var().map(Box::new))
-            .map(|(keyword, var)| Help { keyword, var }.into()),
+            .map(|(keyword, var)| Query::Help { keyword, var }),
     ))
     .labelled("query")
 }
