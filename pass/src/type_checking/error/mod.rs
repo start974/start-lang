@@ -1,5 +1,5 @@
-//! Diagnostics of the typing errors: a type mismatch (002), a `Diagnostic` of
-//! its own.
+//! The errors of the type checking: a type mismatch (002), a `Diagnostic` of its
+//! own.
 
 mod mismatch;
 
@@ -9,8 +9,16 @@ use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::tir;
 
+// ===========================================================================
+// Tag
+// ===========================================================================
+
 /// the tag of the errors of this pass
 const TAG: &str = "TYP";
+
+// ===========================================================================
+// Left out
+// ===========================================================================
 
 /// an error of a definition: its command is left out
 pub(super) trait LeftOut {
@@ -29,6 +37,10 @@ pub(super) trait LeftOut {
     }
 }
 
+// ===========================================================================
+// Error
+// ===========================================================================
+
 /// an error of the type checking: each kind a `Diagnostic` of its own, the
 /// variant at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
@@ -42,6 +54,10 @@ pub enum Error {
 pub fn unexpected_type(expected: &tir::Type, found: &tir::Type, span: Span) -> Error {
     Mismatch::new(*expected, *found, span).into()
 }
+
+// ===========================================================================
+// Conversions
+// ===========================================================================
 
 impl From<Mismatch> for Error {
     fn from(err: Mismatch) -> Self {

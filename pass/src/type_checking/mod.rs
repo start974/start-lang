@@ -7,10 +7,15 @@
 mod checking;
 mod env;
 mod error;
+
 pub use env::Env;
 pub use error::Error;
 
 type Result<T, E = Vec<Error>> = std::result::Result<T, E>;
+
+// ===========================================================================
+// Type checking
+// ===========================================================================
 
 /// `kir` → `tir`, on each node: `kir.type_check(&env)`; `env` is unchanged,
 /// keeping the module for the next ones is up to the caller (`Env::keep`)

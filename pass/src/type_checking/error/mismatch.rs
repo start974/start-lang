@@ -1,8 +1,14 @@
+//! A type mismatch: the type of an expression is not the one it is restricted to (002).
+
 use super::LeftOut;
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::tir;
+
+// ===========================================================================
+// Mismatch
+// ===========================================================================
 
 /// the type `found` restricted to the incompatible type `expected` (002)
 #[derive(Debug, Clone)]
@@ -32,6 +38,10 @@ fn ty(ty: &tir::Type) -> Message {
     }
 }
 
+// ===========================================================================
+// Left out
+// ===========================================================================
+
 impl LeftOut for Mismatch {
     fn left_out(self) -> Self {
         Mismatch {
@@ -44,6 +54,10 @@ impl LeftOut for Mismatch {
         self.left_out
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for Mismatch {
     fn span(&self) -> Span {

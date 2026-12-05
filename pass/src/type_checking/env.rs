@@ -7,6 +7,10 @@ use ir::tir::{TypeEnv, Typed as _};
 use ir::{kir, tir};
 use std::collections::HashMap;
 
+// ===========================================================================
+// Env
+// ===========================================================================
+
 /// the types of the definitions in scope, unfolded: those of the previous
 /// modules, kept by the caller, and those a sub env declares; a clone is a
 /// snapshot
@@ -67,6 +71,10 @@ impl Env<'_> {
         self.types.insert(id, ty);
     }
 }
+
+// ===========================================================================
+// Type environment
+// ===========================================================================
 
 impl TypeEnv for Env<'_> {
     fn ty(&self, id: kir::TypeId) -> Option<&tir::Type> {
