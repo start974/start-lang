@@ -9,7 +9,7 @@ use std::collections::HashSet;
 // ============================================================================
 
 /// the globals, then the entry, of the module
-pub(super) fn generate(module: &tir::Module) -> lir::Module {
+pub(in crate::codegen) fn generate(module: &tir::Module) -> lir::Module {
     let defined: HashSet<_> = ids(module, defined_expr).collect();
     // the order of the ids: topological (the resolution)
     let globals = (module.exprs().iter())

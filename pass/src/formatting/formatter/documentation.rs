@@ -1,6 +1,6 @@
 //! The formatting of a documentation: its blocks of startlang formatted.
 
-use super::Formatting;
+use crate::formatting::Formatting;
 use crate::lexing::Lexing as _;
 use crate::parsing::Parsing as _;
 use ir::location::{FileKind, SourceId};

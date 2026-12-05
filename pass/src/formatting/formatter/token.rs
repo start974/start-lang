@@ -1,7 +1,7 @@
 //! The formatting of a token: its comments and blank lines, then its value.
 
-use super::Formatting;
 use super::documentation::documentation;
+use crate::formatting::Formatting;
 use crate::lowering::Lowering as _;
 use ir::builtin::Type as BuiltinType;
 use ir::pir::definition::EqDef;

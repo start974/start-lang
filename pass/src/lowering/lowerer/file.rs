@@ -1,7 +1,7 @@
 //! `Lowering` of a file: a file of code, a sandbox and their commands.
 
-use super::error::MainMoreThanOnce;
-use super::{Error, Lowering};
+use crate::lowering::error::MainMoreThanOnce;
+use crate::lowering::{Error, Lowering};
 use diagnostic::Partial;
 use ir::location::Spanned;
 use ir::token::Trivia;

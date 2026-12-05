@@ -19,13 +19,11 @@
 //!
 //! Structural only: no error.
 
-mod definition;
-mod documentation;
-mod expression;
-mod file;
-mod number;
-mod query;
-mod token;
+mod formatter;
+
+// ===========================================================================
+// Formatting
+// ===========================================================================
 
 /// `pir` → `pir`: `pir.format()`
 pub trait Formatting {

@@ -1,7 +1,7 @@
 //! The formatting of the queries.
 
-use super::Formatting;
 use super::token::command_keyword;
+use crate::formatting::Formatting;
 use ir::pir::Query;
 
 // ===========================================================================

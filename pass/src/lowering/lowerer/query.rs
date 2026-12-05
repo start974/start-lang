@@ -1,6 +1,6 @@
 //! `Lowering` of a query.
 
-use super::{Error, Lowering};
+use crate::lowering::{Error, Lowering};
 use diagnostic::Partial;
 use ir::sir::Node;
 use ir::{pir, sir};

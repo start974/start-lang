@@ -1,8 +1,8 @@
 //! `Lowering` of an expression, a literal and a pattern.
 
-use super::error::{DecimalOutOfRange, OutOfRange};
 use super::ty::ty;
-use super::{Error, Lowering};
+use crate::lowering::error::{DecimalOutOfRange, OutOfRange};
+use crate::lowering::{Error, Lowering};
 use diagnostic::Partial;
 use ir::builtin::Integer;
 use ir::location::Span;

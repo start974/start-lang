@@ -1,8 +1,8 @@
 //! `Infer` on a literal: its number typed, by default or as written for it.
 
-use super::Infer;
-use super::env::Env;
-use super::error::{DecimalOutOfRange, Error, NumberOutOfRange};
+use crate::inference::Infer;
+use crate::inference::env::Env;
+use crate::inference::error::{DecimalOutOfRange, Error, NumberOutOfRange};
 use diagnostic::{OrError as _, Partial};
 use ir::builtin::{Float, Integer, Signed, Type as BuiltinType};
 use ir::kir;

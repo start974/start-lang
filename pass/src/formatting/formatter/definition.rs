@@ -1,7 +1,7 @@
 //! The formatting of the definitions and of `main`: each keyword kept as a command's.
 
-use super::Formatting;
 use super::token::command_keyword;
+use crate::formatting::Formatting;
 use ir::pir::definition::TypedBy;
 use ir::pir::{Definition, ExpressionDefinition, Main, MainDefinition, TypeDefinition};
 

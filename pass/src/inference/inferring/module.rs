@@ -1,9 +1,9 @@
 //! `Infer` on a module: its definitions inferred in the order of the dependency graph.
 
-use super::Infer;
-use super::env::Env;
-use super::error::Error;
 use super::expression::type_of;
+use crate::inference::Infer;
+use crate::inference::env::Env;
+use crate::inference::error::Error;
 use diagnostic::Partial;
 use ir::kir::{self, ExprStore as _};
 

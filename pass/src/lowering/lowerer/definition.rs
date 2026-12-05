@@ -2,7 +2,7 @@
 
 use super::expression::pattern;
 use super::ty::ty;
-use super::{Error, Lowering};
+use crate::lowering::{Error, Lowering};
 use diagnostic::Partial;
 use ir::location::Spanned;
 use ir::sir::Node;

@@ -1,7 +1,7 @@
 //! The formatting of the expressions: the useless parentheses removed, the numbers in their base.
 
-use super::Formatting;
 use super::number::number;
+use crate::formatting::Formatting;
 use ir::builtin::Integer;
 use ir::pir::expression::parenthesis::Paren;
 use ir::pir::{Expression, Literal, Pattern, Type};

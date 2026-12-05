@@ -10,9 +10,7 @@ use diagnostic::Partial;
 
 mod env;
 mod error;
-mod expression;
-mod literal;
-mod module;
+mod inferring;
 
 pub use env::Env;
 pub use error::Error;

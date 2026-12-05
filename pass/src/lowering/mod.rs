@@ -14,12 +14,8 @@
 //! sandbox its commands (`sir::file::Sandbox`): the parsing has told them
 //! apart.
 
-mod definition;
 mod error;
-mod expression;
-mod file;
-mod query;
-mod ty;
+mod lowerer;
 
 pub use error::{DecimalOutOfRange, Error, OutOfRange};
 

@@ -1,6 +1,6 @@
 //! The formatting of a file: a file of code, a sandbox and their commands.
 
-use super::Formatting;
+use crate::formatting::Formatting;
 use ir::pir::file;
 use ir::pir::{self, Command, FileCode, FileSandbox};
 

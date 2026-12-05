@@ -5,9 +5,7 @@
 //! No state: a global of a previous module (an input of the TUI) is named by
 //! its id too. No error: `tir` has none.
 
-mod expression;
-mod global;
-mod module;
+mod generating;
 
 use ir::{lir, tir};
 
@@ -23,6 +21,6 @@ pub trait Generating {
 
 impl Generating for tir::Module {
     fn generate(&self) -> lir::Module {
-        module::generate(self)
+        generating::generate(self)
     }
 }
