@@ -1,3 +1,10 @@
+//! Results whose error is a list of errors: combined, and gathered from many.
+
+// ============================================================================
+// Result Errors
+// ============================================================================
+
+/// a result whose error is the list of the errors of a pass
 pub trait ResultErrors<T, E> {
     /// both values, or the errors of both, as `Option::zip`
     fn zip<U>(self, other: Result<U, Vec<E>>) -> Result<(T, U), Vec<E>>;
@@ -8,6 +15,10 @@ pub trait ResultErrors<T, E> {
         F: FnOnce(T) -> Result<U, Vec<D>>,
         D: Into<E>;
 }
+
+// ============================================================================
+// Implementation
+// ============================================================================
 
 impl<T, E> ResultErrors<T, E> for Result<T, Vec<E>> {
     fn then<U, D, F>(self, f: F) -> Result<U, Vec<E>>
@@ -29,6 +40,10 @@ impl<T, E> ResultErrors<T, E> for Result<T, Vec<E>> {
         }
     }
 }
+
+// ============================================================================
+// All
+// ============================================================================
 
 /// every value, or the errors of all: each result is computed, even after
 /// an error

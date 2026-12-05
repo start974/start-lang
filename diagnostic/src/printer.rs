@@ -9,6 +9,10 @@ use ariadne::{Cache, Color, Config, Fmt as _, IndexType, Label, ReportKind, Sour
 use location::{SourceId, Span};
 use std::fmt::{self, Write as _};
 
+// ============================================================================
+// Annotations
+// ============================================================================
+
 /// the part of an error a message is in
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
@@ -27,6 +31,10 @@ pub struct Ann {
     /// `Message::important`: a name, a type, a token
     pub important: bool,
 }
+
+// ============================================================================
+// Printer
+// ============================================================================
 
 /// writes the errors: the look of each piece of their messages, and the
 /// color of their label
@@ -100,6 +108,10 @@ pub trait ErrorPrinter {
     }
 }
 
+// ============================================================================
+// Sources
+// ============================================================================
+
 /// the sources of the errors, by id, as ariadne reads them
 #[derive(Debug, Clone, Default)]
 pub struct Sources(Vec<(SourceId, Source<String>)>);
@@ -127,6 +139,10 @@ impl Cache<SourceId> for &Sources {
         Some(id)
     }
 }
+
+// ============================================================================
+// Plain
+// ============================================================================
 
 /// no look: each piece written as is, without color
 #[derive(Debug, Clone, Default)]
@@ -160,6 +176,10 @@ impl ErrorPrinter for Plain {
     }
 }
 
+// ============================================================================
+// Message
+// ============================================================================
+
 /// `msg`, in `part`, its items at `depth` (two spaces more each level)
 fn write_message<T>(
     printer: &T,
@@ -191,6 +211,10 @@ where
     }
     Ok(())
 }
+
+// ============================================================================
+// Report
+// ============================================================================
 
 /// a place in a source, as `ariadne` reads it
 #[derive(Debug, Clone, Copy)]

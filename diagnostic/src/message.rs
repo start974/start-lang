@@ -1,4 +1,10 @@
+//! `Message`: the text of an error, made of normal and important parts, items and lines.
+
 use std::fmt::Display;
+
+// ============================================================================
+// Message Kind
+// ============================================================================
 
 #[derive(Debug, Clone)]
 pub(crate) enum MessageKind {
@@ -13,6 +19,11 @@ pub(crate) enum MessageKind {
     NewLine,
 }
 
+// ============================================================================
+// Message
+// ============================================================================
+
+/// a message of an error: its text, its items and its lines, each part normal or important
 #[derive(Debug, Clone)]
 pub struct Message(pub(crate) Vec<MessageKind>);
 impl Message {
@@ -183,6 +194,10 @@ impl Message {
     }
 }
 
+// ============================================================================
+// Conversions
+// ============================================================================
+
 impl Default for Message {
     fn default() -> Self {
         Self::nil()
@@ -194,6 +209,7 @@ impl From<Option<Message>> for Message {
         opt.unwrap_or_default()
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
