@@ -6,6 +6,10 @@ use diagnostic::{Diagnostic, Message};
 use ir::builtin::Float;
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Decimal Out Of Range
+// ===========================================================================
+
 /// the decimal number `value` is infinite in `ty`, the type of its suffix (003)
 #[derive(Debug, Clone)]
 pub struct DecimalOutOfRange {
@@ -28,6 +32,10 @@ impl DecimalOutOfRange {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for DecimalOutOfRange {
     fn span(&self) -> Span {

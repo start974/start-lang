@@ -6,6 +6,10 @@ use ir::builtin::Integer;
 use ir::location::{Span, Spanned};
 use num_bigint::BigInt;
 
+// ===========================================================================
+// Out Of Range
+// ===========================================================================
+
 /// the number `value` does not fit `ty`, the type of its suffix (002)
 #[derive(Debug, Clone)]
 pub struct OutOfRange {
@@ -20,6 +24,10 @@ impl OutOfRange {
         OutOfRange { span, value, ty }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for OutOfRange {
     fn span(&self) -> Span {

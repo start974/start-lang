@@ -11,8 +11,16 @@ pub use out_of_range::OutOfRange;
 use diagnostic::Diagnostic;
 use location::Spanned;
 
+// ===========================================================================
+// Tag
+// ===========================================================================
+
 /// the tag of the errors of this pass
 const TAG: &str = "LOW";
+
+// ===========================================================================
+// Error
+// ===========================================================================
 
 /// an error of the lowering: each kind a `Diagnostic` of its own
 #[derive(Debug, Clone, Spanned, Diagnostic)]

@@ -4,6 +4,10 @@ use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Main More Than Once
+// ===========================================================================
+
 /// an error of the lowering: a `main` after the first one in a file of code (004), which
 /// has one entry point
 #[derive(Debug, Clone)]
@@ -17,6 +21,10 @@ impl MainMoreThanOnce {
         MainMoreThanOnce { span }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for MainMoreThanOnce {
     fn span(&self) -> Span {
