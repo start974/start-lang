@@ -1,8 +1,14 @@
+//! A decimal number infinite in its type (003).
+
 use super::TAG;
 use bigdecimal::BigDecimal;
 use diagnostic::{Diagnostic, Message};
 use ir::builtin::Float;
 use ir::location::{Span, Spanned};
+
+// ============================================================================
+// Decimal Out Of Range
+// ============================================================================
 
 /// the decimal number `value` is infinite in the floating-point type `ty`,
 /// written for it or given by default: it has no type (003)
@@ -22,6 +28,10 @@ impl DecimalOutOfRange {
         }
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for DecimalOutOfRange {
     fn span(&self) -> Span {

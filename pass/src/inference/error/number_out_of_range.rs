@@ -1,8 +1,14 @@
+//! An integer that does not fit its type (002).
+
 use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::builtin::Integer;
 use ir::location::{Span, Spanned};
 use num_bigint::BigInt;
+
+// ============================================================================
+// Number Out Of Range
+// ============================================================================
 
 /// the number `value` does not fit the integer type `ty`, the one written for
 /// it or given by default, `i32` (002)
@@ -19,6 +25,10 @@ impl NumberOutOfRange {
         (BigInt::from(self.ty.min()), BigInt::from(self.ty.max()))
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 impl Spanned for NumberOutOfRange {
     fn span(&self) -> Span {

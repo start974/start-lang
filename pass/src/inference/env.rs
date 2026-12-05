@@ -6,6 +6,10 @@ use ir::builtin::Type as BuiltinType;
 use ir::kir;
 use std::collections::HashMap;
 
+// ============================================================================
+// Env
+// ============================================================================
+
 /// the types of the expression definitions in scope: those of the previous
 /// modules, kept by the caller (`keep`), and those a sub env declares; a
 /// clone is a snapshot
