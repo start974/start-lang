@@ -2,12 +2,16 @@
 //! error: the `lir` of a checked `tir` runs; a global used before its
 //! definition is a bug of the compiler, a panic.
 
-pub mod env;
+mod vm;
 
-pub use env::Vm;
+pub use vm::Vm;
 
 use ir::lir;
 use ir::value::Values;
+
+// ============================================================================
+// Executing
+// ============================================================================
 
 /// `lir` → values: `lir.execute(&mut vm)`
 pub trait Executing {

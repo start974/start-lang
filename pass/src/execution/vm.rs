@@ -1,6 +1,12 @@
+//! The `Vm`: the values of the globals, and the evaluation of an expression.
+
 use ir::lir::{ExprId, Expression};
 use ir::value::Value;
 use std::collections::HashMap;
+
+// ============================================================================
+// Vm
+// ============================================================================
 
 /// runs the modules one after the other: the values of the globals of the
 /// previous modules (the inputs of the TUI) are kept, by the id of their
