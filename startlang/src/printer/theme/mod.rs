@@ -10,6 +10,10 @@ pub mod sir;
 pub mod tir;
 pub mod token;
 
+// ============================================================================
+// Style
+// ============================================================================
+
 /// the look of a piece of text: its color, bold, italic
 #[derive(Debug, Clone, Copy, Default)]
 struct Style {

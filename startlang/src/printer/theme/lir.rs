@@ -4,6 +4,10 @@ use super::Style;
 use ir::lir::printer::Ann;
 use std::fmt;
 
+// ============================================================================
+// Theme
+// ============================================================================
+
 /// the look of each piece of `lir`; `Theme::default()` has no color
 #[derive(Debug, Clone, Default)]
 pub struct Theme {

@@ -6,6 +6,10 @@ use colored::Color;
 use diagnostic::printer::{Ann, Part};
 use std::fmt;
 
+// ============================================================================
+// Theme
+// ============================================================================
+
 /// the look of each piece of an error, and of its label;
 /// `Theme::default()` has no color, neither has its frame
 #[derive(Debug, Clone, Default)]

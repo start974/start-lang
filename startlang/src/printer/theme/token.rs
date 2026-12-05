@@ -4,6 +4,10 @@ use super::Style;
 use ir::token::printer::Ann;
 use std::fmt;
 
+// ============================================================================
+// Theme
+// ============================================================================
+
 /// the look of each piece of the tokens; `Theme::default()` has no color
 #[derive(Debug, Clone, Default)]
 pub struct Theme {
