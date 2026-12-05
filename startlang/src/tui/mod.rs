@@ -3,6 +3,7 @@
 pub mod app;
 pub mod editor;
 mod error;
+pub mod history;
 pub mod output;
 pub mod session;
 mod terminal;
@@ -13,11 +14,15 @@ use error::NoTerminal;
 use crate::printer::Printer;
 use app::App;
 use diagnostic::printer::ErrorPrinter as _;
-use editor::History;
+use history::History;
 use ir::location::SourceId;
 use std::io::{self, IsTerminal};
 use std::path::Path;
 use terminal::Terminal;
+
+// ============================================================================
+// Run
+// ============================================================================
 
 /// the inputs of the previous sessions, in the working directory
 const HISTORY_FILE: &str = ".start-history.txt";

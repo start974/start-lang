@@ -1,5 +1,6 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use startlang::tui::editor::{Action, Editor, History, decode, encode};
+use startlang::tui::editor::{Action, Editor};
+use startlang::tui::history::{History, decode, encode};
 
 fn key(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
     KeyEvent::new(code, modifiers)

@@ -5,6 +5,10 @@ use diagnostic::{Diagnostic, Message};
 use location::{Span, Spanned};
 use pass::{inference, lexing, lowering, parsing, resolution, type_checking};
 
+// ============================================================================
+// No terminal
+// ============================================================================
+
 /// `startlang tui` started without a terminal (stdin or stdout redirected)
 /// (TUI-002): at no place of a source, its header and its help only
 #[derive(Debug, Clone)]
@@ -15,6 +19,10 @@ impl Spanned for NoTerminal {
         Span::default()
     }
 }
+
+// ============================================================================
+// Diagnostic
+// ============================================================================
 
 /// the tag of the errors of this pass
 const TAG: &str = "TUI";
@@ -42,6 +50,10 @@ impl Diagnostic for NoTerminal {
     }
 }
 
+// ============================================================================
+// Error
+// ============================================================================
+
 /// an error of the tool: each kind a `Diagnostic` of its own, the variant
 /// at hand giving each part
 #[derive(Debug, Clone, Spanned, Diagnostic)]
@@ -55,6 +67,10 @@ pub enum Error {
     Inference(inference::Error),
     TypeChecking(type_checking::Error),
 }
+
+// ============================================================================
+// Conversions
+// ============================================================================
 
 impl From<NoTerminal> for Error {
     fn from(err: NoTerminal) -> Self {

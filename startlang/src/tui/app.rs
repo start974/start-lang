@@ -24,7 +24,8 @@
 //!  Enter run · Shift+Enter / Alt+Enter new line · ↑ ↓ history · Alt+H help
 //! ```
 
-use super::editor::{Action, Editor, History, KEYS};
+use super::editor::{Action, Editor, KEYS};
+use super::history::History;
 use super::output::{NUMBERS, Output};
 use super::session::Session;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEventKind};

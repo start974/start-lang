@@ -3,7 +3,8 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
 use startlang::tui::app::{App, WHEEL};
-use startlang::tui::editor::{History, KEYS};
+use startlang::tui::editor::KEYS;
+use startlang::tui::history::History;
 use startlang::tui::output::NUMBERS;
 
 fn app() -> App {
