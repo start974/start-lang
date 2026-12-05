@@ -1,3 +1,5 @@
+//! The literals of `tir`: a boolean, a character, a number, a number with a point.
+
 use crate::builtin::{Float, Integer, Signed, Type as BuiltinType, Unsigned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder, Pretty,

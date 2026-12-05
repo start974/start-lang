@@ -1,3 +1,5 @@
+//! The commands of `tir`, as in `kir`: every one checked.
+
 use crate::kir::reference;
 use crate::printer::{
     AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateTypeVariable,

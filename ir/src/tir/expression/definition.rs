@@ -1,3 +1,5 @@
+//! The definition of an expression: its name, its documentation, its type and its body.
+
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
 use crate::printer::{

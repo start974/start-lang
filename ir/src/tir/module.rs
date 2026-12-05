@@ -1,3 +1,5 @@
+//! A module of `tir`: its definitions, typed, and its commands.
+
 use crate::location::SourceId;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,

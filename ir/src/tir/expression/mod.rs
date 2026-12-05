@@ -1,3 +1,5 @@
+//! The expressions of `tir`: a literal or a use of a definition, each with its type.
+
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
 use crate::printer::{

@@ -1,3 +1,5 @@
+//! The definition of a type: its name, its documentation and the type it stands for.
+
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
 use crate::printer::{
