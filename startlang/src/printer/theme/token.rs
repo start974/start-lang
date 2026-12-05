@@ -11,7 +11,8 @@ pub struct Theme {
     identifier: Style,
     number: Style,
     character: Style,
-    operator: Style,
+    keyword: Style,
+    symbol: Style,
     comment: Style,
     documentation: Style,
 }
@@ -24,7 +25,8 @@ impl Theme {
             identifier: Style::rgb(0xa6, 0xe2, 0x2e),
             number: Style::rgb(0xae, 0x81, 0xff),
             character: Style::rgb(0xe6, 0xdb, 0x74),
-            operator: Style::rgb(0xf9, 0x26, 0x72),
+            keyword: Style::rgb(0xf9, 0x26, 0x72),
+            symbol: Style::rgb(0xf9, 0x26, 0x72),
             comment: Style::rgb(0x75, 0x71, 0x5e).italic(),
             documentation: Style::rgb(0xfd, 0x97, 0x1f).italic(),
         }
@@ -37,7 +39,8 @@ impl Theme {
             Ann::Identifier => self.identifier,
             Ann::Number => self.number,
             Ann::Character => self.character,
-            Ann::Operator => self.operator,
+            Ann::Keyword => self.keyword,
+            Ann::Symbol => self.symbol,
             Ann::Comment => self.comment,
             Ann::Documentation => self.documentation,
         };

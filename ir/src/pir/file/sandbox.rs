@@ -5,7 +5,7 @@ use crate::pir::printer::Pretty;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::{Token, Trivia};
 use pretty::RcDoc;
@@ -103,7 +103,7 @@ impl<Builder> Pretty<Builder> for Command
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
@@ -129,7 +129,7 @@ impl<Builder> Pretty<Builder> for Sandbox
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>

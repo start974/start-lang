@@ -3,7 +3,7 @@ use crate::pir::printer::Pretty;
 use crate::pir::{ExpressionName, Literal, Type};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDocumentation,
-    AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::Token;
@@ -63,10 +63,10 @@ impl Spanned for Expression {
 impl<Builder> Pretty<Builder> for Colon
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>,
 {
     fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(":").annotate_operator()
+        RcDoc::text(":").annotate_symbol()
     }
 }
 
@@ -77,7 +77,7 @@ where
         + AnnotateNumber<'x, Builder::Annot>
         + AnnotateCharacter<'x, Builder::Annot>
         + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>

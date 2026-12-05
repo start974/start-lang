@@ -3,7 +3,7 @@ use crate::lir::{ExprId, Expression};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
     AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateOperator, DocBuilder,
+    AnnotateSymbol, DocBuilder,
 };
 use pretty::RcDoc;
 
@@ -30,7 +30,7 @@ impl<Builder> Pretty<Builder> for Global
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
@@ -48,7 +48,7 @@ where
             .append(Builder::space())
             .append(RcDoc::text(symbol).annotate_comment())
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(init);
         RcDoc::text("global")
             .annotate_keyword()

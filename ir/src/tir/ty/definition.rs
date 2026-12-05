@@ -1,7 +1,7 @@
 use crate::kir::reference;
 use crate::location::{Span, Spanned};
 use crate::printer::{
-    AnnotateDocumentation, AnnotateKeyword, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateDocumentation, AnnotateKeyword, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::tir::printer::{Pretty, doc_of};
@@ -79,7 +79,7 @@ where
     Builder: DocBuilder<&'n Program>,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>,
 {
@@ -94,7 +94,7 @@ where
         let content = RcDoc::text(name)
             .annotate_type_variable()
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(ty);
         let definition = RcDoc::text("type")
             .annotate_keyword()

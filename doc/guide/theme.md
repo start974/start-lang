@@ -17,7 +17,7 @@ The same colors for `pir`, `sir`, `kir`, `tir` and `lir` (`--debug parsing`,
 | Piece | Color | Style |
 |-------|-------|-------|
 | keyword (`def`, `type`, `main`, `#eval`) | `#f92672` pink | |
-| operator (`:=`, `:`) | `#f92672` pink | |
+| symbol (`:=`, `:`) | `#f92672` pink | |
 | name in a definition | `#a6e22e` green | |
 | name in an expression | `#f8f8f2` white | |
 | name in a type | `#66d9ef` cyan | italic |
@@ -39,7 +39,7 @@ The same colors for `pir`, `sir`, `kir`, `tir` and `lir` (`--debug parsing`,
 | identifier | `#a6e22e` green | |
 | number | `#ae81ff` purple | |
 | character | `#e6db74` yellow | |
-| operator | `#f92672` pink | |
+| symbol | `#f92672` pink | |
 | comment | `#75715e` gray | italic |
 | documentation | `#fd971f` orange | italic |
 

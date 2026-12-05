@@ -1,4 +1,4 @@
-use crate::printer::{AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
+use crate::printer::{AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
 use crate::sir::printer::Pretty;
 use crate::sir::{Documentation, Node, ty};
 use pretty::RcDoc;
@@ -24,14 +24,14 @@ impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateTypeVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>,
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         RcDoc::text(self.name.value.as_str())
             .annotate_type_variable()
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(
                 Builder::softline()
                     .append(self.ty.pretty(b).group())

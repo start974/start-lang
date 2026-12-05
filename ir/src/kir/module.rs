@@ -7,7 +7,7 @@ use crate::location::SourceId;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
     AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable,
-    AnnotateKeyword, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable,
+    AnnotateKeyword, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable,
     DocBuilder,
 };
 use pretty::RcDoc;
@@ -333,7 +333,7 @@ where
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>

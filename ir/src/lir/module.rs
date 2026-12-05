@@ -3,7 +3,7 @@ use crate::lir::{Global, Output};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
     AnnotateDefinitionVariable, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateOperator, DocBuilder,
+    AnnotateSymbol, DocBuilder,
 };
 use pretty::RcDoc;
 
@@ -43,7 +43,7 @@ impl<Builder> Pretty<Builder> for Module
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>

@@ -1,6 +1,6 @@
 use super::literal::literal;
 use super::ty::ty;
-use super::{Parse, Tokens, operator, variable};
+use super::{Parse, Tokens, symbol, variable};
 use chumsky::prelude::*;
 use ir::pir;
 use ir::token::Symbol;
@@ -46,9 +46,9 @@ where
     let variable = variable().map(|var| Expression::Variable(var.map(pir::ExpressionName)));
     let parens = {
         let l_paren =
-            operator(Symbol::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
+            symbol(Symbol::LParen, pir::expression::parenthesis::LParen).labelled("\"(\"");
         let r_paren =
-            operator(Symbol::RParen, pir::expression::parenthesis::RParen).labelled("\")\"");
+            symbol(Symbol::RParen, pir::expression::parenthesis::RParen).labelled("\")\"");
         l_paren
             .then(expr.map(Box::new))
             .then(r_paren)
@@ -74,7 +74,7 @@ fn expression1<'tokens, I>(
 where
     I: Tokens<'tokens>,
 {
-    let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
+    let colon = symbol(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
     let type_restriction = (expr0.clone())
         .then(colon)
         .then(ty())
@@ -113,10 +113,10 @@ where
     use pir::definition::{Expression, TypedBy};
 
     let typed_by = {
-        let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
+        let colon = symbol(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
         colon.then(ty()).map(|(colon, ty)| TypedBy { colon, ty })
     };
-    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
+    let eq_def = symbol(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
     pattern()
         .then(typed_by.or_not())
         .then(eq_def)

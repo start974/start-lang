@@ -1,6 +1,6 @@
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
-    AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::sir::printer::Pretty;
@@ -28,7 +28,7 @@ pub struct Expression {
 impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
@@ -41,7 +41,7 @@ where
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         let ty = match &self.ty {
             Some(ty) => Builder::line()
-                .append(RcDoc::text(":").annotate_operator())
+                .append(RcDoc::text(":").annotate_symbol())
                 .append(Builder::space())
                 .append(ty.pretty(b))
                 .nest(4)
@@ -52,7 +52,7 @@ where
             .pretty(b)
             .append(ty)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(Builder::line().append(self.body.pretty(b).group()).nest(2))
     }
 }

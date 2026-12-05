@@ -14,7 +14,7 @@ pub(crate) use annotation::impl_annotate;
 pub use annotation::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
     AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable,
-    AnnotateIdentifier, AnnotateKeyword, AnnotateKind, AnnotateNumber, AnnotateOperator,
+    AnnotateIdentifier, AnnotateKeyword, AnnotateKind, AnnotateNumber, AnnotateSymbol,
     AnnotateTypeBuiltin, AnnotateTypeVariable,
 };
 pub use builder::{DocBuilder, WithAux, shortest};

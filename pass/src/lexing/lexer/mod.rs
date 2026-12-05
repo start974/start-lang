@@ -5,6 +5,7 @@ mod comment;
 mod digit;
 mod name;
 mod number;
+mod query;
 mod symbol;
 mod trivia;
 
@@ -17,6 +18,7 @@ use chumsky::prelude::*;
 use ir::token::{Token, TokenKind};
 use name::{identifier, keyword};
 use number::{decimal, number};
+use query::query;
 use symbol::symbol;
 use trivia::{WithTrivia, finish, trailing};
 
@@ -68,7 +70,8 @@ fn token<'src>() -> impl Lex<'src, Token<Option<TokenKind>>> {
                 .map(TokenKind::Keyword)
                 .or(identifier().map(TokenKind::Identifier))
                 .map(Some),
-            symbol().map(|symbol| symbol.map(TokenKind::Symbol)),
+            symbol().map(|symbol| Some(TokenKind::Symbol(symbol))),
+            query().map(|query| query.map(TokenKind::Query)),
             decimal().map(|d| Some(TokenKind::Decimal(d))),
             number().map(|n| Some(TokenKind::Number(n))),
             character().map(|c| Some(TokenKind::Character(c))),

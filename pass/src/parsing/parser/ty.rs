@@ -1,4 +1,4 @@
-use super::{Parse, Tokens, operator, variable};
+use super::{Parse, Tokens, symbol, variable};
 use chumsky::prelude::*;
 use ir::pir;
 use ir::token::{Keyword, Symbol, Token, TokenKind};
@@ -89,7 +89,7 @@ pub fn type_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::definition::
 where
     I: Tokens<'tokens>,
 {
-    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
+    let eq_def = symbol(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
     ty_var()
         .then(eq_def)
         .then(ty())

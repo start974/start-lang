@@ -6,7 +6,7 @@ use crate::pir::expression::Colon;
 use crate::pir::printer::Pretty;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDocumentation,
-    AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::Token;
@@ -39,7 +39,7 @@ impl Spanned for Main {
 impl<Builder> Pretty<Builder> for Main
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>

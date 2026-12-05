@@ -8,7 +8,7 @@ use std::fmt;
 #[derive(Debug, Clone, Default)]
 pub struct Theme {
     keyword: Style,
-    operator: Style,
+    symbol: Style,
     definition_variable: Style,
     expression_variable: Style,
     type_variable: Style,
@@ -25,7 +25,7 @@ impl Theme {
     pub fn colored() -> Self {
         Self {
             keyword: Style::rgb(0xf9, 0x26, 0x72),
-            operator: Style::rgb(0xf9, 0x26, 0x72),
+            symbol: Style::rgb(0xf9, 0x26, 0x72),
             definition_variable: Style::rgb(0xa6, 0xe2, 0x2e),
             expression_variable: Style::rgb(0xf8, 0xf8, 0xf2),
             type_variable: Style::rgb(0x66, 0xd9, 0xef).italic(),
@@ -42,7 +42,7 @@ impl Theme {
     pub fn write(&self, ann: &Ann, text: &str, out: &mut impl fmt::Write) -> fmt::Result {
         let style = match ann {
             Ann::Keyword => self.keyword,
-            Ann::Operator => self.operator,
+            Ann::Symbol => self.symbol,
             Ann::DefinitionVariable => self.definition_variable,
             Ann::ExpressionVariable => self.expression_variable,
             Ann::TypeVariable => self.type_variable,

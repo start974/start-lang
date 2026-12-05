@@ -12,10 +12,10 @@ pub trait AnnotateKeyword<'a, A> {
     fn annotate_keyword(self) -> RcDoc<'a, A>;
 }
 
-/// annotates an operator or a delimiter: `:=`, `:`, `(`, `)`
-pub trait AnnotateOperator<'a, A> {
-    /// `self`, annotated as an operator or a delimiter: `:=`, `:`, `(`, `)`
-    fn annotate_operator(self) -> RcDoc<'a, A>;
+/// annotates a symbol: `:=`, `:`, `(`, `)`
+pub trait AnnotateSymbol<'a, A> {
+    /// `self`, annotated as a symbol: `:=`, `:`, `(`, `)`
+    fn annotate_symbol(self) -> RcDoc<'a, A>;
 }
 
 /// annotates the name a definition defines

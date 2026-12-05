@@ -204,7 +204,7 @@ where
     B: DocBuilder<Annot = Ann>,
 {
     doc.append(Doc::space())
-        .append(Doc::text(":").annotate(Ann::Operator))
+        .append(Doc::text(":").annotate(Ann::Symbol))
         .append(Doc::space())
         .append(ty.pretty(b))
 }

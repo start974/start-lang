@@ -7,7 +7,7 @@ use crate::builtin::Type as BuiltinType;
 use crate::kir;
 use crate::kir::{Documentation, Documented, Named, NamedStore, Names, TypeId};
 use crate::printer::{
-    AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder, Pretty,
 };
 use crate::tir;
@@ -116,7 +116,7 @@ impl<Builder, Aux> Pretty<Builder, Aux> for TypeHelp
 where
     Builder: DocBuilder<Aux>,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>,
@@ -125,7 +125,7 @@ where
         RcDoc::text(self.name.as_str())
             .annotate_definition_variable()
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(Builder::softline())
             .append(self.ty.pretty(b).group())
             .append(help_doc(&self.doc))
@@ -176,7 +176,7 @@ impl<Builder, Aux> Pretty<Builder, Aux> for ExprHelp
 where
     Builder: DocBuilder<Aux>,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>,
@@ -185,7 +185,7 @@ where
         RcDoc::text(self.name.as_str())
             .annotate_definition_variable()
             .append(Builder::space())
-            .append(RcDoc::text(":").annotate_operator())
+            .append(RcDoc::text(":").annotate_symbol())
             .append(Builder::softline())
             .append(
                 self.ty

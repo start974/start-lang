@@ -2,7 +2,7 @@ use crate::location::SourceId;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDecimal,
     AnnotateDefinitionVariable, AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword,
-    AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::tir::printer::{Pretty, doc_of};
 use crate::tir::{
@@ -199,7 +199,7 @@ where
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>

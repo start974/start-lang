@@ -12,7 +12,7 @@ pub use crate::printer::{Pretty, Printer};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ann {
     Keyword,
-    Operator,
+    Symbol,
     /// the name defined: `a` in `def a := …`
     DefinitionVariable,
     /// a use in an expression, the argument of `help`
@@ -30,7 +30,7 @@ pub enum Ann {
 }
 
 impl_annotate!(Ann, Keyword, AnnotateKeyword::annotate_keyword);
-impl_annotate!(Ann, Operator, AnnotateOperator::annotate_operator);
+impl_annotate!(Ann, Symbol, AnnotateSymbol::annotate_symbol);
 impl_annotate!(
     Ann,
     DefinitionVariable,

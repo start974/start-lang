@@ -4,7 +4,7 @@ use crate::pir::printer::Pretty;
 use crate::pir::{self, Pattern};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
-    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateNumber, AnnotateOperator,
+    AnnotateDocumentation, AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol,
     AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::Token;
@@ -49,17 +49,17 @@ impl Spanned for Expression {
 impl<Builder> Pretty<Builder> for EqDef
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>,
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>,
 {
     fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(":=").annotate_operator()
+        RcDoc::text(":=").annotate_symbol()
     }
 }
 
 impl<Builder> Pretty<Builder> for TypedBy
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>
@@ -81,7 +81,7 @@ where
         + AnnotateNumber<'x, Builder::Annot>
         + AnnotateCharacter<'x, Builder::Annot>
         + AnnotateBoolean<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>

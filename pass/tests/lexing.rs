@@ -333,11 +333,11 @@ fn each_lexing_error_its_code_and_title() {
 
 #[test]
 fn a_query_is_one_token() {
-    use ir::token::Symbol;
+    use ir::token::Query;
     assert_eq!(
         tokens("#eval eval"),
         vec![
-            TokenKind::Symbol(Symbol::Eval),
+            TokenKind::Query(Query::Eval),
             // without `#`, a name
             TokenKind::Identifier("eval".into()),
             TokenKind::EndOfInput,
@@ -410,6 +410,7 @@ fn numbers_in_every_base_with_underscores() {
             TokenKind::Identifier(_)
             | TokenKind::Keyword(_)
             | TokenKind::Symbol(_)
+            | TokenKind::Query(_)
             | TokenKind::Decimal(_)
             | TokenKind::Character(_)
             | TokenKind::EndOfInput => None,

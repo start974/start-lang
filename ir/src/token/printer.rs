@@ -16,7 +16,9 @@ pub enum Ann {
     Identifier,
     Number,
     Character,
-    Operator,
+    /// a query: `#eval`
+    Keyword,
+    Symbol,
     /// `(* … *)`, the delimiters too
     Comment,
     /// `(** … *)`, the delimiters too
@@ -27,7 +29,8 @@ impl_annotate!(Ann, Kind, AnnotateKind::annotate_kind);
 impl_annotate!(Ann, Identifier, AnnotateIdentifier::annotate_identifier);
 impl_annotate!(Ann, Number, AnnotateNumber::annotate_number);
 impl_annotate!(Ann, Character, AnnotateCharacter::annotate_character);
-impl_annotate!(Ann, Operator, AnnotateOperator::annotate_operator);
+impl_annotate!(Ann, Keyword, AnnotateKeyword::annotate_keyword);
+impl_annotate!(Ann, Symbol, AnnotateSymbol::annotate_symbol);
 impl_annotate!(Ann, Comment, AnnotateComment::annotate_comment);
 impl_annotate!(
     Ann,

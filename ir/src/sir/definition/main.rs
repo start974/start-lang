@@ -1,7 +1,7 @@
 use crate::location::Span;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
-    AnnotateKeyword, AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable,
+    AnnotateKeyword, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable,
     DocBuilder,
 };
 use crate::sir::printer::Pretty;
@@ -33,7 +33,7 @@ impl<Builder> Pretty<Builder> for Main
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
@@ -46,11 +46,11 @@ where
         RcDoc::text("main")
             .annotate_keyword()
             .append(Builder::space())
-            .append(RcDoc::text(":").annotate_operator())
+            .append(RcDoc::text(":").annotate_symbol())
             .append(Builder::space())
             .append(self.ty.pretty(b))
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(Builder::line().append(self.body.pretty(b).group()).nest(2))
     }
 }

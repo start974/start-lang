@@ -4,9 +4,9 @@ use crate::pir::printer::Pretty;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateComment, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
-use crate::token::{Symbol, Token};
+use crate::token::{Query, Token};
 use pretty::RcDoc;
 
 // ============================================================================
@@ -44,7 +44,7 @@ where
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>,
 {
     fn pretty(&self, _: &Builder) -> RcDoc<'_, Builder::Annot> {
-        RcDoc::text(Symbol::Eval.to_string()).annotate_keyword()
+        RcDoc::text(Query::Eval.to_string()).annotate_keyword()
     }
 }
 
@@ -52,7 +52,7 @@ impl<Builder> Pretty<Builder> for Eval
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>

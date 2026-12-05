@@ -1,9 +1,9 @@
 use super::expression::{expression, expression_definition};
 use super::ty::type_definition;
-use super::{Parse, Tokens, keyword, operator, variable};
+use super::{Parse, Tokens, keyword, kind, symbol, variable};
 use chumsky::prelude::*;
 use ir::pir;
-use ir::token::{Keyword, Symbol, Token, TokenKind};
+use ir::token::{Keyword, Query, Symbol, Token, TokenKind};
 
 // ===========================================================================
 // Help
@@ -44,21 +44,24 @@ fn kw_eval<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::eval::Key
 where
     I: Tokens<'tokens>,
 {
-    operator(Symbol::Eval, ()).map(|token| token.with_value(pir::command::eval::Keyword))
+    kind(TokenKind::Query(Query::Eval), ())
+        .map(|token| token.with_value(pir::command::eval::Keyword))
 }
 
 fn kw_typeof<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::check::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    operator(Symbol::Check, ()).map(|token| token.with_value(pir::command::check::Keyword))
+    kind(TokenKind::Query(Query::Check), ())
+        .map(|token| token.with_value(pir::command::check::Keyword))
 }
 
 fn kw_help<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::help::Keyword>>
 where
     I: Tokens<'tokens>,
 {
-    operator(Symbol::Help, ()).map(|token| token.with_value(pir::command::help::Keyword))
+    kind(TokenKind::Query(Query::Help), ())
+        .map(|token| token.with_value(pir::command::help::Keyword))
 }
 
 fn kw_type<'tokens, I>() -> impl Parse<'tokens, I, Token<pir::command::ty::Keyword>>
@@ -80,13 +83,13 @@ pub fn main_definition<'tokens, I>() -> impl Parse<'tokens, I, pir::definition::
 where
     I: Tokens<'tokens>,
 {
-    let colon = operator(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
+    let colon = symbol(Symbol::Colon, pir::expression::Colon).labelled("\":\"");
     let u8 = select! {
         token @ &Token {value: TokenKind::Keyword(Keyword::U8), ..} =>
             token.with_value(pir::ty::Unsigned::U8.into()),
     }
     .labelled("\"u8\"");
-    let eq_def = operator(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
+    let eq_def = symbol(Symbol::EqDef, pir::definition::EqDef).labelled("\":=\"");
     colon
         .then(u8)
         .then(eq_def)

@@ -46,7 +46,7 @@ where
 // ===========================================================================
 
 /// a token of `kind`, given as `value`
-fn kind<'tokens, I, T>(kind: TokenKind, value: T) -> impl Parse<'tokens, I, Token<T>>
+pub fn kind<'tokens, I, T>(kind: TokenKind, value: T) -> impl Parse<'tokens, I, Token<T>>
 where
     I: Tokens<'tokens>,
     T: Clone,
@@ -66,7 +66,7 @@ where
 }
 
 /// the symbol `op`, given as `res`
-pub fn operator<'tokens, I, Op>(op: Symbol, res: Op) -> impl Parse<'tokens, I, Token<Op>>
+pub fn symbol<'tokens, I, Op>(op: Symbol, res: Op) -> impl Parse<'tokens, I, Token<Op>>
 where
     I: Tokens<'tokens>,
     Op: Clone,

@@ -90,7 +90,7 @@ fn help_on_a_type_shows_a_type() {
             match ann {
                 Ann::TypeVariable => write!(out, "[{text}]"),
                 Ann::Keyword
-                | Ann::Operator
+                | Ann::Symbol
                 | Ann::DefinitionVariable
                 | Ann::ExpressionVariable
                 | Ann::TypeBuiltin

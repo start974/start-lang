@@ -6,7 +6,7 @@ use crate::location::{Span, Spanned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateError, AnnotateExpressionVariable, AnnotateKeyword,
-    AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use pretty::RcDoc;
 use std::fmt;
@@ -157,7 +157,7 @@ where
         + AnnotateDefinitionVariable<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>
         + AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateError<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
@@ -173,7 +173,7 @@ where
             .unwrap_or_else(Builder::nil);
         let ty = match self.ty() {
             Some(ty) => Builder::line()
-                .append(RcDoc::text(":").annotate_operator())
+                .append(RcDoc::text(":").annotate_symbol())
                 .append(Builder::space())
                 .append(ty.pretty(b))
                 .nest(4)
@@ -187,7 +187,7 @@ where
             .annotate_definition_variable()
             .append(ty)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(body);
         let definition = RcDoc::text("def")
             .annotate_keyword()

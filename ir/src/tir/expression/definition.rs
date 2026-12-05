@@ -3,7 +3,7 @@ use crate::location::{Span, Spanned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
-    AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::tir::printer::{Pretty, doc_of};
 use crate::tir::{
@@ -138,7 +138,7 @@ where
     Builder: DocBuilder<&'n Program>,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateKeyword<'x, Builder::Annot>
         + AnnotateDefinitionVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateDocumentation<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
@@ -154,7 +154,7 @@ where
             .map(|doc| doc.append(Builder::hardline()))
             .unwrap_or_else(Builder::nil);
         let ty = Builder::line()
-            .append(RcDoc::text(":").annotate_operator())
+            .append(RcDoc::text(":").annotate_symbol())
             .append(Builder::space())
             .append(self.annotation().pretty(b))
             .nest(4)
@@ -166,7 +166,7 @@ where
             .annotate_definition_variable()
             .append(ty)
             .append(Builder::space())
-            .append(RcDoc::text(":=").annotate_operator())
+            .append(RcDoc::text(":=").annotate_symbol())
             .append(body);
         let definition = RcDoc::text("def")
             .annotate_keyword()

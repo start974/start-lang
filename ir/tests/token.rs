@@ -4,7 +4,7 @@ use ir::documentation::Documentation;
 use ir::location::{FileKind, SourceId, Span, Spanned as _};
 use ir::token::printer::{PLAIN, Printer as _};
 use ir::token::{
-    Comment, DocComment, Keyword, Number, Symbol, Token, TokenKind, TokenStream, Trivia,
+    Comment, DocComment, Keyword, Number, Query, Symbol, Token, TokenKind, TokenStream, Trivia,
 };
 
 #[test]
@@ -103,7 +103,7 @@ fn characters_escaped() {
 }
 
 #[test]
-fn keywords_commands_and_operators_written_as_in_the_source() {
+fn keywords_queries_and_symbols_written_as_in_the_source() {
     let keywords = [
         Keyword::Def,
         Keyword::Type,
@@ -129,16 +129,16 @@ fn keywords_commands_and_operators_written_as_in_the_source() {
             "bool", "char", "true", "false"
         ]
     );
-    let commands = Symbol::QUERIES.map(|c| c.to_string());
-    assert_eq!(commands, ["#eval", "#check", "#help"]);
+    let queries = Query::ALL.map(|c| c.to_string());
+    assert_eq!(queries, ["#eval", "#check", "#help"]);
     assert_eq!(
-        Symbol::QUERIES.map(|c| Symbol::query(&c.text()[1..])),
-        Symbol::QUERIES.map(Some)
+        Query::ALL.map(|c| Query::named(&c.text()[1..])),
+        Query::ALL.map(Some)
     );
-    assert_eq!(Symbol::query("evl"), None);
-    let operators =
-        [Symbol::Colon, Symbol::EqDef, Symbol::LParen, Symbol::RParen].map(|op| op.to_string());
-    assert_eq!(operators, [":", ":=", "(", ")"]);
+    assert_eq!(Query::named("evl"), None);
+    let symbols =
+        [Symbol::Colon, Symbol::EqDef, Symbol::LParen, Symbol::RParen].map(|s| s.to_string());
+    assert_eq!(symbols, [":", ":=", "(", ")"]);
 }
 
 /// one token of each kind
@@ -146,7 +146,7 @@ fn kinds() -> Vec<TokenKind> {
     vec![
         TokenKind::Identifier("a".into()),
         TokenKind::Keyword(Keyword::Def),
-        TokenKind::Symbol(Symbol::Eval),
+        TokenKind::Query(Query::Eval),
         TokenKind::Number(Number {
             value: 255u8.into(),
             suffix: None,

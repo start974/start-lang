@@ -143,7 +143,7 @@ impl Custom {
             Custom::WithoutDigit(base) | Custom::InvalidDigit(base) => base.digits(),
             Custom::UnescapedCharacter => &[r#""\'""#, r#""\n""#, r#""\r""#, r#""\t""#],
             Custom::UnknownQuery => {
-                return Message::items(token::Symbol::QUERIES.map(|query| format!("\"{query}\"")));
+                return Message::items(token::Query::ALL.map(|query| format!("\"{query}\"")));
             }
             Custom::EmptyCharacter | Custom::ExponentTooLarge => return Message::nil(),
         };

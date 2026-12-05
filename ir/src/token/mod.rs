@@ -1,11 +1,11 @@
 //! Tokens: a value of the source, its span and the trivia written before it
 //! (comments, blank lines). The lexer makes `Token<TokenKind>`s, pir keeps a
-//! `Token<…>` for every part of the source (keywords, operators, names).
+//! `Token<…>` for every part of the source (keywords, symbols, queries, names).
 
 use crate::location::{FileKind, SourceId, Span, Spanned};
 use crate::printer::{
-    AnnotateCharacter, AnnotateComment, AnnotateDocumentation, AnnotateIdentifier, AnnotateKind,
-    AnnotateNumber, AnnotateOperator, DocBuilder, Pretty,
+    AnnotateCharacter, AnnotateComment, AnnotateDocumentation, AnnotateIdentifier, AnnotateKeyword,
+    AnnotateKind, AnnotateNumber, AnnotateSymbol, DocBuilder, Pretty,
 };
 use pretty::RcDoc;
 
@@ -13,12 +13,14 @@ mod around;
 mod keyword;
 mod kind;
 pub mod printer;
+mod query;
 mod symbol;
 mod trivia;
 
 use around::Around;
 pub use keyword::Keyword;
 pub use kind::{Decimal, Number, Numeral, TokenKind};
+pub use query::Query;
 pub use symbol::Symbol;
 pub use trivia::{Comment, DocComment, Trivia};
 
@@ -312,7 +314,8 @@ where
         + AnnotateIdentifier<'x, Builder::Annot>
         + AnnotateNumber<'x, Builder::Annot>
         + AnnotateCharacter<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>,
+        + AnnotateKeyword<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>,
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         RcDoc::intersperse(

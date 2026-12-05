@@ -43,6 +43,7 @@ TOKEN :=
   IDENTIFIER
 | KEYWORD
 | SYMBOL
+| QUERY
 | DECIMAL
 | NUMBER
 | CHAR
@@ -94,17 +95,18 @@ IDENTIFIER := <IDENT> "'"*
 
 A keyword is never a name: it is read as a `KEYWORD`, not as an `IDENTIFIER`.
 
-### Keyword and symbol
+### Keyword, symbol and query
 
 - `KEYWORD`: a reserved word, one that could be a name, matched whole (never
   the start of a name: `types`, `def'`)
-- `SYMBOL`: what is written in quotes and could not be a name: an operator,
-  or a query of a sandbox, `#` and its name in one token; another name is
-  an error ([`LEX-003`](./errors/LEX-003.md))
+- `SYMBOL`: what is written in quotes and could not be a name: `:=`, `:`,
+  `(`, `)`
+- `QUERY`: `#` and its name, in one token, in a sandbox; another name is an
+  error ([`LEX-003`](./errors/LEX-003.md))
 
-The parser never uses `KEYWORD` or `SYMBOL`: it writes the text itself in
-quotes (`"def"`, `":="`). An error shows a symbol found as its text
-(`"#eval"`) and a keyword with its name (`KEYWORD "u8"`, as it cannot be
+The parser never uses `KEYWORD`, `SYMBOL` or `QUERY`: it writes the text itself
+in quotes (`"def"`, `":="`, `"#eval"`). An error shows a symbol or a query
+found as its text (`"#eval"`) and a keyword with its name (`KEYWORD "u8"`, as it cannot be
 told from a name by its text).
 
 ### Number
@@ -180,7 +182,7 @@ ESCAPE_CHAR := "\"
 
 ## Parser
 
-Text in quotes is a `KEYWORD` or a `SYMBOL` of the lexer, written as is.
+Text in quotes is a `KEYWORD`, a `SYMBOL` or a `QUERY` of the lexer, written as is.
 
 ### Literal
 

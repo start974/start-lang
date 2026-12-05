@@ -94,6 +94,8 @@ fn found(found: Option<&TokenKind>) -> Message {
         Some(token @ TokenKind::Number(_)) => named("NUMBER", token),
         Some(token @ TokenKind::Decimal(_)) => named("FLOAT", token),
         Some(token @ TokenKind::Character(_)) => named("CHAR", token),
-        Some(token @ TokenKind::Symbol(_)) => Message::items([format!("\"{token}\"")]),
+        Some(token @ (TokenKind::Symbol(_) | TokenKind::Query(_))) => {
+            Message::items([format!("\"{token}\"")])
+        }
     }
 }

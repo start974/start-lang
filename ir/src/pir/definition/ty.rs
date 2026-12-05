@@ -3,7 +3,7 @@ pub use crate::pir::definition::expression::EqDef;
 use crate::pir::printer::Pretty;
 use crate::pir::{TypeName, ty};
 use crate::printer::{
-    AnnotateComment, AnnotateDocumentation, AnnotateOperator, AnnotateTypeBuiltin,
+    AnnotateComment, AnnotateDocumentation, AnnotateSymbol, AnnotateTypeBuiltin,
     AnnotateTypeVariable, DocBuilder,
 };
 use crate::token::Token;
@@ -29,7 +29,7 @@ impl Spanned for Type {
 impl<Builder> Pretty<Builder> for Type
 where
     Builder: DocBuilder,
-    for<'x> RcDoc<'x, Builder::Annot>: AnnotateOperator<'x, Builder::Annot>
+    for<'x> RcDoc<'x, Builder::Annot>: AnnotateSymbol<'x, Builder::Annot>
         + AnnotateTypeVariable<'x, Builder::Annot>
         + AnnotateTypeBuiltin<'x, Builder::Annot>
         + AnnotateComment<'x, Builder::Annot>

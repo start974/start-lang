@@ -1,7 +1,7 @@
 use crate::location::{Span, Spanned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,
-    AnnotateNumber, AnnotateOperator, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
+    AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::sir::printer::Pretty;
 use crate::sir::{Literal, Node, Type};
@@ -48,7 +48,7 @@ impl<Builder> Pretty<Builder> for Expression
 where
     Builder: DocBuilder,
     for<'x> RcDoc<'x, Builder::Annot>: AnnotateExpressionVariable<'x, Builder::Annot>
-        + AnnotateOperator<'x, Builder::Annot>
+        + AnnotateSymbol<'x, Builder::Annot>
         + AnnotateBoolean<'x, Builder::Annot>
         + AnnotateNumber<'x, Builder::Annot>
         + AnnotateDecimal<'x, Builder::Annot>
@@ -63,13 +63,13 @@ where
             }
             Expression::Literal(c) => c.value.pretty(b),
             Expression::Typed { expr, ty } => RcDoc::text("(")
-                .annotate_operator()
+                .annotate_symbol()
                 .append(expr.pretty(b))
                 .append(Builder::space())
-                .append(RcDoc::text(":").annotate_operator())
+                .append(RcDoc::text(":").annotate_symbol())
                 .append(Builder::space())
                 .append(ty.pretty(b))
-                .append(RcDoc::text(")").annotate_operator()),
+                .append(RcDoc::text(")").annotate_symbol()),
         }
     }
 }
