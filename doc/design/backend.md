@@ -1,5 +1,8 @@
 # Backend
 
+> **Status:** not implemented yet (v0.2.0-beta.4 for Cranelift). The `lir` is
+> run by the interpreter `vm`, see [Compilation phases](./pipeline.md).
+
 The `vm` interpreter is replaced by native code generation with
 **Cranelift** (pure Rust).
 

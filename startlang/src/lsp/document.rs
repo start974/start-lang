@@ -1,207 +1,182 @@
-use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
-use ir::tir::Identifier;
-use ir::tir::env::IdentifierKind;
+//! What a hover shows in a document: each name (of a definition, a use, a
+//! `Help`) with the help of its definition, from the last pass that works:
+//! `tir` once checked, else `kir`, inferred, even with errors.
+
+use super::position_memo::PositionMemo;
+use ir::location::{Span, Spanned as _};
+use ir::printer::Plain;
+use ir::printer::{Pretty, Printer as _};
+use ir::value::{ExprHelp, TypeHelp};
+use ir::{kir, tir};
 use tower_lsp::lsp_types::{Hover, HoverContents, MarkedString, Position, Range};
-use ir::tir;
 
-// ===========================================================================
-// Symbol
-// ===========================================================================
-pub type Symbol = Arc<Identifier>;
+// ============================================================================
+// Document
+// ============================================================================
 
-// ===========================================================================
-// Symbol Range
-// ===========================================================================
-#[derive(Debug, Clone)]
-struct SymbolRange {
-    /// start character
-    start: u32,
-    /// end character
-    end: u32,
-    /// symbol
-    symbol: Symbol,
-}
-// ===========================================================================
-// Symbol Information
-// ===========================================================================
-#[derive(Debug, Clone)]
-pub struct SymbolInfo {
-    pub symbol: Symbol,
-    /// documentation
-    pub doc: Option<MarkedString>,
-    /// kind of identifier
-    pub kind: IdentifierKind,
-    /// type of identifier
-    pub ty: String,
-    /// definition location
-    pub def_range: Range,
-    /// location of references
-    pub refs_range: Vec<Range>,
-}
-
-#[derive(Debug, Clone, Default)]
+/// the hovers of a document, each name with the help of its definition
+#[derive(Debug, Default)]
 pub struct Document {
-    /// symbol information
-    symbols: HashMap<Symbol, SymbolInfo>,
-    /// range table for quick access `(line -> (char_start, char_end -> symbol)`
-    range_table: BTreeMap<u32, Vec<SymbolRange>>,
+    /// sorted by start; a name is on one line
+    hovers: Vec<(Range, String)>,
 }
 
 impl Document {
-    fn add_symbol_range(&mut self, symbol: Symbol, range: Range) {
-        debug_assert_eq!(
-            range.start.line, range.end.line,
-            "location must be on the same line"
-        );
-        let line = range.start.line;
-        let start = range.start.character;
-        let end = range.end.character;
-        let range = self.range_table.entry(line).or_default();
-        let idx = range
-            .binary_search_by(|range| range.start.cmp(&start))
-            .unwrap_or_else(|x| x);
-        range.insert(idx, SymbolRange { start, end, symbol });
+    /// the names of `tir`, each one with the help of its definition
+    pub fn of_tir(tir: &tir::Module, memo: &mut PositionMemo) -> Self {
+        Self::new(
+            tir_names(tir),
+            |id| help(&ExprHelp::from_tir(&tir[id], tir)),
+            |id| help(&TypeHelp::from_tir(&tir[id], tir)),
+            memo,
+        )
     }
 
-    /// add a symbol information
-    pub fn add_symbol(&mut self, symbol_info: SymbolInfo) {
-        let symbol = symbol_info.symbol.clone();
-
-        self.add_symbol_range(symbol.clone(), symbol_info.def_range);
-        for range in &symbol_info.refs_range {
-            self.add_symbol_range(symbol.clone(), *range);
-        }
-
-        let old = self.symbols.insert(symbol.clone(), symbol_info);
-        debug_assert!(
-            old.is_none(),
-            "Symbol {} already exists in the document",
-            symbol
-        );
+    /// the names of `kir`, as `of_tir`: the types as written or inferred
+    pub fn of_kir(kir: &kir::Module, memo: &mut PositionMemo) -> Self {
+        Self::new(
+            kir_names(kir),
+            |id| help(&ExprHelp::from_kir(&kir[id], kir)),
+            |id| help(&TypeHelp::from_kir(&kir[id], kir)),
+            memo,
+        )
     }
 
-    fn symbol_at(&self, position: &Position) -> Option<&SymbolRange> {
-        let spans = self.range_table.get(&position.line)?;
-        let idx = match spans.binary_search_by(|range| range.start.cmp(&position.character)) {
-            Ok(i) => i,            // start == position.charater
-            Err(0) => return None, // position.character not in any ranges
-            Err(i) => i - 1,       // start < position.character
-        };
-        let range = &spans[idx];
-        if position.character <= range.end {
-            Some(range)
-        } else {
-            None
-        }
+    /// the `names` at their place, each with the help of its definition
+    /// (`expr`, `ty`), sorted
+    fn new(
+        names: Vec<(Span, kir::DefId)>,
+        expr: impl Fn(kir::ExprId) -> String,
+        ty: impl Fn(kir::TypeId) -> String,
+        memo: &mut PositionMemo,
+    ) -> Self {
+        let mut hovers: Vec<_> = names
+            .into_iter()
+            .map(|(span, def)| {
+                let text = match def {
+                    kir::DefId::Expr(id) => expr(id),
+                    kir::DefId::Type(id) => ty(id),
+                };
+                (memo.range(&span), text)
+            })
+            .collect();
+        hovers.sort_by_key(|(range, _)| (range.start.line, range.start.character));
+        Document { hovers }
     }
 
-    /// get hover information on position
-    pub fn hover(&self, position: &Position) -> Option<Hover> {
-        let range = self.symbol_at(position)?;
-        let symbol_info = self.symbols.get(&range.symbol)?;
-        let ty_string = {
-            let op = match symbol_info.kind {
-                IdentifierKind::Expr => ":",
-                IdentifierKind::Type => ":=",
-                IdentifierKind::Unknown => unreachable!("unknown identifier kind"),
-            };
-            MarkedString::from_language_code(
-                "startlang".to_string(),
-                format!("{} {} {}", range.symbol.name(), op, symbol_info.ty.clone()),
-            )
-        };
-        let contents = match &symbol_info.doc {
-            Some(doc) => {
-                let sep = MarkedString::from_markdown("-----".to_string());
-                HoverContents::Array(vec![ty_string, sep, doc.clone()])
-            }
-            None => HoverContents::Scalar(ty_string),
-        };
+    /// the help of the name at `position`, if there is one
+    pub fn hover(&self, position: Position) -> Option<Hover> {
+        let (range, text) = self.hovers.iter().find(|(range, _)| {
+            range.start.line == position.line
+                && (range.start.character..=range.end.character).contains(&position.character)
+        })?;
         Some(Hover {
-            contents,
-            range: Some(Range {
-                start: Position {
-                    line: position.line,
-                    character: range.start,
-                },
-                end: Position {
-                    line: position.line,
-                    character: range.end,
-                },
-            }),
+            contents: HoverContents::Scalar(MarkedString::from_language_code(
+                "startlang".to_string(),
+                text.clone(),
+            )),
+            range: Some(*range),
         })
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tir::IdentifierBuilder;
-    use tower_lsp::lsp_types::{MarkedString, Position, Range};
+// ============================================================================
+// Names
+// ============================================================================
 
-    #[test]
-    fn test_document_hover() {
-        let mut doc = Document::default();
-        let id_builder = IdentifierBuilder::default();
-        let id = id_builder.get("var");
-        let symbol = Arc::new(id.as_ref().clone());
-
-        let symbol_info = SymbolInfo {
-            symbol: symbol.clone(),
-            doc: Some(MarkedString::from_markdown(
-                "This is my variable".to_string(),
-            )),
-            kind: IdentifierKind::Expr,
-            ty: "Nat".to_string(),
-            def_range: Range {
-                start: Position {
-                    line: 0,
-                    character: 0,
-                },
-                end: Position {
-                    line: 0,
-                    character: 5,
-                },
-            },
-            refs_range: vec![Range {
-                start: Position {
-                    line: 1,
-                    character: 2,
-                },
-                end: Position {
-                    line: 1,
-                    character: 7,
-                },
-            }],
-        };
-        doc.add_symbol(symbol_info);
-
-        let hover = doc.hover(&Position {
-            line: 0,
-            character: 2,
-        });
-        let hover = hover.unwrap();
-        assert_eq!(
-            hover.contents,
-            HoverContents::Array(vec![
-                MarkedString::from_language_code("startlang".to_string(), "var : Nat".to_string()),
-                MarkedString::from_markdown("-----".to_string()),
-                MarkedString::from_markdown("This is my variable".to_string()),
-            ])
-        );
-        assert_eq!(
-            hover.range,
-            Some(Range {
-                start: Position {
-                    line: 0,
-                    character: 0
-                },
-                end: Position {
-                    line: 0,
-                    character: 5
-                }
-            })
-        );
+/// the names of `tir`: each with the definition it stands for
+fn tir_names(tir: &tir::Module) -> Vec<(Span, kir::DefId)> {
+    let (expr, ty) = (kir::DefId::Expr, kir::DefId::Type);
+    let mut names = Vec::new();
+    for def in tir.exprs() {
+        if def.name_node().source().is_some() {
+            names.push((def.name_node().span(), expr(def.id())));
+        }
+        if let tir::TypeAnnotation::Variable(var) = def.annotation() {
+            names.push((var.span, ty(var.value)));
+        }
+        if let tir::Expression::Variable(var, _) = def.body() {
+            names.push((var.span, expr(var.value)));
+        }
     }
+    for def in tir.types() {
+        names.push((def.span(), ty(def.id())));
+        if let tir::TypeAnnotation::Variable(var) = def.ty() {
+            names.push((var.span, ty(var.value)));
+        }
+    }
+    for cmd in tir.commands() {
+        match cmd {
+            tir::Command::HelpExpr(var) => names.push((var.span, expr(var.value))),
+            tir::Command::HelpType(var) => names.push((var.span, ty(var.value))),
+            tir::Command::DefineType(_)
+            | tir::Command::DefineExpr(_)
+            | tir::Command::Eval(_)
+            | tir::Command::TypeOf(_) => {}
+        }
+    }
+    names
+}
+
+/// the names of `kir`: each with the definition it stands for; an inferred
+/// type keeps the span where it is written: the same help at the same place
+fn kir_names(kir: &kir::Module) -> Vec<(Span, kir::DefId)> {
+    let (expr, ty) = (kir::DefId::Expr, kir::DefId::Type);
+    let mut names = Vec::new();
+    for def in kir.exprs() {
+        if def.name_node().source().is_some() {
+            names.push((def.span(), expr(def.id())));
+        }
+        if let Some(t) = def.ty() {
+            type_names(t, &mut names);
+        }
+        expr_names(def.body(), &mut names);
+    }
+    for def in kir.types() {
+        names.push((def.span(), ty(def.id())));
+        type_names(def.ty(), &mut names);
+    }
+    for cmd in kir.commands() {
+        match cmd.kind() {
+            kir::CommandKind::HelpExpr(var) => names.push((var.span, expr(var.value))),
+            kir::CommandKind::HelpType(var) => names.push((var.span, ty(var.value))),
+            kir::CommandKind::DefineType(_)
+            | kir::CommandKind::DefineExpr(_)
+            | kir::CommandKind::Eval(_)
+            | kir::CommandKind::TypeOf(_)
+            | kir::CommandKind::LeftOut(_) => {}
+        }
+    }
+    names
+}
+
+/// the use of a type definition in `ty`, if it is one
+fn type_names(ty: &kir::Type, names: &mut Vec<(Span, kir::DefId)>) {
+    if let kir::Type::Variable(var) = ty {
+        names.push((var.span, kir::DefId::Type(var.value)));
+    }
+}
+
+/// the uses of definitions in `expr`: a variable, the type of a typed expression
+fn expr_names(expr: &kir::Expression, names: &mut Vec<(Span, kir::DefId)>) {
+    match expr {
+        kir::Expression::Variable(var) => names.push((var.span, kir::DefId::Expr(var.value))),
+        kir::Expression::Typed { expr, ty } => {
+            expr_names(expr, names);
+            type_names(ty, names);
+        }
+        kir::Expression::Literal(_) | kir::Expression::Error(_) => {}
+    }
+}
+
+// ============================================================================
+// Help
+// ============================================================================
+
+/// the text of a help, without color
+fn help<P>(help: &P) -> String
+where
+    P: Pretty<Plain>,
+{
+    Plain::new().string_of(help)
 }

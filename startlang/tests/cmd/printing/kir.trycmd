@@ -1,0 +1,98 @@
+# Printing of `kir` (`--debug resolution`, `--debug inference`)
+
+## Every section
+
+The header, then the types, the expressions (the fresh ones `_@id`) and the
+commands.
+
+```
+$ startlang run --debug resolution all.snbx
+================== START kir ===================
+module all@0
+(** a module *)
+
+(* --- types --- *)
+type N@0.0 := u16
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : N@0.0 := 42
+def b@0.1 := (true : bool)
+def c@0.2 := 'c'
+def _@0.3 := a@0.0
+def _@0.4 := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help type N@0.0
+help expr a@0.0
+=================== END kir ====================
+42
+bool
+N := u16
+a : N
+  the answer
+
+```
+
+## The types filled by the inference
+
+```
+$ startlang run --debug inference all.snbx
+================== START kir ===================
+module all@0
+(** a module *)
+
+(* --- types --- *)
+type N@0.0 := u16
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : N@0.0 := 42u16
+def b@0.1 : bool := (true : bool)
+def c@0.2 : char := 'c'
+def _@0.3 : N@0.0 := a@0.0
+def _@0.4 : bool := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help type N@0.0
+help expr a@0.0
+=================== END kir ====================
+42
+bool
+N := u16
+a : N
+  the answer
+
+```
+
+## An empty section
+
+No type: its title alone.
+
+```
+$ startlang run --debug resolution empty.snbx
+================== START kir ===================
+module empty@0
+
+(* --- types --- *)
+
+(* --- expressions --- *)
+def a@0.0 := 1
+
+(* --- commands --- *)
+define a@0.0
+=================== END kir ====================
+
+```

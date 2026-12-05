@@ -1,12 +1,17 @@
 [package]
 name = "pass"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 edition = "2024"
 
-[dependencies]
-errors = { path = "../errors" }
-ir = { path = "../ir" }
-pp = { path = "../pp" }
+[lints]
+workspace = true
 
-chumsky = "0.12.0"
-num-bigint = "0.4.6"
+[dependencies]
+diagnostic = { path = "../diagnostic" }
+ir = { path = "../ir" }
+location = { path = "../location" }
+pretty = "0.12.5"
+
+chumsky = "0.14.2"
+num-bigint = "0.5.1"
+bigdecimal = "0.4.11"

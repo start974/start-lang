@@ -1,0 +1,146 @@
+# Error
+
+## Type not found
+```
+$ startlang run def_expr_type_not_found.snbx
+? 2
+[RES-002] Error: Name not found.
+   ╭─[ def_expr_type_not_found.snbx:1:9 ]
+   │
+ 1 │ def a : Not_defined := 4
+   │         ─────┬─────  
+   │              ╰─────── Type Not_defined not found.
+   │ 
+   │ Help: define Not_defined before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## Variable not found
+
+```
+$ startlang run var_not_found.snbx
+? 2
+[RES-002] Error: Name not found.
+   ╭─[ var_not_found.snbx:1:7 ]
+   │
+ 1 │ #eval not_defined
+   │       ─────┬─────  
+   │            ╰─────── Variable not_defined not found.
+   │ 
+   │ Help: define not_defined before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+
+```
+$ startlang run def_type_not_found.snbx
+? 2
+[RES-002] Error: Name not found.
+   ╭─[ def_type_not_found.snbx:1:11 ]
+   │
+ 1 │ type T := Not_definied
+   │           ──────┬─────  
+   │                 ╰─────── Type Not_definied not found.
+   │ 
+   │ Help: define Not_definied before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## Type mismatch
+
+```
+$ startlang run type_mismatch.snbx
+? 1
+[TYP-002] Error: Type mismatch.
+   ╭─[ type_mismatch.snbx:5:16 ]
+   │
+ 5 │ def c : u16 := b
+   │                ┬  
+   │                ╰── Found type bool.
+   │ 
+   │ Help: change this expression so that its type is u16, not bool
+   │ 
+   │ Note: 
+   │       Expected: u16
+   │       Found:    bool
+   │       Recovery: the command is left out
+───╯
+[TYP-002] Error: Type mismatch.
+   ╭─[ type_mismatch.snbx:7:19 ]
+   │
+ 7 │ def c' : bool := (a : bool)
+   │                   ┬  
+   │                   ╰── Found type u16.
+   │ 
+   │ Help: change this expression so that its type is bool, not u16
+   │ 
+   │ Note: 
+   │       Expected: bool
+   │       Found:    u16
+   │       Recovery: the command is left out
+───╯
+
+```
+
+```
+$ startlang run many_error_def.snbx
+? 1
+[RES-002] Error: Name not found.
+   ╭─[ many_error_def.snbx:1:9 ]
+   │
+ 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also
+   │         ───────┬──────  
+   │                ╰──────── Type Type_not_exist not found.
+   │ 
+   │ Help: define Type_not_exist before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+[RES-002] Error: Name not found.
+   ╭─[ many_error_def.snbx:1:40 ]
+   │
+ 1 │ def a : Type_not_exist := (1 : bool) : Type_not_exist_also
+   │                                        ─────────┬─────────  
+   │                                                 ╰─────────── Type Type_not_exist_also not found.
+   │ 
+   │ Help: define Type_not_exist_also before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## Number out of range
+```
+$ startlang run out_of_range.snbx
+? 2
+[INF-002] Error: Number out of range.
+   ╭─[ out_of_range.snbx:2:15 ]
+   │
+ 2 │ def b : u8 := 256
+   │               ─┬─  
+   │                ╰─── The number 256 does not fit u8.
+   │ 
+   │ Help: write a number from 0 to 255, or another type
+   │ 
+   │ Note: 
+   │       Expected: a number from 0 to 255
+   │       Found:    256
+   │       Recovery: the number has no type
+───╯
+
+```

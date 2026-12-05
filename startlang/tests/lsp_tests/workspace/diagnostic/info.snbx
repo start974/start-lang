@@ -1,0 +1,10 @@
+
+(** doc of N *)
+type N := u16
+
+(** doc of a *)
+def a : N := 1
+
+#eval a
+#help a
+#check a

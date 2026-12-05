@@ -1,0 +1,79 @@
+# The kind of a file, from its extension
+
+## A file of code (`.scod`): definitions and `main`
+
+Its definitions and its `main` are checked; nothing is printed.
+
+```
+$ startlang run code.scod
+? 0
+
+```
+
+## A file of code without `main`
+
+It cannot be run: the exit code is the one of the error.
+
+```
+$ startlang run nomain.scod
+? 2
+[RUN-002] Error: No `main` in the file "nomain.scod".
+Help: add `main : u8 := 0` to the file, or run a sandbox (`.snbx`)
+
+```
+
+## A command in a file of code
+
+Only a sandbox (`.snbx`, the TUI) has commands; the exit code is the one of
+the error, modulo 256.
+
+```
+$ startlang run command.scod
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ command.scod:2:1 ]
+   │
+ 2 │ #eval a
+   │ ──┬──  
+   │   ╰──── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - main
+   │                 - definition
+   │       Found:    "#eval"
+   │       Recovery: the command is skipped up to the next command
+───╯
+
+```
+
+## An unknown extension
+
+The file is not read; `.st`, the extension before v0.2, is one of them.
+
+```
+$ startlang run old.st
+? 3
+[COM-003] Error: Unknown file extension: "old.st".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```
+
+```
+$ startlang run notes.txt
+? 3
+[COM-003] Error: Unknown file extension: "notes.txt".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```
+
+```
+$ startlang format old.st
+? 3
+[COM-003] Error: Unknown file extension: "old.st".
+Help: name the file `.scod` (code) or `.snbx` (a sandbox)
+
+```

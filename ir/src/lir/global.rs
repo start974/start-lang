@@ -1,70 +1,47 @@
-use crate::lir::{Expression, Type};
-use pp::pretty::*;
-use std::fmt;
+//! A global: a definition of a module, named by the id of its definition in `tir`.
 
-// ============================================================================
-// Global Identifier
-// ============================================================================
-
-/// identifier of a global, dense: the `n`-th global defined gets `n`, so a
-/// backend can store the globals in a vector
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct GlobalId(pub usize);
-
-impl fmt::Display for GlobalId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "#{}", self.0)
-    }
-}
+use crate::lir::{ExprId, Expression};
+use crate::printer::{Annotation, DocBuilder, Pretty};
+use pretty::RcDoc;
 
 // ============================================================================
 // Global
 // ============================================================================
 
-/// global value: `#id symbol : ty := init`
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// global value: `global #id symbol := init`, its value computed once
+#[derive(Debug, Clone, PartialEq)]
 pub struct Global {
-    pub id: GlobalId,
-    /// name for debugging (`a@0`), never used to find the global
+    /// the id of its definition in `tir`
+    pub id: ExprId,
+    /// name for debugging (`a`), never used to find the global
     pub symbol: String,
-    pub ty: Type,
-    /// value, computed once when the global is defined
     pub init: Expression,
 }
 
-impl Pretty for Global {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        Doc::nil()
-            .append(theme.keyword(&"global"))
-            .append(Doc::space())
-            .append(theme.def_var(&self.id))
-            .append(Doc::space())
-            .append(theme.comment(&self.symbol))
-            .append(Doc::space())
-            .append(theme.operator(&":"))
-            .append(Doc::space())
-            .append(theme.ty_var(&self.ty.symbol()))
-            .append(Doc::space())
-            .append(theme.operator(&":="))
-            .append(Doc::line().append(self.init.pretty(theme)).nest(2))
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// an item: `global #id (* symbol *) := init`
+impl<Builder> Pretty<Builder> for Global
+where
+    Builder: DocBuilder,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
+        let name = format!("#{}", self.id);
+        let symbol = format!("(* {} *)", self.symbol);
+        let init = Builder::line().append(self.init.pretty(b)).nest(2);
+        let content = RcDoc::text(name)
+            .annotate(Annotation::DefinitionVariable)
+            .append(Builder::space())
+            .append(RcDoc::text(symbol).annotate(Annotation::Comment))
+            .append(Builder::space())
+            .append(RcDoc::text(":=").annotate(Annotation::Symbol))
+            .append(init);
+        RcDoc::text("global")
+            .annotate(Annotation::Keyword)
+            .append(Builder::space())
+            .append(content)
             .group()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::lir::Constant;
-
-    #[test]
-    fn global_pretty() {
-        let global = Global {
-            id: GlobalId(0),
-            symbol: "a@0".to_string(),
-            ty: Type::Nat,
-            init: Expression::Constant(Constant::Nat(3u8.into())),
-        };
-        let theme = Theme::default();
-        assert_eq!(global.make_string(&theme), "global #0 a@0 : ℕ := 3");
     }
 }

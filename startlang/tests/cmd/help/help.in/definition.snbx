@@ -1,0 +1,18 @@
+def test0 := 0
+#help test0
+
+(** document of a test*)
+def test1 := 1
+#help test1
+
+(** document of a test with many lines:
+  lines 1
+  lines 2
+*)
+def test2 := 2
+#help test2
+
+
+(* not a documentation *)
+def test3 := 3
+#help test3

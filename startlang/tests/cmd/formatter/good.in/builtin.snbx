@@ -1,0 +1,7 @@
+type N1 := u16
+type B1 := bool
+type C1 := char
+
+def true1 : B1 := true
+def false1 : B1 := false
+

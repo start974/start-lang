@@ -1,5 +1,7 @@
 # Logic, proofs and preconditions
 
+> **Status:** not implemented yet (v0.6, v0.7).
+
 ## Principles
 
 - **No dependent typing**: propositions talk about the code, but types never

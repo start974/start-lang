@@ -1,34 +1,37 @@
-use crate::location::{Span, Spanned};
-use crate::pir::Variable;
-use pp::pretty::*;
+//! The patterns of `pir`: what a definition binds.
+
+use crate::location::Spanned;
+use crate::pir::DefinitionName;
+use crate::printer::{Annotation, DocBuilder, Pretty};
+use crate::token::Token;
+use pretty::RcDoc;
 
 // ============================================================================
 // Pattern
 // ============================================================================
 
-#[derive(Debug)]
+#[derive(Debug, Spanned)]
 pub enum Pattern {
-    Variable(Variable),
+    Variable(Token<DefinitionName>),
 }
 
-impl From<Variable> for Pattern {
-    fn from(variable: Variable) -> Self {
+impl From<Token<DefinitionName>> for Pattern {
+    fn from(variable: Token<DefinitionName>) -> Self {
         Pattern::Variable(variable)
     }
 }
 
-impl Pretty for Pattern {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match self {
-            Pattern::Variable(var) => var.pretty_with(theme, theme.def_var(&var.value)),
-        }
-    }
-}
+// ============================================================================
+// Printing
+// ============================================================================
 
-impl Spanned for Pattern {
-    fn span(&self) -> Span {
+impl<Builder> Pretty<Builder> for Pattern
+where
+    Builder: DocBuilder,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Pattern::Variable(var) => var.span(),
+            Pattern::Variable(var) => var.pretty(b),
         }
     }
 }

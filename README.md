@@ -6,7 +6,7 @@ Fonctional language with proover assistant.
 Documentation is a wiki in [`doc/`](./doc/Home.md):
 
 - [Guide](./doc/Home.md#guide): getting started, language tour, command line
-- [Reference](./doc/Home.md#reference): [grammar](./doc/reference/grammar.md), [typing](./doc/reference/typing.md), [semantics](./doc/reference/semantics.md)
+- [Reference](./doc/Home.md#reference): [grammar](./doc/reference/grammar.md), [inference](./doc/reference/inference.md), [type checking](./doc/reference/type-checking.md), [semantics](./doc/reference/semantics.md)
 - [Roadmap](./doc/roadmap/roadmap.md) and [changelog](./doc/changelog/README.md)
 
 ## Included

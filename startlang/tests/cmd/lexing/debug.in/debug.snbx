@@ -1,0 +1,12 @@
+
+def a : u16 := 3
+
+type N1 := u16
+(** definition of is u16 *)
+def b : u16 := ((a : u16) : N1)
+#help b
+#check b
+#eval b
+
+def c := 'c'
+#eval c

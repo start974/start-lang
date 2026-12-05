@@ -1,0 +1,13 @@
+[package]
+name = "diagnostic"
+version = "0.2.0-beta.3"
+edition = "2024"
+
+[lints]
+workspace = true
+
+[dependencies]
+diagnostic_derive = { path = "derive" }
+location = { path = "../location" }
+
+ariadne = { version = "0.6.0", features = ["auto-color"] }

@@ -1,37 +1,42 @@
 # Overrite
 ```
-$ startlang format lexer.st
-? 201
-[201] Error: Lexing error
-   ╭─[ lexer.st:1:8 ]
+$ startlang format lexer.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+ 1 │ #eval '1
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    <LF> (new line)
+   │       Recovery: the character is skipped
 ───╯
 
 ```
 
 ```
-$ startlang format parser.st
-? 202
-[202] Error: Parsing error
-   ╭─[ parser.st:1:14 ]
+$ startlang format parser.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
+   │       Found:    EOI
+   │       Recovery: the command is left out
 ───╯
 
 ```
@@ -39,76 +44,86 @@ $ startlang format parser.st
 # Format print
 
 ```
-$ startlang format --print lexer.st
-? 201
-[201] Error: Lexing error
-   ╭─[ lexer.st:1:8 ]
+$ startlang format --print lexer.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+ 1 │ #eval '1
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    <LF> (new line)
+   │       Recovery: the character is skipped
 ───╯
 
 ```
 
 ```
-$ startlang format --print parser.st
-? 202
-[202] Error: Parsing error
-   ╭─[ parser.st:1:14 ]
+$ startlang format --print parser.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
+   │       Found:    EOI
+   │       Recovery: the command is left out
 ───╯
 
 ```
 
 # Format diff
 ```
-$ startlang format --diff lexer.st
-? 201
-[201] Error: Lexing error
-   ╭─[ lexer.st:1:8 ]
+$ startlang format --diff lexer.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ lexer.snbx:1:9 ]
    │
- 1 │ Eval '1.
-   │        ┬  
-   │        ╰── Lexer expected "'", found ".".
+ 1 │ #eval '1
+   │         ┬  
+   │         ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    <LF> (new line)
+   │       Recovery: the character is skipped
 ───╯
 
 ```
 
 ```
-$ startlang format --diff parser.st
-? 202
-[202] Error: Parsing error
-   ╭─[ parser.st:1:14 ]
+$ startlang format --diff parser.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ parser.snbx:1:7 ]
    │
- 1 │ Definition a
-   │              │ 
-   │              ╰─ Parsing expect ":" or ":=".
+ 1 │ def a
+   │       │ 
+   │       ╰─ unexpected end of input.
    │ 
-   │ Help: write one of the expected tokens here, or end the command before with "."
+   │ Help: write one of the expected tokens here, or start the next command
    │ 
-   │ Note: Expected : ":", ":="
-   │       Found    : "end of input".
-   │       
-   │       (the command is skipped up to the next ".")
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - ":="
+   │       Found:    EOI
+   │       Recovery: the command is left out
 ───╯
 
 ```

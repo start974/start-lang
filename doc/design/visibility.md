@@ -1,5 +1,7 @@
 # Visibility
 
+> **Status:** not implemented yet (v0.3.0-beta.3).
+
 No interface files: visibility is written with markers on declarations and
 on `use` (re-exports).
 

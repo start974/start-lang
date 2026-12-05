@@ -1,0 +1,5 @@
+def a : u16 := 4
+#eval a
+
+def b : u16 := (a : u16) : u16
+#eval b

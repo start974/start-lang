@@ -1,6 +1,13 @@
+//! The positions of a text: a byte offset to a line and a column of the LSP.
+
 use ir::location::Span;
 use tower_lsp::lsp_types::{Position, Range};
 
+// ============================================================================
+// Position memo
+// ============================================================================
+
+/// the lines of a text, to turn a span into a range of the LSP
 #[derive(Debug)]
 pub struct PositionMemo {
     content: String,
@@ -80,86 +87,9 @@ impl PositionMemo {
 
     /// get range
     pub fn range(&mut self, span: &Span) -> Range {
-        let start = self.position(span.start());
-        let end = self.position(span.end());
+        // a `u32` always fits in a `usize` on the targets of the tools
+        let start = self.position(span.start() as usize);
+        let end = self.position(span.end() as usize);
         Range { start, end }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn position_memo() {
-        // line at offset: 7, 12, 13, 24
-        let mut memo = PositionMemo::new("123456\n12345\n\n123456789\n123".to_string());
-        assert_eq!(
-            memo.position(0),
-            Position {
-                line: 0,
-                character: 0
-            }
-        );
-        assert_eq!(
-            memo.position(1),
-            Position {
-                line: 0,
-                character: 1
-            }
-        );
-        assert_eq!(
-            memo.position(2),
-            Position {
-                line: 0,
-                character: 2
-            }
-        );
-        assert_eq!(
-            memo.position(7),
-            Position {
-                line: 1,
-                character: 0
-            }
-        );
-        assert_eq!(
-            memo.position(9),
-            Position {
-                line: 1,
-                character: 2
-            }
-        );
-        assert_eq!(
-            memo.position(22),
-            Position {
-                line: 3,
-                character: 8
-            }
-        );
-        assert_eq!(
-            memo.position(12),
-            Position {
-                line: 1,
-                character: 5
-            }
-        );
-        assert_eq!(
-            memo.position(13),
-            Position {
-                line: 2,
-                character: 0
-            }
-        );
-        assert_eq!(
-            memo.position(26),
-            Position {
-                line: 4,
-                character: 2
-            }
-        );
     }
 }

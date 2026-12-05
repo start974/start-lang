@@ -1,19 +1,28 @@
 //! `startlang tui`: the interactive session in a terminal UI.
 
-mod app;
-mod editor;
-mod output;
-mod session;
+pub mod app;
+pub mod editor;
+mod error;
+pub mod history;
+pub mod output;
+pub mod session;
 mod terminal;
 
-use crate::error;
+pub use error::Error;
+use error::NoTerminal;
+
 use crate::printer::Printer;
 use app::App;
-use editor::History;
+use diagnostic::printer::ErrorPrinter as _;
+use history::History;
 use ir::location::SourceId;
 use std::io::{self, IsTerminal};
 use std::path::Path;
 use terminal::Terminal;
+
+// ============================================================================
+// Run
+// ============================================================================
 
 /// the inputs of the previous sessions, in the working directory
 const HISTORY_FILE: &str = ".start-history.txt";
@@ -21,8 +30,9 @@ const HISTORY_FILE: &str = ".start-history.txt";
 /// run the TUI until the user quits; returns the exit code
 pub fn run() -> i32 {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        let mut printer = Printer::new(SourceId::Unknown);
-        printer.fail(&error::no_terminal());
+        let mut printer = Printer::new();
+        printer.add_source(SourceId::Unknown, "");
+        printer.fail(&Error::from(NoTerminal), &SourceId::Unknown);
         return printer.code();
     }
     match run_in(Path::new(HISTORY_FILE)) {

@@ -1,0 +1,18 @@
+type N0 := u16
+#help N0
+
+(** document of a N*)
+type N1 := N0
+#help N1
+
+(** document of a N with many lines:
+  lines 1
+  lines 2
+*)
+type N2 := u16
+#help N2
+
+
+(* not a documentation *)
+type N3 := N1
+#help N3

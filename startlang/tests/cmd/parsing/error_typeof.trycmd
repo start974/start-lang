@@ -1,0 +1,57 @@
+# Error typeof
+
+```
+$ startlang run no_space.snbx
+? 3
+[LEX-003] Error: Unknown query
+   ╭─[ no_space.snbx:1:1 ]
+   │
+ 1 │ #check1
+   │ ───┬───  
+   │    ╰───── unknown query.
+   │ 
+   │ Help: write one of the queries of the note
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - "#eval"
+   │                 - "#check"
+   │                 - "#help"
+   │       Recovery: the query is skipped
+───╯
+
+```
+
+```
+$ startlang run just_keyword.snbx
+? 1
+[PAR-002] Error: Parsing error
+   ╭─[ just_keyword.snbx:2:1 ]
+   │
+ 2 │ #check
+   │ ───┬──  
+   │    ╰──── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    "#check"
+   │       Recovery: the command is skipped up to the next command
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ just_keyword.snbx:2:8 ]
+   │
+ 2 │ #check
+   │        │ 
+   │        ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+
+```

@@ -1,47 +1,47 @@
 # Overrite
 ```
-$ startlang format overrite.st
+$ startlang format overrite.snbx
 
 ```
 
 # Format print
 
 ```
-$ startlang format --print good.st
-Definition a := 3.
-Help a.
-Eval a.
+$ startlang format --print good.snbx
+def a := 3
+#help a
+#eval a
 
-Ty N1 := Nat.
+type N1 := u16
 (** b is Natural number *)
-Def b : Nat := (a : Nat) : N1.
+def b : u16 := (a : u16) : N1
 ```
 
 # Format diff
 
 ```
-$ startlang format --diff good.st
+$ startlang format --diff good.snbx
 ? 1
-   1    1 | Definition a := 3.
-   2    2 | Help a.
-   3    3 | Eval a.
+   1    1 | def a := 3
+   2    2 | #help a
+   3    3 | #eval a
    4    4 | 
-   5    5 | Ty N1 := Nat.
+   5    5 | type N1 := u16
    6    6 | (** b is Natural number *)
-   7      - Def b : Nat := (a : Nat) : N1.
-        7 + Def b : Nat := (a : Nat) : N1.
+   7      - def b : u16 := (a : u16) : N1
+        7 + def b : u16 := (a : u16) : N1
 
 ```
 
 ```
-$ startlang format --diff builtin.st
+$ startlang format --diff builtin.snbx
 ? 1
-   1    1 | Type N1 := __Type_Nat__.
-   2    2 | Type B1 := __Type_Bool__.
-   3    3 | Type C1 := __Type_Char__.
+   1    1 | type N1 := u16
+   2    2 | type B1 := bool
+   3    3 | type C1 := char
    4    4 | 
-   5    5 | Def true1 : B1 := __Constant_true__.
-   6    6 | Def false1 : B1 := __Constant_false__.
+   5    5 | def true1 : B1 := true
+   6    6 | def false1 : B1 := false
    7      - 
 
 ```

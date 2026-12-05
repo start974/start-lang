@@ -1,19 +1,142 @@
 # `--debug`: each phase prints the IR it built
 
-## `lowering`: `sir`
+## `lowering`: `sir`, no name resolved
 
 ```
-$ startlang run --debug lowering sir.st
-Type N@7 := Nat@1.
+$ startlang run --debug lowering sir.snbx
+================== START sir ===================
+type N := u16
 (** the answer *)
-Definition a@8 : N@7 := (42 : Nat@1).
-Definition b@9 := true@4.
-Definition c@10 := 'c'.
-Eval a@8.
-TypeOf b@9.
-Help a@8.
+def a : N := (42 : u16)
+def b := true
+def c := 'c'
+eval a
+typeof b
+help a
+=================== END sir ====================
 42
-𝔹
+bool
+a : N
+  the answer
+
+```
+
+## `resolution`: `kir`, every use resolved to its definition
+
+```
+$ startlang run --debug resolution sir.snbx
+================== START kir ===================
+module sir@0
+
+(* --- types --- *)
+type N@0.0 := u16
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : N@0.0 := (42 : u16)
+def b@0.1 := true
+def c@0.2 := 'c'
+def _@0.3 := a@0.0
+def _@0.4 := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help expr a@0.0
+=================== END kir ====================
+42
+bool
+a : N
+  the answer
+
+```
+
+## `dependencies`: the dependency graph of the `kir`, in dot
+
+```
+$ startlang run --debug dependencies sir.snbx
+================== START dependencies ===================
+digraph "sir" {
+  "t0.0" [label="N@0.0", color=green];
+  "e0.0" [label="a@0.0", color=blue];
+  "e0.1" [label="b@0.1", color=blue];
+  "e0.2" [label="c@0.2", color=blue];
+  "e0.3" [label="_@0.3", color=blue];
+  "e0.4" [label="_@0.4", color=blue];
+  "e0.0" -> "t0.0";
+  "e0.3" -> "e0.0";
+  "e0.4" -> "e0.1";
+}
+=================== END dependencies ====================
+42
+bool
+a : N
+  the answer
+
+```
+
+## `dependencies` even with errors
+
+The resolution fails on `b`: the graph is printed; `b` is replaced by an
+error, so `#eval b` (`_@0.1`) has no edge.
+
+```
+$ startlang run --debug dependencies error.snbx
+? 2
+================== START dependencies ===================
+digraph "error" {
+  "e0.0" [label="a@0.0", color=blue];
+  "e0.1" [label="_@0.1", color=blue];
+}
+=================== END dependencies ====================
+[RES-002] Error: Name not found.
+   ╭─[ error.snbx:2:7 ]
+   │
+ 2 │ #eval b
+   │       ┬  
+   │       ╰── Variable b not found.
+   │ 
+   │ Help: define b before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## `inference`: `kir`, each definition typed where its body gives the type
+
+```
+$ startlang run --debug inference sir.snbx
+================== START kir ===================
+module sir@0
+
+(* --- types --- *)
+type N@0.0 := u16
+
+(* --- expressions --- *)
+(** the answer *)
+def a@0.0 : N@0.0 := (42u16 : u16)
+def b@0.1 : bool := true
+def c@0.2 : char := 'c'
+def _@0.3 : N@0.0 := a@0.0
+def _@0.4 : bool := b@0.1
+
+(* --- commands --- *)
+define N@0.0
+define a@0.0
+define b@0.1
+define c@0.2
+eval _@0.3
+typeof _@0.4
+help expr a@0.0
+=================== END kir ====================
+42
+bool
 a : N
   the answer
 
@@ -22,8 +145,14 @@ a : N
 ## `codegen`: `lir`
 
 ```
-$ startlang run --debug codegen ok.st
-global #2 a@7 : ℕ := 1
+$ startlang run --debug codegen ok.snbx
+================== START lir ===================
+(* --- definitions --- *)
+global #0.0 (* a *) := 1
+
+(* --- evals --- *)
+eval #0.1 := #0.0
+=================== END lir ====================
 1
 
 ```
@@ -31,43 +160,67 @@ global #2 a@7 : ℕ := 1
 ## Several phases, in pass order whatever the order given
 
 ```
-$ startlang run --debug codegen,lexer,typer ok.st
-IDENTIFIER(Def)
+$ startlang run --debug codegen,lexing,type-checking ok.snbx
+================== START token ===================
+KEYWORD(def)
 IDENTIFIER(a)
-OPERATOR(:=)
+":="
 NUMBER(1)
-OPERATOR(.)
-IDENTIFIER(Eval)
+"#eval"
 IDENTIFIER(a)
-OPERATOR(.)
 END_OF_INPUT
-Definition a@7 : ℕ := 1.
-Eval a@7.
-global #2 a@7 : ℕ := 1
+=================== END token ====================
+================== START tir ===================
+module ok@0
+
+(* --- types --- *)
+
+(* --- expressions --- *)
+def a@0.0 : i32 := 1
+def _@0.1 : i32 := a@0.0
+
+(* --- commands --- *)
+define a@0.0
+eval _@0.1
+=================== END tir ====================
+================== START lir ===================
+(* --- definitions --- *)
+global #0.0 (* a *) := 1
+
+(* --- evals --- *)
+eval #0.1 := #0.0
+=================== END lir ====================
 1
 
 ```
 
 ## Only the phases without error
 
-The lowering fails: the parser prints its IR, the lowering and the typer
-print nothing.
+The resolution fails: the parser and the lowering print their IR, the
+resolution and the type checking print nothing.
 
 ```
-$ startlang run --debug parser,lowering,typer error.st
-? 45
-Def a := 1.
-Eval b.
-[301] Error: Variable not found.
-   ╭─[ error.st:2:6 ]
+$ startlang run --debug parsing,lowering,resolution,type-checking error.snbx
+? 2
+================== START pir ===================
+def a := 1
+#eval b
+=================== END pir ====================
+================== START sir ===================
+def a := 1
+eval b
+=================== END sir ====================
+[RES-002] Error: Name not found.
+   ╭─[ error.snbx:2:7 ]
    │
- 2 │ Eval b.
-   │      ┬  
-   │      ╰── Expression variable b not found.
+ 2 │ #eval b
+   │       ┬  
+   │       ╰── Variable b not found.
    │ 
    │ Help: define b before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
 ───╯
 
 ```
@@ -75,10 +228,10 @@ Eval b.
 ## Not a phase
 
 ```
-$ startlang run --debug tokens ok.st
+$ startlang run --debug tokens ok.snbx
 ? 2
 error: invalid value 'tokens' for '--debug <DEBUG>'
-  [possible values: lexer, parser, lowering, typer, codegen]
+  [possible values: lexing, parsing, lowering, resolution, dependencies, inference, type-checking, codegen]
 
 For more information, try '--help'.
 

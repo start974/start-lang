@@ -1,55 +1,65 @@
-use crate::location::{Span, Spanned};
-use crate::sir::{Constant, Identifier, Node, Type};
-use pp::pretty::*;
+//! The expressions of `sir`: a literal, a use of a name, an expression with its type.
 
-pub mod constant;
-pub mod definition;
+use crate::location::{Span, Spanned};
+use crate::printer::{Annotation, DocBuilder, Pretty};
+use crate::sir::{Literal, Node, Type};
+use pretty::RcDoc;
+
+pub mod literal;
 pub mod pattern;
 
 // ============================================================================
 // Expression
 // ============================================================================
 
+/// an expression: its span is the one of its node, or of what it is made of
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ExpressionKind {
-    /// use of a definition, resolved by the lowering
-    Variable(Node<Identifier>),
+pub enum Expression {
+    /// use of a name, not resolved
+    Variable(Node<String>),
 
-    /// constant
-    Constant(Constant),
+    Literal(Node<Literal>),
 
-    /// expression restricted to a type: `e : ty`
-    Typed { expr: Box<Expression>, ty: Type },
-}
-
-/// expression, with the span of the source it comes from
-/// (parentheses included)
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Expression {
-    pub kind: ExpressionKind,
-    pub span: Span,
-}
-
-impl Pretty for Expression {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        match &self.kind {
-            ExpressionKind::Variable(var) => theme.expr_var(&var.value),
-            ExpressionKind::Constant(c) => c.pretty(theme),
-            // always in parentheses: no precedence to know when they can go
-            ExpressionKind::Typed { expr, ty } => theme
-                .operator(&"(")
-                .append(expr.pretty(theme))
-                .append(Doc::space())
-                .append(theme.operator(&":"))
-                .append(Doc::space())
-                .append(ty.pretty(theme))
-                .append(theme.operator(&")")),
-        }
-    }
+    /// `(expr : ty)`
+    Typed {
+        expr: Box<Expression>,
+        ty: Type,
+    },
 }
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
-        self.span
+        match self {
+            Expression::Variable(var) => var.span(),
+            Expression::Literal(literal) => literal.span(),
+            Expression::Typed { expr, ty } => expr.span() + ty.span(),
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+/// `e : T` between parentheses: `sir` keeps no parentheses, they are put back
+impl<Builder> Pretty<Builder> for Expression
+where
+    Builder: DocBuilder,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
+        match self {
+            Expression::Variable(var) => {
+                RcDoc::text(var.value.as_str()).annotate(Annotation::ExpressionVariable)
+            }
+            Expression::Literal(c) => c.value.pretty(b),
+            Expression::Typed { expr, ty } => RcDoc::text("(")
+                .annotate(Annotation::Symbol)
+                .append(expr.pretty(b))
+                .append(Builder::space())
+                .append(RcDoc::text(":").annotate(Annotation::Symbol))
+                .append(Builder::space())
+                .append(ty.pretty(b))
+                .append(RcDoc::text(")").annotate(Annotation::Symbol)),
+        }
     }
 }

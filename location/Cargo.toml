@@ -1,0 +1,10 @@
+[package]
+name = "location"
+version = "0.2.0-beta.3"
+edition = "2024"
+
+[lints]
+workspace = true
+
+[dependencies]
+location_derive = { path = "derive" }

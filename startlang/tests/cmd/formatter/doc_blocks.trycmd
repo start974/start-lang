@@ -1,0 +1,26 @@
+# Headings, lists, quotes and rules of a documentation: written back, the blocks of startlang inside formatted
+
+trycmd shows every `\` of the output as `/`.
+
+````
+$ startlang format --print doc_blocks.snbx
+(** # A title
+
+- an item with a/*b
+  ```
+  #eval 1
+  ```
+- another
+
+> a quote
+>
+> ```
+> def c := 1
+> ```
+
+3. third
+4. fourth
+
+--- *)
+def a := 1
+````

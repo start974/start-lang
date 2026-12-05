@@ -1,95 +1,96 @@
-use crate::location::{Span, Spanned};
-use crate::tir::{DefInfo, DefKind, Expression, ExpressionDefinition, Type};
-use pp::pretty::*;
+//! The commands of `tir`, as in `kir`: every one checked.
 
-// ============================================================================
-// Command Kind
-// ============================================================================
-
-/// typed command; type definitions leave no command
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CommandKind {
-    ExpressionDefinition(Box<ExpressionDefinition>),
-    Eval(Expression),
-    TypeOf(Expression),
-    Help(Help),
-}
+use crate::kir::reference;
+use crate::printer::{Annotation, DocBuilder, Pretty};
+use crate::tir::{ExprId, Names, Node, TypeId};
+use pretty::RcDoc;
 
 // ============================================================================
 // Command
 // ============================================================================
 
-/// typed command, with the span of the source it comes from
-/// (keyword and final dot included)
+/// a command of `tir`, as in `kir`: every one checked, none left out; a
+/// definition, an `Eval` or a `TypeOf` is of the module (`Module::command`),
+/// a `Help` of a definition in scope. No span: what was written is in `pir`
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Command {
-    pub kind: CommandKind,
-    pub span: Span,
-}
-
-/// the command, as `sir` prints it (debug output)
-impl Pretty for Command {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let (keyword, doc) = match &self.kind {
-            CommandKind::ExpressionDefinition(def) => ("Definition", def.pretty(theme)),
-            CommandKind::Eval(expr) => ("Eval", expr.pretty(theme)),
-            CommandKind::TypeOf(expr) => ("TypeOf", expr.pretty(theme)),
-            CommandKind::Help(help) => ("Help", theme.expr_var(&help.def.id)),
-        };
-        theme
-            .keyword(&keyword)
-            .append(Doc::space())
-            .append(doc)
-            .append(theme.operator(&"."))
-            .group()
-    }
-}
-
-impl Spanned for Command {
-    fn span(&self) -> Span {
-        self.span
-    }
+pub enum Command {
+    /// the place of the type definition in the order of the commands; the
+    /// definition itself is in the `Module`
+    DefineType(TypeId),
+    /// the place of the expression definition, as `DefineType`
+    DefineExpr(ExprId),
+    /// the expression to evaluate: a definition of the module, of a fresh
+    /// name
+    Eval(ExprId),
+    /// the expression to type, as `Eval`
+    TypeOf(ExprId),
+    /// the type definition asked for, at the span of its name
+    HelpType(Node<TypeId>),
+    /// the expression definition asked for, as `HelpType`
+    HelpExpr(Node<ExprId>),
 }
 
 // ============================================================================
-// Help
+// Printing
 // ============================================================================
 
-/// answer of `Help`: the definition asked for, at the span of the name asked
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Help {
-    pub def: DefInfo,
-    pub span: Span,
-}
-
-impl Spanned for Help {
-    fn span(&self) -> Span {
-        self.span
-    }
-}
-
-impl Pretty for Help {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
-        let def = &self.def;
-        let doc_ty = match (def.kind, &def.ty) {
-            (DefKind::Expression, ty) => Doc::nil()
-                .append(theme.operator(&":"))
-                .append(Doc::softline())
-                .append(ty.pretty(theme).group()),
-            (DefKind::Type, Type::Builtin(_)) => theme.comment(&"(builtin)"),
-            (DefKind::Type, ty) => Doc::nil()
-                .append(theme.operator(&":="))
-                .append(Doc::softline())
-                .append(ty.pretty(theme).group()),
-        };
-        let documentation = match &def.doc {
-            Some(doc) => Doc::hardline().append(doc.pretty(theme)).nest(2),
-            None => Doc::nil(),
-        };
-        theme
-            .expr_var(&def.id.name)
-            .append(Doc::space())
-            .append(doc_ty)
-            .append(documentation)
+/// a definition by its id
+impl<'n, Program, Builder> Pretty<Builder, &'n Program> for Command
+where
+    Program: Names + ?Sized + 'n,
+    Builder: DocBuilder<&'n Program>,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
+        let names = *b.aux();
+        match self {
+            Command::DefineType(id) => {
+                let name = reference(names, *id);
+                RcDoc::text("define")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
+                    .group()
+            }
+            Command::DefineExpr(id) => {
+                let name = reference(names, *id);
+                RcDoc::text("define")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::DefinitionVariable))
+                    .group()
+            }
+            Command::Eval(id) => {
+                let name = reference(names, *id);
+                RcDoc::text("eval")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
+                    .group()
+            }
+            Command::TypeOf(id) => {
+                let name = reference(names, *id);
+                RcDoc::text("typeof")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
+                    .group()
+            }
+            Command::HelpType(var) => {
+                let name = reference(names, var.value);
+                RcDoc::text("help type")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::TypeVariable))
+                    .group()
+            }
+            Command::HelpExpr(var) => {
+                let name = reference(names, var.value);
+                RcDoc::text("help expr")
+                    .annotate(Annotation::Keyword)
+                    .append(Builder::space())
+                    .append(RcDoc::text(name).annotate(Annotation::ExpressionVariable))
+                    .group()
+            }
+        }
     }
 }

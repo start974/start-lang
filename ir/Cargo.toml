@@ -1,10 +1,15 @@
 [package]
 name = "ir"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 edition = "2024"
 
-[dependencies]
-pp = { path = "../pp" }
+[lints]
+workspace = true
 
-ariadne = { version = "0.6.0" }
-num-bigint = "0.4.6"
+[dependencies]
+bigdecimal = "0.4.11"
+location = { path = "../location" }
+num-bigint = "0.5.1"
+
+pretty = "0.12.5"
+pulldown-cmark = { version = "0.13.6", default-features = false }

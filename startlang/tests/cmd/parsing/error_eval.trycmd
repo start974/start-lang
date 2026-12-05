@@ -1,0 +1,110 @@
+# Error eval
+
+```
+$ startlang run no_space.snbx
+? 3
+[LEX-003] Error: Unknown query
+   ╭─[ no_space.snbx:1:1 ]
+   │
+ 1 │ #eval1
+   │ ───┬──  
+   │    ╰──── unknown query.
+   │ 
+   │ Help: write one of the queries of the note
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - "#eval"
+   │                 - "#check"
+   │                 - "#help"
+   │       Recovery: the query is skipped
+───╯
+
+```
+
+## Unclosed parenthesis
+
+```
+$ startlang run parent_unclosed1.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ parent_unclosed1.snbx:1:10 ]
+   │
+ 1 │ #eval (1
+   │          │ 
+   │          ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - ")"
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+
+```
+
+
+```
+$ startlang run parent_unclosed2.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ parent_unclosed2.snbx:1:10 ]
+   │
+ 1 │ #eval (1
+   │          │ 
+   │          ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - ")"
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+
+```
+
+```
+$ startlang run just_keyword.snbx
+? 1
+[PAR-002] Error: Parsing error
+   ╭─[ just_keyword.snbx:2:1 ]
+   │
+ 2 │ #eval
+   │ ──┬──  
+   │   ╰──── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    "#eval"
+   │       Recovery: the command is skipped up to the next command
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ just_keyword.snbx:2:7 ]
+   │
+ 2 │ #eval
+   │       │ 
+   │       ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+
+```
+
+```
+$ startlang run not_end.snbx
+1
+
+```

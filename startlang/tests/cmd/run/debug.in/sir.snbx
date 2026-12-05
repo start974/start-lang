@@ -1,0 +1,8 @@
+type N := u16
+(** the answer *)
+def a : N := (42 : u16)
+def b := true
+def c := 'c'
+#eval a
+#check b
+#help a

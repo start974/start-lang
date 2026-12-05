@@ -1,0 +1,51 @@
+```
+$ startlang run --debug lexing debug.snbx
+================== START token ===================
+KEYWORD(def)
+IDENTIFIER(a)
+":"
+KEYWORD(u16)
+":="
+NUMBER(3)
+
+KEYWORD(type)
+IDENTIFIER(N1)
+":="
+KEYWORD(u16)
+(** definition of is u16 *)
+KEYWORD(def)
+IDENTIFIER(b)
+":"
+KEYWORD(u16)
+":="
+"("
+"("
+IDENTIFIER(a)
+":"
+KEYWORD(u16)
+")"
+":"
+IDENTIFIER(N1)
+")"
+"#help"
+IDENTIFIER(b)
+"#check"
+IDENTIFIER(b)
+"#eval"
+IDENTIFIER(b)
+
+KEYWORD(def)
+IDENTIFIER(c)
+":="
+CHAR('c')
+"#eval"
+IDENTIFIER(c)
+END_OF_INPUT
+=================== END token ====================
+b : u16
+  definition of is u16
+u16
+3
+'c'
+
+```

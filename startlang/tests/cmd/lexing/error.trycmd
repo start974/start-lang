@@ -1,0 +1,87 @@
+# Error lexing
+
+
+```
+$ startlang run char_unclosed1.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ char_unclosed1.snbx:1:9 ]
+   │
+ 1 │ #eval '1
+   │         ┬  
+   │         ╰── unexpected character.
+   │ 
+   │ Help: remove or replace this character
+   │ 
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    <LF> (new line)
+   │       Recovery: the character is skipped
+───╯
+
+```
+
+```
+$ startlang run char_unclosed2.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ char_unclosed2.snbx:2:1 ]
+   │
+ 2 │ #eval 2
+   │ ┬  
+   │ ╰── unexpected character.
+   │ 
+   │ Help: remove or replace this character
+   │ 
+   │ Note: 
+   │       Expected: "'"
+   │       Found:    "#"
+   │       Recovery: the character is skipped
+───╯
+
+```
+
+A character that starts no token right before the end of the source: the
+tokens before it are kept.
+
+```
+$ startlang run char_end.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ char_end.snbx:1:9 ]
+   │
+ 1 │ #eval 1 $
+   │         ┬  
+   │         ╰── unexpected character.
+   │ 
+   │ Help: remove or replace this character
+   │ 
+   │ Note: 
+   │       Expected: TOKEN
+   │       Found:    "$"
+   │       Recovery: the character is skipped
+───╯
+
+```
+
+```
+$ startlang run char_unclosed_end.snbx
+? 2
+[LEX-002] Error: Unexpected character
+   ╭─[ char_unclosed_end.snbx:1:10 ]
+   │
+ 1 │ #eval 1 '
+   │          │ 
+   │          ╰─ unexpected end of input.
+   │ 
+   │ Help: remove or replace this character
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - CHAR_LIT
+   │                 - "'"
+   │       Found:    EOI
+   │       Recovery: the character is skipped
+───╯
+
+```

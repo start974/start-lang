@@ -2,7 +2,7 @@
 
 [← Home](../Home.md)
 
-> Describes v0.2.0-beta.2. The design is in [design/tooling](../design/tooling.md#repl).
+> Describes v0.2.0-beta.3. The design is in [design/tooling](../design/tooling.md#repl).
 
 ```sh
 startlang tui
@@ -13,48 +13,48 @@ at the bottom, run it, and see under each command what it gave. The inputs run
 one after the other: a definition of an input is known in the next ones.
 
 ```
-┌ input 1 ───────────────────────────────────────┐
-│   1 │ Type N := Nat.                           │
-│   2 │ Def a : N := 3.                          │
+┌ input_1 ───────────────────────────────────────┐
+│   1 │ type N := u8                            │
+│   2 │ def a : N := 3                           │
 │       ┌──────────────────────────────────────┐ │
 │       │a : N                                 │ │
 │       └──────────────────────────────────────┘ │
-│   3 │ Eval a.                                  │
+│   3 │ #eval a                                  │
 │       ┌──────────────────────────────────────┐ │
 │       │3 : N                                 │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
-┌ input 2 ───────────────────────────────────────┐
-│   1 │ Eval   c.                                │
+┌ input_2 ───────────────────────────────────────┐
+│   1 │ #eval c                                  │
 │       ┌──────────────────────────────────────┐ │
-│       │[301] Error: Variable not found.      │ │
-│       │   ╭─[ input 2:1:8 ]                  │ │
+│       │[RES-002] Error: Name not found.      │ │
+│       │   ╭─[ input_2:1:7 ]                  │ │
 │       │ …                                    │ │
 │       └──────────────────────────────────────┘ │
 └────────────────────────────────────────────────┘
 ┌ input ─────────────────────────────────────────┐
-│   1 │ Help a.                                  │
+│   1 │ #help a                                  │
 └────────────────────────────────────────────────┘
 Enter run · Shift+Enter / Alt+Enter new line · ↑ ↓ history · …
 ```
 
 ## What an input gives
 
-Each input is shown in a frame named after it (`input 1`, `input 2`, …):
+Each input is shown in a frame named after it (`input_1`, `input_2`, …):
 
 - **Without errors**: each command, formatted, and under it its summary in a
   green frame:
 
   | Command           | Summary                         |
   |-------------------|---------------------------------|
-  | `Def a : N := 3.` | `a : N`                         |
-  | `Eval a.`         | `3 : N`                         |
-  | `TypeOf a.`       | `N`                             |
-  | `Help a.`         | `a : N` and its documentation   |
-  | `Type N := Nat.`  | none                            |
+  | `def a : N := 3`  | `a : N`                         |
+  | `#eval a`         | `3 : N`                         |
+  | `#check a`        | `N`                             |
+  | `#help a`         | `a : N` and its documentation   |
+  | `type N := u8`   | none                            |
 
 - **With errors**: the input as you typed it, then the errors in a red frame;
-  they point inside the input (`input 2:1:8`: input 2, line 1, column 8). An
+  they point inside the input (`input_2:1:7`: input 2, line 1, column 7). An
   input with errors is forgotten: none of its definitions is kept.
 
 The newest input is at the bottom; the older ones scroll up.
@@ -111,7 +111,7 @@ in the working directory when you quit; the next session starts with them.
 - The TUI uses the mouse (for the wheel): to select text in the terminal,
   hold **Shift** while dragging.
 - `startlang tui` needs a terminal: with its input or output redirected, it
-  stops with error 103.
+  stops with error [TUI-002](../reference/errors/TUI-002.md).
 
 Not done yet: completion (Tab) and search in the history (Ctrl+R), see the
 [design](../design/tooling.md#repl).

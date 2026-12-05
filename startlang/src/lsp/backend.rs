@@ -1,17 +1,36 @@
+//! The language server: the documents it holds, and the requests it answers.
+
 use super::diagnostics::diagnostics;
+use super::document::Document;
+use std::collections::HashMap;
+use std::sync::Mutex;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer};
 
+// ============================================================================
+// Backend
+// ============================================================================
+
+/// the language server: its client, and the hovers of each open document
 #[derive(Debug)]
 pub struct Backend {
     client: Client,
+    /// the hovers of each document, from its last change
+    documents: Mutex<HashMap<Url, Document>>,
 }
 
 impl From<Client> for Backend {
     fn from(client: Client) -> Self {
-        Self { client }
+        Self {
+            client,
+            documents: Mutex::default(),
+        }
     }
 }
+// ============================================================================
+// Identity
+// ============================================================================
+
 impl Backend {
     /// get language server name
     pub fn name() -> &'static str {
@@ -24,6 +43,10 @@ impl Backend {
     }
 }
 
+// ============================================================================
+// Changes
+// ============================================================================
+
 impl Backend {
     /// on_change is called when the document is opened or changed
     async fn on_change(&self, params: TextDocumentItem) {
@@ -32,15 +55,22 @@ impl Backend {
             .await;
 
         let uri = params.uri.clone();
-        let diags = tokio::task::spawn_blocking(move || diagnostics(&uri, params.text))
+        let (diags, document) = tokio::task::spawn_blocking(move || diagnostics(&uri, params.text))
             .await
             .expect("the interpreter task panicked");
+        (self.documents.lock())
+            .expect("no task panics holding the documents")
+            .insert(params.uri.clone(), document);
 
         self.client
             .publish_diagnostics(params.uri, diags, Some(params.version))
             .await;
     }
 }
+
+// ============================================================================
+// Language server
+// ============================================================================
 
 #[tower_lsp::async_trait]
 impl LanguageServer for Backend {
@@ -53,6 +83,7 @@ impl LanguageServer for Backend {
                 text_document_sync: Some(TextDocumentSyncCapability::Kind(
                     TextDocumentSyncKind::FULL,
                 )),
+                hover_provider: Some(HoverProviderCapability::Simple(true)),
                 ..Default::default()
             },
             server_info: Some(ServerInfo {
@@ -74,6 +105,12 @@ impl LanguageServer for Backend {
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         self.on_change(params.text_document).await;
+    }
+
+    async fn hover(&self, params: HoverParams) -> tower_lsp::jsonrpc::Result<Option<Hover>> {
+        let at = params.text_document_position_params;
+        let documents = (self.documents.lock()).expect("no task panics holding the documents");
+        Ok((documents.get(&at.text_document.uri)).and_then(|doc| doc.hover(at.position)))
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {

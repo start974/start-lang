@@ -1,0 +1,14 @@
+def a := 1
+
+
+
+def b := 2
+
+
+(* c *)
+def c := 3
+
+(* d *) def d := 4
+
+def e := 5
+def f := 6

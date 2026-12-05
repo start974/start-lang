@@ -1,0 +1,3 @@
+def a := 'a'
+
+#check a : char

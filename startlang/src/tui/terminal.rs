@@ -11,6 +11,10 @@ use crossterm::terminal::supports_keyboard_enhancement;
 use ratatui::DefaultTerminal;
 use std::io::{self, stdout};
 
+// ============================================================================
+// Terminal
+// ============================================================================
+
 /// the terminal in the mode of the TUI; restored when dropped
 pub struct Terminal {
     pub inner: DefaultTerminal,
@@ -43,6 +47,10 @@ impl Drop for Terminal {
         ratatui::restore();
     }
 }
+
+// ============================================================================
+// Leaving
+// ============================================================================
 
 /// leave what `ratatui::restore` does not: bracketed paste, mouse capture
 /// and keyboard enhancement (popping flags never pushed is ignored by the

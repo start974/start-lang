@@ -13,7 +13,7 @@ where
     let path_str = path.to_str().unwrap();
 
     let mut file = File::create(&path).unwrap();
-    writeln!(file, "Eval 42.").unwrap();
+    writeln!(file, "#eval 42").unwrap();
 
     let mut perms = fs::metadata(&path).unwrap().permissions();
     perms.set_mode(perm);
@@ -33,14 +33,16 @@ mod format {
     #[test]
     fn without_read_permission() {
         super::exec_startlang(
-            "format_file_bad_read.st",
+            "format_file_bad_read.snbx",
             0o244,
             |path| vec!["format", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 101);
+                assert_eq!(output.status.code().unwrap(), 2);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
-                    format!("[101] Error: Cannot read file \"{path}\".\n")
+                    format!(
+                        "[COM-002] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
+                    )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");
             },
@@ -50,14 +52,16 @@ mod format {
     #[test]
     fn without_write_permission() {
         super::exec_startlang(
-            "format_file_bad_write.st",
+            "format_file_bad_write.snbx",
             0o444,
             |path| vec!["format", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 102);
+                assert_eq!(output.status.code().unwrap(), 2);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
-                    format!("[102] Error: Cannot write file \"{path}\".\n")
+                    format!(
+                        "[FMT-002] Error: Cannot write file \"{path}\".\nHelp: check that the directory exists and that you can write in it\n"
+                    )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");
             },
@@ -69,14 +73,16 @@ mod run {
     #[test]
     fn without_read_permission() {
         super::exec_startlang(
-            "run_file_bad_read.st",
+            "run_file_bad_read.snbx",
             0o244,
             |path| vec!["run", path],
             |path, output| {
-                assert_eq!(output.status.code().unwrap(), 101);
+                assert_eq!(output.status.code().unwrap(), 2);
                 assert_eq!(
                     String::from_utf8_lossy(&output.stderr),
-                    format!("[101] Error: Cannot read file \"{path}\".\n")
+                    format!(
+                        "[COM-002] Error: Cannot read file \"{path}\".\nHelp: check that the file exists and that you can read it\n"
+                    )
                 );
                 assert_eq!(String::from_utf8_lossy(&output.stdout), "");
             },

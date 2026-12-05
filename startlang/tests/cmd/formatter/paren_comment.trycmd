@@ -1,0 +1,9 @@
+# A comment before `)`
+
+Apart from what precedes it.
+
+```
+$ startlang format --print paren_comment.snbx
+#eval (1 (* c *) )
+#eval (1 (* c *) )
+```

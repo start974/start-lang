@@ -1,0 +1,3 @@
+def a := b
+def b := 1
+main : u8 := 0

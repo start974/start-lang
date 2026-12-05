@@ -1,60 +1,96 @@
-# The first phase with errors stops the chain
+# The lexer and the parser go on after an error; the first other phase with
+# errors stops the chain
 
 ## A lexing, a parsing and a typing error
 
-Only the lexing error is reported, and nothing runs.
+The lexing error and the parsing errors are reported (the character skipped
+leaves `1 2`, a parsing error too), not the typing one; nothing runs.
 
 ```
-$ startlang run three.st
-? 201
-[201] Error: Lexing error
-   ╭─[ three.st:1:12 ]
+$ startlang run three.snbx
+? 1
+[LEX-002] Error: Unexpected character
+   ╭─[ three.snbx:1:12 ]
    │
- 1 │ Def a := 1 # 2.
+ 1 │ def a := 1 ~ 2
    │            ┬  
-   │            ╰── Lexer unknow token "#".
+   │            ╰── unexpected character.
    │ 
    │ Help: remove or replace this character
    │ 
-   │ Note: (the character is skipped)
+   │ Note: 
+   │       Expected: TOKEN
+   │       Found:    "~"
+   │       Recovery: the character is skipped
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ three.snbx:1:14 ]
+   │
+ 1 │ def a := 1 ~ 2
+   │              ┬  
+   │              ╰── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected:
+   │                 - ":"
+   │                 - query
+   │                 - definition
+   │       Found:    NUMBER "2"
+   │       Recovery: the command is skipped up to the next command
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ three.snbx:2:5 ]
+   │
+ 2 │ def := 3
+   │     ─┬  
+   │      ╰── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression_variable
+   │       Found:    ":="
+   │       Recovery: the command is skipped up to the next command
 ───╯
 
 ```
 
 ## Two typing errors
 
-Both are reported, in source order, and nothing runs (not even `Eval 2.`).
+Both are reported, in source order, and nothing runs (not even `#eval 2.`).
 
 ```
-$ startlang run two_typing.st
+$ startlang run two_typing.snbx
 ? 1
-[302] Error: Type mismatch.
-   ╭─[ two_typing.st:1:26 ]
+[TYP-002] Error: Type mismatch.
+   ╭─[ two_typing.snbx:1:17 ]
    │
- 1 │ Def a : __Type_Bool__ := 1.
-   │                          ┬  
-   │                          ╰── Found type ℕ.
+ 1 │ def a : bool := 1
+   │                 ┬  
+   │                 ╰── Found type i32.
    │ 
-   │ Help: change this expression so that its type is 𝔹, not ℕ
+   │ Help: change this expression so that its type is bool, not i32
    │ 
-   │ Note: Expected : 𝔹
-   │       Found    : ℕ
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: bool
+   │       Found:    i32
+   │       Recovery: the command is left out
 ───╯
-[302] Error: Type mismatch.
-   ╭─[ two_typing.st:3:26 ]
+[TYP-002] Error: Type mismatch.
+   ╭─[ two_typing.snbx:3:17 ]
    │
- 3 │ Def b : __Type_Bool__ := 3.
-   │                          ┬  
-   │                          ╰── Found type ℕ.
+ 3 │ def b : bool := 3
+   │                 ┬  
+   │                 ╰── Found type i32.
    │ 
-   │ Help: change this expression so that its type is 𝔹, not ℕ
+   │ Help: change this expression so that its type is bool, not i32
    │ 
-   │ Note: Expected : 𝔹
-   │       Found    : ℕ
-   │       
-   │       (the command is left out)
+   │ Note: 
+   │       Expected: bool
+   │       Found:    i32
+   │       Recovery: the command is left out
 ───╯
 
 ```

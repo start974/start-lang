@@ -1,5 +1,7 @@
 # Modules and imports
 
+> **Status:** not implemented yet (v0.3).
+
 ## Layout
 
 Module `A` is made of the files `A.scod`, `A.sprp`, … (one per kind); its
@@ -92,9 +94,9 @@ and a prelude made of re-exports.
 std/
   projet.toml
   src/
-    int.scod       (* i8 … i64, u8 … u64 *)
-    bool.scod      (* 𝔹, Bool, true, false *)
-    char.scod      (* Char *)
+    int.scod       (* functions on i8 … i64, u8 … u64 *)
+    bool.scod      (* functions on bool *)
+    char.scod      (* functions on char *)
     prelude.scod   (* pub(*) use lib.(int.*, bool.*, char.*) *)
 ```
 

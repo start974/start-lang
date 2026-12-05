@@ -1,47 +1,63 @@
 ```
-$ startlang run definition.st
-test0 : ℕ
-test1 : ℕ
+$ startlang run definition.snbx
+test0 : i32
+test1 : i32
   document of a test
-test2 : ℕ
+test2 : i32
   document of a test with many lines:
   lines 1
   lines 2
-test3 : ℕ
+test3 : i32
 
 ```
 
 ```
-$ startlang run type.st
-N0 := Nat
+$ startlang run type.snbx
+N0 := u16
 N1 := N0
   document of a N
-N2 := Nat
+N2 := u16
   document of a N with many lines:
   lines 1
   lines 2
 N3 := N1
-Nat := ℕ
-  Natural numbers type
-ℕ (builtin)
-  Natural numbers type
 
 ```
 
-
 ```
-$ startlang run error.st
-? 45
-[301] Error: Variable not found.
-   ╭─[ error.st:1:3 ]
+$ startlang run builtin.snbx
+? 2
+[PAR-002] Error: Parsing error
+   ╭─[ builtin.snbx:2:7 ]
    │
- 1 │ ? Not_exists.
-   │   ─────┬────  
-   │        ╰────── Variable Not_exists not found.
+ 2 │ #help u16
+   │       ─┬─  
+   │        ╰─── unexpected token.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression_variable
+   │       Found:    KEYWORD "u16"
+   │       Recovery: the command is skipped up to the next command
+───╯
+
+```
+
+```
+$ startlang run error.snbx
+? 2
+[RES-002] Error: Name not found.
+   ╭─[ error.snbx:1:7 ]
+   │
+ 1 │ #help Not_exists
+   │       ─────┬────  
+   │            ╰────── Name Not_exists not found.
    │ 
    │ Help: define Not_exists before this use, or check its spelling
    │ 
-   │ Note: (the command is left out)
+   │ Note: 
+   │       Recovery: the command is left out
 ───╯
 
 ```

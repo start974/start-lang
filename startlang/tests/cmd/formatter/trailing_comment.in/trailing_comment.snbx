@@ -1,0 +1,5 @@
+def a := 1 (** doc of b *)
+def b := 2 (* note *) (* two *)
+(** doc of c *)
+def c := 3
+#eval (* x *) a (* end *)

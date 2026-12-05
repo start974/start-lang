@@ -1,0 +1,33 @@
+# Typing of literal
+
+```
+$ startlang run number.snbx
+bool
+bool
+bool
+bool
+
+```
+
+```
+$ startlang run bool.snbx
+i32
+u16
+u16
+
+```
+
+```
+$ startlang run char.snbx
+char
+
+```
+
+```
+$ startlang run suffix.snbx
+u8
+u32
+u64
+u128
+
+```

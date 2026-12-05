@@ -1,0 +1,13 @@
+#check true
+#check false
+
+def a := true
+def b : bool := a
+
+#check a
+
+type B1 := bool
+
+def c : B1 := b
+#check c
+

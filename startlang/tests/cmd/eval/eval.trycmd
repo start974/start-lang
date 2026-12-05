@@ -1,14 +1,14 @@
-# Constant
+# Literal
 
 ```
-$ startlang run bool.st
+$ startlang run bool.snbx
 true
 false
 
 ```
 
 ```
-$ startlang run char.st
+$ startlang run char.snbx
 'a'
 'τ'
 '//'
@@ -25,7 +25,7 @@ $ startlang run char.st
 ```
 
 ```
-$ startlang run number.st
+$ startlang run number.snbx
 42
 42
 42
@@ -33,12 +33,94 @@ $ startlang run number.st
 42
 42
 42
+
+```
+
+```
+$ startlang run signed.snbx
+5
+127
+1_000
+2_147_483_647
+9_223_372_036_854_775_807
+170_141_183_460_469_231_731_687_303_715_884_105_727
+1
+42
+
+```
+
+```
+$ startlang run float.snbx
+1.5
+1.0
+1_000.25
+0.5
+1_500.0
+0.0025
+1.5e30
+1.1
+1.1
+3.25
+
+```
+
+```
+$ startlang run float_out_of_range.snbx
+? 3
+[INF-003] Error: Decimal number out of range.
+   ╭─[ float_out_of_range.snbx:1:7 ]
+   │
+ 1 │ #eval 1.5e39
+   │       ───┬──  
+   │          ╰──── The number 1.5e39 is beyond the largest value of f32.
+   │ 
+   │ Help: write a number from -3.4028235e38 to 3.4028235e38, or the type f64
+   │ 
+   │ Note: 
+   │       Expected: a number from -3.4028235e38 to 3.4028235e38
+   │       Found:    1.5e39
+   │       Recovery: the number has no type
+───╯
+
+```
+
+```
+$ startlang run signed_out_of_range.snbx
+? 1
+[LOW-002] Error: Number out of range.
+   ╭─[ signed_out_of_range.snbx:1:7 ]
+   │
+ 1 │ #eval 128i8
+   │       ──┬──  
+   │         ╰──── The number 128 does not fit i8, the type of its suffix.
+   │ 
+   │ Help: write a number from -128 to 127, or the suffix of a larger type
+   │ 
+   │ Note: 
+   │       Expected: a number from -128 to 127
+   │       Found:    128
+   │       Recovery: the number is kept
+───╯
+[LOW-002] Error: Number out of range.
+   ╭─[ signed_out_of_range.snbx:2:7 ]
+   │
+ 2 │ #eval 32768i16
+   │       ────┬───  
+   │           ╰───── The number 32768 does not fit i16, the type of its suffix.
+   │ 
+   │ Help: write a number from -32768 to 32767, or the suffix of a larger type
+   │ 
+   │ Note: 
+   │       Expected: a number from -32768 to 32767
+   │       Found:    32768
+   │       Recovery: the number is kept
+───╯
 
 ```
 
 ## Variable
 ```
-$ startlang run variable.st
+$ startlang run variable.snbx
 4
 4
 

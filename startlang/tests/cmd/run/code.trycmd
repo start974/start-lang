@@ -1,0 +1,146 @@
+# The errors of a file of code (`.scod`)
+
+A name is defined once in the file and used anywhere in it; the exit code is the one of the error, modulo 256.
+
+## A use before its definition
+
+```
+$ startlang run forward.scod
+? 0
+
+```
+
+## A name defined twice
+
+```
+$ startlang run twice.scod
+? 4
+[RES-004] Error: Name defined twice.
+   ╭─[ twice.scod:2:5 ]
+   │
+ 2 │ def a := 2
+   │     ┬  
+   │     ╰── a is already defined in this file.
+   │ 
+   │ Help: rename one of the two definitions
+   │ 
+   │ Note: 
+   │       Recovery: the definition is left out, its uses are not checked
+───╯
+
+```
+
+## A cycle of definitions
+
+```
+$ startlang run cycle.scod
+? 5
+[RES-005] Error: Cycle of definitions.
+   ╭─[ cycle.scod:1:5 ]
+   │
+ 1 │ def a := b
+   │     ┬  
+   │     ╰── a → b → a: each one uses the next.
+   │ 
+   │ Help: a definition cannot use itself, even through others
+───╯
+
+```
+
+## A type used as an expression
+
+```
+$ startlang run kind.scod
+? 3
+[RES-003] Error: Wrong kind of name.
+   ╭─[ kind.scod:2:10 ]
+   │
+ 2 │ def a := T
+   │          ┬  
+   │          ╰── T is a type, used as an expression.
+   │ 
+   │ Help: write an expression here
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## A name not found
+
+```
+$ startlang run unknown.scod
+? 2
+[RES-002] Error: Name not found.
+   ╭─[ unknown.scod:1:10 ]
+   │
+ 1 │ def a := x
+   │          ┬  
+   │          ╰── Variable x not found.
+   │ 
+   │ Help: define x before this use, or check its spelling
+   │ 
+   │ Note: 
+   │       Recovery: the name is replaced by an error, not checked further
+───╯
+
+```
+
+## A type error
+
+```
+$ startlang run typing.scod
+? 2
+[TYP-002] Error: Type mismatch.
+   ╭─[ typing.scod:1:17 ]
+   │
+ 1 │ def a : bool := 1
+   │                 ┬  
+   │                 ╰── Found type i32.
+   │ 
+   │ Help: change this expression so that its type is bool, not i32
+   │ 
+   │ Note: 
+   │       Expected: bool
+   │       Found:    i32
+   │       Recovery: the command is left out
+───╯
+
+```
+
+## A parsing error: the kind does not change the parsing
+
+```
+$ startlang run parsing.scod
+? 1
+[LEX-002] Error: Unexpected character
+   ╭─[ parsing.scod:1:10 ]
+   │
+ 1 │ def a := .
+   │          ┬  
+   │          ╰── unexpected character.
+   │ 
+   │ Help: remove or replace this character
+   │ 
+   │ Note: 
+   │       Expected: TOKEN
+   │       Found:    "."
+   │       Recovery: the character is skipped
+───╯
+[PAR-002] Error: Parsing error
+   ╭─[ parsing.scod:1:12 ]
+   │
+ 1 │ def a := .
+   │            │ 
+   │            ╰─ unexpected end of input.
+   │ 
+   │ Help: write one of the expected tokens here, or start the next command
+   │ 
+   │ Note: 
+   │       Expected: expression
+   │       Found:    EOI
+   │       Recovery: the command is left out
+───╯
+
+```

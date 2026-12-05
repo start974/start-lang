@@ -1,58 +1,56 @@
 # Format print
 
 ```
-$ startlang format --print bad_comment.st
+$ startlang format --print bad_comment.snbx
 (* Comment before *)
 (* other comment *)
 
 (* comment with lines *)
 (** doc *)
-Definition (* comment1 *)
-  a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *)
+def (* comment1 *)
+  a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *)
   := (* comment 5 *) 3
 (* comment 6 *)
-.
-Eval (* Eval var a *) a (* Eval last comment *).
-Def b : Nat := (* many comment
+#eval (* #eval var a *) a
+(* #eval last comment *)
+def b : u16 := (* many comment
   bla bla bla
   bla bla bla blaaa
   end of many comment *)
   
-  a.
-(** doc type *)
-Type (* comment 1 *)
-  N1 (* comment 2 *)
-  := (* comment 3 *) Nat
-(* comment 4 *)
-.
+  a
 
-TypeOf (* type of a *)
-  a.
+(** doc type *)
+type (* comment 1 *) N1 (* comment 2 *) := (* comment 3 *) u16
+(* comment 4 *)
+
+(* a long comment that goes well past the width of eighty columns, written on a single line, to be kept as it is *)
+#check (* type of a *) a
 
 ```
 
 # Format diff
 
 ```
-$ startlang format --diff bad_comment.st
+$ startlang format --diff bad_comment.snbx
 ? 1
    1    1 | (* Comment before *)
    2    2 | (* other comment *)
    3    3 | 
    4    4 | (* comment with lines *)
    5    5 | (** doc *)
-   6      - Definition (* comment1 *) a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *).
-   7      - Eval (* Eval var a *) a (* Eval last comment*).
-   8      - Def b : Nat :=
+   6      - def (* comment1 *) a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *) := (* comment 5 *) 3 (* comment 6 *)
+   7      - #eval (* #eval var a *) a (* #eval last comment*)
+   8      - def b : u16 :=
    9      -   (* many comment
   10      - 
-        6 + Definition (* comment1 *)
-        7 +   a (* comment2 *) : (* comment 3 *) ℕ (* comment 4 *)
+        6 + def (* comment1 *)
+        7 +   a (* comment2 *) : (* comment 3 *) u16 (* comment 4 *)
         8 +   := (* comment 5 *) 3
         9 + (* comment 6 *)
-       10 + .
-       11 + Eval (* Eval var a *) a (* Eval last comment *).
-       12 + Def b : Nat := (* many comment
+       10 + #eval (* #eval var a *) a
+       11 + (* #eval last comment *)
+       12 + def b : u16 := (* many comment
   11   13 |   bla bla bla
   12   14 |   bla bla bla blaaa
   13      - 
@@ -62,23 +60,19 @@ $ startlang format --diff bad_comment.st
   17      - 
   18      - 
        16 +   
-  19   17 |   a.
-  20      - 
-  21   18 | (** doc type *)
-  22      - Type (* comment 1 *) N1 (* comment 2 *) :=
-       19 + Type (* comment 1 *)
-       20 +   N1 (* comment 2 *)
-       21 +   := (* comment 3 *) Nat
-       22 + (* comment 4 *)
-       23 + .
-  23   24 | 
+  19   17 |   a
+  20   18 | 
+  21   19 | (** doc type *)
+  22      - type (* comment 1 *) N1 (* comment 2 *) :=
+  23      - 
   24      - 
-  25      - (* comment 3 *) Nat (* comment 4*).
+  25      - (* comment 3 *) u16 (* comment 4*)
   26      - 
-  27      - 
-  28      - TypeOf (* type of a *) a.
-  29      - 
-       25 + TypeOf (* type of a *)
-       26 +   a.
+       20 + type (* comment 1 *) N1 (* comment 2 *) := (* comment 3 *) u16
+       21 + (* comment 4 *)
+  27   22 | 
+  28   23 | (* a long comment that goes well past the width of eighty columns, written on a single line, to be kept as it is *)
+  29   24 | #check (* type of a *) a
+  30      - 
 
 ```

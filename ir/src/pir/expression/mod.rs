@@ -1,13 +1,21 @@
+//! The expressions of `pir`: a variable, a literal, a parenthesis, and its `:` type.
+
 use crate::location::{Span, Spanned};
-use crate::pir::{Constant, Type, Variable, operator};
+use crate::pir::{ExpressionName, Literal, Type};
+use crate::printer::{Annotation, DocBuilder, Pretty};
 use crate::token::Token;
 use parenthesis::Paren;
-use pp::pretty::*;
+use pretty::RcDoc;
 
-pub mod constant;
-pub mod definition;
+pub mod literal;
 pub mod parenthesis;
 pub mod pattern;
+
+// ============================================================================
+// Colon
+// ============================================================================
+#[derive(Debug, Clone)]
+pub struct Colon;
 
 // ============================================================================
 // Expression
@@ -18,10 +26,10 @@ pub mod pattern;
 #[derive(Debug, Clone)]
 pub enum Expression {
     /// variable
-    Variable(Variable),
+    Variable(Token<ExpressionName>),
 
-    /// constant
-    Constant(Constant),
+    /// literal, with its token
+    Literal(Token<Literal>),
 
     /// parenthesized expression
     Paren(Paren<Box<Expression>>),
@@ -29,43 +37,61 @@ pub enum Expression {
     /// expression restricted to a type: `e : ty`
     Typed {
         expr: Box<Expression>,
-        colon: Token<operator::Colon>,
+        colon: Token<Colon>,
         ty: Type,
     },
-}
-
-impl PrettyPrecedence for Expression {
-    fn precedence(&self) -> u8 {
-        match self {
-            Expression::Variable(_) | Expression::Constant(_) => 0,
-            Expression::Paren(paren) => paren.precedence(),
-            Expression::Typed { .. } => 1,
-        }
-    }
-
-    fn pretty_precedence(&self, prec: u8, theme: &Theme) -> Doc<'_> {
-        match self {
-            Expression::Variable(var) => var.pretty_with(theme, theme.expr_var(&var.value)),
-            Expression::Constant(constant) => constant.pretty(theme),
-            Expression::Paren(paren) => paren.pretty_precedence(prec, theme),
-            Expression::Typed { expr, colon, ty } => Doc::nil()
-                .append(expr.pretty_precedence(0, theme))
-                .append(Doc::space())
-                .append(colon.pretty(theme))
-                .append(Doc::space())
-                .append(ty.pretty(theme))
-                .group(),
-        }
-    }
 }
 
 impl Spanned for Expression {
     fn span(&self) -> Span {
         match self {
             Expression::Variable(var) => var.span(),
-            Expression::Constant(constant) => constant.span(),
+            Expression::Literal(literal) => literal.span(),
             Expression::Paren(paren) => paren.span(),
-            Expression::Typed { expr, ty, .. } => expr.span().union(ty.span()),
+            Expression::Typed { expr, ty, .. } => expr.span() + ty.span(),
+        }
+    }
+}
+
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder> Pretty<Builder> for Colon
+where
+    Builder: DocBuilder,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
+        RcDoc::text(":").annotate(Annotation::Symbol)
+    }
+}
+
+impl<Builder> Pretty<Builder> for Expression
+where
+    Builder: DocBuilder,
+{
+    fn pretty(&self, b: &Builder) -> RcDoc<'_, Annotation> {
+        match self {
+            Expression::Variable(var) => var.pretty(b),
+            Expression::Literal(literal) => literal.pretty(b),
+            Expression::Paren(paren) => paren
+                .l_paren
+                .pretty(b)
+                .append(paren.inner.pretty(b))
+                // a comment before `)` is apart from what precedes it
+                .append(if paren.r_paren.has_comment() {
+                    Builder::space()
+                } else {
+                    Builder::nil()
+                })
+                .append(paren.r_paren.pretty(b)),
+            Expression::Typed { expr, colon, ty } => expr
+                .pretty(b)
+                .append(Builder::space())
+                .append(colon.pretty(b))
+                .append(Builder::space())
+                .append(ty.pretty(b))
+                .group(),
         }
     }
 }

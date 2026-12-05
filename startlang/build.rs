@@ -1,7 +1,15 @@
+//! Generates a test per case of `tests/cmd` (`trycmd`), in `OUT_DIR`, for
+//! `tests/cli_tests.rs`.
+
 use glob::glob;
 use std::fmt::Write as _;
 use std::{collections::HashMap, env, fs, path::Path};
 
+// ============================================================================
+// Generated tests
+// ============================================================================
+
+/// the tests of the cases of `tests/cmd`, in the file `generated_cli_tests.rs`
 fn build_cli_tests() {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let dest_path = format!("{out_dir}/generated_cli_tests.rs");
@@ -10,7 +18,6 @@ fn build_cli_tests() {
 
     let patterns = ["tests/cmd/**/*.trycmd", "tests/cmd/**/*.toml"];
 
-    // Collecte des fichiers
     let files = patterns
         .iter()
         .flat_map(|pattern| glob(pattern).expect("valid glob pattern"))
@@ -25,7 +32,7 @@ fn build_cli_tests() {
             .to_string_lossy()
             .replace('-', "_");
 
-        // Nom unique du test
+        // `.` and `-` cannot be in a Rust name
         let test_name = path
             .file_stem()
             .expect("a test file has a name")
@@ -34,14 +41,12 @@ fn build_cli_tests() {
 
         let path_str = path.to_string_lossy().into_owned();
 
-        // Ajoute le test dans le bon module
         modules
             .entry(module_name)
             .or_default()
             .push((test_name, path_str));
     }
 
-    // Génération du code Rust
     let mut output = String::new();
     output.push_str("// AUTO-GENERATED FILE - DO NOT EDIT\n");
 
@@ -66,6 +71,10 @@ fn build_cli_tests() {
 
     fs::write(dest_path, output).expect("cannot write the generated tests");
 }
+
+// ============================================================================
+// Main
+// ============================================================================
 
 fn main() {
     build_cli_tests();

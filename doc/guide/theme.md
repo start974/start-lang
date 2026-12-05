@@ -1,136 +1,59 @@
-# Theme file
+# Theme
 
 [← Home](../Home.md)
 
-> **Outdated in v0.1.0**: the `--theme` flag and `assets/theme.yml` no longer
-> exist; the default theme is built into the `pp` crate. See
-> [known issues](../changelog/v0.1.0.md#known-issues).
+> Describes v0.2.0-beta.3.
 
-When **debug flags** or the **TUI** display program a theme is used.
-By default is use the theme `assets/theme.yml`.
-To change this theme use flag `--theme <theme.yml>`
+The outputs of `--debug`, the errors and the TUI are colored with a theme
+built into `startlang` (`startlang/src/printer/theme`): the default theme, a
+dark one in the style of Monokai (colors in 24 bits). It is the only one:
+there is no flag nor file to change it yet.
 
-## Default
-```
-width : 80
+## Code
 
-keyword:
-  fg: "magenta"
+The same colors for `pir`, `sir`, `kir`, `tir` and `lir` (`--debug parsing`,
+`lowering`, `resolution`, `inference`, `type-checking`, `codegen`):
 
-operator:
-  fg: "red"
+| Piece | Color | Style |
+|-------|-------|-------|
+| keyword (`def`, `type`, `main`, `#eval`) | `#f92672` pink | |
+| symbol (`:=`, `:`) | `#f92672` pink | |
+| name in a definition | `#a6e22e` green | |
+| name in an expression | `#f8f8f2` white | |
+| name in a type | `#66d9ef` cyan | italic |
+| built-in type (`u8`, `bool`, …) | `#66d9ef` cyan | |
+| integer, `true`, `false` | `#ae81ff` purple | |
+| number with a point | `#d4b8ff` light purple | |
+| character | `#e6db74` yellow | |
+| documentation `(** … *)` | `#fd971f` orange | italic |
+| comment `(* … *)` | `#75715e` gray | italic |
+| error node of `kir` | `#f92672` pink | bold |
 
-def_var:
-  fg: "blue"
-  styles:
-    - "bold"
+## Tokens
 
-expr_var:
-  fg: "blue"
+`--debug lexing`: the same colors for what the tokens share with the code,
+and two of their own (the kind of the token, its identifier):
 
-ty_var:
-  fg: "yellow"
-  styles:
-    - "italic"
+| Piece | Color | Style |
+|-------|-------|-------|
+| kind of the token | `#66d9ef` cyan | |
+| identifier | `#a6e22e` green | |
+| number | `#ae81ff` purple | |
+| character | `#e6db74` yellow | |
+| symbol | `#f92672` pink | |
+| comment | `#75715e` gray | italic |
+| documentation | `#fd971f` orange | italic |
 
-number:
-  fg: "green"
-```
+## Errors
 
-## Width
-You can set with with key `width` and width need to be **positive**
+| Piece | Color | Style |
+|-------|-------|-------|
+| header | red | important part bold |
+| text | default | important part red, bold |
+| note | yellow | important part bold |
+| frame, label under the code | red | |
 
-## Colors
-You can set color (`color`) using default color string:
-```
-color :=
-  | "black"
-  | "red"
-  | "green"
-  | "yellow"
-  | "blue"
-  | "magenta"
-  | "purple"
-  | "cyan"
-  | "white"
-  | "bright black"
-  | "bright red"
-  | "bright green"
-  | "bright yellow"
-  | "bright blue"
-  | "bright magenta"
-  | "bright cyan"
-  | "bright white"
-  | color_rgb
-```
+## Width and numbers
 
-Or using a rgb color (`color_rgb`) with a list of **3 numbers between 0 and 255**.
-
-## Styles
-Style information (`style`) is in list of string:
-```
-style :=
-  | "clear"
-  | "bold"
-  | "dimmed"
-  | "italic"
-  | "underline"
-  | "blink"
-  | "hidden"
-  | "strikethrough"
-```
-
-## Style Information
-Style information (`style_info`) is a combination of `color` and `style`.
-
-```
-style_info :=
-    | "fg" : color
-    | "bg" : color
-    | "styles" : [ style* ]
-```
-
-## Theme
-Theme can set somme expression or keyword of language:
-- **keyword** keyword of languae
-    - `def`
-    - `type`
-- **operator** operator of language
-    - `:=`
-    - `:`
-- **def_var** variable in definition
-- **expr_var** variable in expression
-- **ty_var** variable in type
-- **number** numbers in expression
-
-## Example
-This is an example of correct file
-```
-width : 80
-
-keyword:
-  fg: "magenta"
-
-operator:
-  fg: [255, 0, 0]
-
-def_var:
-  fg: "blue"
-  styles:
-    - "bold"
-    - "underline"
-
-expr_var:
-  fg:
-    - 0
-    - 0
-    - 255
-
-ty_var:
-  fg: "yellow"
-  styles:
-    - "italic"
-
-number:
-  fg: "green"
-```
+The printer breaks a line at 80 columns, groups the digits of a number by 3
+(`1_000_000`) and writes an exponent past 16 digits (`1.0e16`, `9.0e-5`).

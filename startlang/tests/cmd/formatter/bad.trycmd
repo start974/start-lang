@@ -1,30 +1,30 @@
 # Format print
 ```
-$ startlang format --print bad.st
-Definition a := 3.
+$ startlang format --print bad.snbx
+def a := 3
 
-Ty N1 := Nat.
-Definition b : N1 := 42.
+type N1 := u16
+def b : N1 := 42
 
-Eval a.
+#eval a
 
 ```
 # Format diff
 
 ```
-$ startlang format --diff bad.st
+$ startlang format --diff bad.snbx
 ? 1
-   1      - Definition a :=
-   2      -   3.
-        1 + Definition a := 3.
+   1      - def a :=
+   2      -   3
+        1 + def a := 3
    3    2 | 
-   4      - Ty N1:= Nat.
-   5      - Definition b:N1 :=
-   6      -   42.
-        3 + Ty N1 := Nat.
-        4 + Definition b : N1 := 42.
+   4      - type N1:= u16
+   5      - def b:N1 :=
+   6      -   42
+        3 + type N1 := u16
+        4 + def b : N1 := 42
    7    5 | 
-   8    6 | Eval a.
+   8    6 | #eval a
    9      - 
   10      - 
 

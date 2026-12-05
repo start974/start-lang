@@ -2,113 +2,190 @@
 //! every pass after the previous ones, and gives the parts of its frame: its
 //! commands, each with its summary, or its errors.
 
+use super::Error;
 use super::output::{Output, Part, styled};
 use crate::printer::Printer;
-use errors::Errors;
-use ir::location::{SourceId, Spanned};
-use ir::tir;
-use pass::stdlib::{Compiled, Stdlib};
-use pass::vm::Value;
-use pp::StreamColored;
-use pp::pretty::*;
+use diagnostic::ResultErrors as _;
+use ir::location::FileKind;
+use ir::location::{SourceId, Spanned as _};
+use ir::printer::DocBuilder;
+use ir::printer::Printer as _;
+use ir::printer::{Annotation, Doc, Pretty as _};
+use ir::tir::{Named as _, Typed as _};
+use ir::value::{ExprHelp, TypeHelp, Values};
+use ir::{pir, tir};
+use pass::codegen::Generating as _;
+use pass::execution::{Executing as _, Vm};
+use pass::inference::{Env, Infer as _};
+use pass::lexing::Lexing as _;
+use pass::lowering::Lowering as _;
+use pass::parsing::Parsing as _;
+use pass::resolution::{self, Resolving as _};
+use pass::type_checking::{self, TypeChecking as _};
 use ratatui::text::Text;
 
 // ============================================================================
 // Session
 // ============================================================================
 
-/// the inputs run so far, and what they defined
-pub struct Session {
-    /// definitions of the stdlib and of the previous inputs
-    state: Stdlib,
-    /// inputs run so far: the next one is `input n+1`
-    inputs: usize,
-    /// colors of the commands, summaries and errors (none when the output is
-    /// not a terminal)
-    theme: Theme,
+/// the passes that keep what the previous inputs defined; a clone is a
+/// snapshot, to go back to after an input with errors
+#[derive(Clone, Default)]
+struct Passes {
+    /// the modules of the previous inputs
+    resolver: resolution::Env,
+    /// the types of the previous inputs, kept after the inference
+    inference: Env<'static>,
+    /// the types of the previous inputs, kept after the type checking
+    type_checking: type_checking::Env<'static>,
+    vm: Vm,
 }
 
-impl Default for Session {
-    fn default() -> Self {
-        Self {
-            state: Stdlib::load(),
-            inputs: 0,
-            theme: Theme::colored(),
-        }
+/// what an input gives: its commands as written, and typed with their values
+struct Compiled {
+    pir: pir::File,
+    tir: tir::Module,
+    /// the value of each `Eval`, by its id
+    values: Values,
+}
+
+impl Passes {
+    /// every pass on `text`, after the previous inputs, and its commands as
+    /// written (to format them); the next pass only runs if there is no error
+    fn compile(&mut self, source: SourceId, text: &str) -> Result<Compiled, Vec<Error>> {
+        // lexing
+        let tokens = text.lex(source, FileKind::Sandbox).map_errors(Error::from);
+        // parsing
+        let pir = Result::from(tokens.and_then(|tokens| tokens.parse()))?;
+        // lowering
+        let sir = Result::from(pir.lower().map_errors(Error::from));
+        // resolution
+        let kir = sir.then(|sir| Result::from(sir.resolve(&self.resolver)));
+        // inference
+        let kir = kir
+            .and_then(|kir| Result::from(kir.infer(&self.inference).map_errors(Error::from)))
+            .inspect(|kir| self.inference.keep(kir))
+            .inspect(|kir| self.resolver.keep(kir.clone()));
+        // type checking, kept to format the commands
+        let tir = kir
+            .then(|kir| kir.type_check(&self.type_checking))
+            .inspect(|tir| self.type_checking.keep(tir))?;
+        // codegen
+        let lir = tir.generate();
+        // execution
+        let values = lir.execute(&mut self.vm);
+        Ok(Compiled { pir, tir, values })
     }
+}
+
+/// the inputs run so far, and what they defined
+#[derive(Default)]
+pub struct Session {
+    /// definitions of the previous inputs
+    passes: Passes,
+    /// inputs run so far: the next one is `input n+1`
+    inputs: usize,
+    /// printer of the commands, their summaries and the errors of the inputs
+    printer: Printer,
 }
 
 impl Session {
     /// run `input` after the previous inputs, as a source of its own: each
     /// command formatted, with its summary under it; or the input as typed,
     /// with its errors (then nothing of it is kept)
-    pub(super) fn run(&mut self, input: &str) -> Output {
+    pub fn run(&mut self, input: &str) -> Output {
         self.inputs += 1;
-        let source = SourceId::Url(format!("input {}", self.inputs));
-        let parts = match self.state.run(source.clone(), input, 0) {
+        let source = SourceId::Tui(self.inputs);
+        let before = self.passes.clone();
+        let parts = match self.passes.compile(source.clone(), input) {
             Ok(compiled) => self.commands(compiled),
-            Err(errors) => self.failure(&source, input, errors),
+            Err(errors) => {
+                self.passes = before;
+                self.failure(&source, input, errors)
+            }
         };
         Output { source, parts }
     }
 
-    /// each command formatted (the line numbers going on from one to the
+    /// each command of `pir` formatted (the line numbers going on from one to the
     /// next), then the summary of its typed command, if it has one: the
-    /// typed commands come in order with the same span, without the type
-    /// definitions
+    /// input has no error, so the typed commands come in order, one per
+    /// command
     fn commands(&self, compiled: Compiled) -> Vec<Part> {
         let Compiled { pir, tir, values } = compiled;
-        let mut values = values.iter().cloned();
-        let mut typed = tir.commands.iter().peekable();
-        pir.into_inner()
+        let pir::File::Sandbox(sandbox) = pir else {
+            unreachable!("an input of the TUI is a sandbox")
+        };
+        let mut typed = tir.commands().iter();
+        sandbox
             .commands
             .into_iter()
             .scan(0, |first, command| {
                 let code = Part::Code {
                     first: *first,
-                    text: styled(&command.make_string(&self.theme)),
+                    text: styled(&self.printer.string_of(&command)),
                 };
                 *first += code.height() as usize;
                 let summary = typed
-                    .next_if(|typed| typed.span == command.span())
-                    .map(|typed| self.summary(typed, &mut values));
+                    .next()
+                    .and_then(|typed| self.summary(&tir, typed, &values));
                 Some(std::iter::once(code).chain(summary))
             })
             .flatten()
             .collect()
     }
 
-    /// the summary of a typed command: `a : N`, `3 : N` (an `Eval` takes the
-    /// next value of `values`), `N`, or the help
-    fn summary(&self, command: &tir::Command, values: &mut impl Iterator<Item = Value>) -> Part {
-        let theme = &self.theme;
-        let text = match &command.kind {
-            tir::CommandKind::ExpressionDefinition(def) => {
-                let tir::Pattern::Variable(var) = &def.pattern;
-                render(
-                    typed(theme.def_var(&var.value.name), &def.body.ty, theme),
-                    theme,
-                )
+    /// the summary of a command of `tir`: `a : i32`, `3 : i32` (the value
+    /// of an `Eval` in `values`), `u8`, or the help (of a
+    /// definition of any input); none for a type definition
+    fn summary(&self, tir: &tir::Module, command: &tir::Command, values: &Values) -> Option<Part> {
+        let resolver = &self.passes.resolver;
+        let look = &self.printer;
+        let kept = "a definition of a kept input";
+        let text = match command {
+            tir::Command::DefineType(_) => return None,
+            tir::Command::DefineExpr(id) => {
+                let def = &tir[*id];
+                let name = Doc::text(def.name()).annotate(Annotation::DefinitionVariable);
+                self.render(typed(look, name, &def.ty()))
             }
-            tir::CommandKind::Eval(expr) => {
-                let value = values.next().expect("the vm computes a value per Eval");
-                render(typed(value.pretty(theme), &expr.ty, theme), theme)
+            tir::Command::Eval(id) => {
+                let value = values.get(*id).pretty(look);
+                self.render(typed(look, value, &tir[*id].ty()))
             }
-            tir::CommandKind::TypeOf(expr) => expr.ty.make_string(theme),
-            tir::CommandKind::Help(help) => help.make_string(theme),
+            tir::Command::TypeOf(id) => self.printer.string_of(&tir[*id].ty()),
+            tir::Command::HelpExpr(var) => {
+                let def = resolver.def_expr(var.value).expect(kept);
+                let help = ExprHelp::from_kir(def, resolver);
+                self.printer.string_of(&help)
+            }
+            tir::Command::HelpType(var) => {
+                let def = resolver.def_type(var.value).expect(kept);
+                let help = TypeHelp::from_kir(def, resolver);
+                self.printer.string_of(&help)
+            }
         };
-        Part::Summary(styled(&text))
+        Some(Part::Summary(styled(&text)))
+    }
+
+    /// the text of `doc`, in the look of the printer
+    fn render(&self, doc: Doc<'_>) -> String {
+        let mut text = String::new();
+        self.printer
+            .render(&doc, &mut text)
+            .expect("writing to a String cannot fail");
+        text
     }
 
     /// the input as typed (it may not parse), then its errors in source
     /// order, with their place in it
-    fn failure(&self, source: &SourceId, input: &str, errors: Errors) -> Vec<Part> {
-        let mut printer = Printer::new(source.clone()).with_theme(self.theme.clone());
-        printer.set_content(input);
+    fn failure(&mut self, source: &SourceId, input: &str, mut errors: Vec<Error>) -> Vec<Part> {
+        diagnostic::printer::ErrorPrinter::add_source(&mut self.printer, source.clone(), input);
+        // in source order (stable: same place keeps the pass order)
+        errors.sort_by_key(|err| err.span());
         let report: String = errors
-            .sorted()
-            .into_iter()
-            .map(|err| printer.render_error(&err))
+            .iter()
+            .map(|err| self.printer.render_error(err, source))
             .collect();
         vec![
             Part::Code {
@@ -121,144 +198,12 @@ impl Session {
 }
 
 /// `doc : ty`
-fn typed<'a>(doc: Doc<'a>, ty: &'a tir::Type, theme: &Theme) -> Doc<'a> {
+fn typed<'a, B>(b: &B, doc: Doc<'a>, ty: &'a tir::Type) -> Doc<'a>
+where
+    B: DocBuilder,
+{
     doc.append(Doc::space())
-        .append(theme.operator(&":"))
+        .append(Doc::text(":").annotate(Annotation::Symbol))
         .append(Doc::space())
-        .append(ty.pretty(theme))
-}
-
-/// the text of `doc`, in the colors of `theme`
-fn render(doc: Doc<'_>, theme: &Theme) -> String {
-    let mut text = String::new();
-    doc.render_raw(theme.width, &mut StreamColored::new(&mut text))
-        .expect("writing to a String cannot fail");
-    text
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn session() -> Session {
-        Session::default()
-    }
-
-    /// a part as plain text: `Code` / `Summary` / `Error`, and its text
-    fn plain(part: &Part) -> (&'static str, String) {
-        let text = |text: &Text| {
-            text.lines
-                .iter()
-                .map(|line| {
-                    line.spans
-                        .iter()
-                        .map(|span| span.content.as_ref())
-                        .collect::<String>()
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
-        };
-        match part {
-            Part::Code { text: code, .. } => ("Code", text(code)),
-            Part::Summary(summary) => ("Summary", text(summary)),
-            Part::Error(error) => ("Error", text(error)),
-        }
-    }
-
-    /// the parts of `input`, run in `session`, as plain text
-    fn parts(session: &mut Session, input: &str) -> Vec<(&'static str, String)> {
-        session.run(input).parts.iter().map(plain).collect()
-    }
-
-    fn part(kind: &'static str, text: &str) -> (&'static str, String) {
-        (kind, text.to_string())
-    }
-
-    #[test]
-    fn each_command_formatted_with_its_summary() {
-        let mut session = session();
-        assert_eq!(
-            parts(
-                &mut session,
-                "Type   N:=Nat.\nDef a : N := 3.\n$ a. TypeOf a."
-            ),
-            [
-                // a type definition has no summary
-                part("Code", "Type N := Nat."),
-                part("Code", "Def a : N := 3."),
-                part("Summary", "a : N"),
-                // the command as written (`$`, not `Eval`)
-                part("Code", "$ a."),
-                part("Summary", "3 : N"),
-                part("Code", "TypeOf a."),
-                part("Summary", "N"),
-            ]
-        );
-        assert_eq!(
-            parts(&mut session, "(** the answer *)\nDef b := 42.\nHelp b."),
-            [
-                part("Code", "(** the answer *)\nDef b := 42."),
-                part("Summary", "b : ℕ"),
-                part("Code", "Help b."),
-                part("Summary", "b : ℕ\n  the answer"),
-            ]
-        );
-    }
-
-    #[test]
-    fn line_numbers_going_on() {
-        let mut session = session();
-        let output = session.run("Def a := 1.\nEval a.");
-        let firsts: Vec<_> = output
-            .parts
-            .iter()
-            .filter_map(|part| match part {
-                Part::Code { first, .. } => Some(*first),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(firsts, [0, 1]);
-    }
-
-    #[test]
-    fn each_input_its_own_source() {
-        let mut session = session();
-        assert_eq!(
-            session.run("Def a := 1.").source,
-            SourceId::Url("input 1".to_string())
-        );
-        // a definition of an input is used by the next ones
-        let second = session.run("Eval a.");
-        assert_eq!(second.source, SourceId::Url("input 2".to_string()));
-        assert!(matches!(second.parts.as_slice(), [_, Part::Summary(_)]));
-    }
-
-    #[test]
-    fn errors_with_their_place_in_the_input() {
-        let mut session = session();
-        session.run("Eval 1.");
-        let parts = parts(&mut session, "Def a := 3.   Eval not_exits.");
-        // the input as typed, then its errors
-        assert_eq!(parts[0], part("Code", "Def a := 3.   Eval not_exits."));
-        let (kind, report) = &parts[1];
-        assert_eq!(*kind, "Error");
-        assert!(
-            report.contains("[301] Error: Variable not found."),
-            "{report}"
-        );
-        // in the second input, its first line
-        assert!(report.contains("input 2:1:20"), "{report}");
-        assert_eq!(parts.len(), 2);
-    }
-
-    #[test]
-    fn input_with_an_error_is_forgotten() {
-        let mut session = session();
-        session.run("Def a := 3. Eval not_exits.");
-        let parts = parts(&mut session, "Eval a.");
-        assert!(
-            parts[1].1.contains("Expression variable a not found."),
-            "{parts:?}"
-        );
-    }
+        .append(ty.pretty(b))
 }

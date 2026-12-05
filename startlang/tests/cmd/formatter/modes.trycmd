@@ -1,0 +1,23 @@
+# One mode at a time
+
+```
+$ startlang format --print --diff empty.snbx
+? 2
+error: the argument '--print' cannot be used with '--diff'
+
+Usage: startlang format --print <PATH>
+
+For more information, try '--help'.
+
+```
+
+```
+$ startlang format --print --overwrite empty.snbx
+? 2
+error: the argument '--print' cannot be used with '--overwrite'
+
+Usage: startlang format --print <PATH>
+
+For more information, try '--help'.
+
+```

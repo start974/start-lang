@@ -1,47 +1,52 @@
-use crate::tir::Identifier;
-use pp::pretty::*;
+//! The types of `tir`: a type unfolded, and what is needed to unfold and compare them.
+
+use crate::printer::{Annotation, DocBuilder, Pretty};
+use pretty::RcDoc;
+
+mod annotation;
+pub mod definition;
+mod env;
+
+pub use annotation::TypeAnnotation;
+pub use env::{Mismatch, TypeEnv};
 
 // ============================================================================
 // Builtin
 // ============================================================================
 
-pub use crate::common::BuiltinType;
+pub use crate::builtin::Type as BuiltinType;
 
 // ============================================================================
 // Type
 // ============================================================================
 
-/// a type, without span: the span of a typed node is the span of the node
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// a type unfolded, without span: a use of a type definition is replaced by
+/// the type it stands for; the type of an expression (the span of a typed
+/// node is the span of the node)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     Builtin(BuiltinType),
-    /// use of a type definition, with the type it stands for
-    Alias {
-        name: Identifier,
-        ty: Box<Type>,
-    },
 }
 
-impl Type {
-    /// the builtin type, aliases unfolded
-    pub fn builtin(&self) -> BuiltinType {
-        match self {
-            Type::Builtin(builtin) => *builtin,
-            Type::Alias { ty, .. } => ty.builtin(),
-        }
-    }
-
-    /// same type once aliases are unfolded
-    pub fn is_compatible(&self, other: &Self) -> bool {
-        self.builtin() == other.builtin()
-    }
+/// a node of `tir` that has a type
+pub trait Typed {
+    /// its type
+    fn ty(&self) -> Type;
 }
 
-impl Pretty for Type {
-    fn pretty(&self, theme: &Theme) -> Doc<'_> {
+// ============================================================================
+// Printing
+// ============================================================================
+
+impl<Builder, Aux> Pretty<Builder, Aux> for Type
+where
+    Builder: DocBuilder<Aux>,
+{
+    fn pretty(&self, _: &Builder) -> RcDoc<'_, Annotation> {
         match self {
-            Type::Builtin(builtin) => theme.ty_var(&builtin.symbol()),
-            Type::Alias { name, .. } => theme.ty_var(&name.name),
+            Type::Builtin(builtin) => {
+                RcDoc::text(builtin.source_name()).annotate(Annotation::TypeBuiltin)
+            }
         }
     }
 }

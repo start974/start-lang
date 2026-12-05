@@ -1,14 +1,15 @@
-use clap::{ArgGroup, Parser, Subcommand};
+//! The `startlang` binary: its command line (`tui`, `run`, `format`, `lsp`),
+//! and the command it runs.
+
+use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::exit;
 
-mod compile;
-mod error;
-mod format;
-mod lsp;
-mod printer;
-mod run;
-mod tui;
+use startlang::{format, lsp, run, tui};
+
+// ============================================================================
+// Command line
+// ============================================================================
 
 #[derive(Parser)]
 #[command(version)]
@@ -30,62 +31,68 @@ enum Commands {
         debug: Vec<run::Debug>,
     },
 
-    #[command(group(
-        ArgGroup::new("mode")
-        .args(["print", "diff", "overwrite"])
-        .multiple(false)
-    ))]
     /// format a file
     Format {
         path: PathBuf,
 
-        #[arg(long)]
-        /// print formatted file
-        print: bool,
-
-        #[arg(long)]
-        /// diff view of formatted file
-        diff: bool,
-
-        #[arg(long, default_value_t = true)]
-        /// format file inplace
-        overwrite: bool,
+        #[command(flatten)]
+        mode: ModeFlags,
     },
 
     /// run lsp
     Lsp,
 }
 
+/// what `format` does with the formatted text: one flag at most, `--overwrite`
+/// without any
+#[derive(Args)]
+#[group(multiple = false)]
+struct ModeFlags {
+    /// print formatted file
+    #[arg(long)]
+    print: bool,
+
+    /// diff view of formatted file
+    #[arg(long)]
+    diff: bool,
+
+    /// format file inplace
+    #[arg(long)]
+    overwrite: bool,
+}
+
+impl From<ModeFlags> for format::Mode {
+    fn from(flags: ModeFlags) -> Self {
+        if flags.print {
+            format::Mode::Print
+        } else if flags.diff {
+            format::Mode::Diff
+        } else {
+            format::Mode::Overwrite
+        }
+    }
+}
+
+impl Commands {
+    /// run the command: its exit code
+    async fn run(self) -> i32 {
+        match self {
+            Commands::Tui => tui::run(),
+            Commands::Run { path, debug } => run::run(&path, &debug),
+            Commands::Format { path, mode } => format::run(&path, mode.into()),
+            Commands::Lsp => {
+                lsp::run().await;
+                0
+            }
+        }
+    }
+}
+
+// ============================================================================
+// Main
+// ============================================================================
+
 #[tokio::main]
 async fn main() {
-    let cli = Cli::parse();
-
-    let code = match cli.command {
-        Commands::Tui => tui::run(),
-        Commands::Run { path, debug } => run::run(&path, &debug),
-        Commands::Format {
-            path,
-            print,
-            diff,
-            overwrite,
-        } => {
-            let mode = if print {
-                format::Mode::Print
-            } else if diff {
-                format::Mode::Diff
-            } else {
-                debug_assert!(
-                    overwrite,
-                    "If not print or diff, then overwrite must be true"
-                );
-                format::Mode::Overwrite
-            };
-            format::run(&path, mode)
-        }
-        Commands::Lsp => {
-            lsp::run().await;
-            0
-        }
-    };
-    exit(code)
+    exit(Cli::parse().command.run().await)
 }

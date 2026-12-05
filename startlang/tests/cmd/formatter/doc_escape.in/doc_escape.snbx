@@ -1,0 +1,4 @@
+(** a\*b, snake\_case, \`tick\`, \[x\] and a \\ *)
+def a := 1
+(** ``a`b`` and [x\*y](u\(1\)) *)
+def b := 2
