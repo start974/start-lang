@@ -22,9 +22,9 @@ use query::query;
 use symbol::symbol;
 use trivia::{WithTrivia, finish, trailing};
 
-// ===========================================================================
+// ============================================================================
 // Lex
-// ===========================================================================
+// ============================================================================
 
 /// a parser of `&str` giving `T`, with the errors of the lexer
 pub trait Lex<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> {}
@@ -39,9 +39,9 @@ fn report(emitter: &mut Emitter<'_>, span: SimpleSpan, custom: Custom) {
     emitter.emit(Rich::custom(span, custom.message()));
 }
 
-// ===========================================================================
+// ============================================================================
 // Lexer
-// ===========================================================================
+// ============================================================================
 /// lex a whole source, up to `EndOfInput`;
 /// on a bad character, the error is recorded and lexing goes on after it
 /// ```ebnf

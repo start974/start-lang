@@ -11,9 +11,9 @@ use ir::token::{Decimal, Number};
 use num_bigint::BigUint;
 use std::str::FromStr as _;
 
-// ===========================================================================
+// ============================================================================
 // Number
-// ===========================================================================
+// ============================================================================
 /// lex the letters, digits and `_` that follow a number: its error if there
 /// are any (`42x`), so that a number is never split in two tokens
 fn word<'src>() -> impl Lex<'src, &'src str> {

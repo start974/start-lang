@@ -5,9 +5,9 @@ use super::{Emitter, Lex, report};
 use crate::lexing::error::Custom;
 use chumsky::prelude::*;
 
-// ===========================================================================
+// ============================================================================
 // Character
-// ===========================================================================
+// ============================================================================
 
 /// an invalid escape: the error is reported and the character replaced by
 /// `REPLACEMENT_CHARACTER`, so the literal stays one token

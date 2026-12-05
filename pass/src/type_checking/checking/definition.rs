@@ -9,9 +9,9 @@ use ir::kir::{self, Documented as _, Named as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::tir::{self, TypeEnv as _, Typed as _};
 
-// ===========================================================================
+// ============================================================================
 // Type definition
-// ===========================================================================
+// ============================================================================
 
 /// the type definition `def`, declared in `env` unfolded
 pub(super) fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef> {
@@ -21,9 +21,9 @@ pub(super) fn type_def(def: &kir::TypeDef, env: &mut Env) -> Result<tir::TypeDef
     Ok(tir::TypeDef::new(def.id(), name, ty).with_doc(def.doc().clone()))
 }
 
-// ===========================================================================
+// ============================================================================
 // Expression definition
-// ===========================================================================
+// ============================================================================
 
 /// `errs`, the errors of a definition: its command is left out
 pub(super) fn left_out(errs: Vec<Error>) -> Vec<Error> {

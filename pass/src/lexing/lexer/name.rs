@@ -5,9 +5,9 @@ use chumsky::prelude::*;
 use chumsky::text::Char;
 use ir::token;
 
-// ===========================================================================
+// ============================================================================
 // Identifier
-// ===========================================================================
+// ============================================================================
 
 /// lex identifier defined in
 /// [Unicode Standard Annex #31](https://www.unicode.org/reports/tr31/) named `<IDENT>` in ebnf
@@ -22,9 +22,9 @@ pub fn identifier<'src>() -> impl Lex<'src, String> {
         .labelled("IDENTIFIER")
 }
 
-// ===========================================================================
+// ============================================================================
 // Keyword
-// ===========================================================================
+// ============================================================================
 /// lex a keyword: a reserved word, matched whole, never the start of a name
 /// (`types`, `def'`): not followed by an IDENTIFIER character or `'`
 pub fn keyword<'src>() -> impl Lex<'src, token::Keyword> {

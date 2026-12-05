@@ -1,8 +1,8 @@
 //! The formatting of a number in its base: the prefix and the digits in lowercase, grouped again.
 
-// ===========================================================================
+// ============================================================================
 // Number
-// ===========================================================================
+// ============================================================================
 
 /// `text` of a number, its base kept: the prefix and the digits in lowercase,
 /// the `_` written again from the right, by 3 in decimal and octal, by 4 in

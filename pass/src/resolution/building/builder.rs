@@ -8,9 +8,9 @@ use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
 
-// ===========================================================================
+// ============================================================================
 // Builder
-// ===========================================================================
+// ============================================================================
 
 /// the graph of a file, and the id of each of its vertices
 pub(super) struct Builder<'a, 'g> {

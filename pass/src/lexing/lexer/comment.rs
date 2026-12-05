@@ -5,9 +5,9 @@ use crate::lexing::error::Custom;
 use chumsky::prelude::*;
 use ir::token::{Comment, DocComment, Trivia};
 
-// ===========================================================================
+// ============================================================================
 // Comment
-// ===========================================================================
+// ============================================================================
 /// lex comment or documentation comment; comments nest, their text is kept
 /// as written (nested comments included)
 /// ```ebnf

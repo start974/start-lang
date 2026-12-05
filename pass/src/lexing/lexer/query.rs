@@ -6,9 +6,9 @@ use crate::lexing::error::Custom;
 use chumsky::prelude::*;
 use ir::token::Query;
 
-// ===========================================================================
+// ============================================================================
 // Query
-// ===========================================================================
+// ============================================================================
 /// lex a query of a sandbox, `#` then its name, one token; another name, or
 /// none, is an error (`Custom::UnknownQuery`), the token skipped (`None`)
 pub fn query<'src>() -> impl Lex<'src, Option<Query>> {

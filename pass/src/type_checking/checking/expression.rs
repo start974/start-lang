@@ -7,9 +7,9 @@ use ir::kir::{self};
 use ir::location::Spanned as _;
 use ir::tir::{self, TypeEnv as _, Typed as _};
 
-// ===========================================================================
+// ============================================================================
 // Restriction
-// ===========================================================================
+// ============================================================================
 
 /// no error: already reported (by the resolution, or on the definition
 /// whose type is missing)
@@ -26,9 +26,9 @@ pub(super) fn restrict(expr: tir::Expression, ty: tir::Type, env: &Env) -> Resul
     Err(vec![error::unexpected_type(&ty, &expr.ty(), expr.span())])
 }
 
-// ===========================================================================
+// ============================================================================
 // Literal
-// ===========================================================================
+// ============================================================================
 
 /// the literal with its type: a number has its own (the suffix, or the type
 /// the inference gave); one without is a bug of the caller: the inference comes
@@ -67,9 +67,9 @@ impl TypeChecking for &kir::Node<kir::Literal> {
     }
 }
 
-// ===========================================================================
+// ============================================================================
 // Expression
-// ===========================================================================
+// ============================================================================
 
 /// the expression with its type: a variable has the type of its definition,
 /// a number the smallest type that holds it

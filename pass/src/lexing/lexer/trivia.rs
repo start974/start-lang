@@ -8,9 +8,9 @@ use chumsky::prelude::*;
 use chumsky::text::{inline_whitespace, newline, whitespace};
 use ir::token::{Token, TokenKind, Trivia};
 
-// ===========================================================================
+// ============================================================================
 // Trivia
-// ===========================================================================
+// ============================================================================
 pub trait WithTrivia<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> + Sized {
     /// ```ebnf
     /// trivia(rule) := (BLANK_LINES | WS* COMMENT | WS* DOC)* WS* rule

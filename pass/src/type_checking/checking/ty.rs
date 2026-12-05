@@ -6,9 +6,9 @@ use crate::type_checking::{Result, TypeChecking};
 use ir::kir::{self};
 use ir::tir::{self, TypeEnv as _};
 
-// ===========================================================================
+// ============================================================================
 // Type
-// ===========================================================================
+// ============================================================================
 
 /// the type as given, without error: a use of a type definition `env` has
 /// (none for a broken one, already reported)

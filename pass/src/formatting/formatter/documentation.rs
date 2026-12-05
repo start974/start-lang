@@ -7,9 +7,9 @@ use ir::location::{FileKind, SourceId};
 use ir::pir::printer::{PLAIN, Printer as _};
 use ir::sir::{Block, Documentation};
 
-// ===========================================================================
+// ============================================================================
 // Documentation
-// ===========================================================================
+// ============================================================================
 
 /// `doc` with each block of startlang (no tag, or `startlang`) formatted,
 /// without its tag
