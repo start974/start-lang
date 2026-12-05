@@ -4,6 +4,10 @@
 use ir::kir::{self, Named as _, NamedStore as _};
 use std::collections::HashMap;
 
+// ===========================================================================
+// Env
+// ===========================================================================
+
 /// the modules resolved so far, imported by the next file (the inputs of
 /// the TUI), and the names in scope, kept by the caller (`keep`); one
 /// namespace: a name is of an expression or of a type
@@ -62,6 +66,10 @@ impl Env {
         self.module_of(id.parent()).map(|module| &module[id])
     }
 }
+
+// ===========================================================================
+// Scope
+// ===========================================================================
 
 /// the names of the definitions of its modules, for a `Help` on one
 impl kir::NamedStore<kir::ExprId> for Env {

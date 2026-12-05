@@ -5,6 +5,10 @@ use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::sir;
 
+// ===========================================================================
+// Cycle
+// ===========================================================================
+
 /// the definitions named `names` use each other, each one the next, the
 /// last one the first: reported on the first name (505)
 #[derive(Debug, Clone)]
@@ -20,6 +24,10 @@ impl Cycle {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for Cycle {
     fn span(&self) -> Span {

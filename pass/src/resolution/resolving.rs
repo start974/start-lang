@@ -7,6 +7,10 @@ use diagnostic::Partial;
 use ir::{kir, sir};
 use num_bigint::BigInt;
 
+// ===========================================================================
+// File
+// ===========================================================================
+
 /// the module of the file, the next one of `env`, its names in the scope of
 /// its kind; even with errors, every error
 impl Resolving for sir::File {
@@ -18,6 +22,10 @@ impl Resolving for sir::File {
         })
     }
 }
+
+// ===========================================================================
+// Literal
+// ===========================================================================
 
 /// an integer: with a suffix, of its type (the `lowering` checked that it
 /// fits: one that does not stays as it is, its error is reported); without

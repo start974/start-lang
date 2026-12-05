@@ -1,102 +1,22 @@
-//! The `kir` of a file built from its dependency graph: its definitions
-//! declared in the order of the graph (the kir gives their ids in it), then
-//! its commands in source order, each use the id of its target.
+//! The commands of a file built into its module: each use the id of its target.
 
-use super::Resolving as _;
-use super::env::Env;
-use super::graph::{Def, Graph, Target};
+use super::Scope;
+use crate::resolution::Resolving as _;
+use crate::resolution::env::Env;
+use crate::resolution::graph::{Graph, Target};
 use ir::kir::{self, DocumentedStore as _, ExprStore as _, TypeStore as _};
 use ir::location::{Spanned as _, SpannedSet as _};
 use ir::sir;
 
-/// the scope of a use: the module being built, and the modules of the env
-struct Scope<'a> {
-    module: &'a kir::Module,
-    env: &'a Env,
-}
-
-impl kir::Scope<kir::ExprId> for Scope<'_> {
-    fn has(&self, id: kir::ExprId) -> bool {
-        self.module.has(id) || self.env.has(id)
-    }
-}
-
-impl kir::Scope<kir::TypeId> for Scope<'_> {
-    fn has(&self, id: kir::TypeId) -> bool {
-        self.module.has(id) || self.env.has(id)
-    }
-}
-
-/// the module of `file`, the next one of `env`: the vertices of `graph`
-/// declared in `order`, then the commands of `file`; a use without target
-/// (its error reported) is an error node, a definition not a vertex (504),
-/// a `Help` without target is left out
-pub(super) fn module(
-    file: &sir::File,
-    graph: &Graph<'_>,
-    order: Vec<usize>,
-    env: &Env,
-) -> kir::Module {
-    let id = kir::ModuleId(env.count());
-    let mut module = kir::Module::new(id, file.source.clone());
-    if let Some(doc) = &file.module_doc {
-        module.set_doc_of(id, doc.clone());
-    }
-    let mut ids = vec![None; graph.vertices().len()];
-    for v in order {
-        ids[v] = Some(declare(graph.vertices()[v].def, &mut module));
-    }
-    let builder = Builder { graph, ids, env };
-    match &file.content {
-        sir::Content::Code(code) => {
-            for (command, def) in code.definitions.iter().enumerate() {
-                builder.definition(command, def, &mut module);
-            }
-            if let Some(main) = &code.main {
-                builder.main(main, &mut module);
-            }
-        }
-        sir::Content::Sandbox(sandbox) => {
-            for (command, cmd) in sandbox.commands.iter().enumerate() {
-                builder.command(command, cmd, &mut module);
-            }
-        }
-    }
-    module.define();
-    module
-}
-
-/// `def` declared in `module`, with its documentation
-fn declare(def: Def<'_>, module: &mut kir::Module) -> kir::DefId {
-    match def {
-        Def::Expr(def) => {
-            let id = module.declare_expr(def_name(def).clone());
-            if let Some(doc) = &def.doc {
-                module.set_doc_of(id, doc.clone());
-            }
-            kir::DefId::Expr(id)
-        }
-        Def::Type(def) => {
-            let id = module.declare_type(def.name.clone());
-            if let Some(doc) = &def.doc {
-                module.set_doc_of(id, doc.clone());
-            }
-            kir::DefId::Type(id)
-        }
-    }
-}
-
-/// the name `def` defines
-fn def_name(def: &sir::definition::Expression) -> &sir::Node<String> {
-    let sir::Pattern::Variable(name) = &def.pattern;
-    name
-}
+// ===========================================================================
+// Builder
+// ===========================================================================
 
 /// the graph of a file, and the id of each of its vertices
-struct Builder<'a, 'g> {
-    graph: &'g Graph<'a>,
-    ids: Vec<Option<kir::DefId>>,
-    env: &'g Env,
+pub(super) struct Builder<'a, 'g> {
+    pub(super) graph: &'g Graph<'a>,
+    pub(super) ids: Vec<Option<kir::DefId>>,
+    pub(super) env: &'g Env,
 }
 
 impl Builder<'_, '_> {
@@ -114,7 +34,12 @@ impl Builder<'_, '_> {
     }
 
     /// the definition `def`, the command `command`, placed in `module`
-    fn definition(&self, command: usize, def: &sir::Definition, module: &mut kir::Module) {
+    pub(super) fn definition(
+        &self,
+        command: usize,
+        def: &sir::Definition,
+        module: &mut kir::Module,
+    ) {
         let vertex = self.graph.vertex(command);
         match (def, vertex.map(|v| self.id(v))) {
             (sir::Definition::Expression(def), Some(kir::DefId::Expr(id))) => {
@@ -140,7 +65,7 @@ impl Builder<'_, '_> {
 
     /// `main`, the last command of the module: the definition of the name
     /// `main`, of the type as written, not in the scope of the file
-    fn main(&self, main: &sir::definition::Main, module: &mut kir::Module) {
+    pub(super) fn main(&self, main: &sir::definition::Main, module: &mut kir::Module) {
         let name = sir::Node {
             value: "main".to_string(),
             span: main.span,
@@ -158,7 +83,7 @@ impl Builder<'_, '_> {
     }
 
     /// the command `command`, `cmd`, of a sandbox, placed in `module`
-    fn command(&self, command: usize, cmd: &sir::Command, module: &mut kir::Module) {
+    pub(super) fn command(&self, command: usize, cmd: &sir::Command, module: &mut kir::Module) {
         let built = match cmd {
             sir::Command::Definition(def) => return self.definition(command, def, module),
             sir::Command::Query(sir::Query::Eval(expr)) => {

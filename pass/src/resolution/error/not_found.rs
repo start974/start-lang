@@ -4,6 +4,10 @@ use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Expected
+// ===========================================================================
+
 /// what a name is expected to be, where it is used
 #[derive(Debug, Clone, Copy)]
 pub enum Expected {
@@ -11,6 +15,10 @@ pub enum Expected {
     Expression,
     Type,
 }
+
+// ===========================================================================
+// Not Found
+// ===========================================================================
 
 /// no definition named `name` is visible (501)
 #[derive(Debug, Clone)]
@@ -38,6 +46,10 @@ impl NotFound {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for NotFound {
     fn span(&self) -> Span {

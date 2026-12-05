@@ -6,6 +6,10 @@ use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Wrong Kind
+// ===========================================================================
+
 /// `name` is `found`, used as `expected` (503)
 #[derive(Debug, Clone)]
 pub struct WrongKind {
@@ -35,6 +39,10 @@ impl WrongKind {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for WrongKind {
     fn span(&self) -> Span {

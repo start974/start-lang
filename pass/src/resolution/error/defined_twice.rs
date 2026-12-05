@@ -4,6 +4,10 @@ use super::TAG;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Defined Twice
+// ===========================================================================
+
 /// `name`, at `span`, defined a second time in a file where a name is
 /// defined once (`Code`) (504)
 #[derive(Debug, Clone)]
@@ -20,6 +24,10 @@ impl DefinedTwice {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for DefinedTwice {
     fn span(&self) -> Span {
