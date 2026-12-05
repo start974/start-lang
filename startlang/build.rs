@@ -1,7 +1,15 @@
+//! Generates a test per case of `tests/cmd` (`trycmd`), in `OUT_DIR`, for
+//! `tests/cli_tests.rs`.
+
 use glob::glob;
 use std::fmt::Write as _;
 use std::{collections::HashMap, env, fs, path::Path};
 
+// ============================================================================
+// Generated tests
+// ============================================================================
+
+/// the tests of the cases of `tests/cmd`, in the file `generated_cli_tests.rs`
 fn build_cli_tests() {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let dest_path = format!("{out_dir}/generated_cli_tests.rs");
@@ -63,6 +71,10 @@ fn build_cli_tests() {
 
     fs::write(dest_path, output).expect("cannot write the generated tests");
 }
+
+// ============================================================================
+// Main
+// ============================================================================
 
 fn main() {
     build_cli_tests();
