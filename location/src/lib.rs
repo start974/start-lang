@@ -7,6 +7,7 @@ extern crate self as location;
 mod file_kind;
 mod source_id;
 mod span;
+mod spanned;
 
 pub use file_kind::FileKind;
 /// `#[derive(Spanned)]`: an enum whose variants each hold one `Spanned`
@@ -14,5 +15,4 @@ pub use file_kind::FileKind;
 pub use location_derive::Spanned;
 pub use source_id::SourceId;
 pub use span::Span;
-pub use span::Spanned;
-pub use span::SpannedSet;
+pub use spanned::{Spanned, SpannedSet};

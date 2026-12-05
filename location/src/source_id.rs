@@ -1,3 +1,5 @@
+//! Where the code comes from: a file, or no source.
+
 use std::path::{Path, PathBuf};
 
 // ==========================================================================

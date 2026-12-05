@@ -1,3 +1,5 @@
+//! What a file adds to a module, from its extension.
+
 use crate::SourceId;
 use std::path::Path;
 

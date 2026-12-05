@@ -1,8 +1,15 @@
+//! `Span`: a place in a source, in bytes.
+
 use std::ops::Add;
+
+// ==========================================================================
+// Span
+// ==========================================================================
 
 /// positions in bytes of a source, as `u32`: half the size of `usize` in
 /// every node (`u16` saves nothing more, the nodes are aligned on 8 bytes)
-// shortcut: a source is at most 4 GiB, an error of the tools if one ever is larger
+// shortcut: a source is at most 4 GiB, an error of the tools if one ever is
+// larger
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Span(u32, u32);
 
@@ -23,6 +30,10 @@ impl Span {
     }
 }
 
+// ==========================================================================
+// Union
+// ==========================================================================
+
 /// union of spans: from the first start to the last end
 impl Add for Span {
     type Output = Span;
@@ -32,21 +43,5 @@ impl Add for Span {
             std::cmp::min(self.start(), other.start()),
             std::cmp::max(self.end(), other.end()),
         )
-    }
-}
-
-pub trait Spanned {
-    /// get span
-    fn span(&self) -> Span;
-}
-
-pub trait SpannedSet: Sized {
-    /// set span
-    fn set_span(&mut self, span: Span);
-
-    /// with span
-    fn with_span(mut self, span: Span) -> Self {
-        self.set_span(span);
-        self
     }
 }
