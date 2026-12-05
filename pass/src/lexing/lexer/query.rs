@@ -1,3 +1,5 @@
+//! The queries of a sandbox: `#` and its name.
+
 use super::name::identifier;
 use super::{Lex, report};
 use crate::lexing::error::Custom;

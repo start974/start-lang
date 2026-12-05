@@ -14,6 +14,10 @@ use lexer::lexer;
 
 type ErrorChumsky<'src> = chumsky::error::Rich<'src, char>;
 
+// ===========================================================================
+// Lexing
+// ===========================================================================
+
 /// source → tokens: `text.lex(source, kind)`
 pub trait Lexing {
     /// lex the whole text of `source`, of `kind`: the tokens it could read,

@@ -1,5 +1,9 @@
 //! The base of a number: its digits, its name in the errors.
 
+// ===========================================================================
+// Base
+// ===========================================================================
+
 /// the base of a number: decimal, or written with a prefix
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Base {

@@ -1,3 +1,5 @@
+//! The numbers and the decimal numbers: their base, their digits, their suffix.
+
 use super::digit::{digit, digit_bin, digit_hex, digit_oct};
 use super::{Emitter, Lex, report};
 use crate::lexing::base::Base;

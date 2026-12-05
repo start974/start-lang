@@ -1,3 +1,5 @@
+//! The trivia around a token: spaces, blank lines and comments.
+
 use super::Lex;
 use super::comment::comment;
 use crate::lexing::ErrorChumsky;

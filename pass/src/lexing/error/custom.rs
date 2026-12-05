@@ -7,6 +7,10 @@ use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 use ir::token;
 
+// ===========================================================================
+// Custom
+// ===========================================================================
+
 /// the errors `lexing` reports itself (`Rich::custom`, which only carries
 /// its message): each says how the lexer went on
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,6 +178,10 @@ impl Custom {
     }
 }
 
+// ===========================================================================
+// Custom Error
+// ===========================================================================
+
 /// an error the lexer reports itself (202–210), with the text it covers
 #[derive(Debug, Clone)]
 pub struct CustomError {
@@ -193,6 +201,10 @@ impl CustomError {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for CustomError {
     fn span(&self) -> Span {

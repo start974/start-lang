@@ -1,3 +1,5 @@
+//! The characters: `'c'`, its escapes and its errors.
+
 use super::digit::{digit, digit_hex, digit_oct};
 use super::{Emitter, Lex, report};
 use crate::lexing::error::Custom;

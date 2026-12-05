@@ -22,6 +22,10 @@ use query::query;
 use symbol::symbol;
 use trivia::{WithTrivia, finish, trailing};
 
+// ===========================================================================
+// Lex
+// ===========================================================================
+
 /// a parser of `&str` giving `T`, with the errors of the lexer
 pub trait Lex<'src, T>: Parser<'src, &'src str, T, Err<ErrorChumsky<'src>>> {}
 

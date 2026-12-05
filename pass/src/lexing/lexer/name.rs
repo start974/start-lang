@@ -1,3 +1,5 @@
+//! The names: identifiers and keywords.
+
 use super::Lex;
 use chumsky::prelude::*;
 use chumsky::text::Char;

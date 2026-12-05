@@ -1,3 +1,5 @@
+//! The comments and the documentation comments, nested.
+
 use super::{Lex, report};
 use crate::lexing::error::Custom;
 use chumsky::prelude::*;

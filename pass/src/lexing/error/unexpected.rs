@@ -7,6 +7,10 @@ use chumsky::error::RichPattern;
 use diagnostic::{Diagnostic, Message};
 use ir::location::{Span, Spanned};
 
+// ===========================================================================
+// Unexpected
+// ===========================================================================
+
 /// a character that starts no token (201), or the end of input
 #[derive(Debug, Clone)]
 pub struct Unexpected {
@@ -27,6 +31,10 @@ impl Unexpected {
         }
     }
 }
+
+// ===========================================================================
+// Diagnostic
+// ===========================================================================
 
 impl Spanned for Unexpected {
     fn span(&self) -> Span {
@@ -71,6 +79,10 @@ impl Diagnostic for Unexpected {
         Message::text("remove or replace this character")
     }
 }
+
+// ===========================================================================
+// Expected and found
+// ===========================================================================
 
 /// the label of a whole token, in `lexing`
 pub(in crate::lexing) const TOKEN: &str = "TOKEN";

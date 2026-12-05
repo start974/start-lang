@@ -1,3 +1,5 @@
+//! The symbols: `:=`, `:`, `(`, `)`.
+
 use super::Lex;
 use chumsky::prelude::*;
 use ir::token::Symbol;

@@ -13,8 +13,16 @@ use chumsky::error::RichReason;
 use diagnostic::Diagnostic;
 use location::Spanned;
 
+// ===========================================================================
+// Tag
+// ===========================================================================
+
 /// the tag of the errors of this pass
 const TAG: &str = "LEX";
+
+// ===========================================================================
+// Error
+// ===========================================================================
 
 /// an error of the lexing: each kind a `Diagnostic` of its own, the
 /// variant at hand giving each part

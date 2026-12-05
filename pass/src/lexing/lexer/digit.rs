@@ -1,3 +1,5 @@
+//! The digits of each base.
+
 use super::Lex;
 use chumsky::prelude::*;
 
