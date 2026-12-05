@@ -1,3 +1,5 @@
+//! The files of `sir`: a file of code or a sandbox, with its module documentation.
+
 pub mod code;
 pub mod sandbox;
 

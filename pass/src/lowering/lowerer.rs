@@ -114,7 +114,7 @@ impl Lowering for pir::Command {
 
     fn lower(&self) -> Partial<sir::Command, Error> {
         match self {
-            pir::Command::Query(query) => query.lower(),
+            pir::Command::Query(query) => query.lower().map(sir::Command::from),
             pir::Command::Definition(def) => def.lower().map(sir::Command::from),
         }
     }
@@ -126,15 +126,15 @@ impl Lowering for pir::Command {
 
 /// the keyword dropped, its expression or its name kept
 impl Lowering for pir::Query {
-    type Output = sir::Command;
+    type Output = sir::Query;
 
-    fn lower(&self) -> Partial<sir::Command, Error> {
+    fn lower(&self) -> Partial<sir::Query, Error> {
         match self {
-            pir::Query::Eval { expr, .. } => expr.lower().map(sir::Command::Eval),
-            pir::Query::Check { expr, .. } => expr.lower().map(sir::Command::TypeOf),
+            pir::Query::Eval { expr, .. } => expr.lower().map(sir::Query::Eval),
+            pir::Query::Check { expr, .. } => expr.lower().map(sir::Query::TypeOf),
             pir::Query::Help { var, .. } => {
                 let name = Node::from(var.as_ref()).map(String::from);
-                Partial::ok(sir::Command::Help(name))
+                Partial::ok(sir::Query::Help(name))
             }
         }
     }

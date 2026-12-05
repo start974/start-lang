@@ -196,9 +196,7 @@ impl<'a> Builder<'a, '_> {
                 sir::Command::Definition(def) => {
                     self.vertex(command, def);
                 }
-                sir::Command::Eval(_) | sir::Command::TypeOf(_) | sir::Command::Help(_) => {
-                    self.graph.vertex_of.push(None)
-                }
+                sir::Command::Query(_) => self.graph.vertex_of.push(None),
             }
         }
         for (command, cmd) in cmds.iter().enumerate() {
@@ -243,8 +241,10 @@ impl<'a> Builder<'a, '_> {
     fn command(&mut self, command: usize, cmd: &'a sir::Command) {
         match cmd {
             sir::Command::Definition(def) => self.definition(command, def),
-            sir::Command::Eval(expr) | sir::Command::TypeOf(expr) => self.expr(expr, None),
-            sir::Command::Help(var) => match self.lookup(&var.value) {
+            sir::Command::Query(sir::Query::Eval(expr) | sir::Query::TypeOf(expr)) => {
+                self.expr(expr, None)
+            }
+            sir::Command::Query(sir::Query::Help(var)) => match self.lookup(&var.value) {
                 Some(target) => {
                     self.graph.uses.insert(var.span, target);
                 }

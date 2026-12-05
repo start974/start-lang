@@ -1,3 +1,5 @@
+//! The definition of `main`: its documentation, its type as written and its body.
+
 use crate::location::Span;
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,

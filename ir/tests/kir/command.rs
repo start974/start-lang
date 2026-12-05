@@ -40,7 +40,7 @@ impl Scope<TypeId> for Empty {
 
 /// `Help x.`, lowered
 fn help() -> sir::Command {
-    sir::Command::Help(node("x".to_string()))
+    sir::Command::Query(sir::Query::Help(node("x".to_string())))
 }
 
 #[test]

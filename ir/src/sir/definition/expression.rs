@@ -1,3 +1,5 @@
+//! The definition of an expression: its documentation, its pattern, its type if written and its body.
+
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
     AnnotateExpressionVariable, AnnotateNumber, AnnotateSymbol, AnnotateTypeBuiltin,

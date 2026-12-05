@@ -7,7 +7,8 @@ use ir::sir::definition;
 use ir::sir::printer::{PLAIN, Printer as _};
 use ir::sir::ty::BuiltinType;
 use ir::sir::{
-    Code, Command, Content, Definition, Expression, File, Literal, Node, Pattern, Sandbox, Type,
+    Code, Command, Content, Definition, Expression, File, Literal, Node, Pattern, Query, Sandbox,
+    Type,
 };
 use ir::token::Token;
 use num_bigint::BigUint;
@@ -64,9 +65,9 @@ fn a_sandbox_printed_its_commands_in_order() {
             commands: vec![
                 Command::Definition(def_a()),
                 Command::Definition(type_t()),
-                Command::Eval(literal(node(Literal::Character('c'), 0, 3))),
-                Command::TypeOf(literal(node(Literal::Bool(true), 0, 4))),
-                Command::Help(node("a".into(), 0, 1)),
+                Query::Eval(literal(node(Literal::Character('c'), 0, 3))).into(),
+                Query::TypeOf(literal(node(Literal::Bool(true), 0, 4))).into(),
+                Query::Help(node("a".into(), 0, 1)).into(),
             ],
         }),
     };

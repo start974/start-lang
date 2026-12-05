@@ -1,3 +1,5 @@
+//! The expressions of `sir`: a literal, a use of a name, an expression with its type.
+
 use crate::location::{Span, Spanned};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateExpressionVariable,

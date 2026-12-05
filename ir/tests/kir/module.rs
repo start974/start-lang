@@ -262,7 +262,7 @@ fn each_command_printed_with_its_names() {
     let t = error_type(&mut m, "T");
     let a = m.declare_expr(node("a".to_string()));
     m.define_expr(a, yes());
-    let help = ir::sir::Command::Help(node("x".to_string()));
+    let help = ir::sir::Command::Query(ir::sir::Query::Help(node("x".to_string())));
     for cmd in [
         Command::define_type(&AnyScope, t),
         Command::define_expr(&AnyScope, a),

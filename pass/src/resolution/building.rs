@@ -161,15 +161,15 @@ impl Builder<'_, '_> {
     fn command(&self, command: usize, cmd: &sir::Command, module: &mut kir::Module) {
         let built = match cmd {
             sir::Command::Definition(def) => return self.definition(command, def, module),
-            sir::Command::Eval(expr) => {
+            sir::Command::Query(sir::Query::Eval(expr)) => {
                 let id = self.fresh(expr, module);
                 kir::Command::eval(module, id)
             }
-            sir::Command::TypeOf(expr) => {
+            sir::Command::Query(sir::Query::TypeOf(expr)) => {
                 let id = self.fresh(expr, module);
                 kir::Command::type_of(module, id)
             }
-            sir::Command::Help(var) => self.help(var, cmd, module),
+            sir::Command::Query(sir::Query::Help(var)) => self.help(var, cmd, module),
         };
         module.command(built);
     }

@@ -164,7 +164,11 @@ fn expressions() {
         ("#eval (* one *) 1 (* still one *)", number(1, 16..17)),
     ];
     for (src, expected) in cases {
-        assert_eq!(last(src), sir::Command::Eval(expected), "{src}");
+        assert_eq!(
+            last(src),
+            sir::Command::Query(sir::Query::Eval(expected)),
+            "{src}"
+        );
     }
 }
 
@@ -207,7 +211,10 @@ fn definitions_and_help() {
                 ),
             }))),
         ),
-        ("#help y", sir::Command::Help(node("y".into(), 6..7))),
+        (
+            "#help y",
+            sir::Command::Query(sir::Query::Help(node("y".into(), 6..7))),
+        ),
     ];
     for (src, expected) in cases {
         assert_eq!(last(src), expected, "{src}");
@@ -229,10 +236,7 @@ fn docs(src: &str) -> (Option<sir::Documentation>, Vec<Option<sir::Documentation
         .into_iter()
         .filter_map(|cmd| match cmd {
             sir::Command::Definition(sir::Definition::Expression(def)) => Some(def.doc),
-            sir::Command::Definition(_)
-            | sir::Command::Eval(_)
-            | sir::Command::TypeOf(_)
-            | sir::Command::Help(_) => None,
+            sir::Command::Definition(_) | sir::Command::Query(_) => None,
         })
         .collect();
     (module_doc, defs)
@@ -317,7 +321,8 @@ fn a_decimal_keeps_its_exact_value_and_suffix() {
     // a point is shown even when the value is whole
     assert_eq!(printed("#eval 1."), "eval 1.0");
     assert_eq!(printed("#eval 1.e3f64"), "eval 1000.0f64");
-    let sir::Command::Eval(sir::Expression::Literal(c)) = last("#eval 1.5f64") else {
+    let sir::Command::Query(sir::Query::Eval(sir::Expression::Literal(c))) = last("#eval 1.5f64")
+    else {
         panic!("not a literal")
     };
     assert_eq!(

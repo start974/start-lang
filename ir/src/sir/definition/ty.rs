@@ -1,3 +1,5 @@
+//! The definition of a type: its documentation, its name and its type.
+
 use crate::printer::{AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
 use crate::sir::printer::Pretty;
 use crate::sir::{Documentation, Node, ty};

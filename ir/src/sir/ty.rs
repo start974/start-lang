@@ -1,3 +1,5 @@
+//! The types of `sir`: a builtin type or a use of a type by its name.
+
 use crate::location::Spanned;
 use crate::printer::{AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder};
 use crate::sir::Node;

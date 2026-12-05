@@ -1,24 +1,29 @@
+//! A sandbox: its commands (a definition, `#eval`, `#check`, `#help`) in source order.
+
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateDefinitionVariable,
     AnnotateDocumentation, AnnotateExpressionVariable, AnnotateKeyword, AnnotateNumber,
     AnnotateSymbol, AnnotateTypeBuiltin, AnnotateTypeVariable, DocBuilder,
 };
 use crate::sir::printer::Pretty;
-use crate::sir::{Definition, Expression, Node};
+use crate::sir::{Definition, Query};
 use pretty::RcDoc;
 
 // ============================================================================
 // Command
 // ============================================================================
 
-/// what a sandbox runs: a definition or a command
+/// what a sandbox runs: a query or a definition
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
+    Query(Query),
     Definition(Definition),
-    Eval(Expression),
-    TypeOf(Expression),
-    /// the name asked for
-    Help(Node<String>),
+}
+
+impl From<Query> for Command {
+    fn from(query: Query) -> Command {
+        Command::Query(query)
+    }
 }
 
 impl From<Definition> for Command {
@@ -60,22 +65,8 @@ where
 {
     fn pretty(&self, b: &Builder) -> RcDoc<'_, Builder::Annot> {
         match self {
+            Command::Query(query) => query.pretty(b),
             Command::Definition(def) => def.pretty(b),
-            Command::Eval(expr) => RcDoc::text("eval")
-                .annotate_keyword()
-                .append(Builder::space())
-                .append(expr.pretty(b))
-                .group(),
-            Command::TypeOf(expr) => RcDoc::text("typeof")
-                .annotate_keyword()
-                .append(Builder::space())
-                .append(expr.pretty(b))
-                .group(),
-            Command::Help(var) => RcDoc::text("help")
-                .annotate_keyword()
-                .append(Builder::space())
-                .append(RcDoc::text(var.value.as_str()).annotate_expression_variable())
-                .group(),
         }
     }
 }

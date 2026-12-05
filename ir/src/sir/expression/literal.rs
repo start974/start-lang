@@ -1,3 +1,5 @@
+//! The literals of `sir`: a boolean, a character, a number, a number with a point.
+
 use crate::builtin::{Float, Integer};
 use crate::printer::{
     AnnotateBoolean, AnnotateCharacter, AnnotateDecimal, AnnotateNumber, DocBuilder,

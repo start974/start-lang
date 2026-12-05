@@ -1,3 +1,5 @@
+//! The patterns of `sir`: what a definition binds.
+
 use crate::location::Spanned;
 use crate::printer::{AnnotateDefinitionVariable, DocBuilder};
 use crate::sir::Node;

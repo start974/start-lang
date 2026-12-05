@@ -1,3 +1,5 @@
+//! A node: a value with its span.
+
 use crate::location::{Span, Spanned};
 
 // ============================================================================
