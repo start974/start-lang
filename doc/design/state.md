@@ -60,7 +60,7 @@ def count_twice : State i32 i32 :=
   get))
 ```
 
-With `let*` (v0.5, see [syntax](./syntax.md#monadic-let)):
+With `let*` (v0.9, see [syntax](./syntax.md#monadic-let)):
 
 ```
 def count_twice : State i32 i32 :=
@@ -75,20 +75,20 @@ def count_twice : State i32 i32 :=
 
 - First: a `StateT σ m` transformer in the stdlib (`StateT σ IO` for a state
   next to I/O), with `lift : m α -> StateT σ m α`.
-- With algebraic effects (v0.9.0-beta.1), state becomes an effect with a handler;
+- With algebraic effects (v0.13.0-beta.1), state becomes an effect with a handler;
   the user code written with `get` / `put` / `modify` stays the same, and
   several effects combine without transformers.
 
 | Step | Version |
 |------|---------|
-| `State σ α`, `pure`, `bind`, `get`, `put`, `modify`, `gets`, `run` | v0.4.0-beta.5 (polymorphism) |
-| `State σ` instance of `Monad` | v0.4.0-beta.6 (type classes) |
-| `State` and `StateT` in the stdlib, generic monad functions | v0.4.0-beta.7 |
-| `let*` notation | v0.5 |
-| state as an algebraic effect, same user code | v0.9.0-beta.1 |
+| `State σ α`, `pure`, `bind`, `get`, `put`, `modify`, `gets`, `run` | v0.8.0-beta.2 (polymorphism) |
+| `State σ` instance of `Monad` | v0.8.0-beta.3 (type classes) |
+| `State` and `StateT` in the stdlib, generic monad functions | v0.8.0-beta.4 |
+| `let*` notation | v0.9 |
+| state as an algebraic effect, same user code | v0.13.0-beta.1 |
 
 ## Open questions
 
-- [ ] `StateT` in v0.4.0-beta.7, or wait for effects and only offer `State`?
+- [ ] `StateT` in v0.8.0-beta.4, or wait for effects and only offer `State`?
 - [ ] Guaranteed in-place update for `modify` (checked by the compiler), or
       best-effort optimization?

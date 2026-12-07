@@ -1,6 +1,6 @@
 # Logic, proofs and preconditions
 
-> **Status:** not implemented yet (v0.6, v0.7).
+> **Status:** not implemented yet (v0.10, v0.11).
 
 ## Principles
 

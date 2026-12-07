@@ -1,6 +1,6 @@
 # Notations (`.synt`)
 
-> **Status:** not implemented yet (v0.5).
+> **Status:** not implemented yet (v0.9).
 
 User-defined syntax extensions and tactics. An imported `.synt` changes how
 the importing files are parsed, and can provide tactics to `.sprf` files.

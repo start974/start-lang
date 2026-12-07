@@ -20,7 +20,7 @@ Scalars, all copyable:
 
 Typed primitives operate on these types (arithmetic, comparisons, boolean
 operators, conversions); the operators `+`, `==`, … are notations defined
-on top of them (v0.5).
+on top of them (v0.9).
 
 ## Machine integers
 
@@ -37,8 +37,8 @@ def b := 42u8         (* u8 *)
 def c := 42           (* error: ambiguous type *)
 ```
 
-Allocated types arrive with the ADTs: unions (v0.4.0-beta.1), tuples (v0.4.0-beta.2),
-records, `string` and arrays (v0.4.0-beta.3).
+Allocated types arrive with the ADTs: unions (v0.7.0-beta.1), tuples (v0.7.0-beta.2),
+records, `string` and arrays (v0.8.0-beta.1).
 
 ## Affine types and `const` (no GC)
 
@@ -146,7 +146,7 @@ def incr [ref counter] : unit -> unit :=
 - [ ] Compile time: limit (steps, time) for a computation that does not
       terminate; a `panic` during it is a compilation error.
 - [ ] Mutable references: version, syntax (`ref`, `[ref x]`, `<-`), and
-      how the proofs (v0.6, v0.7) reason about the `ref` globals.
+      how the proofs (v0.10, v0.11) reason about the `ref` globals.
 - [ ] Integer overflow: runtime error, wrapping, or proof obligation?
 - [ ] A match never consumes, so a consumed list cannot be reused in place
       (e.g. by `map`): accepted cost, or later optimization?

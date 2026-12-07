@@ -61,7 +61,7 @@ def let := 3           (* error: let is reserved *)
 
 ## Delimiters
 
-> **Not implemented yet.** Only the parentheses around an expression exist; groups of paths and preconditions come with the modules (v0.3) and the proofs (v0.7).
+> **Not implemented yet.** Only the parentheses around an expression exist; groups of paths and preconditions come with the modules (v0.3) and the proofs (v0.11).
 
 - `( … )` for tuples of paths (`use` groups, `pub(…)`), and to open a
   module locally in an expression: `std.nat.(add 1 (mul 2 3))`.
@@ -70,7 +70,7 @@ def let := 3           (* error: let is reserved *)
 
 ## Definitions
 
-> **Implemented:** `def name (: ty)? := e`. **Not implemented yet:** visibility, `rec`, `where`, case analysis and pattern matching (functions and ADT, v0.4).
+> **Implemented:** `def name (: ty)? := e`. **Not implemented yet:** visibility, `rec`, `where`, case analysis and pattern matching (functions v0.6, ADT v0.7).
 
 ```
 visibility def (rec)? name (: ty)? := e
@@ -88,7 +88,7 @@ visibility def (rec)? name (: ty)? := e
 
 ## Monadic `let*`
 
-> **Not implemented yet.** Comes with `let` and the monads (v0.2.0-beta.4, v0.4.0-beta.6).
+> **Not implemented yet.** Comes with `let` and the monads (v0.5.0-beta.1, v0.8.0-beta.3).
 
 Code in a monad (`IO`, `State σ`, `Option`, …) is written with `let*`, the
 monadic form of `let`:
@@ -97,11 +97,11 @@ monadic form of `let`:
 let* p := e in body      ≡      bind e (p => body)
 ```
 
-- `bind` comes from the `Monad` instance of the type of `e` (v0.4.0-beta.6), so
+- `bind` comes from the `Monad` instance of the type of `e` (v0.8.0-beta.3), so
   `let*` works for every monad.
 - `let*` is one token (no space between `let` and `*`); a step whose result
   is not used is bound to `_`.
-- It is a notation defined in the stdlib `.synt` (v0.5), not a built-in.
+- It is a notation defined in the stdlib `.synt` (v0.9), not a built-in.
 
 ```
 def next : State i32 i32 :=

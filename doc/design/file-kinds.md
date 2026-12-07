@@ -12,9 +12,9 @@ Each file kind is named after what it adds to a module.
 |-----------|------------|---------------|-------------------------------|------------|
 | `.scod`   | `Code`     | `code`        | Executable code               | v0.2.0-beta.3     |
 | `.snbx`   | `Sandbox`  | —             | Sandbox, never importable     | v0.2.0-beta.3     |
-| `.synt`   | `Syntax`   | `synt`        | Syntax, notations and tactics | v0.5       |
-| `.sprp`   | `Prop`     | `prop`        | Propositions and logic        | v0.6.0-beta.1     |
-| `.sprf`   | `Proof`    | `proof`       | Proofs                        | v0.6.0-beta.2     |
+| `.synt`   | `Syntax`   | `synt`        | Syntax, notations and tactics | v0.9       |
+| `.sprp`   | `Prop`     | `prop`        | Propositions and logic        | v0.10.0-beta.1     |
+| `.sprf`   | `Proof`    | `proof`       | Proofs                        | v0.10.0-beta.2     |
 
 - Every default extension starts with `s`.
 - The defaults can be overridden per project in `projet.toml`
@@ -54,7 +54,7 @@ file or a URL is of the kind of its extension, `None` for another extension.
 
 ## Import table between kinds
 
-> **Not implemented yet.** Imports come with the modules (v0.3); the kinds `.synt`, `.sprp`, `.sprf` with v0.5 and v0.6.
+> **Not implemented yet.** Imports come with the modules (v0.3); the kinds `.synt`, `.sprp`, `.sprf` with v0.9 and v0.10.
 
 Row imports column.
 
@@ -66,7 +66,7 @@ Row imports column.
 | `.sprf`          | ✅     | ✅     | ✅     | ❌      | ❌      |
 | `.snbx`          | ✅     | ✅     | ✅     | ❌      | ❌      |
 
-(1) Becomes ✅ with preconditions (v0.7), only to write preconditions and
+(1) Becomes ✅ with preconditions (v0.11), only to write preconditions and
 proof obligations; propositions are never executed.
 
 - **A proof is never referenced.** Every lemma is stated in a `.sprp`; a

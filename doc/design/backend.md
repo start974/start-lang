@@ -16,7 +16,7 @@ tir → lir ─┬─ Cranelift : JIT (repl, snbx, test, lsp) + AOT
 - **AOT** (`cranelift-object` + linker) for `startlang build`: native
   executables in `target/`.
 - Tail calls (functional language with recursion).
-- WebAssembly target (v0.8.0-beta.4).
+- WebAssembly target (v0.12.0-beta.4).
 - Memory: affine types and `const`, no GC (see [memory](./memory.md)).
 
 ## FFI with Rust

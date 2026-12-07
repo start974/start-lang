@@ -1,6 +1,6 @@
 # Compilation phases
 
-> **Status:** implemented (v0.2.0-beta.3), except the elaboration (v0.5) and
+> **Status:** implemented (v0.2.0-beta.3), except the elaboration (v0.9) and
 > the Cranelift backend (v0.2.0-beta.4).
 
 [← Design](./README.md)
@@ -41,7 +41,7 @@ are the same node at three stages, found at the same path in each module
 | `token` | tokens | tokens | `lexing` | tokens, comments attached to them | parsing |
 | `pir` | *parse IR* | CST, concrete syntax tree | `parsing` | everything written: keywords as spelled, parentheses, comments, documentation, symbols | formatter, LSP (positions, comments) |
 | `sir` | *surface IR* | AST, untyped | `lowering` | `pir` without its artefacts (keyword variants, parentheses, comments, trivia): the surface, sugar included, commands in source order, documentation as text; no name resolved (a use is its name and its span); construction API for code with sugar, names as text | resolution |
-| `kir` | *kernel IR* | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.5, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, checking, proofs (v0.6), obligations (v0.7) |
+| `kir` | *kernel IR* | kernel, untyped | `resolution` (the first pass between `sir` and `kir`) | names resolved, in one namespace for types and expressions (shadowing of a `.snbx` / the TUI, forward references of a `.scod`); ids are a path from the root (package, tree of modules, definition), separate for types (`TypeId`) and expressions (`ExprId`); few kinds of nodes, rich in information: no sugar nor notation node (the `elaboration`, v0.9, `kir` →* `kir`, replaces the notations by kernel nodes annotated with their origin); a graph of definitions without order plus the ordered commands; environments (name, span, documentation, optional type), module documentation; robust construction API (only valid `kir` can be built); each node keeps its span (its origin, written or desugared from a construct, with the first sugar in v0.2.0-beta.4) | inference, checking, proofs (v0.10), obligations (v0.11) |
 | `tir` | *typed IR* | typed AST | `type_checking` | the information of `kir`, checked; every expression has its type on its node; its own environments | codegen, LSP hover |
 | `lir` | *low IR* | backend IR | `codegen` | an executable part ([backend](./backend.md)): a global per definition (`#0.0`), loaded as is by the vm / the JIT, in the order of the ids; then an entry, either the `eval`s of a sandbox (`Entry::Evals`) or the `main` of a file of code (`Entry::Main`, not a global); no type, no span | VM, Cranelift (v0.2.0-beta.4), TUI, `run`, LSP |
 
@@ -64,7 +64,7 @@ of each phase `--debug` asks for.
 inference, typing and proofs never depend on the sugar or the notations in
 scope, but each node keeps where it comes from so that the errors speak of
 what the user wrote. There is no sugar nor notation yet, so no elaboration yet: it
-comes in v0.5, on `kir`, after the resolution.
+comes in v0.9, on `kir`, after the resolution.
 
 ### Phases
 
@@ -85,7 +85,7 @@ comes in v0.5, on `kir`, after the resolution.
 if the checking fails), `type_checking` (`kir` → `tir`, checks, in the order of the
 dependency graph; a cycle is an error); *run* fills the values of the
 `eval` in `lir`. Modules (v0.3) extend the resolution (`use`, paths); the
-notations (v0.5) bring the `elaboration` (`kir` →* `kir`, between
+notations (v0.9) bring the `elaboration` (`kir` →* `kir`, between
 *resolution* and *inference*).
 
 ### Rules
@@ -127,7 +127,7 @@ change how that same file is lexed:
 
 ## Open questions
 
-- [x] Place of the `elaboration` (v0.5): on `kir`, after the resolution
+- [x] Place of the `elaboration` (v0.9): on `kir`, after the resolution
       (`kir<NotationUse>` →* `kir<Infallible>`, looped until no notation is
       left). The body of a notation is resolved where it is defined
       (hygiene for free), one resolution finds the names and the notations,
@@ -137,6 +137,6 @@ change how that same file is lexed:
 - [x] Typing errors found on `kir`: mapped back to the sugar the user wrote
       (`a + b`, `let (a, b) := …`): each node of `kir` keeps its origin
       (written, or desugared from a construct); a notation can give its own
-      error messages (v0.5).
+      error messages (v0.9).
 - [x] REPL: end of input: the user decides. In the terminal UI, Enter runs
       the whole input and a separate key inserts a new line.

@@ -1,6 +1,6 @@
 # Input / output
 
-> **Status:** not implemented yet (v0.4.0-beta.7).
+> **Status:** not implemented yet (v0.8.0-beta.4).
 
 The language is pure: a function called with the same arguments always
 returns the same result. I/O must therefore be visible in the types,
@@ -24,7 +24,7 @@ main : array string -> IO u8 :=
     pure 0))
 ```
 
-With `let*` (v0.5, see [syntax](./syntax.md#monadic-let)):
+With `let*` (v0.9, see [syntax](./syntax.md#monadic-let)):
 
 ```
 main : array string -> IO u8 :=
@@ -36,12 +36,12 @@ main : array string -> IO u8 :=
 
 | Step | Version |
 |------|---------|
-| world token and I/O primitives (internal) | v0.4.0-beta.4 |
-| `IO α`, `pure`, `bind` | v0.4.0-beta.5 (polymorphism) |
-| `IO` instance of a `Monad` class | v0.4.0-beta.6 (type classes) |
-| I/O functions in the stdlib, `main : array string -> IO u8` | v0.4.0-beta.7 |
-| `let*` notation for `bind` | v0.5 |
-| `IO` re-expressed as an algebraic effect, same user code | v0.9.0-beta.1 |
+| world token and I/O primitives (internal) | v0.8.0-beta.2 |
+| `IO α`, `pure`, `bind` | v0.8.0-beta.2 (polymorphism) |
+| `IO` instance of a `Monad` class | v0.8.0-beta.3 (type classes) |
+| I/O functions in the stdlib, `main : array string -> IO u8` | v0.8.0-beta.4 |
+| `let*` notation for `bind` | v0.9 |
+| `IO` re-expressed as an algebraic effect, same user code | v0.13.0-beta.1 |
 
 ## Open questions
 
